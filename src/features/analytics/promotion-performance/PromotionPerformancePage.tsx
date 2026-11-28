@@ -19,6 +19,7 @@ import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
 import { readQuery, searchQuery } from './api'
 import { firstMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
+import ReadingTabs from './ReadingTabs'
 
 /**
  * The Promotion performance page (BackOffice spec 4504 "The page", ticket 4509; layout from the 4447 mock): one
@@ -27,8 +28,9 @@ import { NS, usePpLang, type PpT } from './lang'
  * row of five tiles. A bonus buy that belongs to a promotion number gets the "Read as" switch (decision 4).
  *
  * The address names the state (`@/core/promotion-performance-routes`), the page language rides in `?lang=` and the page
- * root carries `dir`. Every figure is the server's (BO `PromotionReadingService`); the page divides nothing. The two
- * readings' tabs, the verdict and the warnings (4510-4513), the drill-downs and the leaving actions (4517) join later.
+ * root carries `dir`. Every figure is the server's (BO `PromotionReadingService`); the page divides nothing. Under the
+ * tiles, the two readings as two coloured tabs (`./ReadingTabs`: Uplift 4511, Against another run 4513). The verdict and
+ * the warnings (4510/4511), the drill-downs and the leaving actions (4517) join later.
  *
  * Hidden until the rollout (4519): without the build switch the route is the app's not-found (`./access`).
  */
@@ -265,7 +267,10 @@ function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; sta
       ) : reading.isError ? (
         <ErrorBanner message={apiErrorMessage(reading.error, t('reading.failed'))} />
       ) : (
-        <DidItWork reading={reading.data} lang={lang} t={t} />
+        <>
+          <DidItWork reading={reading.data} lang={lang} t={t} />
+          <ReadingTabs promotion={promotion} state={state} lang={lang} t={t} shownNotes={reading.data.notes.map((n) => n.key)} />
+        </>
       )}
     </>
   )

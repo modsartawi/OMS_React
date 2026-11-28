@@ -38,14 +38,34 @@ export interface PromotionSearchResult {
   more: boolean
 }
 
+/** The readings the page asks for (BO `PromotionReadings`; `uplift` joins with 4511). */
+export type PromotionReadingName = 'summary' | 'runs'
+
+/** How long each run is read in the runs reading (BO `PromotionRunLengths`, 4442 (5)). */
+export type PromotionRunLength = 'first_n_days' | 'whole'
+
+/** One run put beside the subject (BO `PromotionRunPick`, ticket 4512): any kind, with its days when known. */
+export interface PromotionRunPick {
+  kind: string
+  key: string
+  scope: PromotionScope
+  /** `YYYY-MM-DD`, both or neither (absent: the run's first to last sale day). */
+  from?: string
+  to?: string
+}
+
 /** The reading request (BO `PromotionReadingRequest`). */
 export interface PromotionReadingRequest {
   kind: string
   key: string
   scope: PromotionScope
-  reading?: 'summary'
+  reading?: PromotionReadingName
   from: string
   to: string
+  /** The runs reading (4512/4513): at most 3 picks, in the order picked. */
+  against?: PromotionRunPick[]
+  /** Absent: first N days while any run is still going, else whole. */
+  length?: PromotionRunLength
 }
 
 export interface PromotionTypeShare {
@@ -93,6 +113,19 @@ export interface PromotionSummary {
   discountPerStorePerDay: number | null
   invoicesPerDay: number
   invoicesPerStorePerDay: number | null
+  /** The rest of 4440's list ("All measures", 4513); optional so the summary-only fixtures stay short. */
+  customers?: number
+  knownCustomerShare?: number | null
+  discountPerUnit?: number | null
+  basket?: PromotionBasket
+}
+
+/** The basket with and without the promotion (BO `PromotionBasket`). */
+export interface PromotionBasket {
+  averageInvoiceWith: number | null
+  unitsPerInvoiceWith: number | null
+  averageInvoiceWithout: number | null
+  unitsPerInvoiceWithout: number | null
 }
 
 export interface PromotionNote {
@@ -110,4 +143,91 @@ export interface PromotionReading {
   header: PromotionHeader
   summary: PromotionSummary
   notes: PromotionNote[]
+  /** The runs block, on the runs reading only (BO 4512). */
+  runs?: PromotionRuns | null
+}
+
+/** An earlier run the server suggests (BO `PromotionRunSuggestion`, 4442 (1)): ranked, at most 10, each with its reason. */
+export interface PromotionRunSuggestion {
+  kind: string
+  key: string
+  scope: PromotionScope
+  name: string
+  from: string
+  to: string
+  reason: PromotionNote
+  itemsShared: number
+}
+
+/** The six headline measures (BO `PromotionRunMeasures`). */
+export type PromotionRunMeasure =
+  | 'sales_per_store_per_day'
+  | 'units_per_store_per_day'
+  | 'invoices_per_store_per_day'
+  | 'discount_per_store_per_day'
+  | 'discount_depth'
+  | 'discount_per_invoice'
+
+export interface PromotionRunChange {
+  measure: PromotionRunMeasure
+  value: number | null
+  /** Against the first column; null for the first, for "too little to judge" and when either is missing. */
+  change: number | null
+  changeShare: number | null
+}
+
+export interface PromotionRunBonusBuy {
+  code: string
+  name: string
+  salesValue: number
+  units: number
+  discount: number
+  invoices: number
+  stores: number
+  items: number
+  /** The first column's bonus buy it is lined up with; null when nothing matches (never forced). */
+  linedUpWith: string | null
+  linedUpBy: 'name' | 'items' | null
+}
+
+export interface PromotionRunDay {
+  runDay: number
+  date: string
+  salesPerStore: number | null
+  discount: number
+  invoices: number
+  /** Calendar event keys; their names are the column's `events`. */
+  events: string[]
+}
+
+export interface PromotionRunEvent {
+  key: string
+  en: string
+  ar: string
+}
+
+/** One run, as a column (BO `PromotionRunColumn`). */
+export interface PromotionRunColumn {
+  subject: { kind: string; key: string; scope: PromotionScope }
+  name: string
+  from: string
+  to: string
+  daysRun: number
+  wholeDays: number
+  running: boolean
+  tooLittleToJudge: boolean
+  summary: PromotionSummary
+  changes: PromotionRunChange[]
+  bonusBuys: PromotionRunBonusBuy[]
+  runDays: PromotionRunDay[]
+  /** The calendar events its days name, with both names (BO 4513). */
+  events: PromotionRunEvent[]
+}
+
+/** The runs block (BO `PromotionRuns`). Its notes are the reading's. */
+export interface PromotionRuns {
+  length: PromotionRunLength
+  firstDays: number | null
+  suggestions: PromotionRunSuggestion[]
+  columns: PromotionRunColumn[]
 }

@@ -8,6 +8,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -75,6 +76,7 @@ export default function SeriesChart({
   height = 320,
   onPoint,
   legend: legendAt = 'bottom',
+  marks = [],
 }: {
   form: 'line' | 'area' | 'bar'
   orientation?: 'vertical' | 'horizontal'
@@ -93,6 +95,11 @@ export default function SeriesChart({
   onPoint?: (x: string) => void
   /** Where the legend sits (755 item 4, ticket 775); `end` is the reading end, so it mirrors under RTL. */
   legend?: AnalyticsLegendPosition
+  /**
+   * Line only (BackOffice 4513, the run-day chart's calendar events): a hollow ring on a series at a row (`x` is the
+   * row's `x`), in the series' colour. A ring carries no words: the caller lists each mark's `label` beside the chart.
+   */
+  marks?: readonly { x: string; series: string; label: string }[]
 }) {
   const { t } = useTranslation('common')
   const [lit, setLit] = useState<string | null>(null)
@@ -195,6 +202,15 @@ export default function SeriesChart({
             isAnimationActive={false}
           />
         ))}
+        {marks.map((m) => {
+          const row = rows.find((r) => r.x === m.x)
+          const y = row?.values[m.series]
+          const s = named.find((n) => n.key === m.series)
+          if (!row || typeof y !== 'number' || !s) return null
+          return (
+            <ReferenceDot key={`${m.series}|${m.x}`} x={row.label} y={y} r={6} fill="none" stroke={s.colour} strokeWidth={2} ifOverflow="extendDomain" />
+          )
+        })}
       </LineChart>
     )
   } else if (form === 'area') {

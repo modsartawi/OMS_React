@@ -5,10 +5,12 @@
  * Precedent `@/core/command-center-routes`.
  *
  * The address names the page's state (4447 decision 10): the promotion (`bb` its bonus buy, `pr` its promotion number),
- * how it is read (`as=number` for its promotion number; absent = this bonus buy) and the language (`lang`). The reading,
- * the baseline and the picked runs join here with their tickets (4511, 4513).
+ * how it is read (`as=number` for its promotion number; absent = this bonus buy) and the language (`lang`). 4513 adds
+ * the reading's tab (`rd=uplift|runs`; absent = the kind's own default), the picked runs (`vs`, up to three, in the
+ * order picked; see {@link pickText}), their length (`len=first_n_days|whole`; absent = the server's default) and the
+ * "All measures" switch (`m=all`). The baseline joins with 4511.
  */
-import type { PromotionFound, PromotionScope } from '@/core/models/promotion-performance'
+import type { PromotionFound, PromotionRunLength, PromotionRunPick, PromotionScope } from '@/core/models/promotion-performance'
 import type { CcLang } from '@/core/models/command-center'
 
 /** The page. */
@@ -16,6 +18,12 @@ export const PROMOTION_PERFORMANCE_PATH = '/analytics/promotions/performance'
 
 /** The router's path (`app/router.tsx` registers it without the leading slash): the tests guard the real route. */
 export const PP_ROUTE = PROMOTION_PERFORMANCE_PATH.slice(1)
+
+/** The two readings' tabs (4447 decision 2): Uplift (teal, 4511) and Against another run (purple, 4513). */
+export type PpTab = 'uplift' | 'runs'
+
+/** At most three runs beside the one the page is open on (4442 (2)): four columns. */
+export const MAX_AGAINST = 3
 
 /** What the address names. */
 export interface PpState {
@@ -27,7 +35,49 @@ export interface PpState {
   number?: string
   scope: PromotionScope
   lang?: CcLang
+  /** The tab the address names; absent = the kind's default (the page decides). */
+  tab?: PpTab
+  /** The runs picked, in the order picked (at most {@link MAX_AGAINST}). */
+  against: PromotionRunPick[]
+  length?: PromotionRunLength
+  /** "All measures" opened. */
+  allMeasures: boolean
 }
+
+const DAYS = /@(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/
+const PREFIX = /^(pr|bonus_buy|coupon|web_promotion|bank_card):/
+
+/**
+ * A picked run in the address: `[kind:]key[@from..to]` — a bonus buy bare (`BB0401`), its promotion number as `pr:`
+ * (`pr:PR-0007`), any other kind by its name (`bank_card:ALRAJHI-NOV`), and the run's days when it has them
+ * (`BB0401@2026-01-05..2026-01-14`), so a link reads the very run the reader picked.
+ */
+export function pickText(pick: PromotionRunPick): string {
+  const prefix = pick.scope === 'promotion_number' ? 'pr:' : pick.kind && pick.kind !== 'bonus_buy' ? `${pick.kind}:` : ''
+  const days = pick.from && pick.to ? `@${pick.from}..${pick.to}` : ''
+  return `${prefix}${pick.key}${days}`
+}
+
+/** {@link pickText} read back; null for an empty key. */
+export function pickOf(text: string): PromotionRunPick | null {
+  let rest = text.trim()
+  const days = DAYS.exec(rest)
+  if (days) rest = rest.slice(0, days.index)
+  const prefix = PREFIX.exec(rest)
+  if (prefix) rest = rest.slice(prefix[0].length)
+  if (!rest) return null
+  const named = prefix?.[1]
+  const pick: PromotionRunPick = {
+    kind: !named || named === 'pr' ? 'bonus_buy' : named,
+    key: rest,
+    scope: named === 'pr' ? 'promotion_number' : 'this',
+  }
+  return days ? { ...pick, from: days[1], to: days[2] } : pick
+}
+
+/** The same run (kind, scope and key, case ignored): picking it again takes it away. */
+export const samePick = (a: { kind: string; key: string; scope: PromotionScope }, b: { kind: string; key: string; scope: PromotionScope }): boolean =>
+  a.kind === b.kind && a.scope === b.scope && a.key.toUpperCase() === b.key.toUpperCase()
 
 /** The state a query string names. `as=number` without a number reads the bonus buy. */
 export function ppStateOf(params: URLSearchParams): PpState {
@@ -36,7 +86,16 @@ export function ppStateOf(params: URLSearchParams): PpState {
   const kind = params.get('kind')?.trim() || undefined
   const lang = params.get('lang') === 'ar' ? 'ar' : params.get('lang') === 'en' ? 'en' : undefined
   const scope: PromotionScope = number && (params.get('as') === 'number' || !bonusBuy) ? 'promotion_number' : 'this'
-  return { kind, bonusBuy, number, scope, lang }
+  const rd = params.get('rd')
+  const tab: PpTab | undefined = rd === 'uplift' || rd === 'runs' ? rd : undefined
+  const against = params
+    .getAll('vs')
+    .map(pickOf)
+    .filter((p): p is PromotionRunPick => p !== null)
+    .slice(0, MAX_AGAINST)
+  const len = params.get('len')
+  const length: PromotionRunLength | undefined = len === 'first_n_days' || len === 'whole' ? len : undefined
+  return { kind, bonusBuy, number, scope, lang, tab, against, length, allMeasures: params.get('m') === 'all' }
 }
 
 /** The subject the reading is asked for: the bonus buy, or the promotion number; null when none is named. */
@@ -50,19 +109,23 @@ const pairsOf = (state: PpState): [string, string | undefined][] => [
   ['bb', state.bonusBuy],
   ['pr', state.number],
   ['as', state.scope === 'promotion_number' && state.bonusBuy ? 'number' : undefined],
+  ['rd', state.tab],
+  ...(state.against ?? []).map((pick): [string, string] => ['vs', pickText(pick)]),
+  ['len', state.length],
+  ['m', state.allMeasures ? 'all' : undefined],
   ['lang', state.lang],
 ]
 
 const query = (pairs: [string, string | undefined][]): string => {
   const params = new URLSearchParams()
-  for (const [key, value] of pairs) if (value) params.set(key, value)
+  for (const [key, value] of pairs) if (value) params.append(key, value)
   const s = params.toString()
   return s ? `?${s}` : ''
 }
 
 /** The page on a state; nothing named = the find box alone. */
 export const promotionPerformanceHref = (state?: Partial<PpState>): string =>
-  `${PROMOTION_PERFORMANCE_PATH}${query(pairsOf({ scope: 'this', ...state }))}`
+  `${PROMOTION_PERFORMANCE_PATH}${query(pairsOf({ scope: 'this', against: [], allMeasures: false, ...state }))}`
 
 /**
  * Where a find-box match opens (4447 decision 4): a bonus buy reads as itself and keeps its promotion number for the
@@ -78,5 +141,42 @@ export const withPpScope = (params: URLSearchParams, scope: PromotionScope): URL
   const next = new URLSearchParams(params)
   if (scope === 'promotion_number') next.set('as', 'number')
   else next.delete('as')
+  return next
+}
+
+/** The same address on `tab`, everything else kept. */
+export const withPpTab = (params: URLSearchParams, tab: PpTab): URLSearchParams => {
+  const next = new URLSearchParams(params)
+  next.set('rd', tab)
+  return next
+}
+
+/**
+ * The same address with `pick` picked, or taken away when it is already picked (4442 (2)); on the runs tab. A fourth
+ * pick changes nothing: the caller says "remove one first". The order picked is the columns' order.
+ */
+export const withPpPick = (params: URLSearchParams, pick: PromotionRunPick): URLSearchParams => {
+  const picked = ppStateOf(params).against
+  const kept = picked.filter((p) => !samePick(p, pick))
+  if (kept.length === picked.length && picked.length >= MAX_AGAINST) return params
+  const next = new URLSearchParams(params)
+  next.delete('vs')
+  for (const p of kept.length === picked.length ? [...picked, pick] : kept) next.append('vs', pickText(p))
+  next.set('rd', 'runs')
+  return next
+}
+
+/** The same address read over `length` ("first N days of each" or each run's whole length). */
+export const withPpLength = (params: URLSearchParams, length: PromotionRunLength): URLSearchParams => {
+  const next = new URLSearchParams(params)
+  next.set('len', length)
+  return next
+}
+
+/** The same address with "All measures" open or shut. */
+export const withPpAllMeasures = (params: URLSearchParams, on: boolean): URLSearchParams => {
+  const next = new URLSearchParams(params)
+  if (on) next.set('m', 'all')
+  else next.delete('m')
   return next
 }

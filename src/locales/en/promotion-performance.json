@@ -23,7 +23,10 @@
   },
   "kind": {
     "bonus_buy": "Bonus buy",
-    "promotion_number": "Promotion number"
+    "promotion_number": "Promotion number",
+    "coupon": "Coupon",
+    "bank_card": "Bank card discount",
+    "web_promotion": "Web promotion"
   },
   "status": {
     "running": "Running",
@@ -93,5 +96,89 @@
     "perStorePerDay": "{{value}} per store per day",
     "perDay": "{{value}} per day",
     "perInvoice": "{{value}} per invoice"
+  },
+  "tabs": {
+    "label": "Readings",
+    "uplift": "Uplift",
+    "upliftHint": "covered items, during against a baseline",
+    "runs": "Against another run",
+    "runsHint": "this run beside up to 3 earlier ones",
+    "closed": {
+      "kind": "No uplift for this kind: it covers the whole basket or has no item list. Read it against another run.",
+      "later": "The uplift reading is not built yet."
+    }
+  },
+  "runs": {
+    "loading": "Reading the runs…",
+    "failed": "The runs could not be read.",
+    "suggested": {
+      "title": "Suggested earlier runs",
+      "hint": "pick up to 3; nothing is compared until you pick",
+      "none": "No earlier run to suggest: name one beside."
+    },
+    "other": {
+      "title": "Or name any other promotion",
+      "placeholder": "Number, code or name — any kind",
+      "full": "Up to 4 runs side by side: remove one first.",
+      "rule": "Only runs that started before this one are suggested, ranked: same promotion number, then same name, then most items shared. Any kind may stand beside it, with a note."
+    },
+    "pickFirst": "Pick a run to compare. The first column is always the run this page is open on.",
+    "length": {
+      "label": "Length compared",
+      "first": "First {{days}} days of each",
+      "whole": "Each run's whole length"
+    },
+    "allMeasures": "All measures",
+    "headlineOnly": "Headline only",
+    "table": {
+      "caption": "Per store per day unless noted",
+      "thisRun": "this run",
+      "remove": "Remove {{key}}",
+      "tooLittle": "too little to judge",
+      "days": "{{days}} days"
+    },
+    "measure": {
+      "sales_per_store_per_day": "Promotion sales per store per day",
+      "units_per_store_per_day": "Units sold per store per day",
+      "invoices_per_store_per_day": "Invoices per store per day",
+      "discount_per_store_per_day": "Discount given per store per day",
+      "discount_depth": "Discount depth",
+      "discount_per_invoice": "Discount per invoice",
+      "customers": "Customers (members)",
+      "knownCustomerShare": "Invoices with a known customer",
+      "averageInvoiceWith": "Average invoice — with it",
+      "averageInvoiceWithout": "Average invoice — same stores and days, without",
+      "unitsPerInvoiceWith": "Units per invoice — with it",
+      "unitsPerInvoiceWithout": "Units per invoice — without",
+      "discountPerUnit": "Discount per unit",
+      "stores": "Stores selling",
+      "daysRun": "Days compared",
+      "salesPerDay": "Promotion sales per day",
+      "unitsPerDay": "Units sold per day",
+      "invoicesPerDay": "Invoices per day",
+      "discountPerDay": "Discount given per day",
+      "salesValue": "Promotion sales, total",
+      "discount": "Discount given, total",
+      "invoices": "Invoices, total"
+    },
+    "notes": "Notes",
+    "lineUp": {
+      "title": "Bonus buys of each run, lined up where the name or items match",
+      "byName": "lined up: same name",
+      "byItems": "lined up: same items",
+      "unpaired": "listed, not paired",
+      "figures": "Sales {{sales}} · invoices {{invoices}}",
+      "footer": "Each run is counted as a whole, each line once. Pairing is never forced."
+    },
+    "chart": {
+      "title": "Day by day, aligned by run day",
+      "metric": "What the chart shows",
+      "sales": "Sales per store",
+      "discount": "Discount",
+      "invoices": "Invoices",
+      "hint": "x = day of the run (1, 2, 3 …); a shorter run ends early; ○ = a calendar event.",
+      "aria": "{{metric}} by day of the run, one line per run",
+      "event": "{{run}}, day {{day}}: {{names}}"
+    }
   }
 }

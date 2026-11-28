@@ -4,7 +4,9 @@
 // `DRIVE_SHOTS=<folder> node tools/promotion-performance-drive.mjs` in another. Figures are made up.
 //
 // Scenarios: the find box resolves a bonus buy number and a promotion number; Read as moves the URL; the Promotions
-// menu with its greyed Spec B places; screenshots EN/AR × light/dark at 1440 wide.
+// menu with its greyed Spec B places; screenshots EN/AR × light/dark at 1440 wide. 4513: the Against another run tab —
+// a suggestion picked lands in the URL and as a column, "name any other promotion", All measures, the length switch,
+// the chart's metric switch; screenshots 4513-*.png.
 import { createRequire } from 'node:module'
 import { permissions } from './permissions-stub.mjs'
 const require = createRequire(new URL('../package.json', import.meta.url))
@@ -76,6 +78,53 @@ const reading = (body) => {
   }
 }
 
+// 4513: the runs reading (BO 4512's shape). Each pick is a column; the run open is still going, so first N days.
+const SUGGESTIONS = [
+  { kind: 'bonus_buy', key: '498220', scope: 'this', name: 'Panadol Extra 24s — buy 1 get 1', from: '2025-11-12', to: '2025-12-02', itemsShared: 1, reason: { key: 'same-promotion-number', en: 'Same promotion number', ar: 'رقم العرض نفسه' } },
+  { kind: 'bonus_buy', key: '476105', scope: 'this', name: 'Panadol Extra 24s — buy 1 get 1', from: '2025-03-02', to: '2025-03-25', itemsShared: 1, reason: { key: 'same-name', en: 'Same name', ar: 'الاسم نفسه' } },
+  { kind: 'bonus_buy', key: '489930', scope: 'this', name: 'Immunity 2nd at 50 %', from: '2026-10-12', to: '2026-10-31', itemsShared: 0.62, reason: { key: 'items-shared', en: '62 % of items shared', ar: '62٪ من الأصناف مشتركة' } },
+]
+const RUNS = {
+  '500812': { name: BB.name, sales: 40.19, stores: 214, from: '2026-11-10', whole: 18, running: true, wf: 14 },
+  '498220': { name: SUGGESTIONS[0].name, sales: 33.6, stores: 188, from: '2025-11-12', whole: 21, running: false, wf: 17 },
+  '476105': { name: SUGGESTIONS[1].name, sales: 28.1, stores: 176, from: '2025-03-02', whole: 24, running: false, wf: 0 },
+  '489930': { name: SUGGESTIONS[2].name, sales: 22.4, stores: 160, from: '2026-10-12', whole: 20, running: false, wf: 0 },
+  '500640': { name: 'Vitamin C 20 % off', sales: 12.4, stores: 98, from: '2026-10-24', whole: 6, running: false, wf: 0 },
+}
+const runOf = (k) => RUNS[k] ?? { name: '', sales: 36.2, stores: 220, from: '2026-11-08', whole: 20, running: true, wf: 16 }
+const day = (from, n) => new Date(Date.parse(from + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+const runsReading = (body) => {
+  const keys = [body.key, ...(body.against ?? []).map((p) => p.key)]
+  const firstN = body.length !== 'whole'
+  const n = Math.min(...keys.map((k) => runOf(k).whole))
+  const headline = (r) => [r.sales, r.sales / 25, r.sales / 37, r.sales * 0.4, 0.2856, 14.7]
+  const head = headline(runOf(body.key))
+  const measures = ['sales_per_store_per_day', 'units_per_store_per_day', 'invoices_per_store_per_day', 'discount_per_store_per_day', 'discount_depth', 'discount_per_invoice']
+  const columns = keys.map((k, i) => {
+    const r = runOf(k)
+    const days = firstN ? n : r.whole
+    const thin = days < 7
+    const values = headline(r)
+    return {
+      subject: { kind: 'bonus_buy', key: k, scope: 'this' }, name: r.name, from: r.from, to: day(r.from, days - 1), daysRun: days, wholeDays: r.whole, running: r.running, tooLittleToJudge: thin,
+      summary: { salesValue: r.sales * r.stores * days, units: 6120, discount: 61900, invoices: 4210, stores: r.stores, discountDepth: 0.2856, discountPerInvoice: 14.7, salesPerDay: r.sales * r.stores, salesPerStorePerDay: r.sales, unitsPerDay: 340, unitsPerStorePerDay: r.sales / 25, discountPerDay: 3438.89, discountPerStorePerDay: r.sales * 0.4, invoicesPerDay: 233.9, invoicesPerStorePerDay: r.sales / 37, customers: 2911, knownCustomerShare: 0.412, discountPerUnit: 10.11, basket: { averageInvoiceWith: 61.5, unitsPerInvoiceWith: 2.2, averageInvoiceWithout: 48.25, unitsPerInvoiceWithout: 1.8 } },
+      changes: measures.map((m, j) => ({ measure: m, value: values[j], change: i === 0 || thin ? null : values[j] - head[j], changeShare: i === 0 || thin || !head[j] ? null : (values[j] - head[j]) / head[j] })),
+      bonusBuys: [{ code: k, name: r.name, salesValue: r.sales * r.stores * days, units: 6120, discount: 61900, invoices: 4210, stores: r.stores, items: 3, linedUpWith: i === 0 ? null : body.key, linedUpBy: i === 0 ? null : 'name' }],
+      runDays: Array.from({ length: days }, (_, d) => ({ runDay: d + 1, date: day(r.from, d), salesPerStore: r.sales * (0.8 + 0.4 * Math.sin(d / 2.5) ** 2) * (d + 1 === r.wf ? 1.5 : 1), discount: 3400 * (0.8 + 0.2 * Math.cos(d)), invoices: 230 + 20 * Math.sin(d), events: d + 1 === r.wf ? ['white_friday'] : [] })),
+      events: days >= r.wf && r.wf ? [{ key: 'white_friday', en: 'White Friday', ar: 'الجمعة البيضاء' }] : [],
+    }
+  })
+  const notes = [{ key: 'on-sales-not-profit', en: 'Read on sales, not profit: the figures are sales and discount including VAT.', ar: 'القراءة على المبيعات لا على الربح: الأرقام مبيعات وخصم شاملة ضريبة القيمة المضافة.' }]
+  if (firstN) notes.push({ key: 'runs-first-n-days', en: `Compared on the first ${n} days of each run.`, ar: `المقارنة على أول ${n} يوماً من كل دورة.` })
+  if (columns.length > 1)
+    notes.push({
+      key: 'runs-store-counts',
+      en: `The runs sold in different numbers of stores: ${keys.map((k) => `${k} ${runOf(k).stores}`).join(', ')}. Figures per store per day make them comparable.`,
+      ar: `بيعت الدورات في أعداد مختلفة من الصيدليات: ${keys.map((k) => `${k} ${runOf(k).stores}`).join('، ')}. الأرقام لكل صيدلية في اليوم تجعلها قابلة للمقارنة.`,
+    })
+  return { ...reading({ ...body, reading: 'summary' }), reading: 'runs', notes, runs: { length: firstN ? 'first_n_days' : 'whole', firstDays: firstN ? n : null, suggestions: SUGGESTIONS, columns } }
+}
+
 const browser = await chromium.launch(process.env.DRIVE_CHANNEL ? { channel: process.env.DRIVE_CHANNEL } : {})
 
 async function open(dark) {
@@ -97,7 +146,7 @@ async function open(dark) {
     if (path === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'drive', currentStoreCode: '1001' }))
     if (path === 'Auth/Permissions') return route.fulfill(permissions(['Analytics:03']))
     if (path === 'Analytics/Promotion/Search') return route.fulfill(envelope(search(url.searchParams.get('text') ?? '')))
-    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(reading(body)))
+    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(body?.reading === 'runs' ? runsReading(body) : reading(body)))
     return route.fulfill(envelope({}))
   })
   return { page, context, errors, calls }
@@ -143,6 +192,50 @@ try {
       check(`${lang}/${dark ? 'dark' : 'light'}: dark mode as asked`, (await page.evaluate(() => document.documentElement.classList.contains('dark'))) === dark)
       await page.screenshot({ path: `${SHOTS}/4509-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
       check(`${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
+      await context.close()
+    }
+
+  // 3. 4513: Against another run — pick a suggestion, name another promotion, All measures, length, chart metric.
+  {
+    const { page, context, errors, calls } = await open(false)
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184`)
+    await page.waitForSelector('[data-pp-suggestion="498220"]')
+    check('runs: a bonus buy opens on Against another run while the uplift is not built', (await page.locator('[data-pp-tab-panel="runs"]').count()) === 1)
+    check('runs: nothing compared until a pick', (await page.locator('[data-pp-runs-pick-first]').count()) === 1)
+    await page.click('[data-pp-suggestion="498220"] input')
+    await page.waitForSelector('[data-pp-run-column="498220"]')
+    check('runs: the pick is in the URL with its days', decodeURIComponent(page.url()).includes('vs=498220@2025-11-12..2025-12-02'), page.url())
+    check('runs: the reading is asked with the pick', calls.some((c) => c.path === 'Analytics/Promotion/Read' && c.body?.reading === 'runs' && c.body?.against?.[0]?.key === '498220'))
+    check('runs: two columns', (await page.locator('[data-pp-run-column]').count()) === 2)
+    await page.fill('[data-pp-run-find-input]', 'Vitamin')
+    await page.waitForSelector('[data-pp-run-match="500640"]')
+    await page.click('[data-pp-run-match="500640"]')
+    await page.waitForSelector('[data-pp-run-column="500640"]')
+    check('runs: a named promotion is a third column, too little to judge', (await page.locator('[data-pp-change="thin"]').count()) === 12)
+    check('runs: six rows before All measures', (await page.locator('[data-pp-run-row]').count()) === 6)
+    await page.click('[data-pp-all-measures]')
+    await page.waitForFunction(() => document.querySelectorAll('[data-pp-run-row]').length > 6)
+    check('runs: All measures adds the rest, and the URL keeps it', (await page.locator('[data-pp-run-row]').count()) === 22 && page.url().includes('m=all'), page.url())
+    await page.click('[data-pp-all-measures]')
+    await page.click('[data-pp-run-remove="500640"]')
+    await page.waitForFunction(() => document.querySelectorAll('[data-pp-run-column]').length === 2)
+    check('runs: removing a column takes it out of the URL', !page.url().includes('500640'), page.url())
+    await page.click('[data-pp-length-option="whole"]')
+    await page.waitForSelector('[data-pp-run-length="whole"]')
+    check('runs: whole length in the URL', page.url().includes('len=whole'), page.url())
+    await page.click('[data-pp-metric="invoices"]')
+    check('runs: the chart switches to invoices', (await page.locator('[data-pp-run-chart="invoices"]').count()) === 1)
+    check('runs: no page errors', errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  for (const lang of ['en', 'ar'])
+    for (const dark of [false, true]) {
+      const { page, context, errors } = await open(dark)
+      await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&rd=runs&vs=498220%402025-11-12..2025-12-02&vs=476105%402025-03-02..2025-03-25&lang=${lang}`)
+      await page.waitForSelector('[data-pp-run-column="476105"]')
+      await page.waitForSelector('[data-pp-run-chart] svg')
+      await page.screenshot({ path: `${SHOTS}/4513-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
+      check(`4513 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
       await context.close()
     }
 } finally {

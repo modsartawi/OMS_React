@@ -51,8 +51,10 @@ analytics/command-center 0
 
 analytics/price-command-center 0
 
-analytics/promotion-performance 1
+analytics/promotion-performance 3
   src/features/analytics/promotion-performance/PromotionPerformancePage.tsx button: find-box match: a row picker in the matches listbox, one click opens it (spec 590: pickers restyle in place)
+  src/features/analytics/promotion-performance/ReadingTabs.tsx button: the two readings' tabs, each a two-line tab (name + description) underlined in its reading's colour, as the 4447 mock (one-off)
+  src/features/analytics/promotion-performance/RunsTab.tsx button: run-find match: a row picker in the matches listbox, one click picks the run (spec 590: pickers restyle in place)
 
 auth 22
   src/features/auth/LoginPage.tsx input: the login page is out of scope of spec 590 (584 keeps the design's scale there)

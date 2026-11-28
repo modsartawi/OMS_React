@@ -9,6 +9,11 @@ import { subjectOf, type PpState } from '@/core/promotion-performance-routes'
 /** The most matches the find box's list shows. */
 export const MAX_SHOWN = 8
 
+/** A match's identity in a list (its React key): kind, scope, key and a coupon's typed code - two codes of one coupon
+ * template are two matches, and a bank campaign may share a key with a bonus buy. */
+export const matchKey = (found: Pick<PromotionFound, 'kind' | 'scope' | 'key' | 'code'>): string =>
+  [found.kind, found.scope, found.key, found.code ?? ''].join('|')
+
 /** The match the Enter key opens: the server's first (its best). */
 export const firstMatch = (result: PromotionSearchResult | undefined): PromotionFound | null => result?.matches[0] ?? null
 

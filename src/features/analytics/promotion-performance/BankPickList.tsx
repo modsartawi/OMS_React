@@ -8,6 +8,7 @@ import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatRange } from '@/core/util/bidi'
 import { searchQuery } from './api'
+import { matchKey } from './find'
 import type { PpT } from './lang'
 
 /** The kind the pick list asks the search for (BO `PromotionKinds.BankCard`). */
@@ -46,7 +47,7 @@ export default function BankPickList({ lang, t }: { lang: CcLang; t: PpT }) {
             </thead>
             <tbody>
               {banks.data.matches.map((found) => (
-                <tr key={found.key} className="border-b border-border/40 last:border-b-0" data-pp-bank-row={found.key}>
+                <tr key={matchKey(found)} className="border-b border-border/40 last:border-b-0" data-pp-bank-row={found.key}>
                   <td className="px-2 py-1.5">
                     <Link to={foundHref(found, lang)} className="font-medium text-primary underline-offset-2 hover:underline">
                       <bdi>{found.name || found.key}</bdi>

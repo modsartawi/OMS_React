@@ -14,7 +14,7 @@ import type { PromotionFound, PromotionReading, PromotionSearchResult } from '@/
 import { foundHref, ppStateOf } from '@/core/promotion-performance-routes'
 import PromotionPerformancePage from './PromotionPerformancePage'
 import { PP_KEYS } from './api'
-import { enterMatch, firstMatch, openedOf, readingRequestOf } from './find'
+import { enterMatch, firstMatch, matchKey, openedOf, readingRequestOf } from './find'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/core/api', async (actual) => ({ ...(await actual<typeof import('@/core/api')>()), api }))
@@ -150,6 +150,12 @@ describe('find box resolves a bonus buy number and a promotion number', () => {
     expect(await enterMatch('BB9999', fetchSearch)).toBeNull()
     expect(await enterMatch('   ', fetchSearch)).toBeNull()
     expect(asked).toEqual(['BB0040', 'BB9999'])
+  })
+
+  it('every match in a list has its own key: two codes of one coupon template, a bonus buy and its promotion number', () => {
+    const coupon = { ...BB, kind: 'coupon', key: 'CPT00001' }
+    const keys = [BB, PR, { ...coupon, code: 'CL-001' }, { ...coupon, code: 'CL-002' }, coupon, { ...BB, kind: 'bank_card' }].map(matchKey)
+    expect(new Set(keys).size).toBe(keys.length)
   })
 
   it('a bonus buy number opens its header, the five tiles, and folds the running and recent list away', () => {

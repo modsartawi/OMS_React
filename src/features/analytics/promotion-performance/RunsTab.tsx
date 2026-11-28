@@ -18,6 +18,7 @@ import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatRange, fsi } from '@/core/util/bidi'
 import { runsQuery, searchQuery } from './api'
+import { matchKey } from './find'
 import type { PpT } from './lang'
 import type { PpTabProps } from './tabs'
 import {
@@ -197,7 +198,7 @@ function RunFind({
               const on = isPicked(state.against, m)
               return (
                 <button
-                  key={`${m.scope}|${m.key}`}
+                  key={matchKey(m)}
                   type="button"
                   role="option"
                   aria-selected={on}

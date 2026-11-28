@@ -20,7 +20,7 @@ import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
 import DrillDowns from './DrillDowns'
 import LeaveBar from './LeaveBar'
 import { readQuery, searchQuery, upliftQuery } from './api'
-import { enterMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
+import { enterMatch, matchKey, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
 import BankPickList from './BankPickList'
 import ReadingTabs from './ReadingTabs'
@@ -175,7 +175,7 @@ function FindBox({ lang, t }: { lang: CcLang; t: PpT }) {
           ) : (
             search.data.matches.slice(0, MAX_SHOWN).map((found) => (
               <button
-                key={`${found.scope}|${found.key}`}
+                key={matchKey(found)}
                 type="button"
                 role="option"
                 aria-selected={false}
@@ -218,7 +218,7 @@ function RecentList({ lang, t }: { lang: CcLang; t: PpT }) {
         </thead>
         <tbody>
           {recent.data.matches.map((found) => (
-            <tr key={`${found.scope}|${found.key}`} className="border-b border-border/40 last:border-b-0" data-pp-recent-row={found.key}>
+            <tr key={matchKey(found)} className="border-b border-border/40 last:border-b-0" data-pp-recent-row={found.key}>
               <td className="px-2 py-1.5">
                 <StatusBadge sev="mute">{t(`kind.${kindKey(found)}`)}</StatusBadge>
               </td>

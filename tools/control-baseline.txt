@@ -254,6 +254,10 @@ nphies/eligibility 0
 
 nphies/undispense 0
 
+organisation/store-duty 2
+  src/features/organisation/store-duty/ResultingHours.tsx button: a resulting-hours day cell that lists that day's rosters: a tile picker (spec 590: restyled in place)
+  src/features/organisation/store-duty/StoreList.tsx button: a store-list row that opens the store page: a row picker (spec 590: restyled in place)
+
 oms/central-invoice 1
   src/features/oms/central-invoice/list-columns.tsx button: grid-cell action (Serials opens the packs dialog; spec 590: restyled in place)
 

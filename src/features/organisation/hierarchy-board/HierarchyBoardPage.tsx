@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ScrollText } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/core/api'
 import { canViewOrganisation } from '@/core/organisation/access'
@@ -14,19 +14,25 @@ import { useUrlQuery } from '@/core/ui/use-url-query'
 import { localToday } from '@/core/util/date-window'
 import type { ChangeLogFilter } from './api'
 import AsOfDate from './AsOfDate'
+import BoardDialogs from './BoardDialogs'
 import BoardTree from './BoardTree'
 import ChangeLogDialog from './ChangeLogDialog'
 import LineView, { LineSwitcher } from './LineView'
 import PositionBar from './PositionBar'
 import ReadOnlyBanner from './ReadOnlyBanner'
 import SearchBox from './SearchBox'
+import SelectionTray from './SelectionTray'
 import SidePanel from './SidePanel'
 import StoreCards from './StoreCards'
 import StoreSheet from './StoreSheet'
+import { BoardActionsContext, type BoardActions, type BoardDialog } from './board-actions'
 import { buildTree, defaultFocus, findNode, flatten, placeOf, storesUnder } from './board-tree'
 import { boardQueryFromParams, boardQueryToParams } from './board-url'
 import { lineChoices, marksByOpsPosition, OPS_LINE } from './line-view'
-import { linesQuery } from './queries'
+import type { DialogCtx } from './dialog-ctx'
+import type { BoardDrag } from './drop-target'
+import { linesQuery, peopleQuery } from './queries'
+import { EMPTY_SELECTION, selectionReducer } from './selection'
 import type { SearchItem } from './search'
 
 /**
@@ -35,6 +41,9 @@ import type { SearchItem } from './search'
  *
  * Behind `canViewOrganisation` (`Organisation:03` on the one permissions answer), failing closed. The board read is
  * `@/core/organisation/board-query` (shared with the duty page's store list).
+ *
+ * Ticket 1002: the actions — the selection tray, drag and drop (stores onto a patch, a person onto a seat), and one
+ * dialog per action on the shared frame with the server's OMS preview. A manager has only the deputy cover.
  */
 export default function HierarchyBoardPage() {
   const { t } = useTranslation('hierarchy-board')
@@ -54,6 +63,9 @@ function Board() {
   const lines = useQuery(linesQuery(day))
   const [sheetStore, setSheetStore] = useState<OrgBoardStore | null>(null)
   const [logFilter, setLogFilter] = useState<ChangeLogFilter | null>(null)
+  const [selection, select] = useReducer(selectionReducer, EMPTY_SELECTION)
+  const [drag, setDrag] = useState<BoardDrag | null>(null)
+  const [dialog, setDialog] = useState<BoardDialog | null>(null)
   const [hits, setHits] = useState<{ positions: Set<string>; stores: Set<string> }>({ positions: new Set(), stores: new Set() })
 
   const roots = useMemo(() => buildTree(board.data?.positions ?? []), [board.data])
@@ -65,6 +77,15 @@ function Board() {
   const boardDay = board.data?.day?.slice(0, 10) ?? day ?? today
   const hasYours = flatten(roots).some((n) => n.position.yours)
   const otherLine = query.line !== OPS_LINE ? lines.data?.lines.find((l) => l.lineCode === query.line) : undefined
+
+  const people = useQuery({ ...peopleQuery(day), enabled: dialog !== null })
+
+  // Another day, or a read-only board, empties the tray.
+  useEffect(() => select({ type: 'clear' }), [boardDay, readOnly])
+
+  const actions: BoardActions = { readOnly, selection, select, drag, setDrag, open: setDialog }
+  const ctx: DialogCtx = { roots, readOnly, defaultDate: boardDay, today, people: people.data }
+  const openFor = (kind: 'cover' | 'vacate' | 'open' | 'rename' | 'reparent' | 'close' | 'merge') => (focus ? () => setDialog({ kind, positionId: focus.position.positionId }) : undefined)
 
   const setFocus = (positionId: string | null) => update((q) => ({ ...q, focus: positionId }))
 
@@ -83,6 +104,7 @@ function Board() {
   }
 
   return (
+    <BoardActionsContext.Provider value={board.data ? actions : null}>
     <div className="flex min-h-0 flex-col gap-3" data-hierarchy-board="" data-read-only={readOnly || undefined}>
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2" data-board-toolbar>
         <LineSwitcher choices={choices} value={query.line} onChange={(line) => update((q) => ({ ...q, line }))} />
@@ -117,12 +139,29 @@ function Board() {
                       node={focus}
                       readOnly={readOnly}
                       day={boardDay}
-                      handlers={{ history: () => setLogFilter({ positionId: focus.position.positionId }) }}
+                      handlers={{
+                        cover: openFor('cover'),
+                        vacate: openFor('vacate'),
+                        open: openFor('open'),
+                        rename: openFor('rename'),
+                        reparent: openFor('reparent'),
+                        close: openFor('close'),
+                        merge: openFor('merge'),
+                        history: () => setLogFilter({ positionId: focus.position.positionId }),
+                      }}
                     />
-                    <p className="text-xs text-muted-foreground" data-focus-store-count>
-                      {t('cards.count')} <Ltr>{storesUnder(focus).length}</Ltr>
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs text-muted-foreground" data-focus-store-count>
+                        {t('cards.count')} <Ltr>{storesUnder(focus).length}</Ltr>
+                      </p>
+                      {!readOnly && storesUnder(focus).length > 0 && (
+                        <Button variant="text" onClick={() => select({ type: 'selectAll', storeCodes: storesUnder(focus).map((s) => s.storeCode) })} data-select-all="">
+                          {t('cards.selectAll')}
+                        </Button>
+                      )}
+                    </div>
                     <StoreCards stores={storesUnder(focus)} deputies={focus.position.deputies} day={boardDay} onOpen={setSheetStore} hits={hits.stores} />
+                    <SelectionTray />
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">{t('tree.empty')}</p>
@@ -138,6 +177,8 @@ function Board() {
         <StoreSheet store={sheetStore} place={placeOf(roots, sheetStore.storeCode)} day={day} boardDay={boardDay} onClose={() => setSheetStore(null)} />
       )}
       {logFilter && <ChangeLogDialog filter={logFilter} onClose={() => setLogFilter(null)} />}
+      {dialog && <BoardDialogs dialog={dialog} ctx={ctx} onClose={() => setDialog(null)} onMoved={() => select({ type: 'clear' })} />}
     </div>
+    </BoardActionsContext.Provider>
   )
 }

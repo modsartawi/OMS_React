@@ -169,3 +169,91 @@ export interface OrgDated {
   /** Free text, at most 30 characters. */
   reasonCode?: string | null
 }
+
+// Command bodies (oms 1002): S/OrganisationCommands.cs, S/OrganisationPositionCommands.cs, S/OrganisationCoverCommands.cs,
+// S/OrganisationService.Lines.cs, S/OrganisationService.StoreClass.cs. Each door has a `…/Preview` twin taking the same body.
+export interface OrgMoveStores extends OrgDated {
+  storeCodes: string[]
+  /** A patch (OPS_SUPERVISOR). */
+  patchPositionId: string
+}
+export interface OrgSeatPerson extends OrgDated {
+  personId: string
+  positionId: string
+}
+export interface OrgEndSeat extends OrgDated {
+  positionId: string
+}
+export interface OrgReplaceHolder extends OrgDated {
+  positionId: string
+  personId: string
+}
+/** Not dated. */
+export interface OrgAddPerson {
+  employeeNumber: string
+  nameEn: string
+  nameAr: string
+  email: string
+  mobile: string
+  jobTitle: string
+}
+/** Not dated: in force at once. */
+export interface OrgEditPerson {
+  personId: string
+  nameEn: string
+  nameAr: string
+  email: string
+  mobile: string
+  jobTitle: string
+}
+export interface OrgOpenPosition extends OrgDated {
+  levelCode: string
+  parentPositionId: string | null
+  nameEn: string
+  nameAr: string
+  personId?: string | null
+}
+export interface OrgClosePosition extends OrgDated {
+  positionId: string
+}
+/** Not dated (in force at once), but keeps a note and a reason. */
+export interface OrgRenamePosition {
+  positionId: string
+  nameEn: string
+  nameAr: string
+  note?: string | null
+  reasonCode?: string | null
+}
+export interface OrgMergePosition extends OrgDated {
+  mergedPositionId: string
+  survivorPositionId: string
+}
+export interface OrgReparentPosition extends OrgDated {
+  positionId: string
+  parentPositionId: string
+}
+export interface OrgAttachLine extends OrgDated {
+  /** An OPX / PRO position. */
+  positionId: string
+  opsPositionIds?: string[]
+  storeCodes?: string[]
+}
+export interface OrgSetStoreClass extends OrgDated {
+  storeCode: string
+  classCode: string
+}
+export interface OrgSetCover extends OrgDated {
+  deputyPersonId: string
+  positionId: string
+  /** The cover's last day, both ends included. Required. */
+  toDate: string | null
+  allStores: boolean
+  storeCodes?: string[]
+}
+export interface OrgEndCover extends OrgDated {
+  coverId: string
+}
+export interface OrgCancelCover {
+  coverId: string
+  note?: string | null
+}

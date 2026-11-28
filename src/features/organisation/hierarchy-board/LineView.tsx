@@ -5,6 +5,7 @@ import Ltr from '@/core/ui/Ltr'
 import { localizedName } from '@/core/util/localized-name'
 import Pill from './Pill'
 import { HolderLine, LevelLabel } from './PositionBits'
+import { useBoardActions } from './board-actions'
 import { indentClass } from './board-tree'
 import { OPS_LINE, lineRows } from './line-view'
 import type { OrgLineView } from './wire'
@@ -29,6 +30,8 @@ export function LineSwitcher({ choices, value, onChange }: { choices: readonly s
  */
 export default function LineView({ line }: { line: OrgLineView }) {
   const { t, i18n } = useTranslation('hierarchy-board')
+  const actions = useBoardActions()
+  const editor = actions && !actions.readOnly ? actions : null
   const rows = lineRows(line)
   return (
     <section className="flex flex-col gap-2" data-line-view={line.lineCode}>
@@ -56,7 +59,13 @@ export default function LineView({ line }: { line: OrgLineView }) {
                   {t('lines.reach')} <Ltr>{p.reachCount}</Ltr>
                 </span>
                 <span className="ms-auto flex gap-1">
-                  <Button variant="outlined" disabled title={t('actions.coming')}>
+                  <Button
+                    variant="outlined"
+                    disabled={!editor}
+                    title={editor ? undefined : t('actions.notYours')}
+                    onClick={editor ? () => editor.open({ kind: 'attach', line: p }) : undefined}
+                    data-line-attach={p.positionId}
+                  >
                     {t('lines.attach')}
                   </Button>
                   <Button variant="outlined" disabled title={t('actions.coming')}>

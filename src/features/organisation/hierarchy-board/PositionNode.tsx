@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Button from '@/core/ui/Button'
 import Ltr from '@/core/ui/Ltr'
@@ -5,7 +6,9 @@ import { fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import Pill from './Pill'
 import { DeputyPills, HolderLine, LevelLabel } from './PositionBits'
+import { useBoardActions } from './board-actions'
 import { indentClass, type BoardNode } from './board-tree'
+import { canDrop } from './drop-target'
 
 export interface TreeProps {
   focusId: string | null
@@ -29,6 +32,9 @@ export default function PositionNode({ node, ...props }: TreeProps & { node: Boa
   const focused = focusId === p.positionId
   const hit = hits?.has(p.positionId) ?? false
   const lineMarks = marks?.get(p.positionId) ?? []
+  const actions = useBoardActions()
+  const [over, setOver] = useState(false)
+  const accepts = !!actions?.drag && canDrop(actions.drag, { kind: 'node', node }, actions.readOnly)
   return (
     <li role="treeitem" aria-level={node.depth + 1} aria-selected={focused} aria-expanded={node.children.length ? true : undefined}>
       <div className={indentClass(node.depth)}>
@@ -37,7 +43,30 @@ export default function PositionNode({ node, ...props }: TreeProps & { node: Boa
           data-focused={focused ? 'true' : undefined}
           data-patch={node.isPatch || undefined}
           data-hit={hit || undefined}
-          className={`flex flex-col gap-0.5 rounded-md border-s-[3px] px-2 py-1 ${focused ? 'bg-primary-050' : ''} ${hit ? 'border-attention' : 'border-transparent'}`}
+          data-drop-target={accepts || undefined}
+          data-drag-over={(accepts && over) || undefined}
+          onDragOver={
+            accepts
+              ? (e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                  if (!over) setOver(true)
+                }
+              : undefined
+          }
+          onDragLeave={() => setOver(false)}
+          onDrop={
+            accepts
+              ? (e) => {
+                  e.preventDefault()
+                  setOver(false)
+                  const drag = actions!.drag
+                  actions!.setDrag(null)
+                  if (drag?.kind === 'stores') actions!.open({ kind: 'move', storeCodes: drag.storeCodes, patchId: p.positionId })
+                }
+              : undefined
+          }
+          className={`flex flex-col gap-0.5 rounded-md border-s-[3px] px-2 py-1 ${focused ? 'bg-primary-050' : ''} ${hit ? 'border-attention' : 'border-transparent'} ${accepts && over ? 'outline-2 outline-dashed outline-primary' : ''}`}
         >
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="shrink-0 text-[11px] text-muted-foreground">

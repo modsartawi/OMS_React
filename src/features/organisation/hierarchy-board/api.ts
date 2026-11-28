@@ -5,7 +5,18 @@
  */
 import { api } from '@/core/api'
 import type { LocalDate } from '@/core/util/date-window'
-import type { OrgBoardPerson, OrgChangeLogLine, OrgLineBoard, OrgPlannedChange, OrgSearchResult, OrgSeatedPerson, OrgUnplaced } from './wire'
+import type {
+  OrgBoardPerson,
+  OrgChangeLogLine,
+  OrgChangeResult,
+  OrgEmployeeMatch,
+  OrgLineBoard,
+  OrgPlannedChange,
+  OrgPreview,
+  OrgSearchResult,
+  OrgSeatedPerson,
+  OrgUnplaced,
+} from './wire'
 
 /** The change log's filters; all blank = everything the viewer may read. */
 export interface ChangeLogFilter {
@@ -54,4 +65,49 @@ export const hierarchyBoardApi = {
   hoursToday(storeCode: string, day?: LocalDate | null): Promise<StoreHoursToday | null> {
     return api.get<StoreHoursToday | null>('StoreDutyWeb/Hours', { storeCode, day })
   },
+  employees(search: string, take = 20): Promise<OrgEmployeeMatch[]> {
+    return api.get<OrgEmployeeMatch[]>('OrganisationWeb/Employees', { search, take })
+  },
+  /** Run a command (oms 1002). */
+  command(door: OrgDoor, body: unknown): Promise<OrgChangeResult> {
+    return api.post<OrgChangeResult>(door, body)
+  },
+  /** The command's `…/Preview` twin: the same body, nothing written, the OMS before/after and the warnings. */
+  preview(door: OrgDoor, body: unknown): Promise<OrgPreview> {
+    return api.post<OrgPreview>(`${door}/Preview`, body)
+  },
 }
+
+/**
+ * The organisation command doors (wire-organisation §3-4). Head-office doors need `Organisation:02`; the manager's
+ * `Covers/Mine*` doors need only `Organisation:03` (the model checks the reach at the moment of the act). 🚩 Reverse,
+ * Cancel planned and Edit planned have NO door on the server yet (wire-organisation §5) — they are not listed.
+ */
+export const ORG_DOORS = {
+  move: 'OrganisationWeb/Moves',
+  seat: 'OrganisationWeb/Seats',
+  vacate: 'OrganisationWeb/Seats/End',
+  replace: 'OrganisationWeb/Seats/Replace',
+  addPerson: 'OrganisationWeb/People',
+  editPerson: 'OrganisationWeb/People/Edit',
+  open: 'OrganisationWeb/Positions',
+  close: 'OrganisationWeb/Positions/Close',
+  rename: 'OrganisationWeb/Positions/Rename',
+  merge: 'OrganisationWeb/Positions/Merge',
+  reparent: 'OrganisationWeb/Positions/Reparent',
+  attach: 'OrganisationWeb/Attachments',
+  storeClass: 'OrganisationWeb/StoreClass',
+  cover: 'OrganisationWeb/Covers',
+  coverEnd: 'OrganisationWeb/Covers/End',
+  coverCancel: 'OrganisationWeb/Covers/Cancel',
+  myCover: 'OrganisationWeb/Covers/Mine',
+  myCoverEnd: 'OrganisationWeb/Covers/Mine/End',
+  myCoverCancel: 'OrganisationWeb/Covers/Mine/Cancel',
+} as const
+export type OrgDoor = (typeof ORG_DOORS)[keyof typeof ORG_DOORS]
+
+/** The cover doors: the head office's, or a manager's (`board.readOnly`) `Mine` twins. */
+export const coverDoors = (readOnly: boolean) =>
+  readOnly
+    ? { set: ORG_DOORS.myCover, end: ORG_DOORS.myCoverEnd, cancel: ORG_DOORS.myCoverCancel }
+    : { set: ORG_DOORS.cover, end: ORG_DOORS.coverEnd, cancel: ORG_DOORS.coverCancel }

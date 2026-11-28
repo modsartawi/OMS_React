@@ -37,7 +37,10 @@ export const changeLogQuery = (filter: ChangeLogFilter) =>
     queryFn: () => hierarchyBoardApi.changeLog(filter),
   })
 
-export const hoursTodayQuery = (storeCode: string, day: LocalDate | null) =>
+export const employeesQuery = (search: string) =>
+  queryOptions({ queryKey: ['organisation', 'employees', search] as const, queryFn: () => hierarchyBoardApi.employees(search) })
+
+export const hoursTodayQuery =(storeCode: string, day: LocalDate | null) =>
   queryOptions({
     queryKey: ['organisation', 'duty-hours', storeCode, day$(day)] as const,
     queryFn: () => hierarchyBoardApi.hoursToday(storeCode, day),

@@ -14,8 +14,9 @@ import ChangeKind from './ChangeKind'
 import Pill, { type PillTone } from './Pill'
 import StoreCards from './StoreCards'
 import { holderHasLeftQuery, peopleQuery, plannedQuery, seatedWithoutLoginQuery, unplacedQuery } from './queries'
+import { useBoardActions } from './board-actions'
 import { openSideTab, sideTabsFor, type SideTab } from './side-tabs'
-import type { OrgSeatedPerson } from './wire'
+import type { OrgBoardPerson, OrgSeatedPerson } from './wire'
 
 const PANEL_ID = 'hierarchy-board-side-panel'
 const BADGE_TONE: Partial<Record<SideTab, PillTone>> = { unplaced: 'warn', holderLeft: 'bad', noLogin: 'bad', planned: 'post' }
@@ -116,9 +117,13 @@ export default function SidePanel({ readOnly, day, boardDay, onOpenStore }: Side
                         {c.reasonCode && <Ltr>{c.reasonCode}</Ltr>} {c.note && <bdi>{c.note}</bdi>}
                       </span>
                     )}
-                    <div>
-                      <Button variant="outlined" disabled title={t('actions.coming')} data-planned-cancel={c.changeSetId}>
+                    {/* No server door yet for cancel / edit planned (wire-organisation §5): shown, disabled. */}
+                    <div className="flex gap-1">
+                      <Button variant="outlined" disabled title={t('actions.noDoor')} data-planned-cancel={c.changeSetId}>
                         {t('panel.planned.cancel')}
+                      </Button>
+                      <Button variant="outlined" disabled title={t('actions.noDoor')} data-planned-edit={c.changeSetId}>
+                        {t('panel.planned.edit')}
                       </Button>
                     </div>
                   </li>
@@ -158,6 +163,8 @@ function Loaded<T>({
 
 function SeatedList({ people, hint, action, kind }: { people: OrgSeatedPerson[]; hint: string; action?: string; kind: string }) {
   const { t, i18n } = useTranslation('hierarchy-board')
+  const actions = useBoardActions()
+  const editor = actions && !actions.readOnly ? actions : null
   return (
     <ul className="flex flex-col gap-2 text-xs" data-seated-list={kind}>
       {people.map((p) => (
@@ -180,7 +187,12 @@ function SeatedList({ people, hint, action, kind }: { people: OrgSeatedPerson[];
           <span className="text-muted-foreground">{hint}</span>
           {action && (
             <div>
-              <Button variant="outlined" disabled title={t('actions.coming')}>
+              <Button
+                variant="outlined"
+                disabled={!editor || p.holdsBy !== 'SEAT'}
+                onClick={editor ? () => editor.open({ kind: 'vacate', positionId: p.positionId }) : undefined}
+                data-end-seat={p.positionId}
+              >
                 {action}
               </Button>
             </div>
@@ -191,12 +203,38 @@ function SeatedList({ people, hint, action, kind }: { people: OrgSeatedPerson[];
   )
 }
 
-function PeopleList({ people }: { people: { personId: string; employeeNumber: string; nameEn: string; nameAr: string; jobTitle: string; seatPositionId: string | null; seatPositionNameEn: string }[] }) {
+/** The People tab (ticket 1002: the editor drags a person onto a seat slot, adds a person, and edits one). */
+function PeopleList({ people }: { people: OrgBoardPerson[] }) {
   const { t, i18n } = useTranslation('hierarchy-board')
+  const actions = useBoardActions()
+  const editor = actions && !actions.readOnly ? actions : null
   return (
+    <div className="flex flex-col gap-2">
+      {editor && (
+        <div>
+          <Button variant="outlined" onClick={() => editor.open({ kind: 'person' })} data-add-person="">
+            {t('panel.people.add')}
+          </Button>
+        </div>
+      )}
     <ul className="flex flex-col gap-1 text-xs" data-people-list>
       {people.map((p) => (
-        <li key={p.personId} className="flex flex-wrap items-center gap-1.5 rounded-md border border-border px-2 py-1">
+        <li
+          key={p.personId}
+          className={`flex flex-wrap items-center gap-1.5 rounded-md border border-border px-2 py-1 ${editor ? 'cursor-grab' : ''}`}
+          data-person={p.personId}
+          draggable={editor ? true : undefined}
+          onDragStart={
+            editor
+              ? (e) => {
+                  e.dataTransfer.setData('text/plain', p.employeeNumber)
+                  editor.setDrag({ kind: 'person', personId: p.personId })
+                }
+              : undefined
+          }
+          onDragEnd={editor ? () => editor.setDrag(null) : undefined}
+          title={editor ? t('slot.holder') : undefined}
+        >
           <bdi className="font-medium">{localizedName(p, i18n.language)}</bdi>
           <span className="text-muted-foreground">
             <Ltr>{p.jobTitle ? formatPair(p.employeeNumber, p.jobTitle) : p.employeeNumber}</Ltr>
@@ -206,8 +244,16 @@ function PeopleList({ people }: { people: { personId: string; employeeNumber: st
               {t('panel.people.seated')}
             </Pill>
           )}
+          {editor && (
+            <span className="ms-auto">
+              <Button variant="text" onClick={() => editor.open({ kind: 'person', person: p })} data-edit-person={p.personId}>
+                {t('panel.people.edit')}
+              </Button>
+            </span>
+          )}
         </li>
       ))}
     </ul>
+    </div>
   )
 }

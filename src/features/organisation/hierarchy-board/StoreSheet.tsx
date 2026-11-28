@@ -16,9 +16,11 @@ import { SHEET_BODY } from '@/core/ui/sheet-table'
 import { formatPair, formatRange } from '@/core/util/bidi'
 import type { LocalDate } from '@/core/util/date-window'
 import { localizedName } from '@/core/util/localized-name'
+import Button from '@/core/ui/Button'
 import { ChangeLogTable } from './ChangeLogDialog'
 import { LevelLabel } from './PositionBits'
 import Pill from './Pill'
+import { useBoardActions } from './board-actions'
 import type { BoardNode } from './board-tree'
 import { changeLogQuery, hoursTodayQuery } from './queries'
 import { classFromLog, hoursOn } from './store-sheet'
@@ -47,6 +49,8 @@ export default function StoreSheet({ store, place, day, boardDay, onClose }: Sto
   const log = useQuery(changeLogQuery({ storeCode: store.storeCode }))
   const hours = useQuery({ ...hoursTodayQuery(store.storeCode, day), enabled: duty })
   const storeClass = log.data ? classFromLog(log.data) : null
+  const actions = useBoardActions()
+  const editor = actions && !actions.readOnly ? actions : null
   const today = hoursOn(hours.data, boardDay)
   // Patch first, up to the top: "patch › senior › district › director".
   const upward = [...place].reverse()
@@ -101,6 +105,17 @@ export default function StoreSheet({ store, place, day, boardDay, onClose }: Sto
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">{log.isPending ? t('panel.loading') : t('sheet.classUnknown')}</span>
+          )}
+          {editor && (
+            <div>
+              <Button
+                variant="outlined"
+                onClick={() => editor.open({ kind: 'storeClass', storeCode: store.storeCode, storeName: store.nameEn, current: storeClass?.classCode ?? null })}
+                data-set-class={store.storeCode}
+              >
+                {t('sheet.setClass')}
+              </Button>
+            </div>
           )}
         </section>
 

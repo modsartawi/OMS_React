@@ -60,15 +60,219 @@
     },
     "planned": {
       "empty": "No changes are planned.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "edit": "Edit…"
     },
     "people": {
       "empty": "No people in the record.",
-      "seated": "Seated"
+      "seated": "Seated",
+      "add": "Add person…",
+      "edit": "Edit…"
     }
   },
   "dialog": {
-    "title": "Change the organisation"
+    "title": "Change the organisation",
+    "date": "Effective date",
+    "reason": "Reason",
+    "reasonNone": "No reason given",
+    "reasonHint": "The reason list waits on the owner to confirm it.",
+    "note": "Note",
+    "noteRequired": "Required: the date is in the past.",
+    "undated": "In force at once: this change takes no date.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "done": "Saved.",
+    "donePlanned": "Saved as planned for {{date}}.",
+    "onSaveFailed": "Saved. OMS could not be written now; tonight’s run will catch up.",
+    "refusedTitle": "The change was refused",
+    "failed": "The change could not be saved.",
+    "notGrantedTitle": "No change grant",
+    "notGranted": "Your account does not hold the grant for this change. Ask an administrator if you need it.",
+    "warnings": "Warnings",
+    "when": {
+      "todayLabel": "In force today.",
+      "today": "OMS is written as soon as you save, and again tonight.",
+      "plannedLabel": "Planned.",
+      "planned": "Shown apart from what is in force until that day. OMS is written on that night.",
+      "pastLabel": "Past date.",
+      "past": "In force at once; OMS is written now. The log keeps both the effective date and today."
+    },
+    "preview": {
+      "title": "What OMS will show",
+      "none": "No OMS column changes.",
+      "blank": "(blank)",
+      "more": "More changed cells not shown:",
+      "loading": "Asking the server what OMS will show…",
+      "waiting": "The preview appears once the form is complete.",
+      "failed": "The preview could not be loaded.",
+      "col": {
+        "store": "Store",
+        "column": "Column",
+        "now": "Now",
+        "after": "After"
+      }
+    },
+    "name": {
+      "en": "Name (English)",
+      "ar": "Name (Arabic)",
+      "required": "The English name is required.",
+      "tooLong": "At most 30 characters.",
+      "notLatin": "Latin letters, digits and . , ' & ( ) / _ - only."
+    },
+    "reasonCode": {
+      "REORGANISATION": "Reorganisation",
+      "NEW_STORE": "New store",
+      "LEAVE": "Leave",
+      "LEFT_COMPANY": "Left the company",
+      "PROMOTION_TRANSFER": "Promotion or transfer",
+      "CORRECTION": "Correction",
+      "OTHER": "Other"
+    },
+    "warning": {
+      "OrgOldSeatFallsVacant": "This person leaves the seat they hold; it falls vacant and the manager above acts for it.",
+      "OrgActingPerson": "Until the seat is filled, the manager above acts for it and OMS shows them.",
+      "OrgHolderLeftWithoutSeat": "The holder is left without a seat.",
+      "OrgEnglishNameShared": "Another person has the same English name."
+    },
+    "refusal": {
+      "OrgRequired": "A required field is missing.",
+      "OrgPastDateNeedsNote": "A past date needs a note.",
+      "OrgPastDateBeforeCutOver": "The date is before the day the organisation record started.",
+      "OrgPatchNotSupervisor": "Stores move to a patch only.",
+      "OrgStoreKeptOff": "A store is kept off the tree and cannot be placed.",
+      "OrgTwoPositionsAtOneLevel": "This would put a store under two positions of one level.",
+      "OrgStoreInTwoPatches": "A store would sit in two patches at once.",
+      "OrgPositionHeld": "The seat is held. Drop the person on it to replace the holder.",
+      "OrgPositionVacant": "The seat is already vacant.",
+      "OrgPositionNotOpen": "The position is not open on this day.",
+      "OrgPersonUnknown": "This person is not in the record.",
+      "OrgPersonAlreadySeated": "This person already holds this seat.",
+      "OrgNotAUaEmployee": "This employee number is not a Ua employee.",
+      "OrgEmployeeNumberTaken": "This employee is already in the record.",
+      "OrgNameNotLatin": "The English name must use Latin letters and at most 30 characters.",
+      "OrgNameTaken": "Another open position on this line has this name.",
+      "OrgLevelUnknown": "This level is not known.",
+      "OrgParentInvalid": "The parent must be one level above.",
+      "OrgPositionHasStores": "The position still has stores. Move them first.",
+      "OrgPositionHasChildren": "The position still has positions under it.",
+      "OrgMergeIntoItself": "A patch cannot merge into itself.",
+      "OrgParentChangePlanned": "A change of parent is already planned for this position.",
+      "OrgAttachNotOtherLine": "Only an OPX or Pro position attaches.",
+      "OrgAttachTargetInvalid": "The attachment target is not valid.",
+      "OrgNotAttached": "This is not attached.",
+      "OrgStoreClassUnknown": "The class must be A, B, C or D.",
+      "OrgStoreClassUnchanged": "The store already has this class.",
+      "OrgCoverNeedsEnd": "A cover needs its last day.",
+      "OrgCoverEndBeforeStart": "The last day is before the first.",
+      "OrgCoverOverlaps": "This overlaps another cover on the same stores.",
+      "OrgDeputyIsHolder": "The deputy cannot be the holder.",
+      "OrgCoverStoreNotUnder": "A chosen store is not under this position.",
+      "OrgCoverDatesInvalid": "The cover dates are not valid.",
+      "OrgCoverUnknown": "This cover no longer exists.",
+      "OrgManagerNoSeat": "Your login matches no seated person.",
+      "OrgCoverOnOwnPosition": "You cannot set a cover on your own position.",
+      "OrgStoreOutsideReach": "A store is outside your reach.",
+      "OrgManagerModelFault": "Your place in the organisation could not be read."
+    },
+    "move": {
+      "title": "Move stores",
+      "stores": "Stores to move",
+      "to": "To patch",
+      "pickPatch": "Pick a patch",
+      "hint": "One change set, one date and one reason for every store. The old placement ends the day before."
+    },
+    "seat": {
+      "titleSeat": "Seat a person",
+      "titleReplace": "Replace the holder",
+      "person": "Person",
+      "pickPerson": "Pick a person",
+      "position": "Position",
+      "vacantToday": "The seat is vacant today.",
+      "leaves": "Leaves the seat the day before:",
+      "holdsAnother": "This person holds another seat, which falls vacant:",
+      "dateReplace": "New holder’s first day"
+    },
+    "vacate": {
+      "title": "Make vacant",
+      "leaves": "Leaves the seat:",
+      "acting": "Until it is filled, this person acts for it and OMS shows them:",
+      "date": "First vacant day"
+    },
+    "open": {
+      "title": "Open a position",
+      "under": "Under",
+      "level": "Level",
+      "person": "Seat a person (optional)",
+      "vacant": "Opens vacant"
+    },
+    "close": {
+      "title": "Close the position",
+      "closes": "Closes:",
+      "hint": "A position with stores or positions under it cannot close.",
+      "date": "First closed day"
+    },
+    "rename": {
+      "title": "Rename the position",
+      "hint": "In force at once; the position keeps its id."
+    },
+    "merge": {
+      "title": "Merge the patch",
+      "survivor": "Survivor",
+      "pick": "Pick the surviving patch",
+      "hint": "Every store moves to the survivor and this patch closes. Its holder is left without a seat."
+    },
+    "reparent": {
+      "title": "Move under another position",
+      "parent": "New parent",
+      "pick": "Pick the new parent",
+      "hint": "The parent must be one level above."
+    },
+    "person": {
+      "titleAdd": "Add a person",
+      "titleEdit": "Edit the person",
+      "employee": "Ua employee",
+      "search": "Search by employee number or name",
+      "none": "No employee matches.",
+      "inRecord": "Already in the record",
+      "picked": "Employee:",
+      "email": "Email",
+      "mobile": "Mobile",
+      "jobTitle": "Job title",
+      "overwriteHint": "The People list does not carry email or mobile: what you type here replaces them, and blank clears them."
+    },
+    "cover": {
+      "title": "Deputy cover",
+      "existing": "Covers on this position",
+      "endEarly": "End early…",
+      "cancelPlanned": "Cancel…",
+      "deputy": "Deputy",
+      "pickDeputy": "Pick a deputy",
+      "stores": "Stores",
+      "all": "All stores",
+      "some": "Some stores",
+      "from": "First day",
+      "until": "Last day",
+      "endRequired": "The last day is required.",
+      "endBeforeStart": "The last day is before the first.",
+      "hint": "The holder keeps the seat. Overlapping covers on the same stores are refused.",
+      "mine": "You set this cover as the manager above.",
+      "endTitle": "End the cover",
+      "endDate": "First day no longer covered",
+      "cancelTitle": "Cancel the planned cover",
+      "cancelHint": "The cover has not started; it is removed."
+    },
+    "attach": {
+      "title": "Attach to Operations",
+      "ops": "Operations positions",
+      "stores": "Named stores",
+      "storesHint": "Store codes, separated by spaces or commas.",
+      "hint": "The line position reaches every store under what it is attached to."
+    },
+    "storeClass": {
+      "title": "Set the store class",
+      "class": "Class"
+    }
   },
   "log": {
     "title": "Change log",
@@ -76,7 +280,7 @@
     "failed": "The change log could not be loaded.",
     "close": "Close",
     "reverse": "Reverse…",
-    "reverseHint": "Enters the opposite change with the same effective date; both stay in the log. Available with the board's change actions.",
+    "reverseHint": "Enters the opposite change with the same effective date; both stay in the log. Not available yet: the server has no door for it.",
     "seedNotReversible": "The seed cannot be reversed.",
     "col": {
       "set": "Set",
@@ -118,7 +322,10 @@
     "movePlanned": "Move planned",
     "movePlannedOn": "Moves on {{date}}",
     "closed": "Closed",
-    "count": "Stores:"
+    "count": "Stores:",
+    "selectAll": "Select all",
+    "select": "Select {{code}}",
+    "selected": "Selected"
   },
   "lines": {
     "markTitle": "Reached by the {{line}} line",
@@ -135,7 +342,12 @@
     "merge": "Merge into…",
     "history": "History",
     "coming": "Available with the board's change actions.",
-    "notYours": "Read-only: this change is made by head office."
+    "notYours": "Read-only: this change is made by head office.",
+    "open": "Open position…",
+    "close": "Close…",
+    "rename": "Rename…",
+    "reparent": "Move under…",
+    "noDoor": "Not available yet: the server has no door for this change (BackOffice follow-up)."
   },
   "toolbar": {
     "asOf": "As of",
@@ -174,6 +386,18 @@
       "open24": "Open 24 hours.",
       "nextDay": "next day",
       "failed": "Today's hours could not be loaded."
-    }
+    },
+    "setClass": "Set class…"
+  },
+  "tray": {
+    "selected": "Stores selected:",
+    "hint": "Drag any of them onto a patch to move them all.",
+    "moveTo": "Move to…",
+    "clear": "Clear"
+  },
+  "slot": {
+    "vacant": "Vacant: drop a person here",
+    "replace": "Drop a person to replace",
+    "holder": "Drag the holder onto another seat"
   }
 }

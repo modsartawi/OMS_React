@@ -4,7 +4,9 @@ import Button from '@/core/ui/Button'
 import Ltr from '@/core/ui/Ltr'
 import { fsi } from '@/core/util/bidi'
 import Pill from './Pill'
+import { useBoardActions } from './board-actions'
 import { coveredOn } from './board-tree'
+import { dragPayload } from './selection'
 
 export interface StoreCardsProps {
   stores: readonly OrgBoardStore[]
@@ -21,20 +23,49 @@ export interface StoreCardsProps {
  * The store cards of the focused position (ticket 1001), read-only: the code (mono), the name (the server has only
  * the English one, shown in a `<bdi>` in both languages), and the pills deputy / move planned / closed / yours.
  * The store class pill waits on BackOffice (`OrgBoardStore` carries no class; wire-organisation §5).
+ *
+ * Ticket 1002: for the editor each card has a select box (the tray) and drags — the whole selection when it is
+ * selected, else itself alone — onto a patch. A read-only board's cards neither select nor drag.
  */
 export default function StoreCards({ stores, deputies, day, onOpen, hits }: StoreCardsProps) {
   const { t } = useTranslation('hierarchy-board')
+  const actions = useBoardActions()
+  const live = actions && !actions.readOnly ? actions : null
   if (stores.length === 0) return <p className="text-sm text-muted-foreground">{t('cards.empty')}</p>
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2" data-store-cards>
-      {stores.map((s) => (
+      {stores.map((s) => {
+        const selected = live?.selection.storeCodes.includes(s.storeCode) ?? false
+        return (
         <li
           key={s.storeCode}
           data-card={s.storeCode}
           data-hit={hits?.has(s.storeCode) || undefined}
-          className={`flex flex-col gap-1 rounded-lg border bg-card p-2 ${hits?.has(s.storeCode) ? 'border-attention ring-2 ring-attention' : 'border-border'} ${s.closed ? 'opacity-70' : ''}`}
+          data-selected={selected || undefined}
+          draggable={live ? true : undefined}
+          onDragStart={
+            live
+              ? (e) => {
+                  const drag = dragPayload(live.selection, s.storeCode)
+                  e.dataTransfer.setData('text/plain', drag.storeCodes.join(' '))
+                  e.dataTransfer.effectAllowed = 'move'
+                  live.setDrag(drag)
+                }
+              : undefined
+          }
+          onDragEnd={live ? () => live.setDrag(null) : undefined}
+          className={`flex flex-col gap-1 rounded-lg border p-2 ${selected ? 'bg-primary-050' : 'bg-card'} ${hits?.has(s.storeCode) ? 'border-attention ring-2 ring-attention' : selected ? 'border-primary' : 'border-border'} ${s.closed ? 'opacity-70' : ''} ${live ? 'cursor-grab' : ''}`}
         >
           <div className="flex flex-wrap items-center gap-1">
+            {live && (
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={() => live.select({ type: 'toggle', storeCode: s.storeCode })}
+                aria-label={t('cards.select', { code: fsi(s.storeCode) })}
+                data-select-card={s.storeCode}
+              />
+            )}
             <Button
               variant="text"
               onClick={() => onOpen(s)}
@@ -57,7 +88,8 @@ export default function StoreCards({ stores, deputies, day, onOpen, hits }: Stor
             <bdi>{s.nameEn}</bdi>
           </span>
         </li>
-      ))}
+        )
+      })}
     </ul>
   )
 }

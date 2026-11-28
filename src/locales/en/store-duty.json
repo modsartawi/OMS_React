@@ -237,15 +237,185 @@
   },
   "propose": {
     "title": "Propose a change",
+    "button": "Propose this change…",
+    "noDraft": "Change the week first, then propose it.",
+    "notResponsible": "Only the store's supervisor, a manager above it, or the duty administrator can change its hours.",
+    "kindLabel": "Kind",
+    "kind": {
+      "NORMAL": "Normal",
+      "TEMPORARY": "Temporary",
+      "PERIOD": "Period"
+    },
+    "kindHint": {
+      "NORMAL": "lasting, from a date",
+      "TEMPORARY": "from – to, with a reason",
+      "PERIOD": "hours for a calendar period"
+    },
+    "period": "Period",
+    "periodPick": "Choose a period",
+    "periodHint": "To split it, propose one roster per part.",
+    "from": "From",
+    "to": "To",
+    "reason": "Reason",
+    "reasonPick": "Choose a reason",
+    "reasons": {
+      "STAFFING": "Staffing",
+      "BUSINESS_NEED": "Business need",
+      "NEW_STORE": "New store",
+      "SALES": "Sales",
+      "HOST_SITE": "Host site",
+      "OTHER": "Other"
+    },
+    "note": "Note",
+    "normalNote": "A normal roster has no end. It replaces the current normal roster from its start.",
+    "also": {
+      "title": "Also for other stores",
+      "patch": "{{name}}: {{count}} more",
+      "none": "None",
+      "caption": "Each store gets its own proposal and its own decision.",
+      "empty": "You are responsible for no other store.",
+      "store": "Also for {{store}}"
+    },
+    "route": {
+      "label": "Goes to",
+      "loading": "Working out who decides…",
+      "atOnce": "nobody: it applies at once.",
+      "step": "{{name}}, {{level}}.",
+      "count": "Proposals: {{count}}.",
+      "unchanged": "Nothing changes until approved.",
+      "failed": "Who decides could not be worked out."
+    },
+    "warn": {
+      "pastStart": "The start is today or earlier: hours already sent to OMS for past days are not rewritten.",
+      "overlaps": "This overlaps a proposal already waiting for this store."
+    },
+    "problem": {
+      "fromRequired": "Choose the first day.",
+      "toRequired": "Choose the last day.",
+      "toBeforeFrom": "The last day is before the first.",
+      "reasonRequired": "A temporary roster needs a reason.",
+      "periodRequired": "Choose the period.",
+      "outsidePeriod": "A period roster lies inside its period."
+    },
+    "send": "Send for approval",
+    "cancel": "Cancel",
+    "sent": "Sent for approval.",
+    "sentAtOnce": "Applied at once.",
+    "waitingFor": "waiting for {{name}}, {{level}} {{position}}",
+    "waitingForNobody": "waiting: nobody holds the {{level}} step",
+    "fromOnly": "from {{from}}",
+    "waiting": {
+      "badge": "waiting",
+      "movedUp": "moved up",
+      "overlaps": "overlaps another waiting proposal",
+      "proposedBy": "proposed by {{name}}",
+      "withdraw": "Withdraw",
+      "withdrawn": "Proposal withdrawn.",
+      "startFrom": "Start a change from this",
+      "loadFailed": "The waiting proposals could not be loaded."
+    },
+    "preview": "Show waiting proposals as if approved",
+    "previewHint": "On this screen only: nothing is approved.",
     "refusal": {
-      "fallback": "The proposal could not be sent."
+      "fallback": "The proposal could not be sent.",
+      "DutyNotResponsible": "You are not responsible for this store today, so you cannot propose its hours.",
+      "DutyModelFault": "The organisation record has a fault for this store. Ask the organisation editor to check it.",
+      "DutyProposalUnknown": "This proposal no longer exists. The list has been refreshed.",
+      "DutyProposalNotWaiting": "This proposal is no longer waiting. The list has been refreshed.",
+      "DutyNotYourStep": "This step is not yours to decide.",
+      "DutyStepDecidedByOther": "Someone else has already decided this step. The list has been refreshed.",
+      "DutyRejectNeedsNote": "A rejection needs a reason.",
+      "DutyNotProposer": "Only the person who proposed it can withdraw it.",
+      "DutyPeriodEnded": "This period has already ended.",
+      "DutyNothingToConfirm": "There are no hours from last year to confirm for this store.",
+      "DutyMissingNoSeat": "This list is for the supervisor and the managers above."
     }
   },
   "awaiting": {
-    "title": "Awaiting my decision"
+    "title": "Awaiting my decision",
+    "caption": "A step you do not decide in two working days (Sun–Thu) moves up to the next level. The first of the holder and a deputy to decide settles it.",
+    "empty": "Nothing is waiting for your decision.",
+    "loadFailed": "The proposals could not be loaded.",
+    "col": {
+      "store": "Store",
+      "change": "Change",
+      "days": "Days that change, before → after",
+      "proposedBy": "Proposed by",
+      "step": "Step",
+      "actions": "Actions"
+    },
+    "startsInPast": "starts in the past",
+    "same": "same hours as in force",
+    "closed": "closed",
+    "open24": "24 hours",
+    "day": {
+      "1": "Sun",
+      "2": "Mon",
+      "3": "Tue",
+      "4": "Wed",
+      "5": "Thu",
+      "6": "Fri",
+      "7": "Sat"
+    },
+    "level": {
+      "OPS_SUPERVISOR": "Supervisor",
+      "OPS_SENIOR": "Senior",
+      "OPS_DISTRICT": "District",
+      "OPS_DIRECTOR": "Director",
+      "DUTY_ADMIN": "Head office"
+    },
+    "headOffice": "waits for head office",
+    "movesUp": "moves up {{date}}",
+    "approve": "Approve",
+    "reject": "Reject…",
+    "openStore": "Open store",
+    "approved": "Approved.",
+    "rejected": "Rejected.",
+    "rejectDialog": {
+      "title": "Reject the proposal",
+      "note": "Reason",
+      "hint": "The proposer sees it.",
+      "required": "A rejection needs a reason.",
+      "confirm": "Reject",
+      "cancel": "Cancel"
+    }
   },
   "missing": {
-    "title": "Missing period hours"
+    "title": "Missing period hours",
+    "period": "Period",
+    "periodNone": "No period needs its hours confirmed now.",
+    "countWaiting": "Waiting: {{count}}",
+    "countNothing": "Nothing proposed: {{count}}",
+    "confirm": "Confirm last year's hours unchanged for the ticked…",
+    "col": {
+      "tick": "Tick",
+      "store": "Store",
+      "patch": "Patch",
+      "state": "State",
+      "lastYear": "Last year's hours",
+      "actions": "Actions"
+    },
+    "state": {
+      "WAITING": "waiting for a decision",
+      "NOTHING_PROPOSED": "nothing proposed"
+    },
+    "part": "{{dates}}: {{hours}} h a week",
+    "emptyDraft": "no hours last year: an empty draft",
+    "openDraft": "Open the draft",
+    "openStore": "Open store",
+    "tickRow": "Tick {{store}}",
+    "notForYou": "This list is for the supervisor and the managers above.",
+    "loadFailed": "The missing list could not be loaded.",
+    "footer": "Last year's hours never go live by themselves: until a period roster is approved, the normal week stays in force.",
+    "confirmDialog": {
+      "title": "Confirm last year's hours unchanged",
+      "intro": "One proposal per store and part goes through the approval chain.",
+      "parts": "Parts",
+      "note": "Note",
+      "send": "Confirm",
+      "cancel": "Cancel",
+      "done": "Sent for approval: {{count}}."
+    }
   },
   "calendar": {
     "title": "Calendar periods",

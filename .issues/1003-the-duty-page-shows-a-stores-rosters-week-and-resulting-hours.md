@@ -27,10 +27,10 @@ UI (oms-react) → SIS.Api endpoints of the BackOffice tickets it is blocked by
 
 ## Proof (→ `tdd` red-green cycles)
 
-- [ ] `WeekEditor_LiveChecks` · vitest
-- [ ] `WeeklyHours_Computed` · vitest
-- [ ] `ResultingHours_ColouredByRoster` · vitest
-- [ ] `Rtl_TimelineMirrors` · vitest
+- [x] `WeekEditor_LiveChecks` · vitest
+- [x] `WeeklyHours_Computed` · vitest
+- [x] `ResultingHours_ColouredByRoster` · vitest
+- [x] `Rtl_TimelineMirrors` · vitest
 - [ ] HITL: walked against a BackOffice host in English and Arabic, light and dark
 
 ## Boundaries
@@ -44,3 +44,37 @@ Proof green.
 ## Blocked by
 
 BackOffice 4476
+
+## Comments
+
+**2026-11-28 — built on stubs (branch `t1003`).** The four vitest Proofs are green: `week.test.ts`
+(`WeekEditor_LiveChecks`, `WeeklyHours_Computed`), `resulting-hours.test.ts` (`ResultingHours_ColouredByRoster`),
+`timeline.test.ts` (`Rtl_TimelineMirrors`, incl. a static-markup render of the timeline in EN and AR). Extra pure tests:
+`store-list.test.ts`, `direct-write.test.ts`, `week-i18n.test.ts`. `checkWeek` mirrors the server's `DutyWeek.Check`
+(codes, order, `closesNextDay` never inferred; an equal overnight close passes; Saturday wraps to Sunday), not the
+4409 prototype. Weekly hours are exact (unrounded). The calendar is coloured **by roster**: the server's legend index
+picks `--chart-1..5` (wrapping), `-1` = no colour; the kind shows as a T / P letter (owner may still prefer by-kind).
+
+The stubbed drive `tools/organisation-1003-drive.mjs` passes 76/76 in EN/AR × light/dark (run with `DRIVE_PORT` and,
+where Playwright's browser is not downloaded, `DRIVE_CHANNEL=chrome`). The HITL walk against a real BackOffice host
+stays open.
+
+Server gaps — degraded, no endpoint invented:
+
+- **Store list marks.** No duty list door: the list is built from `OrganisationWeb/Board` (patch, holder / "vacant,
+  acting", "yours"). The roster-today T / P marks and the waiting dot are left out, with a one-line note. Follow-up:
+  `GET StoreDutyWeb/Stores?day=` → `{storeCode, kindToday, waiting}[]`.
+- **Day-pick live counts.** No door: the "Common days" are this week's own shapes plus fixed seeds, with no count and
+  a note. Follow-up: `GET StoreDutyWeb/CommonDays?dayNo=`.
+- **Store class pill** in the header waits on `classCode` on `OrgBoardStore`.
+- **"Start a change from this"** for a roster other than today's: `DutyRosterRow` carries no days, so the editor
+  loads the roster through `StoreDutyWeb/Hours?day=<its fromDate>` and refuses (toast) when another roster wins that
+  day. A `days` field on the row (or `Hours?rosterId=`) would make this exact.
+- **Temporary reason** is free text (no catalogue yet; owner to confirm).
+- Arabic does not render in this build (the app's i18n is en-only at runtime; the AR file is complete and the page
+  mirrors under `dir=rtl`).
+
+For 1004: `api.ts` exports `waitingQuery(storeCode, enabled)` (`Proposals/Waiting`, key
+`['store-duty','store',storeCode,'waiting']`), read only while `previewWaiting` is on; `proposals-api` may reuse the
+key. `WaitingRows` mounts inside its own `<tbody>` above the rosters (seven columns); `ProposeButton` gets
+`duty-store.draft` (null until the editor holds a change for this store).

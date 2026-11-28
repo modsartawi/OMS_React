@@ -12,6 +12,8 @@
  * days just before) and a custom baseline's days (`bf`, `bt`): one baseline for the whole page, the verdict tile's too.
  * 4517 adds the open drill-down (`dd`; absent = by store / region / channel) and, on that one, its key (`by=region|channel`;
  * absent = by store), so a link, a saved tile and the copilot's link open the same figures with the same table open.
+ * 4516 adds a coupon's single code (`code`): its campaign opens with the Codes drill-down expanded on it. Every kind
+ * other than a bonus buy names itself (`kind=coupon|bank_card|web_promotion`) and its key rides in `bb`.
  */
 import type {
   PromotionBaseline,
@@ -70,6 +72,8 @@ export interface PpState {
   drill?: PpDrill
   /** 4517: the "where" drill-down's key; absent = by store. */
   where?: PpWhere
+  /** 4516: a coupon's single code (`code`), typed in the find box: the Codes drill-down opens with it expanded. */
+  code?: string
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -125,6 +129,7 @@ export function ppStateOf(params: URLSearchParams): PpState {
     .slice(0, MAX_AGAINST)
   const len = params.get('len')
   const length: PromotionRunLength | undefined = len === 'first_n_days' || len === 'whole' ? len : undefined
+  const code = params.get('code')?.trim() || undefined
   const bl = params.get('bl')
   const bf = params.get('bf') ?? ''
   const bt = params.get('bt') ?? ''
@@ -149,6 +154,7 @@ export function ppStateOf(params: URLSearchParams): PpState {
     ...(baseline === 'custom' ? { baselineFrom: bf, baselineTo: bt } : {}),
     ...(drill ? { drill } : {}),
     ...(where ? { where } : {}),
+    ...(code ? { code } : {}),
   }
 }
 
@@ -163,6 +169,7 @@ const pairsOf = (state: PpState): [string, string | undefined][] => [
   ['bb', state.bonusBuy],
   ['pr', state.number],
   ['as', state.scope === 'promotion_number' && state.bonusBuy ? 'number' : undefined],
+  ['code', state.code],
   ['rd', state.tab],
   ...(state.against ?? []).map((pick): [string, string] => ['vs', pickText(pick)]),
   ['len', state.length],
@@ -193,7 +200,15 @@ export const promotionPerformanceHref = (state?: Partial<PpState>): string =>
 export const foundHref = (found: PromotionFound, lang?: CcLang): string =>
   found.scope === 'promotion_number'
     ? promotionPerformanceHref({ kind: found.kind, number: found.key, scope: 'promotion_number', lang })
-    : promotionPerformanceHref({ kind: found.kind, bonusBuy: found.key, number: found.promotionNumber || undefined, scope: 'this', lang })
+    : promotionPerformanceHref({
+        kind: found.kind,
+        bonusBuy: found.key,
+        number: found.promotionNumber || undefined,
+        scope: 'this',
+        lang,
+        // 4516: a coupon code typed in the box opens its campaign with that code expanded
+        code: found.code || undefined,
+      })
 
 /** The same address read as `scope` ("Read as"), everything else kept. */
 export const withPpScope = (params: URLSearchParams, scope: PromotionScope): URLSearchParams => {

@@ -13,6 +13,7 @@ import Ltr from '@/core/ui/Ltr'
 import { fsi } from '@/core/util/bidi'
 import { readQuery } from './api'
 import { drillRequestOf, drillsOffered, openDrill } from './drill'
+import CouponCodes from './CouponCodes'
 import type { PpT } from './lang'
 
 /**
@@ -61,7 +62,9 @@ export default function DrillDowns({
           ))}
         </div>
       )}
-      {drill === 'customers' ? (
+      {drill === 'codes' ? (
+        summary.coupon ? <CouponCodes block={summary.coupon} lang={lang} t={t} inFrame /> : <p className="text-sm text-muted-foreground">{t('drill.none')}</p>
+      ) : drill === 'customers' ? (
         <Customers summary={summary} lang={lang} t={t} />
       ) : read.isPending ? (
         <p className="text-sm text-muted-foreground" role="status">

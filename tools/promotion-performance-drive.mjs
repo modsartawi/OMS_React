@@ -46,11 +46,50 @@ const RECENT = [
   { ...BB, key: '500640', name: 'Vitamin C 20 % off', promotionNumber: '', validFrom: '2026-10-24', validTo: '2026-10-29', running: false, type: 'percent_off', typeEn: 'Percent off', typeAr: 'خصم بنسبة', ruleLabelEn: '20 %', ruleLabelAr: '20 %', match: 'listed' },
   { ...BB, key: '489930', name: 'Immunity 2nd at 50 %', promotionNumber: '', validFrom: '2026-10-12', validTo: '2026-10-31', running: false, type: 'buy_x_get_y_discounted', typeEn: 'Buy X get Y discounted', typeAr: 'اشترِ واحصل بخصم', ruleLabelEn: '2nd at 50 %', ruleLabelAr: 'الثانية بخصم 50 %', match: 'listed' },
 ]
-const search = (text) => {
+// 4516: a coupon campaign (its code CL-0042 typed opens it with the code), and the bank card campaigns' pick list.
+const COUPON = {
+  ...BB, kind: 'coupon', key: 'OMS000000604', name: 'Welcome back 15 SAR', promotionNumber: '', validFrom: '2026-10-09', validTo: '2026-12-31',
+  bonusBuys: 0, type: '', typeEn: '', typeAr: '', ruleLabelEn: '', ruleLabelAr: '',
+}
+const BANKS = [
+  { ...COUPON, kind: 'bank_card', key: 'BLUEWEEK-2026', name: 'Al Rajhi Blue Week 2026', validFrom: '2026-10-25', validTo: '2026-11-01', running: false, bank: 'Al Rajhi', channels: 'both', match: 'listed' },
+  { ...COUPON, kind: 'bank_card', key: 'ALINMA-ONLINE-2026', name: 'Alinma 15% online, Sep-Oct 2026', validFrom: '2026-09-30', validTo: '2026-10-07', running: false, bank: 'Alinma', channels: 'online', match: 'listed' },
+]
+const search = (text, kind) => {
   const q = text.trim().toLowerCase()
+  if (kind === 'bank_card' && !q) return { text, matches: BANKS, more: false }
   if (!q) return { text, matches: RECENT, more: false }
-  const hits = [PR, BB, ...RECENT.slice(2)].filter((m) => m.key.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
+  if (q === 'cl-0042') return { text, matches: [{ ...COUPON, code: 'CL-0042' }], more: false }
+  const hits = [PR, BB, ...RECENT.slice(2), COUPON, ...BANKS].filter((m) => m.key.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
   return { text, matches: hits, more: false }
+}
+const count = (key, en, ar, n) => ({ key, en, ar, count: n })
+const kindReading = (body) => {
+  const base = reading({ ...body, scope: 'this' })
+  const found = body.kind === 'coupon' ? COUPON : BANKS.find((b) => b.key === body.key) ?? BANKS[0]
+  const header = { ...base.header, type: null, typeEn: null, typeAr: null, ruleLabelEn: null, ruleLabelAr: null, depthBand: '10-20', types: [], name: found.name, promotionNumber: '', bonusBuys: 0, validFrom: found.validFrom, validTo: found.validTo, running: found.running }
+  const subject = { kind: body.kind, key: body.key, scope: 'this' }
+  if (body.kind === 'bank_card')
+    return { ...base, subject, header, notes: [...base.notes, { key: 'no-uplift-bank-card', en: 'No uplift for a bank card discount: it applies to the whole basket, not to covered items. Read it run against run.', ar: 'لا يُقاس أثر خصم بطاقة البنك: يُطبَّق على السلة كاملة لا على أصناف بعينها. اقرأه بمقارنة دورة بدورة.' }] }
+  return {
+    ...base, subject, header,
+    noUplift: { key: 'no-uplift-coupon', en: 'No uplift for a coupon: a coupon is a reason to visit, not a list of covered items, so it is read run against run.', ar: 'لا قياس للأثر الإضافي للقسيمة: القسيمة سبب للزيارة وليست قائمة أصناف مشمولة، لذا تُقرأ بمقارنة حملة بأخرى.' },
+    coupon: {
+      template: COUPON.key, name: COUPON.name, material: 'COUP1100', shape: 'code_list', codesIssued: 12000, codesUsed: 3140, redemptionRate: 0.2617,
+      netRedemptions: 3092, redemptions: 3140, refunds: 48, cap: null, usesToDate: null, capUsedShare: null,
+      refusedTries: [count('already_used', 'Already used', 'مستخدم مسبقاً', 214), count('not_valid', 'Not valid on the day', 'غير صالح في ذلك اليوم', 61), count('unknown_code', 'Unknown code', 'رمز غير معروف', 37)],
+      refusedTriesTotal: 312,
+      mismatches: [
+        count('burned_on_voided_sale', 'Burned on a voided sale', 'استُهلك على بيع ملغى', 9),
+        count('no_receipt_found', 'No receipt found', 'لم يُعثر على إيصال', 4),
+        count('burned_with_no_discount', 'Burned with no discount', 'استُهلك دون خصم', 2),
+        count('reversed_discount_kept', 'Reversed, discount kept', 'أُلغي والخصم باقٍ', 1),
+        count('discount_with_no_redemption', 'Discount with no redemption', 'خصم بلا استرداد', 0),
+      ],
+      online: [{ channel: 'own_app_web', invoices: 410, discount: 6150 }, { channel: 'call_center', invoices: 55, discount: 825 }],
+      code: body.code ? { code: body.code, netRedemptions: 1, refusedTries: 2 } : null,
+    },
+  }
 }
 const reading = (body) => {
   const number = body.scope === 'promotion_number'
@@ -230,8 +269,19 @@ async function open(dark) {
     calls.push({ path, params: Object.fromEntries(url.searchParams), body })
     if (path === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'drive', currentStoreCode: '1001' }))
     if (path === 'Auth/Permissions') return route.fulfill(permissions(['Analytics:03', 'BbyInquiry:03']))
-    if (path === 'Analytics/Promotion/Search') return route.fulfill(envelope(search(url.searchParams.get('text') ?? '')))
-    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(withBreakdown(body, body?.reading === 'runs' ? runsReading(body) : body?.reading === 'uplift' ? upliftReading(body) : reading(body))))
+    if (path === 'Analytics/Promotion/Search') return route.fulfill(envelope(search(url.searchParams.get('text') ?? '', url.searchParams.get('kind'))))
+    if (path === 'Analytics/Promotion/Read')
+      return route.fulfill(
+        envelope(withBreakdown(body,
+          body?.reading === 'runs'
+            ? runsReading(body)
+            : body?.reading === 'uplift'
+              ? upliftReading(body)
+              : body?.kind === 'coupon' || body?.kind === 'bank_card'
+                ? kindReading(body)
+                : reading(body),
+        )),
+      )
     // 4517: the export answers a workbook; Save as view answers the created item.
     if (path === 'Analytics/Promotion/Export')
       return route.fulfill({ status: 200, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers: { 'content-disposition': 'attachment; filename="Promotion 500812 2026-11-10 2026-11-30.xlsx"' }, body: 'PK' })
@@ -375,6 +425,44 @@ try {
       await context.close()
     }
 
+  // 4516: a coupon code typed opens its campaign on Against another run, Uplift greyed, Codes open on the code; the bank
+  // card campaigns' pick list opens a campaign, its header naming the bank and channels.
+  {
+    const { page, context, errors, calls } = await open(false)
+    await page.goto(ROOT)
+    await page.fill('[data-pp-find-input]', 'CL-0042')
+    await page.waitForSelector('[data-pp-match-code="CL-0042"]')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('[data-pp-code-expanded="CL-0042"]')
+    check('4516: a typed code puts the code in the address', page.url().includes('kind=coupon') && page.url().includes('code=CL-0042'), page.url())
+    check('4516: the reading is asked with the code', calls.some((c) => c.path === 'Analytics/Promotion/Read' && c.body?.kind === 'coupon' && c.body?.code === 'CL-0042'))
+    check('4516: Codes open, the code expanded', await page.locator('details[data-pp-codes][open]').count() === 1)
+    check('4516: the five mismatch lines', (await page.locator('[data-pp-mismatch]').count()) === 5)
+    check('4516: Uplift greyed, Against another run open', (await page.locator('[data-pp-tab="uplift"][data-pp-tab-closed="kind"]').count()) === 1 && (await page.locator('[data-pp-tab-panel="runs"]').count()) === 1)
+    check('4516: the verdict tile gives the one-line reason', strip(await page.locator('[data-pp-tile="verdict"]').innerText()).includes('No uplift for a coupon'))
+    check('4516: the header shows the coupon shape', strip(await page.locator('[data-pp-fact="shape"]').innerText()).includes('Code list'))
+    check('4516: no uplift reading is asked for a coupon', !calls.some((c) => c.body?.reading === 'uplift'))
+    await page.goto(ROOT)
+    await page.click('[data-pp-bank-list] summary')
+    await page.waitForSelector('[data-pp-bank-row="BLUEWEEK-2026"]')
+    check('4516: the pick list asks the search for the bank kind', calls.some((c) => c.path === 'Analytics/Promotion/Search' && c.params.kind === 'bank_card'))
+    check('4516: the pick list shows bank, dates and channels', strip(await page.locator('[data-pp-bank-row="BLUEWEEK-2026"]').innerText()).includes('Al Rajhi') && strip(await page.locator('[data-pp-bank-row="BLUEWEEK-2026"]').innerText()).includes('In store and online'))
+    await page.screenshot({ path: `${SHOTS}/4516-banks-en-light.png`, fullPage: true })
+    await page.click('[data-pp-bank-row="BLUEWEEK-2026"] a')
+    await page.waitForSelector('[data-pp-fact="bank"]')
+    check('4516: a bank campaign opens on runs with its bank in the header', (await page.locator('[data-pp-tab-panel="runs"]').count()) === 1 && strip(await page.locator('[data-pp-fact="bank"]').innerText()).includes('Al Rajhi'))
+    check('4516: no page errors', errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  for (const lang of ['en', 'ar'])
+    for (const dark of [false, true]) {
+      const { page, context, errors } = await open(dark)
+      await page.goto(`${ROOT}?kind=coupon&bb=OMS000000604&code=CL-0042&lang=${lang}`)
+      await page.waitForSelector('[data-pp-code-expanded]')
+      await page.screenshot({ path: `${SHOTS}/4516-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
+      check(`4516 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
+      await context.close()
+    }
   // 5. 4517: the drill-downs, the address naming the open one, and leaving the page.
   {
     const { page, context, errors, calls } = await open(false)

@@ -8,17 +8,14 @@ import type { PpDrill, PpState, PpWhere } from '@/core/promotion-performance-rou
 import { readingRequestOf } from './find'
 import { upliftAsked, upliftRequestOf } from './uplift'
 
-/**
- * 🔀 The drill-downs that have a panel. A coupon campaign's codes are ticket 4516's (its reading is 4514's): until that
- * lands the slot is here, never offered.
- */
+/** 🔀 The drill-downs that have a panel. A coupon campaign's codes are 4516's `./CouponCodes` (its reading 4514's). */
 export const DRILL_BUILT: Readonly<Record<PpDrill, boolean>> = {
   where: true,
   item: true,
   day: true,
   customers: true,
   bonus_buys: true,
-  codes: false, // 4516
+  codes: true, // 4516
 }
 
 /** The drill-downs this promotion offers, in strip order: the bonus buys of a promotion number only when read as one. */
@@ -29,11 +26,16 @@ export function drillsOffered(found: PromotionFound): PpDrill[] {
   return out.filter((d) => DRILL_BUILT[d])
 }
 
-/** The open drill-down: the address's when this promotion offers it, else by store / region / channel. */
-export const openDrill = (state: PpState, found: PromotionFound): PpDrill =>
-  state.drill && drillsOffered(found).includes(state.drill) ? state.drill : 'where'
+/** The open drill-down: the address's when this promotion offers it; a coupon code typed in the find box opens Codes
+ * (4447 decision 6); else by store / region / channel. */
+export function openDrill(state: PpState, found: PromotionFound): PpDrill {
+  const offered = drillsOffered(found)
+  if (state.drill && offered.includes(state.drill)) return state.drill
+  return state.code && offered.includes('codes') ? 'codes' : 'where'
+}
 
-/** What the server reads a drill-down by; null for customers and invoices, which the summary already carries. */
+/** What the server reads a drill-down by; null for customers and invoices and a coupon's codes, which the summary
+ * already carries. */
 export function breakdownOf(drill: PpDrill, where: PpWhere | undefined): PromotionBreakdownBy | null {
   switch (drill) {
     case 'where':

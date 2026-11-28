@@ -59,9 +59,10 @@ export function notesUnderTiles(summary: PromotionReading, uplift: PromotionRead
   return out
 }
 
-/** The one line the verdict tile gives when there is no uplift: the server's reason, from either reading. */
+/** The one line the verdict tile gives when there is no uplift: the server's reason, from either reading (a coupon's
+ * comes as the reading's `noUplift`, BO 4514; 4516). */
 export const noUpliftReason = (summary: PromotionReading, uplift: PromotionReading | undefined): PromotionNote | null =>
-  [...(uplift?.notes ?? []), ...summary.notes].find(isNoUpliftNote) ?? null
+  [...(uplift?.notes ?? []), ...summary.notes, ...(summary.noUplift ? [summary.noUplift] : [])].find(isNoUpliftNote) ?? null
 
 /** The verdict's colour (4447 mock): Strong green, Paid for itself blue, Weak amber, No lift red, too little grey. */
 export const VERDICT_SEVERITY: Readonly<Record<string, Severity>> = {

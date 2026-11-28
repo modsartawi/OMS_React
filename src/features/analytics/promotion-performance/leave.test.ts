@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PromotionFound } from '@/core/models/promotion-performance'
 import { ppStateOf, type PpState } from '@/core/promotion-performance-routes'
-import { drillRequestOf, drillsOffered } from './drill'
+import { drillRequestOf, drillsOffered, openDrill } from './drill'
 import { readingRequestOf } from './find'
 import { ASK_COPILOT_BUILT, exportRequestOf, omsLinkOf, pageOfSavedView, SAVED_MEASURES, savedViewOf } from './leave'
 
@@ -92,7 +92,10 @@ describe('leaving the promotion performance page (4517)', () => {
     expect(drillRequestOf(found(), { ...state, drill: 'customers' })).toBeNull()
     expect(drillsOffered(found())).toEqual(['where', 'item', 'day', 'customers'])
     expect(drillsOffered(found({ scope: 'promotion_number', key: 'PR-0007' }))).toContain('bonus_buys')
-    expect(drillsOffered(found({ kind: 'coupon' }))).not.toContain('codes')
+    expect(drillsOffered(found({ kind: 'coupon' }))).toContain('codes')
+    // A code typed in the find box opens Codes (4447 decision 6), unless the address names another drill-down.
+    expect(openDrill({ ...state, drill: undefined, code: 'CL-0042' }, found({ kind: 'coupon' }))).toBe('codes')
+    expect(openDrill({ ...state, drill: 'day', code: 'CL-0042' }, found({ kind: 'coupon' }))).toBe('day')
     // An address naming a drill-down this promotion does not offer opens by store.
     expect(drillRequestOf(found(), { ...state, drill: 'bonus_buys' })).toMatchObject({ breakdown: 'store' })
   })

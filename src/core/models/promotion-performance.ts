@@ -30,6 +30,11 @@ export interface PromotionFound {
   ruleLabelAr: string
   /** `exact`, `startsWith`, `contains`, or `listed` (the running and recent list). */
   match: string
+  /** 4514: a coupon code typed in the box: its campaign opens with this code expanded (Codes drill-down, 4516). */
+  code?: string | null
+  /** 4516: a bank card campaign's bank and channels (`store` | `online` | `both`); null for any other kind. */
+  bank?: string | null
+  channels?: string | null
 }
 
 export interface PromotionSearchResult {
@@ -74,6 +79,8 @@ export interface PromotionReadingRequest {
   /** A custom baseline's first and last day, `YYYY-MM-DD`. */
   baselineFrom?: string
   baselineTo?: string
+  /** 4514/4516: a coupon's single code, opened inside its campaign (the Codes drill-down expands it). */
+  code?: string
   /** 4517: the drill-down read beside the reading; absent = none. */
   breakdown?: PromotionBreakdownBy
 }
@@ -189,6 +196,46 @@ export interface PromotionReading {
   uplift?: PromotionUplift | null
   /** 4517: the drill-down the request named. */
   breakdown?: PromotionBreakdown | null
+  /** The coupon block, on a coupon campaign only (BO 4514 `PromotionCouponBlock`). */
+  coupon?: PromotionCouponBlock | null
+  /** Why this subject gets no uplift reading (BO 4514: a coupon's); null when the uplift reading answers it. */
+  noUplift?: PromotionNote | null
+}
+
+/** A coupon campaign's shape (BO `PromotionCouponShapes`). */
+export type PromotionCouponShape = 'code_list' | 'shared_code' | 'no_codes' | 'campaign_only'
+
+/** A named count of the coupon block: a refused try's reason, or one of the five mismatch lines. */
+export interface PromotionCouponCount {
+  key: string
+  en: string
+  ar: string
+  count: number
+}
+
+/** The coupon block (BO `PromotionCouponBlock`, 4444): the ledger counts the redemptions, the receipt carries the money
+ * (the summary). A shared code has no codes used and no rate (null); a cap only when it has one. */
+export interface PromotionCouponBlock {
+  template: string
+  name: string
+  material: string
+  shape: PromotionCouponShape
+  codesIssued: number | null
+  codesUsed: number | null
+  redemptionRate: number | null
+  netRedemptions: number
+  redemptions: number
+  refunds: number
+  cap: number | null
+  usesToDate: number | null
+  capUsedShare: number | null
+  refusedTries: PromotionCouponCount[]
+  refusedTriesTotal: number
+  /** Always the five named lines, in the server's order. */
+  mismatches: PromotionCouponCount[]
+  online: { channel: string; invoices: number; discount: number }[]
+  /** The code asked for, expanded; null when none was. */
+  code: { code: string; netRedemptions: number; refusedTries: number } | null
 }
 
 /** One period of the uplift: the counted items' sales in the like-for-like stores (BO `PromotionUpliftPeriod`). */

@@ -22,6 +22,7 @@ import LeaveBar from './LeaveBar'
 import { readQuery, searchQuery, upliftQuery } from './api'
 import { firstMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
+import BankPickList from './BankPickList'
 import ReadingTabs from './ReadingTabs'
 import { noUpliftReason, notesUnderTiles, upliftAsked, WARNING_KEYS } from './uplift'
 import VerdictTile from './VerdictTile'
@@ -79,6 +80,7 @@ function Body({ lang, t }: { lang: CcLang; t: PpT }) {
           <summary className="cursor-pointer text-sm text-muted-foreground">{t('recent.title')}</summary>
           <RecentList lang={lang} t={t} />
         </details>
+        <BankPickList lang={lang} t={t} />
       </section>
       {opened && <Opened state={state} lang={lang} t={t} />}
     </>
@@ -95,6 +97,11 @@ function MatchRow({ found, lang, t }: { found: PromotionFound; lang: CcLang; t: 
       <span className="shrink-0 font-medium">
         <Ltr>{found.key}</Ltr>
       </span>
+      {found.code && (
+        <span className="shrink-0 text-xs" data-pp-match-code={found.code}>
+          {t('find.code')} <Ltr>{found.code}</Ltr>
+        </span>
+      )}
       <span className="min-w-0 flex-1 truncate">
         <bdi>{found.name || typeName(found, lang)}</bdi>
       </span>
@@ -263,7 +270,8 @@ function Opened({ state, lang, t }: { state: PpState; lang: CcLang; t: PpT }) {
 }
 
 function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; state: PpState; lang: CcLang; t: PpT }) {
-  const reading = useQuery(readQuery(readingRequestOf(promotion)))
+  // 4516: a coupon's code from the address rides along, so the coupon block comes back with it expanded.
+  const reading = useQuery(readQuery(readingRequestOf(promotion, state.code)))
   // 4511: the uplift on the address's baseline, shared (same query) with the Uplift tab.
   const uplift = useQuery(upliftQuery(promotion, state))
   return (
@@ -369,6 +377,22 @@ function Header({
         <Fact k="stores" label={t('header.stores')}>
           {reading ? <Ltr>{formatValue(reading.summary.stores, 'count', lang)}</Ltr> : t('none')}
         </Fact>
+        {/* 4516: a coupon's shape (BO 4514's block); a bank card campaign's bank and channels (the bank campaign list). */}
+        {promotion.kind === 'coupon' && (
+          <Fact k="shape" label={t('header.shape')}>
+            {reading?.coupon ? t(`codes.shape.${reading.coupon.shape}`) : t('header.none')}
+          </Fact>
+        )}
+        {promotion.kind === 'bank_card' && (
+          <>
+            <Fact k="bank" label={t('header.bank')}>
+              <bdi>{promotion.bank || t('header.none')}</bdi>
+            </Fact>
+            <Fact k="channels" label={t('header.channels')}>
+              {promotion.channels ? t(`bank.channels.${promotion.channels}`) : t('header.none')}
+            </Fact>
+          </>
+        )}
       </div>
       {readAsOffered(state) && (
         <div className="flex flex-wrap items-center gap-2 text-sm" data-pp-read-as>

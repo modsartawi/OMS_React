@@ -10,6 +10,8 @@
  * order picked; see {@link pickText}), their length (`len=first_n_days|whole`; absent = the server's default) and the
  * "All measures" switch (`m=all`). 4511 adds the uplift's baseline (`bl=last_year|month_before|custom`; absent = the
  * days just before) and a custom baseline's days (`bf`, `bt`): one baseline for the whole page, the verdict tile's too.
+ * 4517 adds the open drill-down (`dd`; absent = by store / region / channel) and, on that one, its key (`by=region|channel`;
+ * absent = by store), so a link, a saved tile and the copilot's link open the same figures with the same table open.
  */
 import type {
   PromotionBaseline,
@@ -28,6 +30,17 @@ export const PP_ROUTE = PROMOTION_PERFORMANCE_PATH.slice(1)
 
 /** The two readings' tabs (4447 decision 2): Uplift (teal, 4511) and Against another run (purple, 4513). */
 export type PpTab = 'uplift' | 'runs'
+
+/**
+ * The drill-downs under the readings (4447 decision 7), in strip order: by store / region / channel (`where`), item, day,
+ * customers and invoices, the bonus buys of a promotion number, and a coupon campaign's codes (4516's slot).
+ */
+export type PpDrill = 'where' | 'item' | 'day' | 'customers' | 'bonus_buys' | 'codes'
+export const PP_DRILLS: readonly PpDrill[] = ['where', 'item', 'day', 'customers', 'bonus_buys', 'codes']
+
+/** The "where" drill-down's key: by store (the default), region or channel. */
+export type PpWhere = 'store' | 'region' | 'channel'
+export const PP_WHERES: readonly PpWhere[] = ['store', 'region', 'channel']
 
 /** At most three runs beside the one the page is open on (4442 (2)): four columns. */
 export const MAX_AGAINST = 3
@@ -53,6 +66,10 @@ export interface PpState {
   baseline?: PromotionBaseline
   baselineFrom?: string
   baselineTo?: string
+  /** 4517: the open drill-down; absent = by store / region / channel. */
+  drill?: PpDrill
+  /** 4517: the "where" drill-down's key; absent = by store. */
+  where?: PpWhere
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -114,6 +131,10 @@ export function ppStateOf(params: URLSearchParams): PpState {
   // A custom baseline without both days reads as the default: the address never names half a range.
   const baseline: PromotionBaseline | undefined =
     bl === 'last_year' || bl === 'month_before' ? bl : bl === 'custom' && DAY.test(bf) && DAY.test(bt) ? 'custom' : undefined
+  const dd = params.get('dd') as PpDrill | null
+  const by = params.get('by') as PpWhere | null
+  const drill = dd && PP_DRILLS.includes(dd) && dd !== 'where' ? dd : undefined
+  const where = !drill && by && PP_WHERES.includes(by) && by !== 'store' ? by : undefined
   return {
     kind,
     bonusBuy,
@@ -126,6 +147,8 @@ export function ppStateOf(params: URLSearchParams): PpState {
     allMeasures: params.get('m') === 'all',
     ...(baseline ? { baseline } : {}),
     ...(baseline === 'custom' ? { baselineFrom: bf, baselineTo: bt } : {}),
+    ...(drill ? { drill } : {}),
+    ...(where ? { where } : {}),
   }
 }
 
@@ -147,6 +170,8 @@ const pairsOf = (state: PpState): [string, string | undefined][] => [
   ['bl', state.baseline && state.baseline !== 'days_before' ? state.baseline : undefined],
   ['bf', state.baseline === 'custom' ? state.baselineFrom : undefined],
   ['bt', state.baseline === 'custom' ? state.baselineTo : undefined],
+  ['dd', state.drill && state.drill !== 'where' ? state.drill : undefined],
+  ['by', (!state.drill || state.drill === 'where') && state.where && state.where !== 'store' ? state.where : undefined],
   ['lang', state.lang],
 ]
 
@@ -227,5 +252,15 @@ export const withPpBaseline = (params: URLSearchParams, baseline: PromotionBasel
     next.set('bt', to)
   }
   next.set('rd', 'uplift')
+  return next
+}
+
+/** 4517: the same address on the drill-down `drill` (and, on "where", its key), everything else kept. */
+export const withPpDrill = (params: URLSearchParams, drill: PpDrill, where?: PpWhere): URLSearchParams => {
+  const next = new URLSearchParams(params)
+  next.delete('dd')
+  next.delete('by')
+  if (drill !== 'where') next.set('dd', drill)
+  else if (where && where !== 'store') next.set('by', where)
   return next
 }

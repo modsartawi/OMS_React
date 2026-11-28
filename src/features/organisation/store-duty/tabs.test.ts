@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { permissionsOf, type ScreenKey } from '@/core/permissions'
 import { dutyQueryFromParams, dutyQueryToParams, openTab, visibleTabs } from './tabs'
+import { stuckCount, stuckCountQuery } from './periods-api'
 
 const holding = (...screens: ScreenKey[]) => permissionsOf({ screens })
 
@@ -32,6 +33,19 @@ describe('AdministrationTab_DutyAdminOnly', () => {
     const viewer = visibleTabs(holding('StoreDuty:03'))
     expect(openTab('administration', viewer)).toBe('store')
     expect(openTab('calendar', viewer)).toBe('calendar')
+  })
+
+  it('the Administration badge never asks its StoreDuty:02 door for a non-administrator', () => {
+    expect(stuckCountQuery(false).enabled).toBe(false)
+    expect(stuckCountQuery(true).enabled).toBe(true)
+  })
+
+  it('the badge counts the proposals stuck at the top, and shows none when nothing is stuck', () => {
+    const line = { proposalId: 'x', storeCode: 'P101', kindCode: 'NORMAL', fromDate: '', toDate: '', proposedBy: '', note: '',
+      addedTime: '', stepNo: 2, levelCode: 'DUTY_ADMIN', openedTime: '' }
+    expect(stuckCount({ stuckAtTop: [line, { ...line, proposalId: 'y' }], weekOld: [line] })).toBe(2)
+    expect(stuckCount({ stuckAtTop: [], weekOld: [line] })).toBeNull()
+    expect(stuckCount(undefined)).toBeNull()
   })
 })
 

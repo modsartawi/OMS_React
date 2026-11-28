@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import SeriesChart from '@/core/charts/SeriesChart'
@@ -17,7 +17,7 @@ import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatRange, fsi } from '@/core/util/bidi'
-import { readQuery, searchQuery } from './api'
+import { runsQuery, searchQuery } from './api'
 import type { PpT } from './lang'
 import type { PpTabProps } from './tabs'
 import {
@@ -30,7 +30,6 @@ import {
   pickOfSuggestion,
   RUN_METRICS,
   runDayChart,
-  runsRequestOf,
   type RunMetric,
   type RunUnit,
 } from './runs'
@@ -44,12 +43,12 @@ import {
  */
 export default function RunsTab({ promotion, state, lang, t, shownNotes }: PpTabProps) {
   const [params, setParams] = useSearchParams()
-  const runs = useQuery({ ...readQuery(runsRequestOf(promotion, state)), placeholderData: keepPreviousData })
+  const runs = useQuery(runsQuery(promotion, state))
   const full = state.against.length >= MAX_AGAINST
   const pick = (next: URLSearchParams) => next !== params && setParams(next)
   const block = runs.data?.runs ?? null
   return (
-    <div className="flex flex-col gap-4" data-pp-runs>
+    <div className={`flex flex-col gap-4 ${runs.isPlaceholderData ? 'opacity-60' : ''}`} data-pp-runs>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="flex flex-col gap-2" data-pp-suggestions>
           <h3 className="text-sm font-semibold">

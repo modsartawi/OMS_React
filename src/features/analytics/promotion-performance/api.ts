@@ -6,6 +6,7 @@ import { api, type FileResponse } from '@/core/api'
 import type { AnalyticsItem, AnalyticsItemCreate } from '@/core/models/analytics'
 import type { PromotionFound, PromotionReading, PromotionReadingRequest, PromotionSearchResult } from '@/core/models/promotion-performance'
 import { pickText, type PpState } from '@/core/promotion-performance-routes'
+import { runsRequestOf } from './runs'
 import { upliftAsked, upliftRequestOf } from './uplift'
 
 export const PP_KEYS = {
@@ -71,4 +72,14 @@ export const upliftQuery = (found: PromotionFound, state: PpState) => ({
   enabled: upliftAsked(found),
   placeholderData: (previous: PromotionReading | undefined, query?: { queryKey: readonly unknown[] }) =>
     query?.queryKey[4] === found.key && query.queryKey[5] === found.scope ? previous : undefined,
+})
+
+/** 4513: the runs reading of the address's picks and length. A pick or a length switch keeps the same promotion's last
+ * comparison on screen (dimmed) until the new one is in; another promotion's (kind, key or scope) is never shown. */
+export const runsQuery = (found: PromotionFound, state: PpState) => ({
+  ...readQuery(runsRequestOf(found, state)),
+  placeholderData: (previous: PromotionReading | undefined, query?: { queryKey: readonly unknown[] }) =>
+    query?.queryKey[2] === 'runs' && query.queryKey[3] === found.kind && query.queryKey[4] === found.key && query.queryKey[5] === found.scope
+      ? previous
+      : undefined,
 })

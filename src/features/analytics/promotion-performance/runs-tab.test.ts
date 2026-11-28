@@ -20,7 +20,7 @@ import type {
 } from '@/core/models/promotion-performance'
 import { pickOf, pickText, ppStateOf, promotionPerformanceHref, withPpAllMeasures, withPpPick } from '@/core/promotion-performance-routes'
 import PromotionPerformancePage from './PromotionPerformancePage'
-import { PP_KEYS } from './api'
+import { PP_KEYS, runsQuery } from './api'
 import { readingRequestOf } from './find'
 import { lineUpRows, pickOfSuggestion, runDayChart, runsRequestOf } from './runs'
 import { openTab } from './tabs'
@@ -268,6 +268,20 @@ describe('all measures expands the full list', () => {
     expect(all).toMatch(/<bdi dir="ltr">SAR\s48\.25<\/bdi>/)
     expect(all).toContain('<bdi dir="ltr">42.0%</bdi>')
     expect(withPpAllMeasures(withPpAllMeasures(picked, true), false).toString()).toBe(picked.toString())
+  })
+})
+
+describe('while a new comparison loads', () => {
+  it('the same promotion keeps its last answer on screen (dimmed); another promotion’s is never shown', () => {
+    const state = ppStateOf(new URLSearchParams('bb=BB0040'))
+    const previous = runsReading([HEAD])
+    const query = runsQuery(BB, ppStateOf(new URLSearchParams('bb=BB0040&vs=BB0031')))
+    const asked = (found: PromotionFound) => ({ queryKey: PP_KEYS.read(runsRequestOf(found, state)) })
+    expect(query.placeholderData(previous, asked(BB))).toBe(previous)
+    expect(query.placeholderData(previous, asked({ ...BB, key: 'BB0099' }))).toBeUndefined()
+    expect(query.placeholderData(previous, asked({ ...BB, scope: 'promotion_number' }))).toBeUndefined()
+    expect(query.placeholderData(previous, asked({ ...BB, kind: 'coupon' }))).toBeUndefined()
+    expect(query.placeholderData(previous, undefined)).toBeUndefined()
   })
 })
 

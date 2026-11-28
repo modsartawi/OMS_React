@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { AlertTriangle } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { dirOf } from '@/core/command-center-routes'
 import { formatValue } from '@/core/charts/format'
 import { apiErrorMessage } from '@/core/api'
 import { CC_LANGS, type CcLang } from '@/core/models/command-center'
-import type { PromotionFound, PromotionReading } from '@/core/models/promotion-performance'
+import type { PromotionFound, PromotionNote, PromotionReading } from '@/core/models/promotion-performance'
 import { usePermissions } from '@/core/permissions'
 import { foundHref, ppStateOf, withPpScope, type PpState } from '@/core/promotion-performance-routes'
 import Chip from '@/core/ui/Chip'
@@ -16,10 +17,12 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatRange, fsi } from '@/core/util/bidi'
 import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
-import { readQuery, searchQuery } from './api'
+import { readQuery, searchQuery, upliftQuery } from './api'
 import { firstMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
 import ReadingTabs from './ReadingTabs'
+import { noUpliftReason, notesUnderTiles, upliftAsked, WARNING_KEYS } from './uplift'
+import VerdictTile from './VerdictTile'
 
 /**
  * The Promotion performance page (BackOffice spec 4504 "The page", ticket 4509; layout from the 4447 mock): one
@@ -29,8 +32,9 @@ import ReadingTabs from './ReadingTabs'
  *
  * The address names the state (`@/core/promotion-performance-routes`), the page language rides in `?lang=` and the page
  * root carries `dir`. Every figure is the server's (BO `PromotionReadingService`); the page divides nothing. Under the
- * tiles, the two readings as two coloured tabs (`./ReadingTabs`: Uplift 4511, Against another run 4513). The verdict and
- * the warnings (4510/4511), the drill-downs and the leaving actions (4517) join later.
+ * tiles, the two readings as two coloured tabs (`./ReadingTabs`: Uplift 4511, Against another run 4513). 4511: the verdict
+ * tile beside the five reads the Uplift tab's baseline (one baseline for the whole page), and the uplift's warnings sit
+ * once, under the tiles. The drill-downs and the leaving actions (4517) join later.
  *
  * Hidden until the rollout (4519): without the build switch the route is the app's not-found (`./access`).
  */
@@ -257,6 +261,8 @@ function Opened({ state, lang, t }: { state: PpState; lang: CcLang; t: PpT }) {
 
 function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; state: PpState; lang: CcLang; t: PpT }) {
   const reading = useQuery(readQuery(readingRequestOf(promotion)))
+  // 4511: the uplift on the address's baseline, shared (same query) with the Uplift tab.
+  const uplift = useQuery(upliftQuery(promotion, state))
   return (
     <>
       <Header promotion={promotion} reading={reading.data} state={state} lang={lang} t={t} />
@@ -268,8 +274,8 @@ function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; sta
         <ErrorBanner message={apiErrorMessage(reading.error, t('reading.failed'))} />
       ) : (
         <>
-          <DidItWork reading={reading.data} lang={lang} t={t} />
-          <ReadingTabs promotion={promotion} state={state} lang={lang} t={t} shownNotes={reading.data.notes.map((n) => n.key)} />
+          <DidItWork reading={reading.data} uplift={upliftAsked(promotion) ? uplift : undefined} lang={lang} t={t} />
+          <ReadingTabs promotion={promotion} state={state} lang={lang} t={t} shownNotes={shownUnder(reading.data, upliftAsked(promotion) ? uplift.data : undefined)} />
         </>
       )}
     </>
@@ -403,14 +409,34 @@ function Tile({ k, label, value, sub }: { k: string; label: string; value: strin
   )
 }
 
-/** "Did it work?" (4447 decision 1): the five tiles, the days read and the server's notes once, under them. */
-function DidItWork({ reading, lang, t }: { reading: PromotionReading; lang: CcLang; t: PpT }) {
+/** The notes the page says above the tabs (under the tiles, and the verdict tile's reason): a panel never repeats them. */
+const shownUnder = (summary: PromotionReading, uplift: PromotionReading | undefined): string[] => {
+  const reason = noUpliftReason(summary, uplift)
+  return [...notesUnderTiles(summary, uplift).map((n) => n.key), ...(reason ? [reason.key] : [])]
+}
+
+/**
+ * "Did it work?" (4447 decision 1): the five tiles, the verdict tile beside them (4511), the days read and the notes once,
+ * under them - the summary's, then the uplift's warnings for the picked baseline (given, never adjusted for).
+ */
+function DidItWork({
+  reading,
+  uplift,
+  lang,
+  t,
+}: {
+  reading: PromotionReading
+  uplift: UseQueryResult<PromotionReading> | undefined
+  lang: CcLang
+  t: PpT
+}) {
   const s = reading.summary
   const sar = (v: number | null) => (v === null ? t('none') : formatValue(v, 'SAR', lang))
   // Latin digits in every language, as the charts draw them (`@/core/charts/format`); a rate keeps one decimal.
   const num = (v: number | null, digits = 0) =>
     v === null ? t('none') : new Intl.NumberFormat(`${lang}-u-nu-latn`, { maximumFractionDigits: digits }).format(v)
   const perStore = (value: string) => t('tiles.perStorePerDay', { value: fsi(value) })
+  const notes = notesUnderTiles(reading, uplift?.data)
   return (
     <section className="flex flex-col gap-2" data-pp-did-it-work>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -419,7 +445,7 @@ function DidItWork({ reading, lang, t }: { reading: PromotionReading; lang: CcLa
           <Ltr>{formatRange(reading.from, reading.to)}</Ltr> {t('tiles.daysRun', { days: fsi(reading.daysRun) })} {t('tiles.basis')}
         </span>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Tile k="sales" label={t('tiles.sales')} value={sar(s.salesPerDay)} sub={perStore(sar(s.salesPerStorePerDay))} />
         <Tile k="units" label={t('tiles.units')} value={num(s.unitsPerDay, 1)} sub={perStore(num(s.unitsPerStorePerDay, 1))} />
         <Tile k="invoices" label={t('tiles.invoices')} value={num(s.invoices)} sub={t('tiles.perDay', { value: fsi(num(s.invoicesPerDay, 1)) })} />
@@ -430,16 +456,30 @@ function DidItWork({ reading, lang, t }: { reading: PromotionReading; lang: CcLa
           value={s.discountDepth === null ? t('none') : formatValue(s.discountDepth, 'share', lang)}
           sub={t('tiles.perInvoice', { value: fsi(sar(s.discountPerInvoice)) })}
         />
+        <VerdictTile uplift={uplift} reason={noUpliftReason(reading, uplift?.data)} lang={lang} t={t} />
       </div>
-      {reading.notes.length > 0 && (
+      {notes.length > 0 && (
         <ul className="flex flex-col gap-1 text-xs text-muted-foreground" data-pp-notes>
-          {reading.notes.map((note) => (
-            <li key={note.key} data-pp-note={note.key}>
-              <bdi>{lang === 'ar' ? note.ar : note.en}</bdi>
-            </li>
+          {notes.map((note) => (
+            <Note key={note.key} note={note} lang={lang} />
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+/** A note under the tiles; an uplift warning stands out (4447 mock), the rest are plain lines. */
+function Note({ note, lang }: { note: PromotionNote; lang: CcLang }) {
+  const warning = WARNING_KEYS.includes(note.key)
+  return (
+    <li
+      className={warning ? 'rounded-md border border-attention-border bg-attention-050 px-2.5 py-1 text-attention-800' : undefined}
+      data-pp-warning={warning ? '' : undefined}
+      data-pp-note={note.key}
+    >
+      {warning && <AlertTriangle aria-hidden="true" className="me-1 inline size-3.5 align-[-2px]" />}
+      <bdi>{lang === 'ar' ? note.ar : note.en}</bdi>
+    </li>
   )
 }

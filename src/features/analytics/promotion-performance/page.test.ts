@@ -149,7 +149,9 @@ describe('find box resolves a bonus buy number and a promotion number', () => {
     expect(html).toContain('Ended')
     expect(html).toContain('Part of promotion number')
     for (const tile of ['sales', 'units', 'invoices', 'discount', 'depth']) expect(html).toContain(`data-pp-tile="${tile}"`)
-    expect(html.match(/data-pp-tile=/g)).toHaveLength(5)
+    // 4511: the verdict tile beside the five.
+    expect(html.match(/data-pp-tile=/g)).toHaveLength(6)
+    expect(html).toContain('data-pp-tile="verdict"')
     expect(html).toContain('Read on sales, not profit.')
     expect(html).not.toMatch(/<details[^>]*open/)
   })

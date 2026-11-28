@@ -38,8 +38,11 @@ export interface PromotionSearchResult {
   more: boolean
 }
 
-/** The readings the page asks for (BO `PromotionReadings`; `uplift` joins with 4511). */
-export type PromotionReadingName = 'summary' | 'runs'
+/** The readings the page asks for (BO `PromotionReadings`). */
+export type PromotionReadingName = 'summary' | 'uplift' | 'runs'
+
+/** The uplift's baselines (BO `PromotionBaselines`, 4441 (4)); absent = `days_before`. */
+export type PromotionBaseline = 'days_before' | 'last_year' | 'month_before' | 'custom'
 
 /** How long each run is read in the runs reading (BO `PromotionRunLengths`, 4442 (5)). */
 export type PromotionRunLength = 'first_n_days' | 'whole'
@@ -66,6 +69,11 @@ export interface PromotionReadingRequest {
   against?: PromotionRunPick[]
   /** Absent: first N days while any run is still going, else whole. */
   length?: PromotionRunLength
+  /** The uplift reading (4510/4511): absent = the days just before. */
+  baseline?: PromotionBaseline
+  /** A custom baseline's first and last day, `YYYY-MM-DD`. */
+  baselineFrom?: string
+  baselineTo?: string
 }
 
 export interface PromotionTypeShare {
@@ -145,6 +153,62 @@ export interface PromotionReading {
   notes: PromotionNote[]
   /** The runs block, on the runs reading only (BO 4512). */
   runs?: PromotionRuns | null
+  /** The uplift block, on the uplift reading only (BO 4510/4511). */
+  uplift?: PromotionUplift | null
+}
+
+/** One period of the uplift: the counted items' sales in the like-for-like stores (BO `PromotionUpliftPeriod`). */
+export interface PromotionUpliftPeriod {
+  days: number
+  sales: number
+  units: number
+  salesPerDay: number
+  unitsPerDay: number
+}
+
+/** A baseline the picker offers (BO `PromotionBaselineOption`, 4511): unavailable = before the item sales history. */
+export interface PromotionBaselineOption {
+  baseline: PromotionBaseline
+  from: string
+  to: string
+  available: boolean
+}
+
+/** The thresholds the verdict was judged by (BO `PromotionUpliftRules`, the one config). */
+export interface PromotionUpliftRules {
+  strongAt: number
+  paidForItselfAt: number
+  minimumDays: number
+  minimumInvoices: number
+}
+
+/** The uplift block (BO `PromotionUplift`, 4441). Money VAT-inclusive SAR; a change is a fraction. */
+export interface PromotionUplift {
+  offered: boolean
+  baseline: PromotionBaseline
+  baselineFrom: string
+  baselineTo: string
+  baselineAvailable: boolean
+  toDate: boolean
+  during: PromotionUpliftPeriod
+  before: PromotionUpliftPeriod
+  extraSalesPerDay: number
+  extraUnitsPerDay: number
+  change: number | null
+  discountPerDay: number
+  discountPerExtraRiyal: number | null
+  /** `strong | paid_for_itself | weak | no_lift | too_little`, in both languages; null when nothing is judged. */
+  verdict: PromotionNote | null
+  stores: { covered: number; likeForLike: number; dropped: number; droppedShare: number | null }
+  itemsApart: { item: string; sales: number; units: number }[]
+  itemsCounted: number
+  otherPromotions: { bonusBuy: string; sales: number; share: number | null }[]
+  calendar: { country: string; event: string; nameEn: string; nameAr: string; duringDays: number; baselineDays: number; differs: boolean }[]
+  market: { storeChange: number | null; categoryChange: number | null; categories: string[]; aboveStoreTrend: number | null }
+  historyStart: string
+  rules: PromotionUpliftRules | null
+  options: PromotionBaselineOption[]
+  days: { date: string; sales: number; units: number }[]
 }
 
 /** An earlier run the server suggests (BO `PromotionRunSuggestion`, 4442 (1)): ranked, at most 10, each with its reason. */

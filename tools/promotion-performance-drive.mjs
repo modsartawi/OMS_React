@@ -6,7 +6,9 @@
 // Scenarios: the find box resolves a bonus buy number and a promotion number; Read as moves the URL; the Promotions
 // menu with its greyed Spec B places; screenshots EN/AR × light/dark at 1440 wide. 4513: the Against another run tab —
 // a suggestion picked lands in the URL and as a column, "name any other promotion", All measures, the length switch,
-// the chart's metric switch; screenshots 4513-*.png.
+// the chart's metric switch; screenshots 4513-*.png. 4511: the Uplift tab — a bonus buy opens on it, the baseline picker
+// (last year struck out: before the item sales history), the verdict tile following the picked baseline, the warnings
+// once under the tiles, the custom range refused before the history; screenshots 4511-*.png.
 import { createRequire } from 'node:module'
 import { permissions } from './permissions-stub.mjs'
 const require = createRequire(new URL('../package.json', import.meta.url))
@@ -125,6 +127,63 @@ const runsReading = (body) => {
   return { ...reading({ ...body, reading: 'summary' }), reading: 'runs', notes, runs: { length: firstN ? 'first_n_days' : 'whole', firstDays: firstN ? n : null, suggestions: SUGGESTIONS, columns } }
 }
 
+// 4511: the uplift reading (BO 4510/4511's shape), on the baseline asked. The item sales history starts 2026-01-01, so
+// last year (2025-11-11 on) has no history.
+const UPLIFT_NOTES = {
+  used: (en, ar) => ({ key: 'baseline-used', en, ar }),
+  list: { key: 'item-list-last-change', en: 'Covered items are the bonus buy’s item list as of its last change.', ar: 'الأصناف المشمولة هي قائمة أصناف العرض حسب آخر تعديل لها.' },
+  dropped: { key: 'stores-dropped', en: '9 of 214 stores left out of both periods: they were not expected to trade on every day of both. They held 3.1 % of the promotion’s sales.', ar: 'استُبعد 9 من 214 فرعاً من الفترتين.' },
+  other: { key: 'other-promotions', en: 'Other promotions ran on these items in the baseline: 498220 (12.4 %) of its sales. The figures are not adjusted.', ar: 'عروض أخرى على هذه الأصناف في فترة المقارنة: 498220 (12.4 %) من مبيعاتها. لم تُعدَّل الأرقام.' },
+  calendar: { key: 'calendar-differs', en: 'The two periods differ in the calendar: White Friday (KSA): 3 days during, 0 in the baseline; Salary week (KSA): 4 days during, 7 in the baseline. Nothing is adjusted.', ar: 'تختلف الفترتان في التقويم: الجمعة البيضاء (KSA): 3 أيام خلال العرض، 0 في فترة المقارنة؛ أسبوع الرواتب (KSA): 4 أيام خلال العرض، 7 في فترة المقارنة. لم يُعدَّل شيء.' },
+  apart: { key: 'items-no-baseline', en: '1 covered items had no sales before (new or out of stock): their sales are shown apart and not counted in the uplift.', ar: '1 من الأصناف المشمولة لم تُبع قبل العرض (جديدة أو نفدت): مبيعاتها معروضة على حدة ولا تدخل في الأثر.' },
+  noHistory: { key: 'no-history-before', en: 'No history for that period: item sales start on 2026-01-01. Pick another baseline.', ar: 'لا بيانات لتلك الفترة: تبدأ مبيعات الأصناف في 2026-01-01. اختر فترة مقارنة أخرى.' },
+}
+const OPTIONS = [
+  { baseline: 'days_before', from: '2026-10-23', to: '2026-11-09', available: true },
+  { baseline: 'last_year', from: '2025-11-11', to: '2025-11-28', available: false },
+  { baseline: 'month_before', from: '2026-10-01', to: '2026-10-31', available: true },
+]
+const upliftReading = (body) => {
+  const base = reading({ ...body, reading: 'summary' })
+  if (body.scope === 'promotion_number')
+    return { ...base, reading: 'uplift', uplift: { offered: false, options: [], days: [], rules: null }, notes: [...base.notes, { key: 'no-uplift-promotion-number', en: 'The uplift is read for one bonus buy at a time: pick one of this promotion number’s bonus buys.', ar: 'تُقرأ قراءة الأثر لعرض اشترِ واحصل واحد في كل مرة: اختر أحد عروض رقم العرض هذا.' }] }
+  const kind = body.baseline ?? 'days_before'
+  const picked = kind === 'custom' ? { from: body.baselineFrom, to: body.baselineTo } : OPTIONS.find((o) => o.baseline === kind)
+  const available = kind !== 'last_year'
+  const month = kind === 'month_before'
+  const before = month ? 6180 : 5240
+  const during = 7930
+  const days = Array.from({ length: 18 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 10, 10 + i)).toISOString().slice(0, 10)
+    return { date: d, sales: Math.round(during * (0.82 + 0.36 * Math.abs(Math.sin(i * 0.9)))), units: 300 }
+  })
+  const extra = during - before
+  const discount = 2100
+  const u = {
+    offered: true, baseline: kind, baselineFrom: picked.from, baselineTo: picked.to, baselineAvailable: available, toDate: true,
+    during: { days: 18, sales: during * 18, units: 5560, salesPerDay: during, unitsPerDay: 308.9 },
+    before: { days: month ? 31 : 18, sales: before * (month ? 31 : 18), units: 3700, salesPerDay: before, unitsPerDay: month ? 236.1 : 205.6 },
+    extraSalesPerDay: extra, extraUnitsPerDay: month ? 72.8 : 103.3, change: extra / before, discountPerDay: discount,
+    discountPerExtraRiyal: discount / extra,
+    verdict: month ? { key: 'weak', en: 'Weak', ar: 'ضعيف' } : { key: 'paid_for_itself', en: 'Paid for itself', ar: 'غطّى خصمه' },
+    stores: { covered: 214, likeForLike: 205, dropped: 9, droppedShare: 0.031 },
+    itemsApart: [{ item: '100290', sales: 22320, units: 744 }], itemsCounted: 6,
+    otherPromotions: month ? [] : [{ bonusBuy: '498220', sales: 11695, share: 0.124 }], calendar: [],
+    market: { storeChange: 0.064, categoryChange: 0.091, categories: ['Analgesics', 'Cold & flu'], aboveStoreTrend: extra / before - 0.064 },
+    historyStart: '2026-01-01', rules: { strongAt: 2, paidForItselfAt: 1, minimumDays: 7, minimumInvoices: 30 }, options: OPTIONS,
+    days: available ? days : [],
+  }
+  const notes = [
+    ...base.notes,
+    month
+      ? UPLIFT_NOTES.used('Compared with the month before: 2026-10-01 to 2026-10-31, per day.', 'مقارنة مع الشهر السابق: من 2026-10-01 إلى 2026-10-31، لكل يوم.')
+      : UPLIFT_NOTES.used('Compared with the 18 days just before: 2026-10-23 to 2026-11-09, per day.', 'مقارنة مع الأيام الـ18 السابقة مباشرة: من 2026-10-23 إلى 2026-11-09، لكل يوم.'),
+    UPLIFT_NOTES.list,
+    ...(available ? [UPLIFT_NOTES.dropped, ...(month ? [] : [UPLIFT_NOTES.other]), UPLIFT_NOTES.calendar, UPLIFT_NOTES.apart] : [UPLIFT_NOTES.noHistory]),
+  ]
+  return { ...base, reading: 'uplift', uplift: u, notes }
+}
+
 const browser = await chromium.launch(process.env.DRIVE_CHANNEL ? { channel: process.env.DRIVE_CHANNEL } : {})
 
 async function open(dark) {
@@ -146,7 +205,7 @@ async function open(dark) {
     if (path === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'drive', currentStoreCode: '1001' }))
     if (path === 'Auth/Permissions') return route.fulfill(permissions(['Analytics:03']))
     if (path === 'Analytics/Promotion/Search') return route.fulfill(envelope(search(url.searchParams.get('text') ?? '')))
-    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(body?.reading === 'runs' ? runsReading(body) : reading(body)))
+    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(body?.reading === 'runs' ? runsReading(body) : body?.reading === 'uplift' ? upliftReading(body) : reading(body)))
     return route.fulfill(envelope({}))
   })
   return { page, context, errors, calls }
@@ -198,9 +257,9 @@ try {
   // 3. 4513: Against another run — pick a suggestion, name another promotion, All measures, length, chart metric.
   {
     const { page, context, errors, calls } = await open(false)
-    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184`)
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&rd=runs`)
     await page.waitForSelector('[data-pp-suggestion="498220"]')
-    check('runs: a bonus buy opens on Against another run while the uplift is not built', (await page.locator('[data-pp-tab-panel="runs"]').count()) === 1)
+    check('runs: the address opens Against another run', (await page.locator('[data-pp-tab-panel="runs"]').count()) === 1)
     check('runs: nothing compared until a pick', (await page.locator('[data-pp-runs-pick-first]').count()) === 1)
     await page.click('[data-pp-suggestion="498220"] input')
     await page.waitForSelector('[data-pp-run-column="498220"]')
@@ -236,6 +295,53 @@ try {
       await page.waitForSelector('[data-pp-run-chart] svg')
       await page.screenshot({ path: `${SHOTS}/4513-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
       check(`4513 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
+      await context.close()
+    }
+
+  // 4. 4511: the Uplift tab — the default for a bonus buy; the verdict tile follows the picked baseline.
+  {
+    const { page, context, errors, calls } = await open(false)
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184`)
+    await page.waitForSelector('[data-pp-uplift-table]')
+    check('uplift: a bonus buy opens on the Uplift tab', (await page.locator('[data-pp-tab-panel="uplift"]').count()) === 1)
+    check('uplift: the reading is asked without a baseline (the days just before)', calls.some((c) => c.path === 'Analytics/Promotion/Read' && c.body?.reading === 'uplift' && !c.body?.baseline))
+    const tile = async () => strip(await page.locator('[data-pp-tile="verdict"]').innerText())
+    check('uplift: the tile names the days just before', (await tile()).includes('the days just before') && (await tile()).includes('Paid for itself'), await tile())
+    check('uplift: last year is struck out', (await page.locator('[data-pp-baseline="last_year"][data-pp-struck="yes"] button[disabled]').count()) === 1)
+    check('uplift: the other promotion warned once, under the tiles', (await page.locator('[data-pp-note="other-promotions"]').count()) === 1 && (await page.locator('[data-pp-did-it-work] [data-pp-note="other-promotions"]').count()) === 1)
+    await page.click('[data-pp-baseline="month_before"] button')
+    await page.waitForSelector('[data-pp-tile="verdict"][data-pp-verdict="weak"]')
+    check('uplift: the month before is in the URL', page.url().includes('bl=month_before'), page.url())
+    check('uplift: the tile follows it', (await tile()).includes('the month before') && (await tile()).includes('Weak'), await tile())
+    check('uplift: the tab follows it', (await page.locator('[data-pp-uplift-verdict="weak"]').count()) === 1)
+    await page.click('[data-pp-baseline="custom"] button')
+    await page.fill('[data-pp-baseline-from]', '2025-12-20')
+    await page.fill('[data-pp-baseline-to]', '2026-01-05')
+    check('uplift: a custom range before the history is refused', (await page.locator('[data-pp-baseline-problem="history"]').count()) === 1 && (await page.locator('[data-pp-baseline-apply][disabled]').count()) === 1)
+    await page.fill('[data-pp-baseline-from]', '2026-09-01')
+    await page.fill('[data-pp-baseline-to]', '2026-09-18')
+    await page.click('[data-pp-baseline-apply]')
+    await page.waitForFunction(() => location.search.includes('bl=custom'))
+    check('uplift: a custom range lands in the URL with its days', page.url().includes('bf=2026-09-01') && page.url().includes('bt=2026-09-18'), page.url())
+    await page.waitForSelector('[data-pp-tile="verdict"][data-pp-verdict="paid_for_itself"]')
+    check('uplift: the reading is asked with the custom range', calls.some((c) => c.body?.reading === 'uplift' && c.body?.baseline === 'custom' && c.body?.baselineFrom === '2026-09-01'))
+    check('uplift: the tile names the days picked', (await tile()).includes('the days picked'), await tile())
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&bl=last_year`)
+    await page.waitForSelector('[data-pp-tile="verdict"][data-pp-verdict="no-history"]')
+    check('uplift: an address on last year says there is no history, once', (await page.locator('[data-pp-note="no-history-before"]').count()) === 1)
+    await page.click('[data-pp-scope-option="promotion_number"]')
+    await page.waitForSelector('[data-pp-tile="verdict"][data-pp-verdict="none"]')
+    check('uplift: a promotion number gives the reason in the tile', strip(await page.locator('[data-pp-tile="verdict"]').innerText()).includes('one bonus buy at a time'))
+    check('uplift: no page errors', errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  for (const lang of ['en', 'ar'])
+    for (const dark of [false, true]) {
+      const { page, context, errors } = await open(dark)
+      await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&lang=${lang}`)
+      await page.waitForSelector('[data-pp-uplift-chart] svg')
+      await page.screenshot({ path: `${SHOTS}/4511-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
+      check(`4511 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
       await context.close()
     }
 } finally {

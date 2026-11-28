@@ -8,9 +8,16 @@
  * how it is read (`as=number` for its promotion number; absent = this bonus buy) and the language (`lang`). 4513 adds
  * the reading's tab (`rd=uplift|runs`; absent = the kind's own default), the picked runs (`vs`, up to three, in the
  * order picked; see {@link pickText}), their length (`len=first_n_days|whole`; absent = the server's default) and the
- * "All measures" switch (`m=all`). The baseline joins with 4511.
+ * "All measures" switch (`m=all`). 4511 adds the uplift's baseline (`bl=last_year|month_before|custom`; absent = the
+ * days just before) and a custom baseline's days (`bf`, `bt`): one baseline for the whole page, the verdict tile's too.
  */
-import type { PromotionFound, PromotionRunLength, PromotionRunPick, PromotionScope } from '@/core/models/promotion-performance'
+import type {
+  PromotionBaseline,
+  PromotionFound,
+  PromotionRunLength,
+  PromotionRunPick,
+  PromotionScope,
+} from '@/core/models/promotion-performance'
 import type { CcLang } from '@/core/models/command-center'
 
 /** The page. */
@@ -42,7 +49,13 @@ export interface PpState {
   length?: PromotionRunLength
   /** "All measures" opened. */
   allMeasures: boolean
+  /** The uplift's baseline; absent = the days just before. A custom one carries its days. */
+  baseline?: PromotionBaseline
+  baselineFrom?: string
+  baselineTo?: string
 }
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const DAYS = /@(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/
 const PREFIX = /^(pr|bonus_buy|coupon|web_promotion|bank_card):/
@@ -95,7 +108,25 @@ export function ppStateOf(params: URLSearchParams): PpState {
     .slice(0, MAX_AGAINST)
   const len = params.get('len')
   const length: PromotionRunLength | undefined = len === 'first_n_days' || len === 'whole' ? len : undefined
-  return { kind, bonusBuy, number, scope, lang, tab, against, length, allMeasures: params.get('m') === 'all' }
+  const bl = params.get('bl')
+  const bf = params.get('bf') ?? ''
+  const bt = params.get('bt') ?? ''
+  // A custom baseline without both days reads as the default: the address never names half a range.
+  const baseline: PromotionBaseline | undefined =
+    bl === 'last_year' || bl === 'month_before' ? bl : bl === 'custom' && DAY.test(bf) && DAY.test(bt) ? 'custom' : undefined
+  return {
+    kind,
+    bonusBuy,
+    number,
+    scope,
+    lang,
+    tab,
+    against,
+    length,
+    allMeasures: params.get('m') === 'all',
+    ...(baseline ? { baseline } : {}),
+    ...(baseline === 'custom' ? { baselineFrom: bf, baselineTo: bt } : {}),
+  }
 }
 
 /** The subject the reading is asked for: the bonus buy, or the promotion number; null when none is named. */
@@ -113,6 +144,9 @@ const pairsOf = (state: PpState): [string, string | undefined][] => [
   ...(state.against ?? []).map((pick): [string, string] => ['vs', pickText(pick)]),
   ['len', state.length],
   ['m', state.allMeasures ? 'all' : undefined],
+  ['bl', state.baseline && state.baseline !== 'days_before' ? state.baseline : undefined],
+  ['bf', state.baseline === 'custom' ? state.baselineFrom : undefined],
+  ['bt', state.baseline === 'custom' ? state.baselineTo : undefined],
   ['lang', state.lang],
 ]
 
@@ -178,5 +212,20 @@ export const withPpAllMeasures = (params: URLSearchParams, on: boolean): URLSear
   const next = new URLSearchParams(params)
   if (on) next.set('m', 'all')
   else next.delete('m')
+  return next
+}
+
+/** The same address on the uplift's `baseline` (a custom one with its days), on the Uplift tab, everything else kept. */
+export const withPpBaseline = (params: URLSearchParams, baseline: PromotionBaseline, from?: string, to?: string): URLSearchParams => {
+  const next = new URLSearchParams(params)
+  next.delete('bf')
+  next.delete('bt')
+  if (baseline === 'days_before') next.delete('bl')
+  else next.set('bl', baseline)
+  if (baseline === 'custom' && from && to) {
+    next.set('bf', from)
+    next.set('bt', to)
+  }
+  next.set('rd', 'uplift')
   return next
 }

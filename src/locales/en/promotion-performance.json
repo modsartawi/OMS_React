@@ -180,5 +180,86 @@
       "aria": "{{metric}} by day of the run, one line per run",
       "event": "{{run}}, day {{day}}: {{names}}"
     }
+  },
+  "verdict": {
+    "titleNone": "Uplift",
+    "title": "Verdict, against {{baseline}}",
+    "loading": "Reading the uplift…",
+    "failed": "The uplift could not be read.",
+    "noHistory": "No history for that period. Pick another baseline in the Uplift tab.",
+    "line": "Extra sales {{extra}} a day · {{change}}",
+    "perExtraRiyal": "{{value}} of discount per extra riyal",
+    "tooLittle": "Too little to judge: the figures are in the Uplift tab, without a change or a verdict.",
+    "onSales": "On sales, not profit.",
+    "noUpliftKind": "No uplift for this kind: read it against another run."
+  },
+  "baseline": {
+    "label": "Baseline",
+    "name": {
+      "days_before": "the days just before",
+      "last_year": "the same dates last year",
+      "month_before": "the month before",
+      "custom": "the days picked"
+    },
+    "option": {
+      "days_before": "Same days just before",
+      "last_year": "Same dates last year",
+      "month_before": "Month before",
+      "custom": "Custom"
+    },
+    "noHistory": "No history for that period",
+    "range": "Read against {{range}} · {{days}} days",
+    "from": "From",
+    "to": "To",
+    "apply": "Read against these days",
+    "problem": {
+      "missing": "Pick both days.",
+      "order": "The end is before the start.",
+      "history": "No history for that period: item sales start on {{start}}.",
+      "overlap": "The baseline overlaps the days read: pick days outside them."
+    }
+  },
+  "uplift": {
+    "loading": "Reading the uplift…",
+    "failed": "The uplift could not be read.",
+    "pickAnother": "No history for that period: pick a baseline the item sales history reaches.",
+    "table": {
+      "caption": "Covered items, like-for-like stores",
+      "during": "During / day",
+      "baseline": "Baseline / day",
+      "extra": "Extra / day",
+      "change": "Change",
+      "sales": "Sales (VAT incl.)",
+      "units": "Units",
+      "discount": "Discount given / day",
+      "perExtraRiyal": "Discount paid per extra riyal sold",
+      "verdict": "Verdict"
+    },
+    "thresholds": "Strong at {{strong}}× the discount or more · Paid for itself at {{paid}}× · Weak above 0 · No lift at 0 or less: extra sales against discount, per day. At least {{days}} full days and {{invoices}} invoices.",
+    "market": {
+      "title": "The market beside it (shown, never subtracted)",
+      "covered": "Covered items",
+      "stores": "Same stores, all sales",
+      "category": "Their categories:",
+      "above": "Uplift above the store trend",
+      "points": "pts"
+    },
+    "stores": {
+      "dropped": "Like-for-like stores only: {{alike}} of {{covered}} stores read. The {{dropped}} left out were not expected to trade on every day of both periods; they held {{share}} of the promotion's sales.",
+      "all": "Like-for-like stores only: all {{alike}} stores traded on every day of both periods."
+    },
+    "apart": {
+      "title": "Shown apart: no sales before (new or out of stock), not in the uplift",
+      "item": "Item",
+      "sales": "Sales during",
+      "units": "Units during"
+    },
+    "notes": "About this reading",
+    "chart": {
+      "title": "Covered items sales per day: during against the baseline average",
+      "during": "During",
+      "baseline": "Baseline per day",
+      "aria": "Covered items sales per day against the baseline average"
+    }
   }
 }

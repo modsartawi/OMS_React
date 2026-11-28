@@ -234,9 +234,11 @@ describe('picking runs updates columns and URL', () => {
     expect(openTab('uplift', 'web_promotion', built)).toBe('runs')
     expect(openTab('runs', 'bonus_buy', built)).toBe('runs')
     expect(openTab(undefined, 'bonus_buy', (tab) => tab === 'runs')).toBe('runs')
+    // 4511 built the Uplift tab: a bonus buy opens on it, and Against another run is a click away.
     const html = draw(URL0, [HEAD])
-    expect(html).toContain('data-pp-tab-panel="runs"')
-    expect(html).toContain('data-pp-tab="uplift" data-pp-tab-closed="later"')
+    expect(html).toContain('data-pp-tab-panel="uplift"')
+    expect(html).toContain('data-pp-tab="uplift" data-pp-tab-closed=""')
+    expect(draw(`${URL0}&rd=runs`, [HEAD])).toContain('data-pp-tab-panel="runs"')
   })
 
   it('in Arabic the tab is in Arabic', () => {

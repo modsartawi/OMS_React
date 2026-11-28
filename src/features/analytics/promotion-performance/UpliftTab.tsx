@@ -17,7 +17,7 @@ import { formatRange, fsi } from '@/core/util/bidi'
 import { upliftQuery } from './api'
 import type { PpT } from './lang'
 import type { PpTabProps } from './tabs'
-import { BASELINES, customProblem, isNoUpliftNote, upliftChart, verdictSeverity, WARNING_KEYS } from './uplift'
+import { BASELINES, customProblem, isNoUpliftNote, pickedBaseline, pickerKey, upliftChart, verdictSeverity, WARNING_KEYS } from './uplift'
 import { signedShare } from './VerdictTile'
 
 /** Notes the tab says in its own lines: the baseline used (the picker's range) and the stores dropped (the like-for-like
@@ -53,6 +53,7 @@ export default function UpliftTab({ promotion, state, lang, t, shownNotes }: PpT
   return (
     <div className={`flex flex-col gap-4 ${reading.isPlaceholderData ? 'opacity-60' : ''}`} data-pp-uplift>
       <Picker
+        key={pickerKey(state)}
         uplift={u}
         state={state}
         readFrom={reading.data.from}
@@ -95,11 +96,14 @@ function Picker({
   t: PpT
   onPick: (baseline: PromotionBaseline, from?: string, to?: string) => void
 }) {
-  const [custom, setCustom] = useState(u.baseline === 'custom')
+  // Only the unapplied custom draft is the picker's own; what is picked is the address's (keyed on it: `pickerKey`).
+  const [drafting, setDrafting] = useState(false)
   const [from, setFrom] = useState(state.baselineFrom ?? '')
   const [to, setTo] = useState(state.baselineTo ?? '')
   const problem = customProblem(from, to, u.historyStart, readFrom, readTo)
-  const picked = custom ? 'custom' : u.baseline
+  const picked = pickedBaseline(state, drafting)
+  const custom = picked === 'custom'
+  const addressed = pickedBaseline(state, false)
   return (
     <section className="flex flex-col gap-2" data-pp-baselines>
       <div className="flex flex-wrap items-center gap-2">
@@ -116,10 +120,10 @@ function Picker({
                   disabled={struck}
                   onClick={() => {
                     if (struck) return
-                    if (b === 'custom') setCustom(true)
+                    if (b === 'custom') setDrafting(true)
                     else {
-                      setCustom(false)
-                      if (b !== u.baseline) onPick(b)
+                      setDrafting(false)
+                      if (b !== addressed) onPick(b)
                     }
                   }}
                 >

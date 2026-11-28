@@ -33,6 +33,15 @@ export const upliftRequestOf = (found: PromotionFound, state: PpState): Promotio
   ...(state.baseline === 'custom' ? { baselineFrom: state.baselineFrom, baselineTo: state.baselineTo } : {}),
 })
 
+/** The baseline the picker shows as picked: the ADDRESS's - never the answer on screen, which is still the previous
+ * baseline's while the new one loads (and after Back / Forward) - or custom while a custom range is being typed. */
+export const pickedBaseline = (state: PpState, drafting: boolean): PromotionBaseline => (drafting ? 'custom' : (state.baseline ?? 'days_before'))
+
+/** The picker's identity: a new baseline in the address (a pick, Back / Forward, a link) starts it afresh, its custom
+ * draft seeded from the address's own days. */
+export const pickerKey = (state: PpState): string =>
+  [state.baseline ?? 'days_before', state.baselineFrom ?? '', state.baselineTo ?? ''].join('|')
+
 /** The uplift's warnings (BO `PromotionUpliftNotes`): given, never adjusted for, and said ONCE — under the tiles. */
 export const WARNING_KEYS: readonly string[] = [
   'no-history-before',

@@ -16,7 +16,7 @@ import { ppStateOf, promotionPerformanceHref, withPpBaseline } from '@/core/prom
 import PromotionPerformancePage from './PromotionPerformancePage'
 import { PP_KEYS } from './api'
 import { readingRequestOf } from './find'
-import { customProblem, notesUnderTiles, upliftRequestOf } from './uplift'
+import { customProblem, notesUnderTiles, pickerKey, upliftRequestOf } from './uplift'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/core/api', async (actual) => ({ ...(await actual<typeof import('@/core/api')>()), api }))
@@ -227,6 +227,29 @@ describe('verdict tile names and follows the picked baseline', () => {
     expect(html).toMatch(/data-pp-baseline="month_before" data-pp-on="yes"/)
     expect(html).toMatch(/data-pp-baseline="days_before" data-pp-on="no"/)
     expect(html).toContain('data-pp-uplift-verdict="weak"')
+  })
+
+  it('the picker follows the address, never the answer on screen (Back / Forward while the previous baseline is still shown)', () => {
+    // The address is back on the month before; the answer shown is still the days-just-before one (the placeholder).
+    const html = draw(at(withPpBaseline(new URLSearchParams('bb=BB0040'), 'month_before')), DEFAULT)
+    expect(html).toMatch(/data-pp-baseline="month_before" data-pp-on="yes"/)
+    expect(html).toMatch(/data-pp-baseline="days_before" data-pp-on="no"/)
+    // A custom address opens the custom days with the address's own range; the answer shown is not custom.
+    const custom = draw(at(withPpBaseline(new URLSearchParams('bb=BB0040'), 'custom', '2026-09-01', '2026-09-07')), DEFAULT)
+    expect(custom).toMatch(/data-pp-baseline="custom" data-pp-on="yes"/)
+    expect(custom).toContain('data-pp-baseline-custom')
+    expect(custom).toMatch(/data-pp-baseline-from="true" value="2026-09-01"/)
+    // The picker starts afresh (its custom draft from the address's days) whenever the address's baseline changes.
+    const of = (q: string) => pickerKey(ppStateOf(new URLSearchParams(q)))
+    expect(of('bb=BB0040')).toBe(of('bb=BB0040&rd=runs'))
+    expect(
+      new Set([
+        of('bb=BB0040'),
+        of('bb=BB0040&bl=month_before'),
+        of('bb=BB0040&bl=custom&bf=2026-09-01&bt=2026-09-07'),
+        of('bb=BB0040&bl=custom&bf=2026-09-02&bt=2026-09-07'),
+      ]).size,
+    ).toBe(4)
   })
 
   it('in Arabic the tile names the baseline in Arabic, right to left', () => {

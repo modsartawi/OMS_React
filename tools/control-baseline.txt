@@ -51,6 +51,9 @@ analytics/command-center 0
 
 analytics/price-command-center 0
 
+analytics/promotion-performance 1
+  src/features/analytics/promotion-performance/PromotionPerformancePage.tsx button: find-box match: a row picker in the matches listbox, one click opens it (spec 590: pickers restyle in place)
+
 auth 22
   src/features/auth/LoginPage.tsx input: the login page is out of scope of spec 590 (584 keeps the design's scale there)
   src/features/auth/LoginPage.tsx input: the login page is out of scope of spec 590 (584 keeps the design's scale there)

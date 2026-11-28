@@ -12,13 +12,15 @@ import { isGated, resolveMenu } from './useVisibleMenu'
 
 const group = MENU.find((g) => g.labelKey === 'boards:menu.analytics')
 const leaves = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => (i.items ? leaves(i.items) : [i]))
+/** The group's leaves before 4509's Promotions sub-group (which its own tests below read). */
+const ownLeaves = () => leaves([group!]).filter((l) => !l.labelKey.startsWith('promotion-performance:'))
 const holding = (...screens: string[]) => permissionsOf({ screens })
 const shown = (p: Permissions, offered = true) => resolveMenu([group!], p, () => offered).items.length > 0
 
 describe('the Analytics nav group', () => {
   it('menu lists nine library leaves (951: Help last) behind a grant, then My schedules behind its door, then the command center', () => {
     expect(MENU.filter((g) => g.labelKey === 'boards:menu.analytics')).toHaveLength(1)
-    const library = leaves([group!]).slice(0, -3)
+    const library = ownLeaves().slice(0, -3)
     expect(library.map((l) => l.routerLink)).toEqual([
       '/analytics',
       '/analytics/boards',
@@ -32,7 +34,7 @@ describe('the Analytics nav group', () => {
     ])
     expect(new Set(library.map((l) => l.labelKey)).size).toBe(9)
     for (const leaf of library) expect(isGated(leaf)).toBe(true)
-    const mine = leaves([group!]).at(-3)!
+    const mine = ownLeaves().at(-3)!
     expect([mine.labelKey, mine.routerLink, mine.offered?.queryKey]).toEqual([
       'boards:menu.mySchedules',
       MY_SCHEDULES_PATH,
@@ -40,13 +42,13 @@ describe('the Analytics nav group', () => {
     ])
     expect(isGated(mine)).toBe(true)
     // 946: the Retail Command Center, before the price command center (which stays last).
-    const cc = leaves([group!]).at(-2)!
+    const cc = ownLeaves().at(-2)!
     expect([cc.labelKey, cc.routerLink]).toEqual(['command-center:menu.commandCenter', '/analytics/command-center'])
     expect(isGated(cc)).toBe(true)
   })
 
   it('934: the price command center comes last, on its own PriceWatch grant — a PriceWatch-only user sees the group', () => {
-    const pcc = leaves([group!]).at(-1)!
+    const pcc = ownLeaves().at(-1)!
     expect([pcc.labelKey, pcc.routerLink]).toEqual(['price-command-center:menu.priceCommandCenter', '/analytics/price-command-center'])
     const links = (p: Permissions) => leaves(resolveMenu([group!], p).items).map((l) => l.routerLink)
     expect(links(holding('PriceWatch:03'))).toEqual(['/analytics/help', '/analytics/price-command-center'])
@@ -90,7 +92,8 @@ describe('the Analytics nav group', () => {
   })
 
   it('each leaf lights only itself; an item page keeps the group lit on Home', () => {
-    for (const leaf of leaves([group!])) expect(markedLeaf(MENU, leaf.routerLink!)).toBe(leaf)
+    // 4509: a greyed place has no page, so it lights nothing.
+    for (const leaf of leaves([group!]).filter((l) => !l.greyed)) expect(markedLeaf(MENU, leaf.routerLink!)).toBe(leaf)
     for (const item of ['/analytics/view/v-1', '/analytics/board/b-1', '/analytics/report/r-1/edit', '/analytics/new'])
       expect(markedLeaf(MENU, item)?.routerLink).toBe('/analytics')
   })

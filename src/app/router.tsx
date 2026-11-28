@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, redirect, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { ALL_ITEMS_PATH, LIBRARY_PAGES, libraryRedirect, type LibraryPage, type LibraryPageEntry } from '@/features/analytics/boards/library-pages'
 import { CC_ROUTES } from '@/core/command-center-routes'
+import { PP_ROUTE } from '@/core/promotion-performance-routes'
 import { setNavigator } from '@/core/nav'
 import ProtectedLayout from '@/features/auth/ProtectedLayout'
 import type { PaletteRouteHandle } from '@/core/commands/palette-model'
@@ -316,6 +317,12 @@ export const router = createBrowserRouter([
         // 948: a pharmacy's store profile (`STORE_PROFILE_PATTERN`, `@/core/command-center-routes`), its period in the query string.
         path: CC_ROUTES.storeProfile,
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),
+      },
+      {
+        // BackOffice spec 4504 (ticket 4509): Promotion performance, one promotion read in full. Gated in the page (the
+        // view grant), and the app's not-found until the rollout switch (`promotion-performance/access`, 4519).
+        path: PP_ROUTE,
+        lazy: async () => ({ Component: (await import('@/features/analytics/promotion-performance/PromotionPerformancePage')).default }),
       },
       // The price command center (oms 934, BackOffice spec 4127): price alerts, and the tabs 935–939 add. Gated in-page
       // by `canViewPriceWatch` (`PriceWatch:03`); the server's grant filter is the boundary.

@@ -127,6 +127,12 @@ export interface ShellMenuItem {
    * reader without the grant never fires it. Absent = offered; pending or failed = hidden.
    */
   offered?: MenuOffer
+  /**
+   * A place kept for a screen not built yet (BackOffice spec 4504, ticket 4509: Spec B's promotion readings): drawn in
+   * the rail muted and not a link, with no `routerLink`, so the palette and the active marker skip it too. Still gated
+   * like any leaf (`requires`), so it shows only beside the screens it waits next to.
+   */
+  greyed?: boolean
 }
 
 /** A data door the shell asks, after the grant, whether a leaf's page is offered at all (see `offered`). */

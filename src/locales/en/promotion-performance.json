@@ -1,0 +1,98 @@
+{
+  "title": "Promotion performance",
+  "subtitle": "One promotion read in full: did it work?",
+  "trail": "Analytics · Promotions",
+  "none": "—",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to promotion performance",
+    "deniedHint": "Your account does not hold the analytics view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so the screen stays closed. Try again shortly."
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "menu": {
+    "promotions": "Promotions",
+    "performance": "Promotion performance",
+    "typesAgainst": "Promotion types compared",
+    "periodJudged": "A period judged",
+    "noNumber": "Discount with no promotion number"
+  },
+  "kind": {
+    "bonus_buy": "Bonus buy",
+    "promotion_number": "Promotion number"
+  },
+  "status": {
+    "running": "Running",
+    "ended": "Ended",
+    "runningDay": "Running · to date: day {{day}} of {{of}}"
+  },
+  "find": {
+    "label": "Find a promotion",
+    "placeholder": "Bonus buy number, promotion number or a name…",
+    "searching": "Searching…",
+    "failed": "The search could not be run.",
+    "none": "No promotion matches."
+  },
+  "recent": {
+    "title": "Running and recent promotions",
+    "loading": "Loading the running and recent promotions…",
+    "failed": "The running and recent promotions could not be loaded.",
+    "none": "No promotion is running or ended in the last 30 days.",
+    "column": {
+      "kind": "Kind",
+      "number": "Number",
+      "name": "Name",
+      "type": "Type",
+      "rule": "Rule",
+      "dates": "Dates",
+      "status": "Status"
+    }
+  },
+  "opened": {
+    "finding": "Finding the promotion…",
+    "findFailed": "The promotion could not be looked up.",
+    "notFound": "No promotion {{key}} in the bonus-buy masters."
+  },
+  "header": {
+    "numberTitle": "Promotion number {{number}}",
+    "type": "Type",
+    "rule": "Rule",
+    "band": "Depth band (measured)",
+    "noBand": "No sale to measure",
+    "dates": "Dates",
+    "items": "Items covered",
+    "itemsLater": "Not read yet",
+    "stores": "Stores selling",
+    "none": "Not known",
+    "mixed": "Mixed ({{shares}})",
+    "mixedNone": "Mixed",
+    "partOf": "Part of promotion number {{number}}."
+  },
+  "readAs": {
+    "label": "Read as",
+    "this": "this bonus buy",
+    "number": "its promotion number"
+  },
+  "reading": {
+    "loading": "Reading the promotion…",
+    "failed": "The promotion could not be read."
+  },
+  "tiles": {
+    "title": "Did it work?",
+    "daysRun": "· {{days}} days run ·",
+    "basis": "VAT included",
+    "sales": "Promotion sales per day",
+    "units": "Units sold per day",
+    "invoices": "Invoices",
+    "discount": "Discount given per day",
+    "depth": "Discount depth",
+    "perStorePerDay": "{{value}} per store per day",
+    "perDay": "{{value}} per day",
+    "perInvoice": "{{value}} per invoice"
+  }
+}

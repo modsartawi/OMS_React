@@ -4,7 +4,7 @@
  * ADMIN-shaped answer (every two-field key, no three-field Attachments key — the engine's rule, brief 3995) shows every
  * leaf, and every leaf is gated.
  */
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SCREEN_KEYS, permissionsFromQuery, permissionsOf } from '@/core/permissions'
 import { MENU, type ShellMenuItem } from './menu-model'
 import { isGated, resolveMenu } from './useVisibleMenu'
@@ -30,6 +30,10 @@ const ADMIN = permissionsOf({ screens: [...SCREEN_KEYS], extras: HOST_ON })
 const offered = () => true
 
 describe('the real MENU over the one permissions answer', () => {
+  // A build with every page rolled out (BackOffice 4509: Promotion performance waits for its switch until 4519).
+  beforeAll(() => vi.stubEnv('VITE_PROMOTION_PERFORMANCE', 'on'))
+  afterAll(() => vi.unstubAllEnvs())
+
   it('every leaf is gated (an ungated one would need a reason)', () => {
     const ungated = leaves(MENU).filter((l) => !gatedLeaves(MENU).includes(l))
     expect(ungated.map((l) => l.labelKey)).toEqual([])

@@ -1,5 +1,7 @@
-import { BadgeCheck, BadgePercent, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Library, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BadgePercent, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Library, Tags, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import { MY_SCHEDULES_PATH } from '@/core/analytics-routes'
+import { PROMOTION_PERFORMANCE_PATH } from '@/core/promotion-performance-routes'
+import { canOpenPromotionPerformance } from '@/features/analytics/promotion-performance/access'
 import { COMMAND_CENTER_PATH } from '@/core/command-center-routes'
 import { canViewAnalytics } from '@/core/analytics-access'
 import { canReadHelp } from '@/core/help/help-access'
@@ -49,6 +51,33 @@ const PAGE_ICON: Record<LibraryMenuPage, LucideIcon> = {
 }
 
 /**
+ * BackOffice spec 4504 (ticket 4509; 4447 decision 9): the Promotions sub-group — "Promotion performance", and greyed
+ * places for Spec B's readings (promotion types compared, a period judged, discount with no promotion number), which get
+ * their own screens later. Every leaf on the page's one predicate (`canOpenPromotionPerformance`: the view grant, once the
+ * page is rolled out, 4519), so the whole sub-group stays hidden until then. Last in the Analytics group.
+ */
+export const PROMOTIONS_MENU: ShellMenuItem = {
+  labelKey: 'promotion-performance:menu.promotions',
+  icon: Tags,
+  routerLink: PROMOTION_PERFORMANCE_PATH,
+  activePrefix: '/analytics/promotions',
+  requires: canOpenPromotionPerformance,
+  items: [
+    {
+      labelKey: 'promotion-performance:menu.performance',
+      icon: TrendingUp,
+      routerLink: PROMOTION_PERFORMANCE_PATH,
+      requires: canOpenPromotionPerformance,
+    },
+    ...(['typesAgainst', 'periodJudged', 'noNumber'] as const).map((place) => ({
+      labelKey: `promotion-performance:menu.${place}`,
+      greyed: true,
+      requires: canOpenPromotionPerformance,
+    })),
+  ],
+}
+
+/**
  * 839 (BackOffice spec 3437 §G): one leaf per library page, all on the one view grant. Each leaf lights only its own
  * page; Home keeps the whole `/analytics` subtree as its prefix, so an item page (`/analytics/board/:id`, `new`…)
  * lights Home and keeps the group open — the longer leaves win on their own pages (`markedLeaf`).
@@ -91,5 +120,6 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       activePrefix: '/analytics/price-command-center',
       requires: canViewPriceWatch,
     },
+    PROMOTIONS_MENU,
   ],
 }

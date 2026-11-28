@@ -95,7 +95,8 @@
     "toggleSection": "Expand or collapse {{label}}",
     "expand": "Expand menu",
     "collapse": "Collapse menu",
-    "close": "Close"
+    "close": "Close",
+    "later": "Coming in a later release"
   },
   "account": {
     "actingStore": "Acting store"

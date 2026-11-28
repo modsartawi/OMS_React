@@ -91,6 +91,19 @@ function RailLeaf({ item, onNavigate }: RowProps) {
   const { pathname } = useLocation()
   const active = markedLeaf(MENU, pathname) === item
   const Icon = item.icon
+  // 4509: a place kept for a screen not built yet — muted, not a link, said so to a screen reader.
+  if (item.greyed)
+    return (
+      <span
+        className="flex h-8 cursor-default items-center gap-2 rounded-full ps-3 pe-2 text-[13px] text-rail-muted opacity-60"
+        aria-disabled="true"
+        title={t('rail.later')}
+        data-menu-greyed
+      >
+        {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+        <span className="truncate">{t(item.labelKey)}</span>
+      </span>
+    )
   return (
     <Link
       to={item.routerLink!}

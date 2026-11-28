@@ -13,6 +13,16 @@ export const MAX_SHOWN = 8
 export const firstMatch = (result: PromotionSearchResult | undefined): PromotionFound | null => result?.matches[0] ?? null
 
 /**
+ * The match Enter opens: the first of the search for the text AS TYPED NOW (the list under the box trails it by the
+ * debounce, so its first match can be an older text's). `search` is the query client's fetch, which answers from the
+ * cache when the list already holds this text. Null when nothing is typed or nothing matches.
+ */
+export async function enterMatch(text: string, search: (text: string) => Promise<PromotionSearchResult>): Promise<PromotionFound | null> {
+  const now = text.trim()
+  return now ? firstMatch(await search(now)) : null
+}
+
+/**
  * The promotion the address names, from the search for its key: the match of the same kind, scope and key (case
  * ignored). Null when the masters hold none — a mistyped or retired code.
  */

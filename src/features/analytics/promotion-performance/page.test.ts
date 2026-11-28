@@ -14,7 +14,7 @@ import type { PromotionFound, PromotionReading, PromotionSearchResult } from '@/
 import { foundHref, ppStateOf } from '@/core/promotion-performance-routes'
 import PromotionPerformancePage from './PromotionPerformancePage'
 import { PP_KEYS } from './api'
-import { firstMatch, openedOf, readingRequestOf } from './find'
+import { enterMatch, firstMatch, openedOf, readingRequestOf } from './find'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@/core/api', async (actual) => ({ ...(await actual<typeof import('@/core/api')>()), api }))
@@ -136,6 +136,20 @@ describe('find box resolves a bonus buy number and a promotion number', () => {
     expect(openedOf(at('/x?bb=BB9999'), answerFor)).toBeNull()
     // The reading is asked over the promotion's validity dates, by its key and scope.
     expect(readingRequestOf(PR)).toEqual({ kind: 'bonus_buy', key: 'PR-0007', scope: 'promotion_number', reading: 'summary', from: '2026-10-01', to: '2026-11-15' })
+  })
+
+  it('Enter opens the first match of the text as typed now, never the debounced search of an older text', async () => {
+    const asked: string[] = []
+    const answers: Record<string, PromotionSearchResult> = { BB: search('BB', PR), BB0040: search('BB0040', BB) }
+    const fetchSearch = async (text: string) => {
+      asked.push(text)
+      return answers[text] ?? search(text)
+    }
+    expect(await enterMatch(' BB0040 ', fetchSearch)).toBe(BB)
+    expect(asked).toEqual(['BB0040'])
+    expect(await enterMatch('BB9999', fetchSearch)).toBeNull()
+    expect(await enterMatch('   ', fetchSearch)).toBeNull()
+    expect(asked).toEqual(['BB0040', 'BB9999'])
   })
 
   it('a bonus buy number opens its header, the five tiles, and folds the running and recent list away', () => {

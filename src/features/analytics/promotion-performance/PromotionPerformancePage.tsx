@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { dirOf } from '@/core/command-center-routes'
@@ -20,7 +20,7 @@ import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
 import DrillDowns from './DrillDowns'
 import LeaveBar from './LeaveBar'
 import { readQuery, searchQuery, upliftQuery } from './api'
-import { firstMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
+import { enterMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
 import BankPickList from './BankPickList'
 import ReadingTabs from './ReadingTabs'
@@ -133,6 +133,7 @@ function RunBadge({ running, t, children }: { running: boolean; t: PpT; children
 /** One box for a bonus buy number, a promotion number or a name; its matches drop below it, Enter opens the first. */
 function FindBox({ lang, t }: { lang: CcLang; t: PpT }) {
   const navigate = useNavigate()
+  const client = useQueryClient()
   const [text, setText] = useState('')
   const [asked, setAsked] = useState('')
   useEffect(() => {
@@ -152,8 +153,9 @@ function FindBox({ lang, t }: { lang: CcLang; t: PpT }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          const first = firstMatch(search.data)
-          if (e.key === 'Enter' && first) open(first)
+          if (e.key !== 'Enter') return
+          // the text as typed now, never the debounced list's (it can still be an older text's)
+          void enterMatch(text, (q) => client.fetchQuery(searchQuery(q))).then((first) => first && open(first))
         }}
         placeholder={t('find.placeholder')}
         aria-label={t('find.label')}

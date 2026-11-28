@@ -584,6 +584,16 @@ export const router = createBrowserRouter([
         path: 'stock/console/find',
         lazy: async () => ({ Component: (await import('@/features/stock/stock-console/FindPage')).default }),
       },
+      // Organisation (BackOffice spec 4456; oms 1001-1005): the hierarchy board behind `Organisation:03`, store duty behind
+      // `StoreDuty:03`. Store duty keeps its tab and store in the URL (`?tab=&store=`).
+      {
+        path: 'organisation/hierarchy',
+        lazy: async () => ({ Component: (await import('@/features/organisation/hierarchy-board/HierarchyBoardPage')).default }),
+      },
+      {
+        path: 'organisation/store-duty',
+        lazy: async () => ({ Component: (await import('@/features/organisation/store-duty/StoreDutyPage')).default }),
+      },
       // The Dispatch board (ticket 541, BackOffice spec 2952) — HQ watches competed deliveries on callout
       // and releases a locked one, behind `canOpenDispatchBoard` on the one permissions answer. Filters
       // `?channel=&city=&store=` live in the URL.

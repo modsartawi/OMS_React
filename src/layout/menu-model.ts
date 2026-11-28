@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse } from 'lucide-react'
 import type { Permissions, ScreenKey } from '@/core/permissions'
 // oms 914 (BackOffice spec 4002): every leaf reads the ONE permissions answer. Each predicate below is named beside its
 // area (its feature's or core's `access`/`api` module) so the leaf and that screen's `ScreenGate` read the same one;
@@ -28,6 +28,7 @@ import { canOpenSourcingPlanner, canOpenWeightSets, canRunSourcingAdvisor, canVi
 import { SIMULATOR_PATH } from '@/core/sourcing-advisor/simulator-path'
 import { canOpenStockHealth } from '@/features/stock/stock-health/access'
 import { canOpenStockConsole } from '@/features/stock/stock-console/access'
+import { canViewOrganisation, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
 import { RETURNS_MENU } from './menu-returns'
@@ -556,6 +557,29 @@ export const MENU: ShellMenuItem[] = [
   // the channel and insurance groups' tests pin the tail by position. Declared in `./menu-returns`, where the parked rule
   // returns page adds its leaf without touching this file.
   RETURNS_MENU,
+  {
+    // Organisation (BackOffice spec 4456; oms 1001-1005): `/organisation/*`, a new URL prefix and nav group, after Returns
+    // and before Administration. The group label lives in the first feature's namespace (`hierarchy-board`). The board
+    // on `Organisation:03`, store duty on `StoreDuty:03` — both read off the one permissions answer, never a probe.
+    labelKey: 'hierarchy-board:menu.organisation',
+    icon: Network,
+    items: [
+      {
+        labelKey: 'hierarchy-board:menu.board',
+        icon: Network,
+        routerLink: '/organisation/hierarchy',
+        activePrefix: '/organisation/hierarchy',
+        requires: canViewOrganisation,
+      },
+      {
+        labelKey: 'store-duty:menu.duty',
+        icon: CalendarClock,
+        routerLink: '/organisation/store-duty',
+        activePrefix: '/organisation/store-duty',
+        requires: canViewStoreDuty,
+      },
+    ],
+  },
   {
     labelKey: 'ua-admin:menu.admin',
     icon: ShieldCheck,

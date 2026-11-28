@@ -1,0 +1,55 @@
+{
+  "menu": {
+    "duty": "Store duty"
+  },
+  "title": "Store duty",
+  "subtitle": "Each store's opening hours: the rosters in force, the changes waiting for a decision, and the calendar periods.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to store duty",
+    "deniedHint": "Your account does not hold the store duty view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
+  },
+  "tabs": {
+    "label": "Store duty sections",
+    "store": "Store",
+    "awaiting": "Awaiting me",
+    "missing": "Missing",
+    "calendar": "Calendar",
+    "administration": "Administration"
+  },
+  "store": {
+    "title": "Store",
+    "refusal": {
+      "fallback": "The rosters could not be saved."
+    }
+  },
+  "week": {
+    "title": "Opening week"
+  },
+  "hours": {
+    "title": "Resulting hours"
+  },
+  "propose": {
+    "title": "Propose a change",
+    "refusal": {
+      "fallback": "The proposal could not be sent."
+    }
+  },
+  "awaiting": {
+    "title": "Awaiting my decision"
+  },
+  "missing": {
+    "title": "Missing period hours"
+  },
+  "calendar": {
+    "title": "Calendar periods",
+    "refusal": {
+      "fallback": "The calendar period could not be saved."
+    }
+  },
+  "admin": {
+    "title": "Administration"
+  }
+}

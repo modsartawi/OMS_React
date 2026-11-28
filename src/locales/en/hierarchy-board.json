@@ -1,0 +1,27 @@
+{
+  "menu": {
+    "organisation": "Organisation",
+    "board": "Hierarchy board"
+  },
+  "title": "Hierarchy board",
+  "subtitle": "The Operations line on one day: positions, who holds them, and the stores in each patch.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the hierarchy board",
+    "deniedHint": "Your account does not hold the organisation view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
+  },
+  "tree": {
+    "title": "Operations tree"
+  },
+  "panel": {
+    "title": "Lists"
+  },
+  "dialog": {
+    "title": "Change the organisation"
+  },
+  "log": {
+    "title": "Change log"
+  }
+}

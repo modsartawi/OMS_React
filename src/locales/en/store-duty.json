@@ -46,10 +46,142 @@
   "calendar": {
     "title": "Calendar periods",
     "refusal": {
-      "fallback": "The calendar period could not be saved."
+      "fallback": "The calendar period could not be saved.",
+      "DutyPeriodKindInvalid": "The period kind needs a country, a code and both names.",
+      "DutyPeriodKindExists": "This country already has a period kind with that code.",
+      "DutyPeriodKindUnknown": "That period kind no longer exists. Reload the calendar.",
+      "DutyPeriodExists": "This kind already has a period in that year.",
+      "DutyPeriodUnknown": "That period no longer exists. Reload the calendar.",
+      "DutyPeriodDatesInvalid": "The dates are not valid: the last day cannot be before the first.",
+      "DutyPeriodDatesAlreadySet": "The dates are already set. Use Move dates instead.",
+      "DutyPeriodHasNoDates": "The period has no dates yet. Set them first.",
+      "DutyChainLevelInvalid": "The chain passes Operations levels only.",
+      "DutyKindNotSupported": "A roster is normal, period or temporary.",
+      "DutyNotAdministrator": "Only the duty administrator can do this."
+    },
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "countries": "Countries",
+    "loading": "Loading the calendar periods…",
+    "loadFailed": "The calendar periods could not be loaded.",
+    "noPeriods": "No calendar periods for this country in this year.",
+    "kindsGap": "Period kinds are listed from the periods of this year and the next; a kind with no period yet appears once a period of it is added.",
+    "adminOnly": "Only the duty administrator changes the calendar.",
+    "addKind": "Add a period kind…",
+    "addPeriod": "Add a period…",
+    "cancel": "Cancel",
+    "strip": {
+      "set": "dates set",
+      "computed": "computed, not set yet"
+    },
+    "table": {
+      "period": "Period",
+      "dates": "Dates",
+      "hint": "Computed hint",
+      "confirm": "Every store confirms?",
+      "stores": "Stores",
+      "action": "Action",
+      "notSet": "dates not set",
+      "days": "days",
+      "differs": "differs",
+      "yes": "yes",
+      "no": "no, most keep normal hours",
+      "approved": "approved",
+      "waiting": "waiting",
+      "notYet": "not yet",
+      "held": "drafts held until the dates are set",
+      "set": "Set dates…",
+      "move": "Move dates…"
+    },
+    "dates": {
+      "first": "First day",
+      "last": "Last day",
+      "hint": "Computed:",
+      "chain": "This does not pass the approval chain; it is logged as head office.",
+      "problem": {
+        "missing": "Type both the first and the last day.",
+        "reversed": "The last day cannot be before the first."
+      },
+      "set": {
+        "title": "Set the dates of {{name}}",
+        "effect": "Releases last year's hours as drafts to the country's stores.",
+        "confirm": "Set dates",
+        "done": "Dates set; drafts made: {{n}}."
+      },
+      "move": {
+        "title": "Move the dates of {{name}}",
+        "effect": "Shifts {{approved}} approved rosters and {{waiting}} waiting proposals.",
+        "confirm": "Move dates",
+        "done": "Dates moved; rosters moved: {{n}}."
+      }
+    },
+    "kind": {
+      "title": "Add a period kind",
+      "country": "Country",
+      "code": "Code",
+      "codeHint": "Latin letters, for example RAMADAN.",
+      "nameEn": "Name in English",
+      "nameAr": "Name in Arabic",
+      "mustConfirm": "Every store confirms its hours",
+      "confirm": "Add kind",
+      "done": "Period kind {{name}} added."
+    },
+    "period": {
+      "title": "Add a period",
+      "kind": "Period kind",
+      "year": "Year",
+      "hintFrom": "Computed first day",
+      "hintTo": "Computed last day",
+      "confirm": "Add period",
+      "done": "Period added.",
+      "noKinds": "No period kind is known for this country yet. Add a period kind first."
     }
   },
   "admin": {
-    "title": "Administration"
+    "title": "Administration",
+    "loading": "Loading…",
+    "loadFailed": "The administration lists could not be loaded.",
+    "openStore": "Open store",
+    "from": "from",
+    "stuck": {
+      "title": "Stuck at the top",
+      "hint": "Nothing approves itself; you decide them on the store's page.",
+      "empty": "Nothing is stuck at the top."
+    },
+    "weekOld": {
+      "title": "Normal-roster proposals waiting a week or more",
+      "hint": "These never lapse.",
+      "empty": "No normal-roster proposal has waited a week."
+    },
+    "cols": {
+      "store": "Store",
+      "kind": "Kind",
+      "dates": "Dates",
+      "proposedBy": "Proposed by",
+      "opened": "Waiting since",
+      "note": "Note",
+      "action": "Action"
+    },
+    "chain": {
+      "title": "Approval chain per roster kind",
+      "hint": "Changes apply to new proposals only.",
+      "atOnce": "No step: proposals of this kind apply at once.",
+      "order": "Goes to: {{levels}}",
+      "updated": "Last changed by",
+      "save": "Save chain",
+      "reset": "Undo changes",
+      "saved": "Approval chain saved."
+    },
+    "kind": {
+      "NORMAL": "Normal",
+      "PERIOD": "Period",
+      "TEMPORARY": "Temporary"
+    },
+    "level": {
+      "OPS_SUPERVISOR": "Supervisor",
+      "OPS_SENIOR": "Senior",
+      "OPS_DISTRICT": "District Manager",
+      "OPS_DIRECTOR": "Director"
+    }
   }
 }

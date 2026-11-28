@@ -184,6 +184,32 @@ const upliftReading = (body) => {
   return { ...base, reading: 'uplift', uplift: u, notes }
 }
 
+// 4517: a drill-down's rows, shaped as BO `PromotionBreakdown` (net of returns, per day over the days run).
+const STORES = [['C114', 'Olaya 2', 'Central'], ['W033', 'Tahlia', 'Western'], ['E045', 'Khobar Corniche', 'Eastern'], ['C201', 'Malqa', 'Central'], ['W118', 'Obhur', 'Western']]
+const row = (key, sales, over = {}) => ({
+  key, name: '', region: '', type: '', salesValue: sales * 18, units: Math.round(sales / 9), discount: sales * 0.4 * 18, invoices: Math.round(sales / 3),
+  salesPerDay: sales, discountPerDay: sales * 0.4, invoicesPerDay: sales / 54, discountDepth: 0.2857, share: null, status: '', ...over,
+})
+const BREAKDOWNS = {
+  store: () => STORES.map(([k, n, r], i) => row(k, 920 - i * 120, { name: n, region: r })),
+  region: () => [['Central', 2400], ['Western', 1900], ['Eastern', 1250], ['Southern', 520], ['Bahrain', 260]].map(([k, s]) => row(k, s)),
+  channel: () => [['store', 5900], ['call_center', 310], ['online', 120]].map(([k, s]) => row(k, s)),
+  item: () => [
+    row('100231', 2310, { name: 'Panadol Extra 24s' }),
+    row('100232', 1460, { name: 'Panadol Extra 48s' }),
+    row('100290', 1240, { name: 'Panadol Cold & Flu Day 24s', status: 'no_sales_before' }),
+    row('100233', 0, { units: 0, discount: 0, invoices: 0, discountPerDay: 0, invoicesPerDay: 0, discountDepth: null, status: 'did_not_move' }),
+  ],
+  day: () => Array.from({ length: 18 }, (_, i) => row(new Date(Date.UTC(2026, 10, 10 + i)).toISOString().slice(0, 10), 6000 + Math.round(1800 * Math.sin(i)))),
+  bonus_buy: () => [row('500812', 4100, { name: 'Panadol Extra 24s — buy 1 get 1', type: 'buy_x_get_y_free' }), row('500813', 1900, { name: 'Panadol Night 20 %', type: 'percent_off' }), row('500814', 640, { name: 'Panadol Cold SAR 5', type: 'amount_off' })],
+}
+const withBreakdown = (body, answer) => {
+  if (!body?.breakdown) return answer
+  const rows = BREAKDOWNS[body.breakdown]()
+  const total = rows.reduce((a, r) => a + r.salesValue, 0)
+  return { ...answer, breakdown: { by: body.breakdown, rows: rows.map((r) => ({ ...r, share: r.status === 'did_not_move' ? null : r.salesValue / total })) } }
+}
+
 const browser = await chromium.launch(process.env.DRIVE_CHANNEL ? { channel: process.env.DRIVE_CHANNEL } : {})
 
 async function open(dark) {
@@ -203,9 +229,13 @@ async function open(dark) {
     const body = route.request().postDataJSON?.() ?? null
     calls.push({ path, params: Object.fromEntries(url.searchParams), body })
     if (path === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'drive', currentStoreCode: '1001' }))
-    if (path === 'Auth/Permissions') return route.fulfill(permissions(['Analytics:03']))
+    if (path === 'Auth/Permissions') return route.fulfill(permissions(['Analytics:03', 'BbyInquiry:03']))
     if (path === 'Analytics/Promotion/Search') return route.fulfill(envelope(search(url.searchParams.get('text') ?? '')))
-    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(body?.reading === 'runs' ? runsReading(body) : body?.reading === 'uplift' ? upliftReading(body) : reading(body)))
+    if (path === 'Analytics/Promotion/Read') return route.fulfill(envelope(withBreakdown(body, body?.reading === 'runs' ? runsReading(body) : body?.reading === 'uplift' ? upliftReading(body) : reading(body))))
+    // 4517: the export answers a workbook; Save as view answers the created item.
+    if (path === 'Analytics/Promotion/Export')
+      return route.fulfill({ status: 200, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', headers: { 'content-disposition': 'attachment; filename="Promotion 500812 2026-11-10 2026-11-30.xlsx"' }, body: 'PK' })
+    if (path === 'Analytics/Item') return route.fulfill(envelope({ id: 'V4517', kind: 'view', title: body.title, subtitle: body.subtitle, definition: body.definition }))
     return route.fulfill(envelope({}))
   })
   return { page, context, errors, calls }
@@ -342,6 +372,61 @@ try {
       await page.waitForSelector('[data-pp-uplift-chart] svg')
       await page.screenshot({ path: `${SHOTS}/4511-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
       check(`4511 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
+      await context.close()
+    }
+
+  // 5. 4517: the drill-downs, the address naming the open one, and leaving the page.
+  {
+    const { page, context, errors, calls } = await open(false)
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&bl=month_before`)
+    await page.waitForSelector('[data-pp-drill="where"] [data-pp-drill-row="C114"]')
+    check('drill: opens by store, read on the uplift with the page baseline', calls.some((c) => c.body?.breakdown === 'store' && c.body?.reading === 'uplift' && c.body?.baseline === 'month_before'))
+    await page.click('[data-pp-where="region"]')
+    await page.waitForSelector('[data-pp-drill-row="Central"]')
+    check('drill: by region lands in the URL', page.url().includes('by=region'), page.url())
+    await page.click('[data-pp-drill-option="item"]')
+    await page.waitForSelector('[data-pp-item-status="did_not_move"]')
+    check('drill: items say no sales before and did not move', (await page.locator('[data-pp-item-status="no_sales_before"]').count()) === 1, page.url())
+    check('drill: the item drill-down is in the URL', page.url().includes('dd=item') && !page.url().includes('by=region'), page.url())
+    await page.click('[data-pp-drill-option="customers"]')
+    await page.waitForSelector('[data-pp-customers]')
+    check('drill: customers and invoices from the summary', (await page.locator('[data-pp-customers-tile]').count()) === 6)
+    check('drill: no bonus buys drill-down for a bonus buy read as itself', (await page.locator('[data-pp-drill-option="bonus_buys"]').count()) === 0)
+    await page.click('[data-pp-scope-option="promotion_number"]')
+    await page.waitForSelector('[data-pp-drill-option="bonus_buys"]')
+    await page.click('[data-pp-drill-option="bonus_buys"]')
+    await page.waitForSelector('[data-pp-read-alone="500813"]')
+    await page.click('[data-pp-read-alone="500813"]')
+    await page.waitForFunction(() => location.search.includes('bb=500813'))
+    check('drill: a bonus buy of the number opens alone, keeping the number', page.url().includes('bb=500813') && page.url().includes('pr=PR-2026-1184') && !page.url().includes('as=number'), page.url())
+    // Leaving: export, save, OMS, and no Ask until 4518.
+    await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&bl=month_before&dd=item&rd=runs&vs=500640`)
+    await page.waitForSelector('[data-pp-export]')
+    const download = page.waitForEvent('download')
+    await page.click('[data-pp-export]')
+    check('leave: the export downloads the server workbook', (await download).suggestedFilename().endsWith('.xlsx'))
+    const exported = calls.find((c) => c.path === 'Analytics/Promotion/Export')?.body
+    check('leave: the export carries the state', exported?.baseline === 'month_before' && exported?.breakdown === 'item' && exported?.against?.[0]?.key === '500640', JSON.stringify(exported))
+    check('leave: the OMS link opens the bonus buy inquiry', (await page.locator('[data-pp-oms]').getAttribute('href')) === '/pricing/bonus-buy-inquiry?bby=500812')
+    check('leave: Ask the Copilot is hidden until 4518', (await page.locator('[data-pp-ask]').count()) === 0)
+    await page.click('[data-pp-save-view]')
+    await page.waitForFunction(() => location.pathname.startsWith('/analytics/view/'))
+    const saved = calls.find((c) => c.path === 'Analytics/Item')?.body
+    check('leave: the saved view carries the page state in its link', saved?.subtitle?.en.includes('dd=item') && saved?.subtitle?.en.includes('bl=month_before') && saved?.subtitle?.en.includes('vs=500640'), saved?.subtitle?.en)
+    check('drill: no page errors', errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  for (const lang of ['en', 'ar'])
+    for (const dark of [false, true]) {
+      const { page, context, errors } = await open(dark)
+      await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&dd=item&lang=${lang}`)
+      await page.waitForSelector('[data-pp-item-status="did_not_move"]')
+      await page.locator('[data-pp-drill]').scrollIntoViewIfNeeded()
+      await page.screenshot({ path: `${SHOTS}/4517-${lang}-${dark ? 'dark' : 'light'}.png`, fullPage: true })
+      await page.goto(`${ROOT}?bb=500812&pr=PR-2026-1184&lang=${lang}`)
+      await page.waitForSelector('[data-pp-drill-row="C114"]')
+      await page.locator('[data-pp-drill]').screenshot({ path: `${SHOTS}/4517-${lang}-${dark ? 'dark' : 'light'}-stores.png` })
+      check(`4517 ${lang}/${dark ? 'dark' : 'light'}: no page errors`, errors.length === 0, errors.join(' | '))
       await context.close()
     }
 } finally {

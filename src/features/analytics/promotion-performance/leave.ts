@@ -4,17 +4,21 @@
  * saved tile and the copilot answer from the same figures the page shows.
  */
 import { bbyDetailHref } from '@/core/bonus-buy/deep-link'
+import i18n from '@/core/i18n'
 import type { CcLang } from '@/core/models/command-center'
 import type { AnalyticsFilter, AnalyticsItemCreate } from '@/core/models/analytics'
 import type { PromotionFound, PromotionReadingRequest } from '@/core/models/promotion-performance'
 import { PROMOTION_PERFORMANCE_PATH, promotionPerformanceHref, type PpState } from '@/core/promotion-performance-routes'
+import { fsi, stripIsolates } from '@/core/util/bidi'
 import { breakdownOf, openDrill } from './drill'
+import { NS, type PpT } from './lang'
 import { runsRequestOf } from './runs'
 import { upliftRequestOf } from './uplift'
 
 /**
  * The export's request (BO `POST Analytics/Promotion/Export`): the subject over its validity dates, the address's
- * baseline, picked runs and length, and the open drill-down. The server writes both readings from it.
+ * baseline, picked runs and length, the open drill-down, and a coupon's typed code (its Codes block expanded on it).
+ * The server writes both readings from it.
  */
 export function exportRequestOf(found: PromotionFound, state: PpState): PromotionReadingRequest {
   const { reading: _uplift, ...withBaseline } = upliftRequestOf(found, state)
@@ -25,11 +29,13 @@ export function exportRequestOf(found: PromotionFound, state: PpState): Promotio
     against: runs.against,
     ...(runs.length ? { length: runs.length } : {}),
     ...(breakdown ? { breakdown } : {}),
+    ...(state.code && found.kind === 'coupon' ? { code: state.code } : {}),
   }
 }
 
-/** The workbook's name when the server sends none. */
-export const exportName = (found: PromotionFound): string => `Promotion ${found.key} ${found.validFrom} ${found.validTo}.xlsx`
+/** The workbook's name when the server sends none, in the page's language (a file name: no isolates). */
+export const exportName = (found: PromotionFound, t: PpT): string =>
+  t('leave.exportName', { key: found.key, from: found.validFrom, to: found.validTo })
 
 /** The headline's figures, as the promotion lines view names them (BO `PromotionReadingService`). */
 export const SAVED_MEASURES = {
@@ -55,8 +61,12 @@ export function subjectFilters(found: PromotionFound): AnalyticsFilter[] | null 
   }
 }
 
-/** The line a saved view's subtitle carries: the page it was saved from, with its whole state. */
-const SUBTITLE = { en: 'Promotion performance page: ', ar: 'صفحة أداء العرض: ' }
+/** The line a saved view's subtitle carries, in each language: the page it was saved from, with its whole state (the
+ * link isolated, as every value in a sentence; `pageOfSavedView` strips the isolates back off). */
+const subtitleOf = (href: string) => ({
+  en: i18n.getFixedT('en', NS)('leave.savedFrom', { href: fsi(href) }),
+  ar: i18n.getFixedT('ar', NS)('leave.savedFrom', { href: fsi(href) }),
+})
 
 /**
  * "Save as view / board tile" (4447 decision 8): a Personal view of the promotion's lines over its days, by day - the
@@ -71,7 +81,7 @@ export function savedViewOf(found: PromotionFound, state: PpState, title: string
   return {
     kind: 'view',
     title: { en: title, ar: title },
-    subtitle: { en: SUBTITLE.en + href, ar: SUBTITLE.ar + href },
+    subtitle: subtitleOf(href),
     definition: {
       chart: { type: 'line' },
       query: {
@@ -87,9 +97,10 @@ export function savedViewOf(found: PromotionFound, state: PpState, title: string
 
 /** The page a saved view reopens, in the reader's language; null when the view was not saved from this page. */
 export function pageOfSavedView(item: { subtitle: { en: string; ar: string } }, lang?: CcLang): string | null {
-  const at = item.subtitle.en.indexOf(PROMOTION_PERFORMANCE_PATH)
+  const subtitle = stripIsolates(item.subtitle.en)
+  const at = subtitle.indexOf(PROMOTION_PERFORMANCE_PATH)
   if (at < 0) return null
-  const href = item.subtitle.en.slice(at).trim()
+  const href = subtitle.slice(at).trim()
   if (!lang) return href
   return `${href}${href.includes('?') ? '&' : '?'}lang=${lang}`
 }
@@ -101,10 +112,16 @@ export function pageOfSavedView(item: { subtitle: { en: string; ar: string } }, 
 export const ASK_COPILOT_BUILT = false
 
 /** The question the copilot panel opens with: the promotion, its days and the page's address (so the tool reads the same
- * state), in the page's language. */
+ * state), in the page's language, each value isolated. */
 export function askQuestionOf(found: PromotionFound, state: PpState, t: (key: string, values?: Record<string, unknown>) => string): string {
   const href = promotionPerformanceHref(state)
-  return t('leave.askQuestion', { key: found.key, name: found.name || found.key, from: found.validFrom, to: found.validTo, href })
+  return t('leave.askQuestion', {
+    key: fsi(found.key),
+    name: fsi(found.name || found.key),
+    from: fsi(found.validFrom),
+    to: fsi(found.validTo),
+    href: fsi(href),
+  })
 }
 
 /** The OMS screen that holds the promotion's setup (the bonus buy inquiry); null where there is none to link to - a

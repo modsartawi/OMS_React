@@ -5,11 +5,14 @@
  * promotion open.
  */
 import { describe, expect, it } from 'vitest'
+import i18n from '@/core/i18n'
 import type { PromotionFound } from '@/core/models/promotion-performance'
 import { ppStateOf, type PpState } from '@/core/promotion-performance-routes'
+import { FSI, fsi, PDI } from '@/core/util/bidi'
 import { drillRequestOf, drillsOffered, openDrill } from './drill'
 import { readingRequestOf } from './find'
-import { ASK_COPILOT_BUILT, exportRequestOf, omsLinkOf, pageOfSavedView, SAVED_MEASURES, savedViewOf } from './leave'
+import { NS } from './lang'
+import { ASK_COPILOT_BUILT, askQuestionOf, exportName, exportRequestOf, omsLinkOf, pageOfSavedView, SAVED_MEASURES, savedViewOf } from './leave'
 
 const found = (over: Partial<PromotionFound> = {}): PromotionFound => ({
   kind: 'bonus_buy',
@@ -84,6 +87,35 @@ describe('leaving the promotion performance page (4517)', () => {
       breakdown: 'item',
     })
     expect(exportRequestOf(found(), { ...state, drill: 'customers' }).breakdown).toBeUndefined()
+  })
+
+  it('a coupon campaign exported on a typed code carries the code; no other kind does', () => {
+    const coupon = found({ kind: 'coupon', key: 'CPT00001' })
+    expect(exportRequestOf(coupon, { ...state, drill: 'codes', code: 'CL-003' }).code).toBe('CL-003')
+    expect(exportRequestOf(coupon, { ...state, drill: 'codes' })).not.toHaveProperty('code')
+    expect(exportRequestOf(found(), { ...state, code: 'CL-003' })).not.toHaveProperty('code')
+  })
+
+  it('the saved subtitle and the workbook name come from the locale, in both languages', () => {
+    const item = savedViewOf(found(), state, 'Panadol 1+1')!
+    const en = i18n.getFixedT('en', NS)
+    const ar = i18n.getFixedT('ar', NS)
+    expect(item.subtitle.en.startsWith(en('leave.savedFrom', { href: '' }).trim())).toBe(true)
+    expect(item.subtitle.ar.startsWith(ar('leave.savedFrom', { href: '' }).trim())).toBe(true)
+    expect(item.subtitle.ar).toMatch(/[؀-ۿ]/)
+    // The page link inside is isolated (a value in a sentence) and still reopens the same state.
+    expect(item.subtitle.en).toContain(FSI)
+    expect(reopened(pageOfSavedView(item))).toEqual(state)
+    // A view saved before the link was isolated still reopens.
+    expect(reopened(pageOfSavedView({ subtitle: { en: 'Promotion performance page: /analytics/promotions/performance?bb=BB0040', ar: '' } }))).toMatchObject({ bonusBuy: 'BB0040' })
+    expect(exportName(found(), en)).toBe('Promotion BB0040 2026-10-01 2026-10-31.xlsx')
+    expect(exportName(found(), ar)).toMatch(/[؀-ۿ]/)
+  })
+
+  it('the copilot question isolates every value it carries', () => {
+    const asked = askQuestionOf(found(), state, i18n.getFixedT('en', NS))
+    for (const value of ['BB0040', 'Panadol 1+1', '2026-10-01', '2026-10-31']) expect(asked).toContain(fsi(value))
+    expect(asked).toMatch(new RegExp(`${FSI}/analytics/promotions/performance\\?[^${PDI}]*${PDI}`))
   })
 
   it('a drill-down reads by its key on the uplift for a bonus buy, and the bonus buys only under a promotion number', () => {

@@ -35,7 +35,7 @@ export default function LeaveBar({ promotion, state, lang, t }: { promotion: Pro
     setBusy('export')
     try {
       const file = await promotionApi.export(exportRequestOf(promotion, state))
-      saveBlob(file.filename || exportName(promotion), file.blob)
+      saveBlob(file.filename || exportName(promotion, t), file.blob)
     } catch (err) {
       notify.apiError(t('leave.exportFailed'), err, t('leave.exportFailed'))
     } finally {

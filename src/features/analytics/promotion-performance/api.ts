@@ -2,7 +2,8 @@
  * The Promotion performance page's server calls (BackOffice spec 4504; BO 4509 search, 4505 read), through `@/core/api`
  * (`.claude/rules/api-envelope.md`).
  */
-import { api } from '@/core/api'
+import { api, type FileResponse } from '@/core/api'
+import type { AnalyticsItem, AnalyticsItemCreate } from '@/core/models/analytics'
 import type { PromotionFound, PromotionReading, PromotionReadingRequest, PromotionSearchResult } from '@/core/models/promotion-performance'
 import { pickText, type PpState } from '@/core/promotion-performance-routes'
 import { upliftAsked, upliftRequestOf } from './uplift'
@@ -27,6 +28,8 @@ export const PP_KEYS = {
       request.baseline ?? '',
       request.baselineFrom ?? '',
       request.baselineTo ?? '',
+      // 4517: the drill-down read beside it.
+      request.breakdown ?? '',
     ] as const,
 }
 
@@ -35,6 +38,11 @@ export const promotionApi = {
   search: (text: string): Promise<PromotionSearchResult> => api.get<PromotionSearchResult>('Analytics/Promotion/Search', { text }),
   /** `POST Analytics/Promotion/Read` — the reading (4505's summary; the header's master facts, 4509; 4512's runs). */
   read: (request: PromotionReadingRequest): Promise<PromotionReading> => api.post<PromotionReading>('Analytics/Promotion/Read', request),
+  /** 4517: `POST Analytics/Promotion/Export` — the page as the server's workbook (header, headline, both readings, the open
+   * drill-down), from the same figures as the read. */
+  export: (request: PromotionReadingRequest): Promise<FileResponse> => api.postJsonBlob('Analytics/Promotion/Export', request),
+  /** 4517: `POST Analytics/Item` — "Save as view / board tile": a Personal view (`./leave` `savedViewOf`). */
+  saveView: (body: AnalyticsItemCreate): Promise<AnalyticsItem> => api.post<AnalyticsItem>('Analytics/Item', body),
 }
 
 export const searchQuery = (text: string) => ({

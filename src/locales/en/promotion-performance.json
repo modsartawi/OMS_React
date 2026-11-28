@@ -261,5 +261,78 @@
       "baseline": "Baseline per day",
       "aria": "Covered items sales per day against the baseline average"
     }
+  },
+  "drill": {
+    "title": "Going deeper",
+    "same": "Same days and measures as the headline, net of returns.",
+    "option": {
+      "where": "Store · region · channel",
+      "item": "Item",
+      "day": "Day",
+      "customers": "Customers & invoices",
+      "bonus_buys": "Bonus buys of {{number}}",
+      "codes": "Codes"
+    },
+    "where": {
+      "store": "Store",
+      "region": "Region",
+      "channel": "Channel"
+    },
+    "column": {
+      "store": "Store",
+      "region": "Region",
+      "channel": "Channel",
+      "item": "Item",
+      "bonus_buys": "Bonus buy",
+      "day": "Day",
+      "sales": "Sales",
+      "units": "Units",
+      "invoices": "Invoices",
+      "discount": "Discount",
+      "salesPerDay": "Sales / day",
+      "invoicesPerDay": "Invoices / day",
+      "discountPerDay": "Discount / day",
+      "depth": "Depth",
+      "share": "Share of sales"
+    },
+    "status": {
+      "no_sales_before": "No sales before: new or out of stock",
+      "did_not_move": "Did not move: counts as no lift"
+    },
+    "channel": {
+      "store": "Store sale",
+      "call_center": "Call center",
+      "online": "Online"
+    },
+    "customers": {
+      "customers": "Customers (members)",
+      "customersSub": "Counted, never named; placeholder ids left out",
+      "known": "Invoices with a known customer",
+      "knownSub": "{{invoices}} invoices",
+      "average": "Average invoice",
+      "units": "Units per invoice",
+      "without": "Without it, same stores and days: {{value}}",
+      "discount": "Discount per invoice",
+      "perUnit": "{{value}} per unit",
+      "returned": "Returned",
+      "returnedSub": "{{units}} units, booked back to the sale day"
+    },
+    "readAlone": "Read alone",
+    "dayNote": "A day is the receipt's business date. Returns are booked back to the original sale's day.",
+    "loading": "Reading the drill-down…",
+    "failed": "The drill-down could not be read.",
+    "none": "Nothing sold under it in these days."
+  },
+  "leave": {
+    "export": "Export to Excel",
+    "exportFailed": "The workbook could not be built.",
+    "save": "Save as view / board tile",
+    "saveHint": "Saves a view of this promotion that keeps its baseline, runs and drill-down; add it to a board from the board's editor.",
+    "saved": "Saved as a view.",
+    "savedHint": "Its subtitle links back to this page with the same figures.",
+    "saveFailed": "The view could not be saved.",
+    "ask": "Ask the Copilot about this",
+    "askQuestion": "How did promotion {{key}} ({{name}}, {{from}} to {{to}}) perform? Read it as on this page: {{href}}",
+    "oms": "Open in OMS"
   }
 }

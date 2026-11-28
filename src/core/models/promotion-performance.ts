@@ -74,6 +74,35 @@ export interface PromotionReadingRequest {
   /** A custom baseline's first and last day, `YYYY-MM-DD`. */
   baselineFrom?: string
   baselineTo?: string
+  /** 4517: the drill-down read beside the reading; absent = none. */
+  breakdown?: PromotionBreakdownBy
+}
+
+/** What a drill-down is read by (BO `PromotionBreakdowns`, 4517): the bonus buys only under a promotion number. */
+export type PromotionBreakdownBy = 'store' | 'region' | 'channel' | 'item' | 'day' | 'bonus_buy'
+
+/** One drill-down row (BO `PromotionBreakdownRow`): net of returns like the headline, per day over every day run. */
+export interface PromotionBreakdownRow {
+  key: string
+  name: string
+  region: string
+  type: string
+  salesValue: number
+  units: number
+  discount: number
+  invoices: number
+  salesPerDay: number
+  discountPerDay: number
+  invoicesPerDay: number
+  discountDepth: number | null
+  share: number | null
+  /** An item's `no_sales_before` (on the uplift reading) or `did_not_move`; empty otherwise. */
+  status: '' | 'no_sales_before' | 'did_not_move'
+}
+
+export interface PromotionBreakdown {
+  by: PromotionBreakdownBy
+  rows: PromotionBreakdownRow[]
 }
 
 export interface PromotionTypeShare {
@@ -126,6 +155,9 @@ export interface PromotionSummary {
   knownCustomerShare?: number | null
   discountPerUnit?: number | null
   basket?: PromotionBasket
+  /** 4517 (customers and invoices): members' invoices, and what came back (BO `PromotionReturned`). */
+  invoicesWithKnownCustomer?: number
+  returned?: { salesValue: number; units: number; discount: number }
 }
 
 /** The basket with and without the promotion (BO `PromotionBasket`). */
@@ -155,6 +187,8 @@ export interface PromotionReading {
   runs?: PromotionRuns | null
   /** The uplift block, on the uplift reading only (BO 4510/4511). */
   uplift?: PromotionUplift | null
+  /** 4517: the drill-down the request named. */
+  breakdown?: PromotionBreakdown | null
 }
 
 /** One period of the uplift: the counted items' sales in the like-for-like stores (BO `PromotionUpliftPeriod`). */

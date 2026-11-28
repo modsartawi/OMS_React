@@ -17,6 +17,8 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatRange, fsi } from '@/core/util/bidi'
 import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
+import DrillDowns from './DrillDowns'
+import LeaveBar from './LeaveBar'
 import { readQuery, searchQuery, upliftQuery } from './api'
 import { firstMatch, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
@@ -34,7 +36,8 @@ import VerdictTile from './VerdictTile'
  * root carries `dir`. Every figure is the server's (BO `PromotionReadingService`); the page divides nothing. Under the
  * tiles, the two readings as two coloured tabs (`./ReadingTabs`: Uplift 4511, Against another run 4513). 4511: the verdict
  * tile beside the five reads the Uplift tab's baseline (one baseline for the whole page), and the uplift's warnings sit
- * once, under the tiles. The drill-downs and the leaving actions (4517) join later.
+ * once, under the tiles. 4517: the leaving actions under the header (`./LeaveBar`) and the drill-downs under the readings
+ * (`./DrillDowns`).
  *
  * Hidden until the rollout (4519): without the build switch the route is the app's not-found (`./access`).
  */
@@ -266,6 +269,7 @@ function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; sta
   return (
     <>
       <Header promotion={promotion} reading={reading.data} state={state} lang={lang} t={t} />
+      <LeaveBar promotion={promotion} state={state} lang={lang} t={t} />
       {reading.isPending ? (
         <p className="text-sm text-muted-foreground" role="status">
           {t('reading.loading')}
@@ -276,6 +280,7 @@ function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; sta
         <>
           <DidItWork reading={reading.data} uplift={upliftAsked(promotion) ? uplift : undefined} lang={lang} t={t} />
           <ReadingTabs promotion={promotion} state={state} lang={lang} t={t} shownNotes={shownUnder(reading.data, upliftAsked(promotion) ? uplift.data : undefined)} />
+          <DrillDowns promotion={promotion} state={state} summary={reading.data} lang={lang} t={t} />
         </>
       )}
     </>

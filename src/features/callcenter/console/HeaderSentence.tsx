@@ -37,17 +37,19 @@ export type WordOpeners = Partial<Record<HeaderSlotId, () => void>>
 /** The words the ledger draws in mono: codes and IDs (359), never money or free text. */
 const MONO = new Set<HeaderSlotId>(['source', 'reference', 'prescription', 'coupon'])
 
+// Walk 1010 (2026-11-28): no box around each word. A settled word reads as text with a
+// dotted underline (it opens its section); a missing one is amber with a dashed underline.
 const LOOK: Record<WordLook, string> = {
-  settled: 'border border-border-strong bg-card font-medium text-foreground',
-  blocked: 'border border-dashed border-attention-border bg-attention-050 font-medium text-attention-800',
-  ghost: 'border border-transparent text-muted-foreground',
-  readout: 'font-medium text-foreground',
+  settled: 'font-semibold text-foreground underline decoration-border-strong decoration-dotted underline-offset-4',
+  blocked: 'font-semibold text-attention-800 underline decoration-attention-border decoration-dashed underline-offset-4',
+  ghost: 'text-muted-foreground underline decoration-transparent decoration-dotted underline-offset-4',
+  readout: 'font-semibold text-foreground',
 }
 
 const HOVER: Record<WordLook, string> = {
-  settled: 'hover:border-primary',
-  blocked: 'hover:border-attention-800',
-  ghost: 'hover:border-input',
+  settled: 'hover:text-primary-800 hover:decoration-primary',
+  blocked: 'hover:decoration-attention-800',
+  ghost: 'hover:decoration-border-strong',
   readout: '',
 }
 
@@ -83,7 +85,7 @@ export default function HeaderSentence({
           under an RTL page. On the page's RTL base an English sentence scatters: its
           leading and trailing words resolve to the base and jump to the far ends.
           The ledger below is layout, not prose, and mirrors with the page. */}
-      <p dir="auto" className="text-[14px] leading-8 text-muted-foreground" data-cc-sentence>
+      <p dir="auto" className="text-[14px] leading-7 text-muted-foreground" data-cc-sentence>
         <Trans t={t} ns="callcenter" i18nKey={SENTENCE_KEY[sentence.shape]} components={components} />
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]" data-cc-ledger>
@@ -134,7 +136,7 @@ function SentenceWord({ word, onOpen }: { word: HeaderWord; onOpen?: () => void 
   if (!onOpen) {
     // 🚩 A readout is a plain word. The delivery store says why, in its title: it
     // follows the address, so the way to move it is the address word.
-    const shape = word.look === 'readout' ? '' : 'rounded-md px-1.5 py-px leading-6'
+    const shape = word.look === 'readout' ? '' : 'rounded-sm px-0.5'
     return (
       <span
         {...handles}
@@ -155,7 +157,7 @@ function SentenceWord({ word, onOpen }: { word: HeaderWord; onOpen?: () => void 
       {...handles}
       data-cc-chip-open={word.id}
       title={t(`chips.change.${word.id}`)}
-      className={`rounded-md px-1.5 py-px leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring ${LOOK[word.look]} ${HOVER[word.look]}`}
+      className={`rounded-sm px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring ${LOOK[word.look]} ${HOVER[word.look]}`}
     >
       {body}
     </button>

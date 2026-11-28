@@ -1,4 +1,4 @@
-# The web call-center session API — frozen contract v1.14 (v1.12's shortfall half proposed)
+# The web call-center session API — frozen contract v1.15 (v1.12's shortfall half proposed)
 
 > Asset of [136](../../136-session-api-contract.md), map [126](../../126-web-call-center.md).
 > Frozen 2026-07-27 at v1.0; **v1.1** adds the fulfilment-mode axis
@@ -34,6 +34,11 @@
 > only money the offers region may show, and only in the offer sheet
 > ([995](../../995-the-agent-reads-an-offer-the-way-the-caller-hears-it-spec.md) C3 — see
 > [§3.9](#39-offerwhatif--the-basket-priced-as-if-the-offer-were-completed-v114)).
+> **v1.15** makes the order type a session fact — an ordinary phone order, **Wasfaty** or **Nphies** — set
+> by one verb that switches promotions and coupons off and back on
+> ([1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md) D3/D10, additive — see
+> [§2.8a](#28a-ordertype--the-order-type-v115)). Its prescription, payment, fee, store and submit halves
+> follow in the same minor (BackOffice 4486–4488, all landed).
 > **This document is the single source of truth for both tracks.**
 > Client track: `oms-react` `features/callcenter/`. Server track: SIS.Api + `SIS.Pricing`
 > (BackOffice [785](C:\Work\DMSCO\BackOffice\.issues\785-web-cc-engine-session.md),
@@ -93,7 +98,7 @@ Everything below is a consequence of these. If an example and a law disagree, th
 |---|---|---|---|
 | open | `POST CallCenterWeb/Open` | `{ requestId }` | `OpenResult` |
 | abandon | `POST CallCenterWeb/Abandon` | `{ transactionId, requestId }` | `AbandonResult` |
-| submit | `POST CallCenterWeb/Submit` | `{ transactionId, requestId }` | `SubmitResult` |
+| submit | `POST CallCenterWeb/Submit` | `{ transactionId, requestId, confirmToken? }` | `SubmitResult` (v1.15: may ask `activePrescription`, [§5.3](#53-kind-activeprescription)) |
 | addItem | `POST CallCenterWeb/AddItem` | `{ transactionId, requestId, itemNumber, qty, uom?, confirmToken? }` | `SessionState` |
 | changeQty | `POST CallCenterWeb/ChangeQty` | `{ transactionId, requestId, lineId, newQty, confirmToken? }` | `SessionState` |
 | voidLine | `POST CallCenterWeb/VoidLine` | `{ transactionId, requestId, lineId }` | `SessionState` |
@@ -109,6 +114,8 @@ Everything below is a consequence of these. If an example and a law disagree, th
 | setSlot | `POST CallCenterWeb/SetSlot` | `{ transactionId, requestId, slotId \| null, day?, description?, from?, to? }` | `SessionState` |
 | setDocumentSource | `POST CallCenterWeb/SetDocumentSource` | `{ transactionId, requestId, documentSource, sourceReference }` | `SessionState` |
 | setOrderNote | `POST CallCenterWeb/SetOrderNote` | `{ transactionId, requestId, note \| null }` | `SessionState` |
+| setOrderType | `POST CallCenterWeb/SetOrderType` | `{ transactionId, requestId, orderType, confirmToken? }` | `{ state: SessionState, removed { coupons[], promotions } }` (v1.15, [§2.8a](#28a-ordertype--the-order-type-v115)) |
+| setPrescription | `POST CallCenterWeb/SetPrescription` | `{ transactionId, requestId, patientId, reference }` | `SessionState` (v1.15, [§2.8a](#28a-ordertype--the-order-type-v115)) |
 | getState | `GET CallCenterWeb/State` | `?transactionId=` | `SessionState` |
 | resolvePrereq | `GET CallCenterWeb/ResolvePrereq` | `?transactionId=&offerId=` | `PrereqResolution` |
 | resolveReward | `GET CallCenterWeb/ResolveReward` | `?transactionId=&offerId=&armId=` | `RewardResolution` (v1.12 proposed, [§3.7](#37-resolvereward--one-reward-arms-products-v112)) |
@@ -198,8 +205,12 @@ CallCenterSession              (SIS.Api, keyed by transactionId) → customer, a
     "paymentType": "CashOnDelivery",       // v1.4 — CashOnDelivery | Online | Receivable — §2.4
                                            // Receivable is RESERVED: no phase-1 path produces it
     "paymentTypeForcedReason": null,       // v1.4 — null while the agent may choose; a typed code
-                                           // when the server has decided for them (§2.4)
+                                           // when the server has decided for them (§2.4);
+                                           // v1.15: "orderType" on Wasfaty / Nphies (§2.8a)
     "orderNote": null,            // v1.3 — free text, CC2's OrderNote; never price-affecting
+    "orderType": "Ordinary",      // v1.15 — Ordinary | Wasfaty | Nphies, set by setOrderType (§2.8a)
+    "prescription": null,         // v1.15 — { patientId, reference } once setPrescription stored them; kept on
+                                  // every type (§2.8a)
   "retainedAddressLabel": null, // v1.8 — the LABEL of the address the sidecar holds while the
                                 // order collects; non-null only under PickInStore (§2.6)
     "hasBelowAtp": true,          // any line added or re-frozen below availability (§5.2)
@@ -278,7 +289,8 @@ CallCenterSession              (SIS.Api, keyed by transactionId) → customer, a
     "canRemoveCoupon": false,     // v1.10 — open AND the order holds one AND the reversal leg
                                   // is available. NOT derivable from coupons.length (§2.7)
     "capabilityReasons": {},      // v1.8 — why a can* above is false, keyed by its name (§2.6)
-    "submitBlockers": ["MISSING_SLOT"]
+    "submitBlockers": ["MISSING_SLOT"],
+    "orderTypes": ["Ordinary", "Wasfaty", "Nphies"] // v1.15 — what setOrderType accepts here (§2.8a)
   }
 }
 ```
@@ -301,6 +313,10 @@ CallCenterSession              (SIS.Api, keyed by transactionId) → customer, a
   The delivery fee is in neither (786 §2: the fee is not an engine line). The client prints them
   and never does that sum. **Absent on a v1.12 server** — the receipt then hides Original and
   Discount rather than deriving them; a client sees both or neither.
+- **v1.15 (walk 1010, 2026-11-28): `unitPriceBeforeDiscount { net, gross }`** — ONE unit before any
+  discount (`GrossValue` per unit; gross with the line's own VAT ratio). It is the console's *Price*
+  column, beside the *Discount* column. `unitPrice` keeps its meaning — after discount, per unit — so it
+  still equals the price check's (§3.10). Additive: a client falls back to `unitPrice.gross`.
 - **`unitPrice`/`lineTotal` carry `net` and `gross`** because `MWST` is a separate 15% condition —
   the same fact that makes item search's `estimatePriceExVat` read ~13 % under the basket line
   ([131](../../131-item-search-endpoint.md)). The console labels the two differently.
@@ -535,6 +551,10 @@ The field ships anyway (owner ruling): a forcing rule that arrives later — a P
 membership is **table data**, not code, so "can a P2E source land on a cash-kind order" cannot be
 answered by reading the source; the server-side forcing table is the honest place for it.
 
+> **v1.15** — the first forcing rule is the ORDER-KIND one this section found: a **Wasfaty / Nphies** order is
+> cash on delivery, locked, with **`paymentTypeForcedReason: "orderType"`** ([§2.8a](#28a-ordertype--the-order-type-v115)).
+> An ordinary order is still never forced.
+
 ⚠ **This makes the forced rendering an unreachable client path, and it must be named as such** —
 177's lesson. The console still implements `canChangePaymentType: false` (chip settled,
 non-interactive, carrying the reason phrase), because a capability the client ignores is precisely
@@ -746,6 +766,84 @@ A client cannot tell a coupon SKU from any other material - that is server knowl
 comes down the wire. Such an offer is **stated, never offered as an add**: it is not `actionable`
 (no basket change reaches it) and not `unavailable` (it is real, and the caller may hold the coupon),
 it does not count toward the top bar's *offers within reach*, and it is answered at the coupon chip.
+
+### 2.8a `orderType` — the order type (v1.15)
+
+**v1.15, additive** ([1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md)
+D3, D10, default A; server half BackOffice [4485](C:\Work\DMSCO\BackOffice\.issues\4485-the-call-center-order-type-is-a-session-fact.md)).
+The agent picks what kind of order the call is: the ordinary phone order, a **Wasfaty** prescription or an
+**Nphies** insurance approval. The type is a **session fact** on the sidecar, like the store and the source,
+and is read back on every resume.
+
+| `orderType` | OMS document (4488 mints it) |
+|---|---|
+| `Ordinary` | the seat's own default — `CLCN` for the call center |
+| `Wasfaty` | `WSFD` |
+| `Nphies` | `NPHS` |
+
+- **`capabilities.orderTypes`** — the types `setOrderType` accepts on this seat: `Ordinary` always;
+  `Wasfaty` / `Nphies` only while the OMS `SdDocumentType` list holds `WSFD` / `NPHS` (the list CC2's
+  `DocumentTypeSelectorVM` filters by). A Mini POS seat is offered `Ordinary` alone. The picker offers
+  exactly this list. Per order: the order's **current** type is always in it (an OMS list that cannot be
+  read never drops it), and an order linked to a **Tamara** request (`TMRA`, which settles online) is
+  offered no prescription type — `setOrderType` refuses one there `ORDER_TYPE_NOT_OFFERED`; unlinking
+  offers them again. In the other direction, `linkRequest` of a Tamara request on a Wasfaty / Nphies order
+  is refused **`PAYMENT_TYPE_FORCED`** (409, `detail.reason = "orderType"`) before anything changes.
+- **`setOrderType { orderType }`** — allowed at any time while the order is open, through the same
+  `requestId` ledger as every verb. A type outside `capabilities.orderTypes` is **`ORDER_TYPE_NOT_OFFERED`**
+  (409) and nothing changes.
+  - **To Wasfaty / Nphies:** every coupon comes off the way `removeCoupon` takes one off — released at
+    the coupon service **first**, voided only once that landed (§2.7); then the promotions are switched
+    off on the open engine transaction. The lines **stay** and are repriced at the shelf. A coupon the
+    service will not release answers `COUPON_REVERSAL_REFUSED` and **the type does not change**.
+  - **Back to Ordinary:** promotions are switched on again and fire as before. Coupons are **not**
+    re-added.
+- **The response** is `{ state, removed }`, where `removed = { coupons: [<code as the agent typed it>],
+  promotions: <how many fired promotions came off> }` — the console's one-line notice. `removed` is empty
+  on the way back to `Ordinary` and on a `replayed` answer.
+- **No coupon on a prescription type:** `canApplyCoupon` is false with
+  `capabilityReasons.canApplyCoupon = "ORDER_TYPE"`, and `applyCoupon` refuses `COUPON_REJECTED` **before**
+  it redeems, so no code is burnt on an order that could never hold it.
+- **`setPrescription { patientId, reference }`** (4486, D4) — the patient's ID and the reference (the
+  Wasfaty eRx number, the Nphies PreAuthRef), both required, set together, answering `SessionState` and
+  projected as **`header.prescription { patientId, reference }`** (`null` until set). Refused
+  **`PATIENT_ID_INVALID`** (400) unless the ID is exactly 10 ASCII digits after trimming, then
+  **`REFERENCE_REQUIRED`** (400) when the reference is blank after trimming (or over 50 characters); nothing
+  changes. The reference is trimmed and otherwise kept as typed. Accepted on **every** type, so a switch
+  keeps it (D10); only Wasfaty / Nphies block on it or send it.
+- **Submit blocker `MISSING_PRESCRIPTION`** (the spec's "`prescription` blocker", spelled like its siblings)
+  — carried while the type is Wasfaty or Nphies and either field is missing; never on `Ordinary`. The
+  submit refuses `SUBMIT_REFUSED` with `field: "prescription"` on the same predicate.
+- **The type rules** (4487, D6 / D8 / D9 / default D) — re-derived by `setOrderType`, and read on every
+  resume:
+  - **Payment (D6):** Wasfaty / Nphies are `paymentType: CashOnDelivery`, locked —
+    **`paymentTypeForcedReason: "orderType"`**, `canChangePaymentType: false` with
+    `capabilityReasons.canChangePaymentType = "PAYMENT_TYPE_FORCED"`, and `setPaymentType` refuses
+    **`PAYMENT_TYPE_FORCED`** (409, `detail.reason = "orderType"`). Back to `Ordinary` the payment is free
+    again; it stays `CashOnDelivery` until the agent changes it.
+  - **Fee (D9):** none. `totals.deliveryFee.amount` is `0` with `waived: false` (absent, not forgiven), and
+    the submit books none. Back to `Ordinary` the fee is quoted again.
+  - **Store, delivery only (D8, default D):** `Ordinary` and `Wasfaty` route to the address's regular store
+    (`tempStoreCode || storeCode`); **`Nphies` to `tempStoreCode || insuranceStoreCode`**. A switch to or
+    from `Nphies` on a delivery with an address re-derives the store through the same rebind as `setAddress`
+    (`plantSource: derivedFromAddress`; a basket with lines answers `pendingConfirmation: storeChange` and
+    the type changes only on the confirm, so `setOrderType` now takes `confirmToken?`). `setAddress` and the
+    flip back to `Delivery` derive by the type too. A district with no insurance store is
+    **`NO_INSURANCE_STORE_FOR_DISTRICT`** (409, `detail.districtCode`) on an Nphies delivery — never the
+    regular store — raised by `setAddress`, `setOrderType`, and `setFulfilment`'s flip back to `Delivery`
+    when the retained address's district has none (the order stays pick-in-store). Pick-in-store is
+    unchanged: the agent's store, whatever the type.
+- **The submit** (4488, D2 / D3 / D5, defaults B and C) mints the type's document: `Wasfaty` → `WSFD`,
+  `Nphies` → `NPHS`, `Ordinary` the seat's own (`CLCN`) exactly as before. A Wasfaty / Nphies order sends the
+  prescription — `PatientId` and `CustomerNationalId` = `patientId`, `ApprovalNumber` = `reference` — and no
+  insurer-share payment condition; an `Ordinary` order that still holds a prescription sends none of it. OMS's
+  post has no `OrderSource` field: CC2's source (`CallCenterWasfaty` / `CallCenter`) reaches OMS only as this
+  document type. `NO_LINES` is not a blocker on these types: an order with no items may be submitted (D2).
+  `header.documentType` stays the engine's own id (§2). The once-only key `(OrderNo, DocumentType)` is unchanged.
+  - **Duplicate prescription (D5):** before minting, the submit reads OMS's active-prescription check (as CC1's
+    `CheckActivePrescription` does). A hit is a warning, not a refusal: `outcome: "pendingConfirmation"` with
+    the unchanged state carrying **`pendingConfirmation.kind: "activePrescription"`**
+    ([§5.3](#53-kind-activeprescription)). The same submit with its `confirmToken` mints.
 
 ---
 
@@ -1001,6 +1099,12 @@ that is a new outbound-messaging power with its own consent design and is out of
 > **Proposed** ([412](../../412-a-qualified-promotion-names-the-reward-it-is-waiting-for-spec.md)
 > W2/W3). The server half is BackOffice ask **BO-1, not yet filed**; the console builds against a
 > stub of exactly this shape and never a field beyond it.
+>
+> **Partly served since 2026-11-28 (walk 1010):** `getShortfall: true` with `isReady: false` on the basket's
+> near-misses and the price check's, from the engine's `ConditionShort` (063). `rewardLink`, `rewards` and
+> `couponsSpent` are **not** sent yet, and `ResolveReward` is not built: the console draws a shortfall
+> without arms as the ordinary offer card, whose add plan counts the free unit (W11's degraded card had
+> no way forward).
 
 A bonus buy can meet its whole buy side and still give nothing, because its get side finds no
 reward product in the basket (`ConditionShort`, analysis code 063). Only **Material** (`M`) and
@@ -1245,7 +1349,7 @@ state, and:
 
 ```jsonc
 "pendingConfirmation": {
-  "kind": "storeChange",              // storeChange | belowAtp
+  "kind": "storeChange",              // storeChange | belowAtp | activePrescription (v1.15)
   "confirmToken": "01JC8QF…",
   "expiresInMs": 120000,
   "detail": { /* kind-specific, below */ }
@@ -1304,6 +1408,27 @@ On commit the line carries `belowAtpAtScan: true` and the header `hasBelowAtp: t
 BackOffice fraud signal (285/286). **The token is the audit record**: it proves the agent was shown
 the number they accepted, which a client-set boolean could not. Where the stock read degraded
 (`known:false`) there is no confirmation at all — unknown ATP never gates entry (287).
+
+### 5.3 `kind: "activePrescription"`
+
+**v1.15** ([1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md) D5, BackOffice 4488).
+Raised by `submit` on a Wasfaty / Nphies order when OMS already holds an open order for the same document type,
+patient ID and reference (the active-prescription check CC1 and CC2 read: an open `P2E` order in the last 25
+days). A **warning**: the confirm always mints. It is the one ask `submit` makes, so its answer is a
+`SubmitResult` ([§8.3](#83-submitresult)) with `outcome: "pendingConfirmation"`, `documentNo: null` and the
+unchanged state carrying the block. Nothing is minted.
+
+```jsonc
+"detail": { "documentNo": "2000010969", "storeCode": "P516", "documentDate": "2026-11-28T10:41:26" }
+```
+
+- `documentNo` names the latest of the open orders (the console's *"already has an open order, {documentNo}"*).
+- Re-sending `submit` with the `confirmToken` mints. The token pins the prescription, the open orders and the
+  basket (lines, quantities, store, payable): a basket that moved is `CONFIRM_TOKEN_STALE` (409), as a
+  `belowAtp` token is, and the agent re-submits without the token to be asked again.
+- A check that cannot be read is `SUBMIT_UNAVAILABLE` (503, transient), never a silent mint.
+- The order's **own** minted order (`OrderNo` = its `transactionId`, the once-only key) is never a hit: a
+  retried submit whose mint already landed answers `alreadySubmitted`, not this ask.
 
 ---
 
@@ -1485,8 +1610,12 @@ console branches.
 | `NO_CUSTOMER_ATTACHED` | 409 | business | Address book / `setAddress` before `attachCustomer` (§6.3). v1.3: also `addItem` against the opening gate (§2.3) |
 | `STORE_NOT_CHOSEN` | 409 | business | **v1.3** — `addItem` while `plantSource == "seededAtOpen"`. Also the `submitBlockers` entry that puts the store chip in its attention state (§2.3) |
 | `NO_DELIVERY_STORE_FOR_DISTRICT` | 409 | business | **v1.3** — `setAddress` on a district carrying neither `StoreCode` nor `TempStoreCode`. A hard block: the row stays visible and unpickable (§2.3) |
-| `PAYMENT_TYPE_FORCED` | 409 | business | **v1.4** — `setPaymentType` on an order whose `paymentTypeForcedReason` is non-null. Unreachable in phase 1 (no forcing rule is configured — §2.4); typed now so it never has to be added later |
+| `NO_INSURANCE_STORE_FOR_DISTRICT` | 409 | business | **v1.15** — `setAddress`, `setOrderType` or `setFulfilment` (to `Delivery`) on an **Nphies delivery** whose district carries neither `InsuranceStoreCode` nor `TempStoreCode`. Never routed to the regular store; nothing changed ([§2.8a](#28a-ordertype--the-order-type-v115)) |
+| `PAYMENT_TYPE_FORCED` | 409 | business | **v1.4** — `setPaymentType` on an order whose `paymentTypeForcedReason` is non-null. Typed in v1.4 with no rule; **raised since v1.15** on a Wasfaty / Nphies order (`detail.reason = "orderType"`, [§2.8a](#28a-ordertype--the-order-type-v115)), by `setPaymentType` and by `linkRequest` of a Tamara request |
 | `PAYMENT_TYPE_INVALID` | 400 | business | **v1.4** — a value outside `CashOnDelivery \| Online`. Covers `Receivable`, which is **reserved and refused** in phase 1 (§2.4) |
+| `ORDER_TYPE_NOT_OFFERED` | 409 | business | **v1.15** — `setOrderType` with a type outside `capabilities.orderTypes`: not one of the three, one this seat may not mint, or a prescription type on a Tamara-linked order. Nothing changed ([§2.8a](#28a-ordertype--the-order-type-v115)) |
+| `PATIENT_ID_INVALID` | 400 | business | **v1.15** — `setPrescription` with a patient ID that is not exactly 10 digits after trimming. Nothing changed ([§2.8a](#28a-ordertype--the-order-type-v115)) |
+| `REFERENCE_REQUIRED` | 400 | business | **v1.15** — `setPrescription` with a reference blank after trimming (or over 50 characters). Nothing changed ([§2.8a](#28a-ordertype--the-order-type-v115)) |
 | `ADDRESS_NOT_FOR_CUSTOMER` | 403 | business | Address belongs to a different customer |
 | `ADDRESS_IN_USE_BY_ORDER` | 409 | business | **v1.9** — `DELETE CallCenterWeb/CustomerAddresses` against the address the open order currently holds ([§6.5](#65-the-two-address-book-writes-that-are-order-acts-v19)). The console omits the control too, but this is the guard |
 | `ITEM_NOT_SELLABLE` | 409 | business | Fails CC1's whitelist / blocked / wrong `ItemType` (131) |
@@ -1550,6 +1679,10 @@ there is nothing left to render.
 Both are **successes and the client treats them identically** — once-only is `(OrderNo, DocumentType)`
 with `OrderNo := TransactionId`, and on the already-submitted path the server still completes the
 local tail (133). `refused` and `unavailable` are the error path (§7).
+
+**v1.15** (4488) — the third outcome is an ask, not a success: `{ "outcome": "pendingConfirmation",
+"documentNo": null, "state": { /* status:"open", pendingConfirmation: { kind: "activePrescription", … } */ } }`
+([§5.3](#53-kind-activeprescription)). Submit then takes one more field, `confirmToken?`, on the re-send.
 
 Submit takes **only the transaction id**: no document, no lines, no amounts, no fee. The CLCN
 document is built server-side from engine state by `Cc2DocumentHeaderBuilder` over the sidecar row
@@ -1624,6 +1757,9 @@ The contract is **this document**, in `oms-react`, linked from every BackOffice 
 | 1.14 | 2026-11-27 | **The offer what-if** ([§3.9](#39-offerwhatif--the-basket-priced-as-if-the-offer-were-completed-v114)). One new read, `GET CallCenterWeb/OfferWhatIf?transactionId=&offerId=`, answering `{ contractVersion, offerId, adds[] { itemNumber, qty, uom }, fires, saving (negative, VAT-inclusive), payableBefore, payableAfter, unitAfter }`: the basket priced as if the offer's missing quantity were added, in one claim-free engine run that writes nothing. Read only by the open offer sheet, keyed by the basket version; the figures are drawn as given and never derived. Refusals are the session's and the price check's gate, plus the existing `ITEM_NOT_FOUND` (stale card), `NO_PRICE_AT_PLANT` and `ITEM_NOT_SELLABLE`. No new code or capability. Server half: BackOffice [4459](C:\Work\DMSCO\BackOffice\.issues\4459-callcenter-offer-what-if-read.md) (done, pricing2 610d7354a). | **minor — additive** — a v1.13 client never calls it | [995](../../995-the-agent-reads-an-offer-the-way-the-caller-hears-it-spec.md) C3 · [997](../../997-the-offer-sheet-shows-what-the-caller-would-save-from-the-engine.md) |
 | 1.14 | 2026-11-28 | **Bundles, and near-misses after a resume** (walk 2026-11-28). (1) `definition` gains `getItems[] { itemNumber, description, qty, uom, discountType, discountValue, have }` and `getAll`: an offer with no buy side whose get side is AND-linked (OMS000004508, 50% off 106429 and 50% off 103436) now names both items and which one the order lacks, and `OfferWhatIf` adds the missing one. (2) `getState` (and every verb that does not re-price) answered `nearMisses: []` after a resume, because the engine's resume recalculates without the bonus-buy pass; `ResolvePrereq`, which looks the offer up in that read, refused every offer with `ITEM_NOT_FOUND`. The server now takes the near-misses from a bonus-buy pass between the engine's own memento capture and restore; lines, totals and fired promotions stay the live transaction's. Server half: BackOffice [4461](C:\Work\DMSCO\BackOffice\.issues\4461-a-resumed-order-keeps-its-near-misses.md), [4462](C:\Work\DMSCO\BackOffice\.issues\4462-a-bundle-offer-names-the-item-the-order-lacks.md). | **minor — additive** — a client without 4462 ignores both fields | [998](../../998-a-bundle-offer-names-the-item-the-caller-still-needs.md) |
 | 1.14 | 2026-11-28 | **One address for an offer on every list** (promotion sweep 2026-11-28). `firedPromotions[].offerId` and `lines[].promotions[].offerId` use the same rule as `nearMisses[].offerId` (859): `BbyHeader.OfferId` when it is set, otherwise the **BbyNumber**. Before this they carried the raw `OfferId`, which is blank on every live production bonus buy, so a fired promotion read `""` and the console could not tell that the near-miss it had priced was the promotion that fired (the sheet's applied figure, the remembered definition of card D). Same field, same type; a client that matched by description keeps working. Server half: BackOffice [4463](C:\Work\DMSCO\BackOffice\.issues\4463-a-fired-promotion-is-addressed-like-its-near-miss.md) (fixed). | **minor — additive** | 999 |
+| 1.15 | 2026-11-28 | **The order type is a session fact** ([§2.8a](#28a-ordertype--the-order-type-v115)). New verb `setOrderType { orderType }` (`Ordinary | Wasfaty | Nphies`) answering `{ state, removed { coupons[], promotions } }`; new `header.orderType` and `capabilities.orderTypes` (Ordinary always, Wasfaty / Nphies only while the seat may mint WSFD / NPHS); new code `ORDER_TYPE_NOT_OFFERED` (409); new `capabilityReasons.canApplyCoupon` value `ORDER_TYPE`. To a prescription type every coupon is released then voided and promotions are switched off; back to Ordinary they fire again, coupons not re-added. New fixture 16. Same minor, 4486 (D4): new verb `setPrescription { patientId, reference }`, `header.prescription`, submit blocker `MISSING_PRESCRIPTION` (Wasfaty / Nphies only), codes `PATIENT_ID_INVALID` / `REFERENCE_REQUIRED` (400). Server half: BackOffice [4485](C:\Work\DMSCO\BackOffice\.issues\4485-the-call-center-order-type-is-a-session-fact.md) (the engine verb is 4484, SIS.Pos 26.4.165). | **minor — additive** — a v1.14 client never calls the verb and orders CLCN as before | [1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md) D3/D10 · 1007 |
+| 1.15 | 2026-11-28 | **The type rules** ([§2.8a](#28a-ordertype--the-order-type-v115)). A Wasfaty / Nphies order is cash on delivery, locked: new `paymentTypeForcedReason` value **`orderType`**, `canChangePaymentType: false` with reason `PAYMENT_TYPE_FORCED`, and `PAYMENT_TYPE_FORCED` (409) is now raised. No delivery fee on either (`amount: 0`, `waived: false`). An Nphies **delivery** routes to `tempStoreCode \|\| insuranceStoreCode`; a switch to or from Nphies re-derives the store through the `setAddress` rebind (`storeChange` on a basket with lines, so `setOrderType` takes `confirmToken?`); new code **`NO_INSURANCE_STORE_FOR_DISTRICT`** (409). Pick-in-store unchanged. Fixture 16 re-captured (its prescription legs now carry the reason). Server half: BackOffice 4487. | **minor — additive** — an Ordinary order is unchanged | [1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md) D6/D8/D9 · 1008 |
+| 1.15 | 2026-11-28 | **The submit mints the type** ([§2.8a](#28a-ordertype--the-order-type-v115), [§5.3](#53-kind-activeprescription)). Wasfaty mints `WSFD`, Nphies `NPHS`, with `PatientId` / `CustomerNationalId` / `ApprovalNumber` from the prescription and no insurer-share condition; Ordinary is unchanged. `NO_LINES` is not a blocker on a prescription type (D2). New `pendingConfirmation.kind` **`activePrescription`** (`detail { documentNo, storeCode, documentDate }`), raised by `submit` when OMS already holds an open order for the prescription; new `SubmitResult.outcome` **`pendingConfirmation`** (`documentNo: null`); submit takes `confirmToken?`. New fixture 17. Server half: BackOffice 4488. | **minor — additive** — an Ordinary order never reads the check | [1006](../../1006-wasfaty-and-nphies-orders-from-the-call-center-console-spec.md) D2/D3/D5 · 1009 |
 
 **Why 1.12 and not 2.0.** Four new fields, all optional, and one changed *answer*: `isReady` is now
 `false` on a get-side shortfall. That reads like a changed meaning, and it is the opposite — v1.11's
@@ -1713,6 +1849,8 @@ costs two client defects.
 | [`09-fulfilment-flip.json`](09-fulfilment-flip.json) | v1.1 — `setFulfilment` to `PickInStore` on a basket with lines: plant unchanged, no confirmation, address retained but header-absent, slot cleared, fee to 0 |
 
 | [`11-payment-type.json`](11-payment-type.json) | **v1.4** — the collection axis: `open` answering `paymentType: "CashOnDelivery"` with `paymentTypeForcedReason: null` and `canChangePaymentType: true`, `setPaymentType` to `Online` and back with the plant, the lines, the totals and the delivery fee **all unchanged**, all four `deliveryType` × `paymentType` combinations round-tripping, and `Receivable` refused with `PAYMENT_TYPE_INVALID` |
+| [`16-order-type.json`](16-order-type.json) | **v1.15** — the order type: `open` answering `orderType: "Ordinary"` with all three offered; an order with a fired 1+1 and a coupon switched to `Wasfaty` (no fired promotion, the coupon in `removed.coupons`), `applyCoupon` refused before the redeem, the resume keeping `Wasfaty`, `Nphies` refused `ORDER_TYPE_NOT_OFFERED` on a seat whose OMS list holds no `NPHS`, and `Ordinary` again firing the 1+1 with `removed` empty |
+| [`17-active-prescription.json`](17-active-prescription.json) | **v1.15** — the duplicate prescription: a second Wasfaty order for a prescription OMS already holds open answering `outcome: "pendingConfirmation"` with `pendingConfirmation.kind: "activePrescription"` naming the open order, the old token refused `CONFIRM_TOKEN_STALE` once the basket moved, and the fresh token minting the order |
 | [`10-opening-gate.json`](10-opening-gate.json) | **v1.3** — the gate: `open` refusing an `addItem`, `attachCustomer` leaving it shut on `STORE_NOT_CHOSEN`, `setAddress` opening it, and the pickup `setStore`-confirm advancing `plantSource` to `chosenForPickup` with no confirmation raised |
 
 🚩 **v1.3 makes captures 01 and 09 go red, correctly.** `01-open-empty.json` ships

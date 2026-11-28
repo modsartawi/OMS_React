@@ -35,6 +35,7 @@ import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { formatMoney } from '@/core/util/number-format'
 import BasketPanel, { type BasketActions } from './BasketPanel'
+import ResizablePromotions from './ResizablePromotions'
 import { revealAndFocus } from './reveal'
 import { receipt as receiptOf, type ReceiptFee } from './receipt-view'
 import { paletteCommands, type PaletteActions } from './palette-model'
@@ -558,12 +559,15 @@ export default function ConsoleShell({
           <BasketPanel state={state} refusedLines={refusedLines} actions={lineEdit} />
           {/* Under the basket it is about — D7's promotions panel (987): what fired, and the
               guidance strip's offers one step away (171, 172, 412–415). */}
-          <PromotionsPanel
-            view={promotions}
-            transactionId={state.transactionId}
-            plant={state.header.plant}
-            actions={panelActions}
-          />
+          {/* Walk 1010: the agent sizes it, and it never hides the basket (`ResizablePromotions`). */}
+          <ResizablePromotions>
+            <PromotionsPanel
+              view={promotions}
+              transactionId={state.transactionId}
+              plant={state.header.plant}
+              actions={panelActions}
+            />
+          </ResizablePromotions>
         </div>
         <Receipt state={state} submit={submit} checklist={beforeYouPlace(state)} />
         {/* 997: over the summary column (positioned in this grid at 1280 and up), a full-height overlay below. */}

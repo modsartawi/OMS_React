@@ -28,6 +28,7 @@ import Button from '@/core/ui/Button'
 import IconButton from '@/core/ui/IconButton'
 import Ltr from '@/core/ui/Ltr'
 import { fsi } from '@/core/util/bidi'
+import { formatNumber } from '@/core/util/number-format'
 import { callCenterApi, prereqKey } from './api'
 import AvailabilityPill from './AvailabilityPill'
 import type { GuidanceActions } from './GuidanceStrip'
@@ -239,13 +240,13 @@ function isolatedFigures(params: GuidancePhrase['params']): Record<string, strin
 
 function Badges({ badges }: { badges: OfferBadge[] }) {
   const { t, i18n } = useTranslation('callcenter')
-  const pill = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium'
+  const pill = 'inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-medium'
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5" data-cc-offer-badges>
       {badges.map((badge) => {
         if (badge.kind === 'phoneOnly')
           return (
-            <span key="phone" className={`${pill} border-primary-border bg-primary-050 text-primary-800`} data-cc-offer-badge="phoneOnly">
+            <span key="phone" className={`${pill} bg-primary font-semibold text-primary-foreground`} data-cc-offer-badge="phoneOnly">
               {t('offer.badge.phoneOnly')}
             </span>
           )
@@ -256,8 +257,8 @@ function Badges({ badges }: { badges: OfferBadge[] }) {
               key="tier"
               className={`${pill} ${
                 badge.qualifies
-                  ? 'border-success-border bg-success-050 text-success-800'
-                  : 'border-danger-border bg-danger-050 text-danger-800'
+                  ? 'bg-success-050 text-success-800'
+                  : 'bg-danger-050 text-danger-800'
               }`}
               data-cc-offer-badge="tier"
               data-cc-offer-qualifies={badge.qualifies ? 'yes' : 'no'}
@@ -269,7 +270,7 @@ function Badges({ badges }: { badges: OfferBadge[] }) {
           )
         }
         return (
-          <span key="ends" className={`${pill} border-attention-border bg-attention-050 text-attention-800`} data-cc-offer-badge="ends">
+          <span key="ends" className={`${pill} border border-attention-border bg-attention-050 text-attention-800`} data-cc-offer-badge="ends">
             {badge.days === 0
               ? t('offer.badge.endsToday')
               : t('offer.badge.ends', { date: fsi(formatOfferDay(badge.date, i18n.language)), count: badge.days })}
@@ -283,9 +284,10 @@ function Badges({ badges }: { badges: OfferBadge[] }) {
 function Strip({ strip }: { strip: OfferStrip }) {
   const { t } = useTranslation('callcenter')
   const tone = {
-    in: 'border-primary bg-primary text-primary-foreground',
+    // Walk 1010: the design's tiles — soft for what is held, dashed for what to add, green for the free one.
+    in: 'border-primary-border bg-primary-050 text-primary-800',
     add: 'border-dashed border-border-strong bg-card text-muted-foreground',
-    free: 'border-success-border bg-success-050 text-success-800',
+    free: 'border-dashed border-success-800 bg-success-050 font-bold text-success-800',
   } as const
   return (
     <div className="mt-2" data-cc-offer-strip>
@@ -294,9 +296,11 @@ function Strip({ strip }: { strip: OfferStrip }) {
           <span
             key={index}
             role="listitem"
-            className={`inline-flex h-7 min-w-14 items-center justify-center rounded-md border px-1.5 text-[11px] font-semibold ${tone[slot]}`}
+            className={`inline-flex h-6 min-w-16 items-center justify-center gap-1 rounded-md border px-2 text-[11px] font-semibold ${tone[slot]}`}
             data-cc-offer-slot={slot}
           >
+            <Ltr>{formatNumber(index + 1)}</Ltr>
+            <span aria-hidden>·</span>
             {t(`offer.strip.slot.${slot}`)}
           </span>
         ))}

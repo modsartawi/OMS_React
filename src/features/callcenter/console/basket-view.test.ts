@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FiredPromotion, SessionLine, SessionTotals } from '@/core/models/callcenter'
 import { ATTACHED_SESSION } from './__fixtures__/payloads'
-import { basketLineView, basketLineViews, lineNumbers, linePricing, receiptView } from './basket-view'
+import { basketLineView, basketLineViews, lineNumbers, linePricing, lineWarningCodes, receiptView } from './basket-view'
 
 /** A priced engine line, with only what a case is about varied. */
 const line = (over: Partial<SessionLine> = {}): SessionLine => ({
@@ -287,5 +287,27 @@ describe('vatReadsAsRateAndAmount', () => {
     const bare = line({ conditions: [{ type: 'VKP0', description: 'Basic Price', value: 24, isStatistical: false }] })
     expect(linePricing(bare).some((row) => row.kind === 'vat')).toBe(false)
     expect(basketLineView(bare, []).vatRate).toBeNull()
+  })
+})
+
+// Walk 1010 (2026-11-28): a 1+1 doubled a line past its stock, the server sent
+// `warnings: [{code:'BELOW_ATP', requested, available}]`, and the console rendered the
+// object raw — "Objects are not valid as a React child", on every refresh.
+describe('aLineWarningIsAnObjectNotAString', () => {
+  it('drops BELOW_ATP, which the badge already shows', () => {
+    const warnings = [{ code: 'BELOW_ATP', requested: 2, available: 1 }]
+    expect(lineWarningCodes({ warnings } as unknown as Pick<SessionLine, 'warnings'>)).toEqual([])
+  })
+
+  it('keeps any other code, as its code string', () => {
+    const warnings = [{ code: 'BELOW_ATP', requested: 2, available: 1 }, { code: 'NO_PRICE_AT_PLANT' }]
+    const codes = lineWarningCodes({ warnings } as unknown as Pick<SessionLine, 'warnings'>)
+    expect(codes).toEqual(['NO_PRICE_AT_PLANT'])
+    codes.forEach((c) => expect(typeof c).toBe('string'))
+  })
+
+  it('passes a plain string through and treats a missing list as none', () => {
+    expect(lineWarningCodes({ warnings: ['LEGACY'] } as unknown as Pick<SessionLine, 'warnings'>)).toEqual(['LEGACY'])
+    expect(lineWarningCodes({} as Pick<SessionLine, 'warnings'>)).toEqual([])
   })
 })

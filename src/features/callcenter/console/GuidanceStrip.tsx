@@ -153,15 +153,20 @@ export default function GuidanceStrip({
         </p>
       ) : (
         // The clamp. It is the scroller, so everything above stays put.
-        <div className="max-h-[18rem] overflow-auto px-4 pb-2" data-cc-guidance-scroll>
+        <div className="px-4 pb-2" data-cc-guidance-scroll>
           {view.withinReachCount > 0 && (
             // One card per row: the column is half the order column, too narrow for 171's 2-up grid.
             <div className="grid gap-2">
               {/* 🚩 Spec 412 W8 — `withinReach` is already in rank order: a
                   get-side shortfall ABOVE every actionable card (it qualified,
                   and is the closest to paying out), server order within each. */}
+              {/* 🚩 Walk 1010 (2026-11-28): a shortfall card is only as good as its reward arms. With
+                  none on the wire (the server's `rewards[]`, spec 412 BO-1, is not built) it drew one
+                  sentence and NO way forward — the 2+1's options vanished mid-call. A shortfall
+                  without arms is drawn as the offer card instead: its add plan already counts the
+                  free unit of a same-item offer (`offerAdd`), so the agent keeps the options. */}
               {view.withinReach.map((card) =>
-                card.klass === 'shortfall' ? (
+                card.klass === 'shortfall' && card.arms.length > 0 ? (
                   <ShortfallCard
                     key={card.cardId}
                     card={card}

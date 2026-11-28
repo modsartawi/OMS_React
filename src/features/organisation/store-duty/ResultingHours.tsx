@@ -13,7 +13,8 @@ import { localToday } from '@/core/util/date-window'
 import { localizedName } from '@/core/util/localized-name'
 import DayRosters from './DayRosters'
 import PreviewToggle from './PreviewToggle'
-import { calendarQuery, comingPeriodsQuery, waitingQuery } from './api'
+import { calendarQuery, comingPeriodsQuery } from './api'
+import { waitingQuery } from './proposals-api'
 import { useDutyStore } from './duty-store'
 import { previewOverlay } from './preview-overlay'
 import { calendarGrid, dayOf, type CalendarCell } from './resulting-hours'
@@ -43,7 +44,7 @@ export default function ResultingHours({ storeCode }: { storeCode: string }) {
 
   const calendar = useQuery(calendarQuery(storeCode, from, weeks))
   const coming = useQuery(comingPeriodsQuery(storeCode))
-  const waiting = useQuery(waitingQuery(storeCode, preview))
+  const waiting = useQuery({ ...waitingQuery(storeCode), enabled: preview })
   const shown = calendar.data && preview && waiting.data ? previewOverlay(calendar.data, waiting.data) : calendar.data
   const grid = shown ? calendarGrid(shown, today) : null
   const jumps = (coming.data ?? [])
@@ -117,7 +118,12 @@ export default function ResultingHours({ storeCode }: { storeCode: string }) {
           <ul className="flex flex-wrap gap-2 text-[11px]" data-legend="">
             {grid.legend.map((l) => (
               <li key={l.rosterId} className="inline-flex items-center gap-1">
-                <span aria-hidden className="inline-block size-3 rounded-sm" style={{ background: l.colour ?? undefined }} />
+                <span
+                  aria-hidden
+                  className={`inline-block size-3 rounded-sm ${l.waiting ? 'border border-dashed border-post' : ''}`}
+                  style={{ background: l.colour ?? undefined }}
+                  data-legend-waiting={l.waiting ? '' : undefined}
+                />
                 <KindPill kindCode={l.kindCode} />
                 {l.toDate === null ? t('store.rosters.fromNoEnd', { from: fsi(l.fromDate) }) : <Ltr>{formatRange(l.fromDate, l.toDate)}</Ltr>}
               </li>
@@ -141,7 +147,7 @@ function DayCell({ cell, selected, onPick }: { cell: CalendarCell; selected: boo
       aria-pressed={selected}
       className={`flex w-full flex-col gap-0.5 rounded-sm border border-t-[3px] border-border p-1 text-start ${cell.today ? 'ring-2 ring-primary' : ''} ${
         selected ? 'outline-2 outline-foreground' : ''
-      } ${cell.letter === 'W' ? 'border-dashed' : ''}`}
+      } ${cell.waiting ? 'border-dashed' : ''}`}
       style={tint}
       data-day={cell.date}
       data-colour={cell.colour ?? 'none'}

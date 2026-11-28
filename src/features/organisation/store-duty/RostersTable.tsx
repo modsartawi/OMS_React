@@ -50,8 +50,8 @@ export function RosterDates({ fromDate, toDate, openEnd }: { fromDate: string; t
 
 /**
  * The store's rosters (oms 1003): latest start first, each with its status today ("applies today", "in force,
- * beneath", "planned", "ended") as the server computes it. 1004's waiting proposals mount in their own `<tbody>` above
- * the rosters (`WaitingRows`, a slot 1004 owns: it renders `<tr>` rows of the same seven columns).
+ * beneath", "planned", "ended") as the server computes it. 1004's waiting proposals mount above the table
+ * (`WaitingRows`, a slot 1004 owns: a block of its own, never inside the table's `<tbody>`).
  */
 export default function RostersTable({ storeCode, isAdmin, historyId, onHistory, onStartFrom, onEnd }: RostersTableProps) {
   const { t } = useTranslation('store-duty')
@@ -61,6 +61,7 @@ export default function RostersTable({ storeCode, isAdmin, historyId, onHistory,
     <section className="flex flex-col gap-2" data-rosters="">
       <h3 className="text-sm font-semibold">{t('store.rosters.title')}</h3>
       <p className="text-xs text-muted-foreground">{t('store.rosters.caption')}</p>
+      <WaitingRows storeCode={storeCode} />
       {rosters.isError && <ErrorBanner message={apiErrorMessage(rosters.error, t('store.rosters.loadFailed'))} />}
       <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full text-xs">
@@ -77,9 +78,6 @@ export default function RostersTable({ storeCode, isAdmin, historyId, onHistory,
               </th>
             </tr>
           </thead>
-          <tbody data-waiting-rows="">
-            <WaitingRows storeCode={storeCode} />
-          </tbody>
           <tbody>
             {rosters.isSuccess && rosters.data.length === 0 && (
               <tr>

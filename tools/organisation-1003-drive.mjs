@@ -12,7 +12,9 @@
 //   7. the administrator sees "Write directly…"; the viewer does not; the note is required in the dialog;
 //   8. a direct write posts the editor's week (closesNextDay flagged) and the note;
 //   9. clicking a day lists that day's rosters; "History" opens the decision history;
-//  10. no page errors. Screenshots land in tools/.organisation-1003-shots.
+//  10. no page errors;
+//  11. 1004's slots: the waiting block sits outside the table; the preview draws a waiting proposal dashed, lettered W.
+// Screenshots land in tools/.organisation-1003-shots.
 //
 //   1. run the app:  npx vite --port 5199 --strictPort
 //   2. node tools/organisation-1003-drive.mjs
@@ -100,6 +102,9 @@ function calendar(from) {
     { rosterId: 'R-T', kindCode: 'TEMPORARY', sourceCode: 'PROPOSAL', fromDate: '2026-12-01T00:00:00', toDate: '2026-12-05T00:00:00', colour: 1 },
   ] }
 }
+const WAITING = [{ proposalId: 'PROP1', storeCode: 'P101', kindCode: 'TEMPORARY', fromDate: '2026-12-08T00:00:00', toDate: '2026-12-10T00:00:00',
+  reasonCode: 'STAFFING', proposedBy: 'Sara Supervisor', note: '', addedTime: '2026-11-27T10:00:00', step: null, overlapsProposalIds: [],
+  days: [1, 2, 3, 4, 5, 6, 7].map((dayNo) => ({ dayNo, open24: false, stretches: [st('12:00', '20:00')] })) }]
 const HISTORY = { rosterId: 'R-N', storeCode: 'P101', kindCode: 'NORMAL', sourceCode: 'SEED', headOfficeNote: '', proposalId: '', approvedBy: '',
   approvedTime: '', endedBy: '', endedTime: '', entries: [{ actionCode: 'WRITE', proposalId: '', author: 'Duty Admin', levelCode: 'DUTY_ADMIN', capacity: 'HEAD_OFFICE', note: 'Seeded from StoreDuty', loggedTime: '2026-01-01T08:00:00' }] }
 
@@ -129,6 +134,7 @@ async function open(browser, { dir, dark, admin }) {
     if (p === 'StoreDutyWeb/Day') return route.fulfill(envelope([{ ...ROSTERS[1], applies: true }]))
     if (p === 'StoreDutyWeb/History') return route.fulfill(envelope(HISTORY))
     if (p === 'StoreDutyWeb/Periods/Coming') return route.fulfill(envelope([{ periodId: 'PER1', kindId: 'K1', kindCode: 'RAMADAN', countryCode: 'SA', nameEn: 'Ramadan', nameAr: 'رمضان', mustConfirm: true, year: 2027, fromDate: '2027-02-08T00:00:00', toDate: '2027-03-09T00:00:00', hintFromDate: null, hintToDate: null, dashed: false, approved: 0, waiting: 0, notYet: 0 }]))
+    if (p === 'StoreDutyWeb/Proposals/Waiting') return route.fulfill(envelope(WAITING))
     if (p === 'StoreDutyWeb/Rosters/Direct') return route.fulfill(envelope({ rosterId: 'R-NEW', storeCode: 'P101', onSaveFailed: false }))
     return route.fulfill(envelope(null))
   })
@@ -194,6 +200,15 @@ async function walk(browser, { dir, dark }) {
   const body = posts['StoreDutyWeb/Rosters/Direct']
   const fri = body?.days?.find((d) => d.dayNo === 6)
   check(`${tag} 8 the write posts the week, overnight flagged, and the note`, body?.note === 'Opening hours agreed with the landlord' && body?.kindCode === 'NORMAL' && body?.toDate === null && fri?.stretches?.[0]?.closesNextDay === true && body?.days?.length === 7, JSON.stringify(fri))
+
+  // 1004's slots: the waiting block sits outside the rosters table; the preview draws the proposal dashed, lettered W.
+  await page.waitForSelector('[data-waiting-rows="P101"]')
+  check(`${tag} 11 waiting proposals sit beside the table, not in it`, (await page.locator('[data-rosters] table [data-waiting-rows]').count()) === 0)
+  await page.locator('[data-preview-toggle="P101"] input').check()
+  await page.waitForSelector('[data-day="2026-12-08"][data-colour="var(--chart-3)"]')
+  const w = await page.locator('[data-day="2026-12-08"]').evaluate((el) => ({ letter: el.querySelector('[data-letter]').textContent.trim(), dashed: el.className.includes('border-dashed') }))
+  check(`${tag} 11 preview: the waiting proposal is dashed and lettered W`, w.letter === 'W' && w.dashed && (await page.locator('[data-legend-waiting]').count()) === 1, JSON.stringify(w))
+  await page.locator('[data-preview-toggle="P101"] input').uncheck()
 
   // 9: a day's rosters, and a roster's history.
   await page.click('[data-day="2026-11-29"]')

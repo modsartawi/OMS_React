@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkWeek, weeklyHours } from './week'
+import { checkWeek, keepHeldStaffing, weeklyHours } from './week'
 import type { DutyDayInput } from './wire'
 
 const s = (open: string, close: string, closesNextDay = false) => ({ open, close, closesNextDay })
@@ -84,5 +84,17 @@ describe('WeeklyHours_Computed', () => {
 
   it('skips a stretch whose time is not HH:mm', () => {
     expect(weeklyHours([day(1, s('xx', '13:00'), s('14:00', '15:00'))])).toBe(1)
+  })
+})
+
+describe('a waiting proposal handed to the editor keeps the staffing it holds', () => {
+  const zero = { pharmacistsDay: 0, hoursPerPharmacistDay: 0, pharmacistsFriday: 0, hoursPerPharmacistFriday: 0, overlapHours: 0 }
+  const held = { pharmacistsDay: 2, hoursPerPharmacistDay: 8, pharmacistsFriday: 1, hoursPerPharmacistFriday: 6, overlapHours: 0 }
+  const draft = { days: [day(1, s('09:00', '13:00'))], staffing: zero, basedOnRosterId: null, hint: 'WAITING' }
+  it('a WAITING draft with zero staffing takes the held staffing; anything else is left alone', () => {
+    expect(keepHeldStaffing(draft, held)).toEqual({ ...draft, staffing: held })
+    expect(keepHeldStaffing({ ...draft, hint: null }, held)).toBeNull()
+    expect(keepHeldStaffing({ ...draft, staffing: held }, zero)).toBeNull()
+    expect(keepHeldStaffing(draft, zero)).toBeNull()
   })
 })

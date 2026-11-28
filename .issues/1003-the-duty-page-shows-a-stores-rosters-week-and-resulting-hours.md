@@ -55,7 +55,7 @@ BackOffice 4476
 4409 prototype. Weekly hours are exact (unrounded). The calendar is coloured **by roster**: the server's legend index
 picks `--chart-1..5` (wrapping), `-1` = no colour; the kind shows as a T / P letter (owner may still prefer by-kind).
 
-The stubbed drive `tools/organisation-1003-drive.mjs` passes 76/76 in EN/AR × light/dark (run with `DRIVE_PORT` and,
+The stubbed drive `tools/organisation-1003-drive.mjs` passes 84/84 in EN/AR × light/dark (run with `DRIVE_PORT` and,
 where Playwright's browser is not downloaded, `DRIVE_CHANNEL=chrome`). The HITL walk against a real BackOffice host
 stays open.
 
@@ -74,7 +74,9 @@ Server gaps — degraded, no endpoint invented:
 - Arabic does not render in this build (the app's i18n is en-only at runtime; the AR file is complete and the page
   mirrors under `dir=rtl`).
 
-For 1004: `api.ts` exports `waitingQuery(storeCode, enabled)` (`Proposals/Waiting`, key
-`['store-duty','store',storeCode,'waiting']`), read only while `previewWaiting` is on; `proposals-api` may reuse the
-key. `WaitingRows` mounts inside its own `<tbody>` above the rosters (seven columns); `ProposeButton` gets
-`duty-store.draft` (null until the editor holds a change for this store).
+Wired to 1004 (after its merge): the preview passes `waitingQuery(storeCode)` from `./proposals-api` to
+`previewOverlay`; a legend roster with `sourceCode` `WAITING_SOURCE` is drawn dashed and lettered W (tested in
+`resulting-hours.test.ts`); `WaitingRows` mounts as a block above the rosters table; a `WAITING` draft with zero
+staffing keeps the staffing the editor held (`keepHeldStaffing`, `week.test.ts`). The drive now passes 84/84.
+`./api` and `./proposals-api` both export a `comingPeriodsQuery` (different keys, two cache entries for one door) —
+worth folding into one in review.

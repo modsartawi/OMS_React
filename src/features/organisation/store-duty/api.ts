@@ -15,7 +15,6 @@ import type {
   DutyRosterHistory,
   DutyRosterRow,
   DutyWriteResult,
-  DutyWaitingProposal,
   DutyWriteRoster,
   DutyYearPeriod,
 } from './wire'
@@ -56,17 +55,6 @@ export const dayQuery = (storeCode: string, day: string) =>
   queryOptions({ queryKey: [...STORE_DUTY_KEY, storeCode, 'day', day] as const, queryFn: () => storeDutyApi.day(storeCode, day) })
 export const historyQuery = (rosterId: string) =>
   queryOptions({ queryKey: [...STORE_DUTY_KEY, 'history', rosterId] as const, queryFn: () => storeDutyApi.history(rosterId) })
-/**
- * The store's waiting proposals (`StoreDutyWeb/Proposals/Waiting`, gate `:03`), read here ONLY for the resulting
- * hours' preview overlay when 1004's toggle is on. 1004's `./proposals-api` owns the proposal doors; it may share
- * this key so both read one cache entry.
- */
-export const waitingQuery = (storeCode: string, enabled: boolean) =>
-  queryOptions({
-    queryKey: [...STORE_DUTY_KEY, storeCode, 'waiting'] as const,
-    queryFn: () => api.get<DutyWaitingProposal[]>('StoreDutyWeb/Proposals/Waiting', { storeCode }),
-    enabled,
-  })
 export const comingPeriodsQuery = (storeCode: string) =>
   queryOptions({
     queryKey: [...STORE_DUTY_KEY, storeCode, 'coming'] as const,

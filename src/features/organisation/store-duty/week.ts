@@ -89,6 +89,20 @@ export function draftFromHours(hours: DutyHours | null): DutyDraftWeek {
   }
 }
 
+/** The hint 1004's "Start a change from this" puts on a waiting proposal's draft (`./draft-week` WAITING_HINT). */
+export const WAITING_DRAFT_HINT = 'WAITING'
+
+const noStaffing = (s: DutyStaffing) => (Object.keys(NO_STAFFING) as (keyof DutyStaffing)[]).every((k) => s[k] === 0)
+
+/**
+ * A waiting proposal carries no staffing on the wire, so its draft arrives with zero staffing: the editor keeps the
+ * staffing it already holds. Returns the draft to store, or null when it needs no change.
+ */
+export function keepHeldStaffing(draft: DutyDraftWeek, held: DutyStaffing): DutyDraftWeek | null {
+  if (draft.hint !== WAITING_DRAFT_HINT || !noStaffing(draft.staffing) || noStaffing(held)) return null
+  return { ...draft, staffing: { ...held } }
+}
+
 /** The staffing a save would refuse with `DutyStaffingInvalid` (`DutyService.cs:136-141`); the counts are integers. */
 export function staffingValid(s: DutyStaffing): boolean {
   const counts = [s.pharmacistsDay, s.pharmacistsFriday]

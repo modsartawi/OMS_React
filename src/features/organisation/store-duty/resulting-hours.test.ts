@@ -64,13 +64,23 @@ describe('ResultingHours_ColouredByRoster', () => {
 
   it('the legend lists the rosters in the colour the cells use, dates as days', () => {
     expect(calendarGrid(calendar, '2026-11-25').legend).toEqual([
-      { rosterId: 'R0', kindCode: 'NORMAL', colour: 'var(--chart-1)', fromDate: '2026-01-01', toDate: null },
-      { rosterId: 'R1', kindCode: 'TEMPORARY', colour: 'var(--chart-2)', fromDate: '2026-11-23', toDate: '2026-11-23' },
+      { rosterId: 'R0', kindCode: 'NORMAL', colour: 'var(--chart-1)', waiting: false, fromDate: '2026-01-01', toDate: null },
+      { rosterId: 'R1', kindCode: 'TEMPORARY', colour: 'var(--chart-2)', waiting: false, fromDate: '2026-11-23', toDate: '2026-11-23' },
     ])
   })
 
   it('an overnight close is written with the next-day mark', () => {
     const night = { ...calendar, weeks: [{ sunday: '2026-11-22', days: [cell('2026-11-22', 1, 0, 'NORMAL', { stretches: [{ openMinute: 1200, closeMinute: 120, closesNextDay: true, endMinute: 1560 }] })] }] }
     expect(calendarGrid(night, '2026-11-25').weeks[0].days[0].ranges).toEqual(['20:00–02:00⁺¹'])
+  })
+  it('a waiting proposal drawn by the preview (legend source WAITING) is lettered W and dashed', () => {
+    const preview: DutyCalendar = {
+      ...calendar,
+      weeks: [{ sunday: '2026-11-22', days: [cell('2026-11-22', 1, 2, 'NORMAL', { rosterId: 'PROP1' })] }],
+      rosters: [...calendar.rosters, { rosterId: 'PROP1', kindCode: 'NORMAL', sourceCode: 'WAITING', fromDate: '2026-11-22T00:00:00', toDate: '2999-12-31T00:00:00', colour: 2 }],
+    }
+    const grid = calendarGrid(preview, '2026-11-25')
+    expect(grid.weeks[0].days[0]).toMatchObject({ letter: 'W', waiting: true, colour: 'var(--chart-3)' })
+    expect(grid.legend.map((l) => l.waiting)).toEqual([false, false, true])
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ import { hoursQuery, storeDutyApi } from './api'
 import { useDutyStore, type DutyDraftWeek } from './duty-store'
 import { dayOf } from './resulting-hours'
 import type { DutyTabProps } from './tab-props'
-import { draftFromHours, sameWeek } from './week'
+import { draftFromHours, keepHeldStaffing, sameWeek } from './week'
 import type { DutyRosterRow } from './wire'
 
 /**
@@ -81,6 +81,15 @@ function StorePage({ storeCode, isAdmin }: { storeCode: string; isAdmin: boolean
       draft.basedOnRosterId !== base.basedOnRosterId ||
       !sameWeek(draft.days, base.days) ||
       JSON.stringify(draft.staffing) !== JSON.stringify(base.staffing))
+
+  // 1004's "Start a change from this" hands a waiting proposal's week with no staffing (the wire carries none, hint
+  // WAITING): the editor keeps the staffing it held before the handover.
+  const held = useRef(week.staffing)
+  useEffect(() => {
+    const kept = draft ? keepHeldStaffing(draft, held.current) : null
+    if (kept) setDraft(kept)
+    else held.current = week.staffing
+  }, [draft, week.staffing, setDraft])
 
   const edit = (next: DutyDraftWeek) => {
     setStoreCode(storeCode)

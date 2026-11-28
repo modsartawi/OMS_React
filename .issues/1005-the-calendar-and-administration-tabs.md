@@ -70,3 +70,5 @@ Gaps / follow-ups:
 - Chain editor offers all four Operations levels (Supervisor..Director); the prototype offered Senior/District/Director
   only. The server accepts any Operations level; owner may want Supervisor hidden.
 
+
+- 2026-11-28 — Built on integration branch `spec/4456-hierarchy-duty` (b79e0155, with the code-review fixes). vitest Proof green; typecheck/test/lint green; stubbed Playwright drive green in EN/AR, light/dark. **Left open only for the HITL walk against a BackOffice host built from BackOffice `spec4456`** — set `status: done` once walked.

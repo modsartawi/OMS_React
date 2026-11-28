@@ -80,3 +80,5 @@ Wired to 1004 (after its merge): the preview passes `waitingQuery(storeCode)` fr
 staffing keeps the staffing the editor held (`keepHeldStaffing`, `week.test.ts`). The drive now passes 84/84.
 `./api` and `./proposals-api` both export a `comingPeriodsQuery` (different keys, two cache entries for one door) —
 worth folding into one in review.
+
+- 2026-11-28 — Built on integration branch `spec/4456-hierarchy-duty` (b79e0155, with the code-review fixes). vitest Proof green; typecheck/test/lint green; stubbed Playwright drive green in EN/AR, light/dark. **Left open only for the HITL walk against a BackOffice host built from BackOffice `spec4456`** — set `status: done` once walked.

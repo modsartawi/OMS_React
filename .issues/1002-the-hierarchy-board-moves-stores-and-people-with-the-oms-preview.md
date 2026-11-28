@@ -79,3 +79,5 @@ Gaps and open items:
   are not built; the line view's "Deputy cover" button stays disabled.
 - The store class pill still waits on `classCode` on `OrgBoardStore` (1001's gap). The Set class dialog takes the
   current class from the log, as the side sheet does.
+
+- 2026-11-28 — Built on integration branch `spec/4456-hierarchy-duty` (b79e0155, with the code-review fixes). vitest Proof green; typecheck/test/lint green; stubbed Playwright drive green in EN/AR, light/dark. **Left open only for the HITL walk against a BackOffice host built from BackOffice `spec4456`** — set `status: done` once walked.

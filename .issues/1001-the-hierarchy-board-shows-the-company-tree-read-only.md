@@ -73,3 +73,5 @@ BackOffice 4468
 4. **"Kept off the tree"** has no door; not shown.
 5. Prototype extras not served: a person's "left" / "no login" pills on tree rows (only the two side lists carry
    them), the Unplaced card's "opened <date>" (no opening date on `OrgBoardStore`).
+
+- 2026-11-28 — Built on integration branch `spec/4456-hierarchy-duty` (b79e0155, with the code-review fixes). vitest Proof green; typecheck/test/lint green; stubbed Playwright drive green in EN/AR, light/dark. **Left open only for the HITL walk against a BackOffice host built from BackOffice `spec4456`** — set `status: done` once walked.

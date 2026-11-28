@@ -96,3 +96,5 @@ Gaps and hand-offs:
 - **Owner to confirm:**
   - the temporary-roster reason catalogue (`REASON_CODES`);
   - the Missing badge counts the nothing-proposed stores of the first open must-confirm period only.
+
+- 2026-11-28 — Built on integration branch `spec/4456-hierarchy-duty` (b79e0155, with the code-review fixes). vitest Proof green; typecheck/test/lint green; stubbed Playwright drive green in EN/AR, light/dark. **Left open only for the HITL walk against a BackOffice host built from BackOffice `spec4456`** — set `status: done` once walked.

@@ -22,26 +22,400 @@
   "store": {
     "title": "Store",
     "refusal": {
-      "fallback": "The rosters could not be saved."
+      "fallback": "The rosters could not be saved.",
+      "notGranted": "Only the duty administrator can write rosters directly.",
+      "DutyDayInvalid": "A weekday is invalid or given twice.",
+      "DutyTimeInvalid": "A time must be HH:mm, from 00:00 to 23:45.",
+      "DutyTimeNotQuarterHour": "Times are on the quarter hour.",
+      "DutyOpen24WithStretches": "A day open 24 hours cannot also have opening stretches.",
+      "DutyTooManyStretches": "A day has at most three opening stretches.",
+      "DutyCloseBeforeOpen": "A close is not after its opening, or an opening stretch runs 24 hours or more (mark the day open 24 hours).",
+      "DutyStretchesOverlap": "Two opening stretches overlap.",
+      "DutyOvernightPastNextOpening": "An overnight close is after the next day's first opening.",
+      "DutyRequired": "Something required is missing.",
+      "DutyNoteRequired": "A note is required.",
+      "DutyStoreUnknown": "The store is not known.",
+      "DutyKindNotSupported": "This roster kind is not supported.",
+      "DutyStaffingInvalid": "Staffing cannot be negative, the pharmacist counts are whole numbers, and the hours are at most 24.",
+      "DutyNormalHasNoEnd": "A normal roster has no end.",
+      "DutyTemporaryNeedsEnd": "A temporary roster needs an end.",
+      "DutyTemporaryNeedsReason": "A temporary roster needs a reason.",
+      "DutyTemporaryNeedsNormal": "A temporary roster needs a normal roster in force beneath it.",
+      "DutyPeriodUnknown": "The calendar period is not known.",
+      "DutyPeriodHasNoDates": "The calendar period has no dates yet.",
+      "DutyPeriodRosterOutside": "A period roster must lie within its period.",
+      "DutyPeriodNeedsNormal": "A period roster needs a normal roster in force beneath it.",
+      "DutyRosterUnknown": "The roster is not known.",
+      "DutyEndNotEarlier": "The last day must be earlier than the roster’s current end.",
+      "DutyNormalWouldLeaveNone": "A normal roster cannot be ended: write the new normal roster instead."
+    },
+    "listLabel": "Stores by patch",
+    "searchLabel": "Search stores",
+    "searchPlaceholder": "Code or name",
+    "loading": "Loading the stores…",
+    "loadFailed": "The stores could not be loaded.",
+    "listEmpty": "No store matches.",
+    "marksGap": "Today's roster kind and the waiting marks are not shown yet.",
+    "vacant": "vacant",
+    "vacantActing": "vacant, acting {{name}}",
+    "yours": "yours",
+    "closed": "closed",
+    "pickOne": "Pick a store to see its rosters, its week and the resulting hours.",
+    "notOnBoard": "This store is not on the board today.",
+    "kind": {
+      "NORMAL": "Normal",
+      "PERIOD": "Period",
+      "TEMPORARY": "Temporary"
+    },
+    "status": {
+      "APPLIES_TODAY": "applies today",
+      "BENEATH": "in force, beneath",
+      "PLANNED": "planned",
+      "ENDED": "ended"
+    },
+    "source": {
+      "SEED": "seed",
+      "PROPOSAL": "proposal",
+      "HEAD_OFFICE": "head office"
+    },
+    "rosters": {
+      "title": "Rosters",
+      "caption": "The roster in force that started latest applies; when it ends, the one beneath applies again.",
+      "loadFailed": "The rosters could not be loaded.",
+      "empty": "This store has no roster.",
+      "cols": {
+        "kind": "Kind",
+        "dates": "Dates",
+        "hours": "Hours · pharmacists",
+        "today": "Today",
+        "source": "Source",
+        "reason": "Reason",
+        "actions": "Actions"
+      },
+      "fromNoEnd": "from {{from}}, no end",
+      "weekly": "{{hours}} h a week",
+      "pharmacists": "pharmacists: {{day}} a day, {{friday}} on Friday",
+      "voided": "voided",
+      "history": "History",
+      "startFrom": "Start a change from this",
+      "startFailed": "This roster's week could not be loaded into the editor.",
+      "end": "End…"
+    },
+    "history": {
+      "title": "Decision history",
+      "pick": "Pick a roster's History to see who decided it.",
+      "loadFailed": "The decision history could not be loaded.",
+      "empty": "No decision is logged for this roster.",
+      "cols": {
+        "when": "When",
+        "what": "What",
+        "who": "Who",
+        "level": "Level",
+        "capacity": "Capacity",
+        "note": "Note"
+      },
+      "action": {
+        "WRITE": "written",
+        "END": "ended",
+        "MOVE": "moved",
+        "PROPOSE": "proposed",
+        "APPROVE": "approved",
+        "REJECT": "rejected",
+        "WITHDRAW": "withdrawn",
+        "LAPSE": "lapsed",
+        "MOVE_UP": "moved up"
+      },
+      "capacity": {
+        "HOLDER": "holder",
+        "DEPUTY": "deputy",
+        "ACTING": "acting",
+        "MOVED_UP": "moved up",
+        "HEAD_OFFICE": "head office"
+      }
+    },
+    "write": {
+      "open": "Write directly…",
+      "title": "Write the roster directly",
+      "hint": "Applies at once, past the approval chain, and is logged as head office.",
+      "kind": "Roster kind",
+      "period": "Calendar period",
+      "pickPeriod": "Pick a period",
+      "from": "From",
+      "fromHint": "Blank = today",
+      "to": "To",
+      "normalHint": "A normal roster has no end. It replaces the current normal roster from its start.",
+      "reasonCode": "Reason",
+      "reasonNote": "Reason note",
+      "note": "Note",
+      "cancel": "Cancel",
+      "confirm": "Write directly",
+      "done": "The roster of store {{store}} is written.",
+      "problem": {
+        "noteRequired": "A note is required.",
+        "endRequired": "A temporary roster needs an end.",
+        "endBeforeStart": "The end is before the start.",
+        "reasonRequired": "A temporary roster needs a reason.",
+        "periodRequired": "Pick the calendar period."
+      }
+    },
+    "end": {
+      "title": "End this roster",
+      "lastDay": "Last day",
+      "lastDayHint": "Blank = yesterday",
+      "normalHint": "A normal roster cannot be ended: write the new normal roster instead.",
+      "confirm": "End the roster",
+      "done": "The roster is ended."
     }
   },
   "week": {
-    "title": "Opening week"
+    "title": "Opening week",
+    "loading": "Loading the week…",
+    "loadFailed": "The roster in force could not be loaded.",
+    "editingCopy": "Editing a copy of the roster in force.",
+    "fromHint": "Editing a draft handed over from another tab.",
+    "noRoster": "No roster is in force: start from a closed week.",
+    "weeklyHours": "{{hours}} h open a week",
+    "days": {
+      "1": "Sun",
+      "2": "Mon",
+      "3": "Tue",
+      "4": "Wed",
+      "5": "Thu",
+      "6": "Fri",
+      "7": "Sat"
+    },
+    "open24": "Open 24 hours",
+    "open24Short": "24h",
+    "closed": "Closed",
+    "trackHint": "Drag an opening stretch to move it, an edge to resize it; double-click the track to add one.",
+    "removeStretch": "Remove the opening stretch {{range}}",
+    "addStretch": "Add an opening stretch",
+    "copySunday": "Copy Sunday to Mon–Thu",
+    "dayHours": "{{hours}} h",
+    "picks": {
+      "title": "Day picks",
+      "sunThu": "Sun–Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "all": "All",
+      "common": "Common days",
+      "countsGap": "How many stores use each day is not shown yet.",
+      "custom": "Custom…",
+      "pickFirst": "Pick one or more days first."
+    },
+    "custom": {
+      "open": "Opens",
+      "close": "Closes",
+      "nextDay": "+1 day"
+    },
+    "staffing": {
+      "title": "Staffing",
+      "pharmacistsDay": "Pharmacists, a day",
+      "hoursPerPharmacistDay": "Hours per pharmacist, a day",
+      "pharmacistsFriday": "Pharmacists, Friday",
+      "hoursPerPharmacistFriday": "Hours per pharmacist, Friday",
+      "overlapHours": "Overlap hours (optional)",
+      "covers": "Covers {{hours}} pharmacist-hours on an ordinary day."
+    },
+    "checksPass": "No overlaps; every overnight close is before the next day opens.",
+    "reset": "Reset to today's roster"
   },
   "hours": {
-    "title": "Resulting hours"
+    "title": "Resulting hours",
+    "from": "From",
+    "weeks": "Weeks",
+    "today": "Today",
+    "weekOf": "Week of",
+    "loading": "Loading the resulting hours…",
+    "loadFailed": "The resulting hours could not be loaded.",
+    "noRoster": "no roster",
+    "caption": "Click a day to see which roster gave its hours.",
+    "dayCaption": "Rosters in force that day, latest start first:",
+    "dayFailed": "That day's rosters could not be loaded.",
+    "applies": "applies",
+    "beneath": "beneath"
   },
   "propose": {
     "title": "Propose a change",
+    "button": "Propose this change…",
+    "noDraft": "Change the week first, then propose it.",
+    "notResponsible": "Only the store's supervisor, a manager above it, or the duty administrator can change its hours.",
+    "kindLabel": "Kind",
+    "kind": {
+      "NORMAL": "Normal",
+      "TEMPORARY": "Temporary",
+      "PERIOD": "Period"
+    },
+    "kindHint": {
+      "NORMAL": "lasting, from a date",
+      "TEMPORARY": "from – to, with a reason",
+      "PERIOD": "hours for a calendar period"
+    },
+    "period": "Period",
+    "periodPick": "Choose a period",
+    "periodHint": "To split it, propose one roster per part.",
+    "from": "From",
+    "to": "To",
+    "reason": "Reason",
+    "reasonPick": "Choose a reason",
+    "reasons": {
+      "STAFFING": "Staffing",
+      "BUSINESS_NEED": "Business need",
+      "NEW_STORE": "New store",
+      "SALES": "Sales",
+      "HOST_SITE": "Host site",
+      "OTHER": "Other"
+    },
+    "note": "Note",
+    "normalNote": "A normal roster has no end. It replaces the current normal roster from its start.",
+    "also": {
+      "title": "Also for other stores",
+      "patch": "{{name}}: {{count}} more",
+      "none": "None",
+      "caption": "Each store gets its own proposal and its own decision.",
+      "empty": "You are responsible for no other store.",
+      "store": "Also for {{store}}"
+    },
+    "route": {
+      "label": "Goes to",
+      "loading": "Working out who decides…",
+      "atOnce": "nobody: it applies at once.",
+      "step": "{{name}}, {{level}}.",
+      "count": "Proposals: {{count}}.",
+      "unchanged": "Nothing changes until approved.",
+      "failed": "Who decides could not be worked out."
+    },
+    "warn": {
+      "pastStart": "The start is today or earlier: hours already sent to OMS for past days are not rewritten.",
+      "overlaps": "This overlaps a proposal already waiting for this store."
+    },
+    "problem": {
+      "fromRequired": "Choose the first day.",
+      "toRequired": "Choose the last day.",
+      "toBeforeFrom": "The last day is before the first.",
+      "reasonRequired": "A temporary roster needs a reason.",
+      "periodRequired": "Choose the period.",
+      "outsidePeriod": "A period roster lies inside its period."
+    },
+    "send": "Send for approval",
+    "cancel": "Cancel",
+    "sent": "Sent for approval.",
+    "sentAtOnce": "Applied at once.",
+    "waitingFor": "waiting for {{name}}, {{level}} {{position}}",
+    "waitingForNobody": "waiting: nobody holds the {{level}} step",
+    "fromOnly": "from {{from}}",
+    "waiting": {
+      "badge": "waiting",
+      "movedUp": "moved up",
+      "overlaps": "overlaps another waiting proposal",
+      "proposedBy": "proposed by {{name}}",
+      "withdraw": "Withdraw",
+      "withdrawn": "Proposal withdrawn.",
+      "startFrom": "Start a change from this",
+      "loadFailed": "The waiting proposals could not be loaded."
+    },
+    "preview": "Show waiting proposals as if approved",
+    "previewHint": "On this screen only: nothing is approved.",
     "refusal": {
-      "fallback": "The proposal could not be sent."
+      "fallback": "The proposal could not be sent.",
+      "DutyNotResponsible": "You are not responsible for this store today, so you cannot propose its hours.",
+      "DutyModelFault": "The organisation record has a fault for this store. Ask the organisation editor to check it.",
+      "DutyProposalUnknown": "This proposal no longer exists. The list has been refreshed.",
+      "DutyProposalNotWaiting": "This proposal is no longer waiting. The list has been refreshed.",
+      "DutyNotYourStep": "This step is not yours to decide.",
+      "DutyStepDecidedByOther": "Someone else has already decided this step. The list has been refreshed.",
+      "DutyRejectNeedsNote": "A rejection needs a reason.",
+      "DutyNotProposer": "Only the person who proposed it can withdraw it.",
+      "DutyPeriodEnded": "This period has already ended.",
+      "DutyNothingToConfirm": "There are no hours from last year to confirm for this store.",
+      "DutyMissingNoSeat": "This list is for the supervisor and the managers above."
     }
   },
   "awaiting": {
-    "title": "Awaiting my decision"
+    "title": "Awaiting my decision",
+    "caption": "A step you do not decide in two working days (Sun–Thu) moves up to the next level. The first of the holder and a deputy to decide settles it.",
+    "empty": "Nothing is waiting for your decision.",
+    "loadFailed": "The proposals could not be loaded.",
+    "col": {
+      "store": "Store",
+      "change": "Change",
+      "days": "Days that change, before → after",
+      "proposedBy": "Proposed by",
+      "step": "Step",
+      "actions": "Actions"
+    },
+    "startsInPast": "starts in the past",
+    "same": "same hours as in force",
+    "closed": "closed",
+    "open24": "24 hours",
+    "day": {
+      "1": "Sun",
+      "2": "Mon",
+      "3": "Tue",
+      "4": "Wed",
+      "5": "Thu",
+      "6": "Fri",
+      "7": "Sat"
+    },
+    "level": {
+      "OPS_SUPERVISOR": "Supervisor",
+      "OPS_SENIOR": "Senior",
+      "OPS_DISTRICT": "District",
+      "OPS_DIRECTOR": "Director",
+      "DUTY_ADMIN": "Head office"
+    },
+    "headOffice": "waits for head office",
+    "movesUp": "moves up {{date}}",
+    "approve": "Approve",
+    "reject": "Reject…",
+    "openStore": "Open store",
+    "approved": "Approved.",
+    "rejected": "Rejected.",
+    "rejectDialog": {
+      "title": "Reject the proposal",
+      "note": "Reason",
+      "hint": "The proposer sees it.",
+      "required": "A rejection needs a reason.",
+      "confirm": "Reject",
+      "cancel": "Cancel"
+    }
   },
   "missing": {
-    "title": "Missing period hours"
+    "title": "Missing period hours",
+    "period": "Period",
+    "periodNone": "No period needs its hours confirmed now.",
+    "countWaiting": "Waiting: {{count}}",
+    "countNothing": "Nothing proposed: {{count}}",
+    "confirm": "Confirm last year's hours unchanged for the ticked…",
+    "col": {
+      "tick": "Tick",
+      "store": "Store",
+      "patch": "Patch",
+      "state": "State",
+      "lastYear": "Last year's hours",
+      "actions": "Actions"
+    },
+    "state": {
+      "WAITING": "waiting for a decision",
+      "NOTHING_PROPOSED": "nothing proposed"
+    },
+    "part": "{{dates}}: {{hours}} h a week",
+    "emptyDraft": "no hours last year: an empty draft",
+    "openDraft": "Open the draft",
+    "openStore": "Open store",
+    "tickRow": "Tick {{store}}",
+    "notForYou": "This list is for the supervisor and the managers above.",
+    "loadFailed": "The missing list could not be loaded.",
+    "footer": "Last year's hours never go live by themselves: until a period roster is approved, the normal week stays in force.",
+    "confirmDialog": {
+      "title": "Confirm last year's hours unchanged",
+      "intro": "One proposal per store and part goes through the approval chain.",
+      "parts": "Parts",
+      "note": "Note",
+      "send": "Confirm",
+      "cancel": "Cancel",
+      "done": "Sent for approval: {{count}}."
+    }
   },
   "calendar": {
     "title": "Calendar periods",

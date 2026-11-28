@@ -4,7 +4,7 @@
  * the server's own checks (`OrgPastDateNeedsNote`, `OrgNameNotLatin`, `OrgCoverNeedsEnd`, …) stay authoritative.
  */
 import type { LocalDate } from '@/core/util/date-window'
-import type { OrgDated } from './wire'
+import type { OrgDated, OrgEmployeeMatch } from './wire'
 
 /** In force today, planned (a later day), or past-dated (an earlier day). */
 export type When = 'today' | 'planned' | 'past'
@@ -60,4 +60,26 @@ const orNull = (v: string) => v.trim() || null
 /** The `OrgDatedCommand` part of a body. */
 export function datedBody(form: DatedForm): Required<OrgDated> {
   return { effectiveDate: form.date || null, reasonCode: orNull(form.reasonCode), note: orNull(form.note) }
+}
+
+/** An edit's email and mobile as typed; null = the user has not touched the field. */
+export interface TypedContacts {
+  email: string | null
+  mobile: string | null
+}
+
+/**
+ * The email and mobile an edit sends (`People/Edit` overwrites both; null and blank both clear). What the user typed
+ * wins, even blank. An untouched field resends the best stored value known: the email the board carries for the person
+ * (`OrgPersonView.email`), else the Ua employee's; the mobile, which no read carries, the Ua phone.
+ */
+export function editContacts(
+  typed: TypedContacts,
+  storedEmail: string | null,
+  ua: Pick<OrgEmployeeMatch, 'email' | 'phone'> | null,
+): { email: string; mobile: string } {
+  return {
+    email: (typed.email ?? storedEmail ?? ua?.email ?? '').trim(),
+    mobile: (typed.mobile ?? ua?.phone ?? '').trim(),
+  }
 }

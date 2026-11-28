@@ -91,10 +91,18 @@ describe('a waiting proposal handed to the editor keeps the staffing it holds', 
   const zero = { pharmacistsDay: 0, hoursPerPharmacistDay: 0, pharmacistsFriday: 0, hoursPerPharmacistFriday: 0, overlapHours: 0 }
   const held = { pharmacistsDay: 2, hoursPerPharmacistDay: 8, pharmacistsFriday: 1, hoursPerPharmacistFriday: 6, overlapHours: 0 }
   const draft = { days: [day(1, s('09:00', '13:00'))], staffing: zero, basedOnRosterId: null, hint: 'WAITING' }
-  it('a WAITING draft with zero staffing takes the held staffing; anything else is left alone', () => {
-    expect(keepHeldStaffing(draft, held)).toEqual({ ...draft, staffing: held })
+  it('a WAITING draft with zero staffing takes the held staffing, once: the hint is marked applied', () => {
+    expect(keepHeldStaffing(draft, held)).toEqual({ ...draft, staffing: held, hint: 'WAITING_APPLIED' })
     expect(keepHeldStaffing({ ...draft, hint: null }, held)).toBeNull()
-    expect(keepHeldStaffing({ ...draft, staffing: held }, zero)).toBeNull()
-    expect(keepHeldStaffing(draft, zero)).toBeNull()
+  })
+
+  it('a WAITING draft with nothing to take keeps its staffing but is still marked applied', () => {
+    expect(keepHeldStaffing({ ...draft, staffing: held }, zero)).toEqual({ ...draft, staffing: held, hint: 'WAITING_APPLIED' })
+    expect(keepHeldStaffing(draft, zero)).toEqual({ ...draft, hint: 'WAITING_APPLIED' })
+  })
+
+  it('once applied, a staffing the user zeroes is left zero', () => {
+    const applied = keepHeldStaffing(draft, held)!
+    expect(keepHeldStaffing({ ...applied, staffing: zero }, held)).toBeNull()
   })
 })

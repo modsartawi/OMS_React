@@ -90,6 +90,11 @@ export default function ActionDialog<B>({
       if (result.onSaveFailed) toast.info(t('dialog.onSaveFailed'))
       else if (result.planned) toast.success(t('dialog.donePlanned', { date: fsi(result.effectiveDate.slice(0, 10)) }))
       else toast.success(t('dialog.done'))
+      // The change stood, but the server still has something to say (an old seat falling vacant, a shared name, …).
+      for (const w of result.warnings ?? []) {
+        const k = warningKey(w.code)
+        toast.warning(k ? t(k) : serverSide(w.message, i18n.language))
+      }
       onDone?.(result)
       onClose()
     },

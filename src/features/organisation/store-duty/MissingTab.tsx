@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { apiErrorCode } from '@/core/api'
+import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import { boardQuery } from '@/core/organisation/board-query'
 import { PATCH_LEVEL } from '@/core/organisation/board'
 import Button from '@/core/ui/Button'
@@ -67,7 +67,7 @@ export default function MissingTab({ navigate }: DutyTabProps) {
             >
               {periods.data.map((p) => (
                 <option key={p.periodId} value={p.periodId}>
-                  {`${localizedName(p, i18n.language)} ${fsi(formatRange(formatDay(p.fromDate), formatDay(p.toDate)))}`}
+                  {`${fsi(localizedName(p, i18n.language))} ${fsi(formatRange(formatDay(p.fromDate), formatDay(p.toDate)))}`}
                 </option>
               ))}
             </Select>
@@ -88,7 +88,7 @@ export default function MissingTab({ navigate }: DutyTabProps) {
           {t('missing.notForYou')}
         </p>
       )}
-      {missing.isError && !notForYou && <ErrorBanner message={t('missing.loadFailed')} className="p-2" />}
+      {missing.isError && !notForYou && <ErrorBanner message={apiErrorMessage(missing.error, t('missing.loadFailed'))} className="p-2" />}
       {rows.length > 0 && period && (
         <div className="overflow-auto rounded-lg border border-border">
           <table className="w-full text-xs">

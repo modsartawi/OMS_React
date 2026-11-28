@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { draftFromPart, hhmm, toDayInputs } from './draft-week'
-import type { DutyDraftPart } from './wire'
+import { draftFromPart, draftFromWaiting, toDayInputs } from './draft-week'
+import { hhmm } from './week'
+import type { DutyDraftPart, DutyWaitingProposal } from './wire'
 
 describe('draft-week turns server days into the editor input', () => {
   it('minutes to HH:mm, a next-day close kept as its clock time and flagged', () => {
@@ -13,7 +14,12 @@ describe('draft-week turns server days into the editor input', () => {
       ]),
     ).toEqual([
       { dayNo: 1, open24: false, stretches: [{ open: '22:00', close: '02:00', closesNextDay: true }] },
+      { dayNo: 2, open24: false, stretches: [] },
+      { dayNo: 3, open24: false, stretches: [] },
+      { dayNo: 4, open24: false, stretches: [] },
+      { dayNo: 5, open24: false, stretches: [] },
       { dayNo: 6, open24: true, stretches: [] },
+      { dayNo: 7, open24: false, stretches: [] },
     ])
   })
 
@@ -32,10 +38,29 @@ describe('draft-week turns server days into the editor input', () => {
       days: [],
     }
     expect(draftFromPart(part)).toEqual({
-      days: [],
+      days: [1, 2, 3, 4, 5, 6, 7].map((dayNo) => ({ dayNo, open24: false, stretches: [] })),
       staffing: { pharmacistsDay: 2, hoursPerPharmacistDay: 8, pharmacistsFriday: 1, hoursPerPharmacistFriday: 6, overlapHours: 1 },
       basedOnRosterId: 'R9',
       hint: 'PERIOD_DRAFT',
     })
+  })
+
+  it('a weekday missing on the wire is closed: the draft still holds all seven days', () => {
+    const p = {
+      proposalId: 'P1',
+      days: [
+        { dayNo: 2, open24: true, stretches: [] },
+        { dayNo: 5, open24: false, stretches: [{ openMinute: 540, closeMinute: 1020, closesNextDay: false, endMinute: 1020 }] },
+      ],
+    } as unknown as DutyWaitingProposal
+    expect(draftFromWaiting(p).days).toEqual([
+      { dayNo: 1, open24: false, stretches: [] },
+      { dayNo: 2, open24: true, stretches: [] },
+      { dayNo: 3, open24: false, stretches: [] },
+      { dayNo: 4, open24: false, stretches: [] },
+      { dayNo: 5, open24: false, stretches: [{ open: '09:00', close: '17:00', closesNextDay: false }] },
+      { dayNo: 6, open24: false, stretches: [] },
+      { dayNo: 7, open24: false, stretches: [] },
+    ])
   })
 })

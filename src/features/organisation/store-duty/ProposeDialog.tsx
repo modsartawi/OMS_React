@@ -16,6 +16,7 @@ import { formatDay } from '@/core/util/date-format'
 import { addDays, localToday } from '@/core/util/date-window'
 import { localizedName } from '@/core/util/localized-name'
 import { patchButtons, reachableStores, tickNone, tickPatch, toggleStore } from './also-for-stores'
+import { comingPeriodsQuery, STORE_DUTY_KEY } from './api'
 import { useDutyStore, type DutyDraftWeek } from './duty-store'
 import { Pill, useRefusalText } from './ProposalBits'
 import {
@@ -26,7 +27,7 @@ import {
   startsInPast,
   type ProposeForm,
 } from './propose-form'
-import { comingPeriodsQuery, DUTY_PROPOSALS_KEY, myPatchesQuery, routeQuery, storeDutyProposalsApi, waitingQuery } from './proposals-api'
+import { DUTY_PROPOSALS_KEY, myPatchesQuery, routeQuery, storeDutyProposalsApi, waitingQuery } from './proposals-api'
 import { DUTY_KINDS, type DutyProposeResult } from './wire'
 
 /**
@@ -76,6 +77,8 @@ export default function ProposeDialog({ storeCode, draft, onClose }: { storeCode
       for (const w of result.warnings) toast.warning(localizedName({ nameEn: w.messageEn, nameAr: w.messageAr }, i18n.language))
       clearDraft()
       void client.invalidateQueries({ queryKey: DUTY_PROPOSALS_KEY })
+      // A proposal that applies at once changes the rosters, week and resulting hours.
+      void client.invalidateQueries({ queryKey: STORE_DUTY_KEY })
       onClose()
     },
   })
@@ -132,7 +135,7 @@ export default function ProposeDialog({ storeCode, draft, onClose }: { storeCode
               <option value="">{t('propose.periodPick')}</option>
               {setPeriods.map((p) => (
                 <option key={p.periodId} value={p.periodId}>
-                  {`${localizedName(p, i18n.language)} ${fsi(formatRange(formatDay(p.fromDate), formatDay(p.toDate)))}`}
+                  {`${fsi(localizedName(p, i18n.language))} ${fsi(formatRange(formatDay(p.fromDate), formatDay(p.toDate)))}`}
                 </option>
               ))}
             </Select>

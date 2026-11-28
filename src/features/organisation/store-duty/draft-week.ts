@@ -1,28 +1,17 @@
 /**
  * A week handed to 1003's editor through `duty-store` (oms 1004): from a waiting proposal ("Start a change from
  * this") or from a period draft's part ("Open the draft"). The server's checked days (minutes) become the editor's input
- * shape (`HH:mm`, `closesNextDay`). Pure.
+ * shape (`HH:mm`, `closesNextDay`), all seven weekdays (`./week` fromServer). Pure.
  *
  * A waiting proposal carries no staffing on the wire (`DutyWaitingProposal`), so its draft's staffing is zero and its
  * hint `WAITING` tells the editor to keep the staffing it holds.
  */
 import type { DutyDraftWeek, DutyStaffing } from './duty-store'
+import { fromServer } from './week'
 import type { DutyDay, DutyDayInput, DutyDraftPart, DutyWaitingProposal } from './wire'
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** Minutes past midnight as `HH:mm` (a next-day close is given as its own clock time). */
-export const hhmm = (minute: number) => `${pad(Math.floor((minute % 1440) / 60))}:${pad(minute % 60)}`
-
-export function toDayInputs(days: readonly DutyDay[]): DutyDayInput[] {
-  return days.map((d) => ({
-    dayNo: d.dayNo,
-    open24: d.open24,
-    stretches: d.open24
-      ? []
-      : d.stretches.map((s) => ({ open: hhmm(s.openMinute), close: hhmm(s.closeMinute), closesNextDay: s.closesNextDay })),
-  }))
-}
+/** A server day list → all seven weekdays in the editor's form: a weekday missing on the wire is closed. */
+export const toDayInputs = (days: readonly DutyDay[]): DutyDayInput[] => fromServer(days)
 
 const NO_STAFFING: DutyStaffing = { pharmacistsDay: 0, hoursPerPharmacistDay: 0, pharmacistsFriday: 0, hoursPerPharmacistFriday: 0, overlapHours: 0 }
 

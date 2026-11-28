@@ -76,15 +76,16 @@ export function orgRefusal(err: unknown): OrgRefusal {
 export const warningKey = (code: string): string | null => (known(ORG_WARNING_CODES, code) ? `dialog.warning.${code}` : null)
 
 /**
- * The reader's side of the server's `"English sentence / Arabic sentence"` (`ModelText.cs:12`): split at the LAST
- * `" / "` whose right side holds Arabic, so a slash inside the English sentence survives. A message with no Arabic
- * side is returned whole.
+ * The reader's side of the server's `"English sentence / Arabic sentence"` (`ModelText.cs:12`): split at the last
+ * `" / "` before the first Arabic letter, i.e. where the Arabic side begins, so a slash inside either sentence (a date
+ * range) survives. A message with no Arabic side is returned whole.
  */
 export function serverSide(message: string, lang: string | null | undefined): string {
-  const at = message.lastIndexOf(' / ')
+  const arabic = message.search(/[؀-ۿ]/)
+  if (arabic < 0) return message
+  const at = message.lastIndexOf(' / ', arabic - 3)
   if (at < 0) return message
   const en = message.slice(0, at).trim()
   const ar = message.slice(at + 3).trim()
-  if (!/[؀-ۿ]/.test(ar)) return message
   return lang?.startsWith('ar') ? ar : en
 }

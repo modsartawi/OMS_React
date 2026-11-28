@@ -10,8 +10,8 @@ import { useDebounced } from '@/core/util/use-debounced'
 import ActionDialog, { NameFields } from './ActionDialog'
 import Pill from './Pill'
 import { ORG_DOORS } from './api'
-import type { DialogCtx } from './dialog-ctx'
-import { latinNameProblem } from './dialog-form'
+import { storedEmail, type DialogCtx } from './dialog-ctx'
+import { editContacts, latinNameProblem, type TypedContacts } from './dialog-form'
 import { employeesQuery } from './queries'
 import type { OrgBoardPerson, OrgEmployeeMatch } from './wire'
 
@@ -19,8 +19,6 @@ interface PersonForm {
   employeeNumber: string
   nameEn: string
   nameAr: string
-  email: string
-  mobile: string
   jobTitle: string
 }
 
@@ -30,7 +28,9 @@ const englishFrom = (displayName: string) => (latinNameProblem(displayName) === 
 /**
  * Add a person (`People`, picked from the Ua employees: `OrgNotAUaEmployee` otherwise) or edit one (`People/Edit`) —
  * ticket 1002. Neither door takes a date or a note: in force at once. The English name is Latin and at most 30
- * characters. 🚩 The People read carries no email or mobile, so an edit cannot prefill them (the door overwrites both).
+ * characters. 🚩 The People read carries no email or mobile and the edit door overwrites both (blank clears), so an edit
+ * never sends a blank for a field the user did not touch: it resends the email the board carries for the person, else
+ * the Ua employee's, and the Ua phone for the mobile (`editContacts`). Save waits for that Ua read.
  */
 export default function PersonDialog({ ctx, person, onClose }: { ctx: DialogCtx; person?: OrgBoardPerson; onClose: () => void }) {
   const { t } = useTranslation('hierarchy-board')
@@ -38,17 +38,23 @@ export default function PersonDialog({ ctx, person, onClose }: { ctx: DialogCtx;
     employeeNumber: person?.employeeNumber ?? '',
     nameEn: person?.nameEn ?? '',
     nameAr: person?.nameAr ?? '',
-    email: '',
-    mobile: '',
     jobTitle: person?.jobTitle ?? '',
   })
+  // Add: typed from the start (blank until an employee is picked). Edit: null = untouched, resend what is known.
+  const [contacts, setContacts] = useState<TypedContacts>(person ? { email: null, mobile: null } : { email: '', mobile: '' })
   const [search, setSearch] = useState('')
   const term = useDebounced(search.trim(), 300)
   const matches = useQuery({ ...employeesQuery(term), enabled: !person && term.length >= 2 })
+  const uaOfPerson = useQuery({ ...employeesQuery(person?.employeeNumber ?? ''), enabled: !!person?.employeeNumber })
+  const ua = uaOfPerson.data?.find((e) => e.employeeNumber === person?.employeeNumber) ?? null
+  const shown = editContacts(contacts, person ? storedEmail(ctx.roots, person.personId) : null, person ? ua : null)
   const set = (patch: Partial<PersonForm>) => setForm((f) => ({ ...f, ...patch }))
-  const pick = (e: OrgEmployeeMatch) => set({ employeeNumber: e.employeeNumber, nameEn: englishFrom(e.displayName), email: e.email ?? '', mobile: e.phone ?? '' })
-  const ready = !!form.employeeNumber && latinNameProblem(form.nameEn) === null
-  const fields = { nameEn: form.nameEn.trim(), nameAr: form.nameAr.trim(), email: form.email.trim(), mobile: form.mobile.trim(), jobTitle: form.jobTitle.trim() }
+  const pick = (e: OrgEmployeeMatch) => {
+    set({ employeeNumber: e.employeeNumber, nameEn: englishFrom(e.displayName) })
+    setContacts({ email: e.email ?? '', mobile: e.phone ?? '' })
+  }
+  const ready = !!form.employeeNumber && latinNameProblem(form.nameEn) === null && !(person?.employeeNumber && uaOfPerson.isPending)
+  const fields = { nameEn: form.nameEn.trim(), nameAr: form.nameAr.trim(), ...shown, jobTitle: form.jobTitle.trim() }
 
   return (
     <ActionDialog
@@ -101,10 +107,10 @@ export default function PersonDialog({ ctx, person, onClose }: { ctx: DialogCtx;
       <NameFields nameEn={form.nameEn} nameAr={form.nameAr} onChange={set} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t('dialog.person.email')}>
-          <Input type="email" dir="ltr" value={form.email} maxLength={255} onChange={(e) => set({ email: e.target.value })} />
+          <Input type="email" dir="ltr" value={contacts.email ?? shown.email} maxLength={255} onChange={(e) => setContacts((c) => ({ ...c, email: e.target.value }))} />
         </Field>
         <Field label={t('dialog.person.mobile')}>
-          <Input type="tel" dir="ltr" value={form.mobile} maxLength={30} onChange={(e) => set({ mobile: e.target.value })} />
+          <Input type="tel" dir="ltr" value={contacts.mobile ?? shown.mobile} maxLength={30} onChange={(e) => setContacts((c) => ({ ...c, mobile: e.target.value }))} />
         </Field>
         <Field label={t('dialog.person.jobTitle')}>
           <Input dir="auto" value={form.jobTitle} maxLength={100} onChange={(e) => set({ jobTitle: e.target.value })} />

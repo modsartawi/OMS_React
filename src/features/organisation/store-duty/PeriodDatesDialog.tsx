@@ -11,7 +11,7 @@ import { formatRange, fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import { datesAction, datesPrefill, datesProblem } from './calendar'
 import PeriodRefusalBanner from './PeriodRefusalBanner'
-import { PERIODS_KEY, periodsApi } from './periods-api'
+import { DUTY_KEY, periodsApi } from './periods-api'
 import { dayOf } from './year-strip'
 import type { DutyYearPeriod } from './wire'
 
@@ -35,7 +35,7 @@ export default function PeriodDatesDialog({ period, onClose }: { period: DutyYea
       return action === 'set' ? periodsApi.setDates(body) : periodsApi.moveDates(body)
     },
     onSuccess: (result) => {
-      void client.invalidateQueries({ queryKey: PERIODS_KEY })
+      void client.invalidateQueries({ queryKey: DUTY_KEY })
       toast.success(t(`calendar.dates.${action}.done`, { n: fsi(action === 'set' ? result.drafts : result.rostersMoved) }))
       onClose()
     },

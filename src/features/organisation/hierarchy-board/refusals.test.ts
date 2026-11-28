@@ -50,4 +50,12 @@ describe('organisation refusals', () => {
     expect(serverSide('No Arabic side / here', 'ar')).toBe('No Arabic side / here')
     expect(serverSide('Plain', 'en')).toBe('Plain')
   })
+
+  it('serverSide splits where the Arabic side begins, so a slash inside the Arabic survives too', () => {
+    const msg = 'Overlaps 2026-12-01 / 2026-12-09 / يتداخل مع الفترة 2026-12-01 / 2026-12-09'
+    expect(serverSide(msg, 'en')).toBe('Overlaps 2026-12-01 / 2026-12-09')
+    expect(serverSide(msg, 'ar')).toBe('يتداخل مع الفترة 2026-12-01 / 2026-12-09')
+    // An Arabic side that opens with a number still begins at its first strong letter.
+    expect(serverSide('Store 1001 is closed / 1001 مغلق', 'ar')).toBe('1001 مغلق')
+  })
 })

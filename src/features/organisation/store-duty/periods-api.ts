@@ -37,6 +37,11 @@ export const periodsApi = {
 }
 
 export const PERIODS_KEY = ['store-duty', 'periods'] as const
+/**
+ * Every duty read: a period's dates feed the proposal periods, the store's coming periods, Missing and the resulting
+ * hours, so a period write invalidates the whole page, not just `PERIODS_KEY`.
+ */
+export const DUTY_KEY = ['store-duty'] as const
 export const CHAIN_KEY = ['store-duty', 'chain'] as const
 export const ADMINISTRATION_KEY = ['store-duty', 'administration'] as const
 

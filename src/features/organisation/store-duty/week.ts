@@ -91,16 +91,20 @@ export function draftFromHours(hours: DutyHours | null): DutyDraftWeek {
 
 /** The hint 1004's "Start a change from this" puts on a waiting proposal's draft (`./draft-week` WAITING_HINT). */
 export const WAITING_DRAFT_HINT = 'WAITING'
+/** The hint once the handover's staffing has been settled: still "from a hint", never settled again. */
+export const WAITING_APPLIED_HINT = 'WAITING_APPLIED'
 
 const noStaffing = (s: DutyStaffing) => (Object.keys(NO_STAFFING) as (keyof DutyStaffing)[]).every((k) => s[k] === 0)
 
 /**
  * A waiting proposal carries no staffing on the wire, so its draft arrives with zero staffing: the editor keeps the
- * staffing it already holds. Returns the draft to store, or null when it needs no change.
+ * staffing it already holds. Applied once, at the handover: the returned draft's hint is `WAITING_APPLIED`, so a
+ * staffing the user later zeroes stays zero. Returns the draft to store, or null when it is not a fresh handover.
  */
 export function keepHeldStaffing(draft: DutyDraftWeek, held: DutyStaffing): DutyDraftWeek | null {
-  if (draft.hint !== WAITING_DRAFT_HINT || !noStaffing(draft.staffing) || noStaffing(held)) return null
-  return { ...draft, staffing: { ...held } }
+  if (draft.hint !== WAITING_DRAFT_HINT) return null
+  const take = noStaffing(draft.staffing) && !noStaffing(held)
+  return { ...draft, staffing: take ? { ...held } : draft.staffing, hint: WAITING_APPLIED_HINT }
 }
 
 /** The staffing a save would refuse with `DutyStaffingInvalid` (`DutyService.cs:136-141`); the counts are integers. */

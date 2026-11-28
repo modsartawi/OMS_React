@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { apiErrorMessage } from '@/core/api'
 import Button from '@/core/ui/Button'
 import { fsi } from '@/core/util/bidi'
 import { draftFromWaiting } from './draft-week'
@@ -25,7 +26,7 @@ export interface WaitingRowsProps {
 export default function WaitingRows({ storeCode }: WaitingRowsProps) {
   const { t } = useTranslation('store-duty')
   const waiting = useQuery(waitingQuery(storeCode))
-  if (waiting.isError) return <p className="text-xs text-danger-800">{t('propose.waiting.loadFailed')}</p>
+  if (waiting.isError) return <p className="text-xs text-danger-800"><bdi>{apiErrorMessage(waiting.error, t('propose.waiting.loadFailed'))}</bdi></p>
   if (!waiting.data || waiting.data.length === 0) return null
   return (
     <ul className="flex flex-col gap-1.5" data-waiting-rows={storeCode}>

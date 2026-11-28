@@ -40,3 +40,12 @@ export function holderAbove(roots: readonly BoardNode[], positionId: string): Or
 export function parentChoices(roots: readonly BoardNode[], node: BoardNode): BoardNode[] {
   return flatten(roots).filter((n) => n.position.levelRank === node.position.levelRank - 1 && n.position.positionId !== node.position.parentPositionId)
 }
+
+/** The email the board carries for a person (as a holder, an acting person or a deputy); null when off the board. */
+export function storedEmail(roots: readonly BoardNode[], personId: string): string | null {
+  for (const { position: p } of flatten(roots)) {
+    for (const view of [p.holder, p.acting, ...p.deputies.map((d) => d.deputy)])
+      if (view?.personId === personId) return view.email
+  }
+  return null
+}

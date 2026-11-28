@@ -10,12 +10,15 @@ import { formatDateTime } from '@/core/util/date-format'
 import { appliesAtOnce, chainBodies, chainDraft, OPS_CHAIN_LEVELS, toggleLevel, type ChainDraft } from './chain'
 import PeriodRefusalBanner from './PeriodRefusalBanner'
 import { CHAIN_KEY, chainQuery, periodsApi } from './periods-api'
-import { DUTY_KINDS, type DutyChainView } from './wire'
+import { DUTY_KINDS, type DutyChainView, type DutyKind } from './wire'
 
 /**
  * The approval chain per roster kind (oms 1005; `GET/POST StoreDutyWeb/Chain`, the post the duty administrator's):
  * a checkbox per Operations level, shown nearest first like the server stores it; an empty chain applies at once.
- * Only the kinds that changed are posted. Changes apply to new proposals only.
+ * Only the kinds that changed are posted, one after another. Changes apply to new proposals only.
+ *
+ * The form is not remounted when the chain refetches: a refusal part-way keeps its banner, names the kinds that were
+ * saved before it, and keeps the unsaved ticks (they still differ from the refetched chain, so they stay to post).
  */
 export default function ChainSettings() {
   const { t } = useTranslation('store-duty')
@@ -23,20 +26,28 @@ export default function ChainSettings() {
   if (chain.isError)
     return <ErrorBanner title={t('admin.loadFailed')} message={apiErrorMessage(chain.error, '')} className="px-3 py-2" />
   if (!chain.data) return <p className="text-xs text-muted-foreground">{t('admin.loading')}</p>
-  return <ChainForm key={chain.dataUpdatedAt} views={chain.data} />
+  return <ChainForm views={chain.data} />
 }
 
 function ChainForm({ views }: { views: DutyChainView[] }) {
-  const { t } = useTranslation('store-duty')
+  const { t, i18n } = useTranslation('store-duty')
   const client = useQueryClient()
+  const [savedKinds, setSavedKinds] = useState<DutyKind[]>([])
   const [draft, setDraft] = useState<ChainDraft>(() => chainDraft(views))
   const bodies = chainBodies(draft, views)
 
   const save = useMutation({
     mutationFn: async () => {
-      for (const body of bodies) await periodsApi.setChain(body)
+      const done: DutyKind[] = []
+      setSavedKinds(done)
+      for (const body of bodies) {
+        await periodsApi.setChain(body)
+        done.push(body.kindCode)
+        setSavedKinds([...done])
+      }
     },
     onSuccess: () => toast.success(t('admin.chain.saved')),
+    // Also after a refusal part-way: the kinds saved before it changed on the server.
     onSettled: () => void client.invalidateQueries({ queryKey: CHAIN_KEY }),
   })
 
@@ -90,6 +101,13 @@ function ChainForm({ views }: { views: DutyChainView[] }) {
         )}
       </div>
       {save.isError && <PeriodRefusalBanner error={save.error} />}
+      {save.isError && savedKinds.length > 0 && (
+        <p className="text-xs text-muted-foreground" data-chain-partly-saved={savedKinds.join(',')}>
+          {t('admin.chain.partlySaved', {
+            kinds: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(savedKinds.map((k) => t(`admin.kind.${k}`))),
+          })}
+        </p>
+      )}
     </section>
   )
 }

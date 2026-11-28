@@ -11,7 +11,7 @@ import { fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import { datesProblem, type DerivedKind } from './calendar'
 import PeriodRefusalBanner from './PeriodRefusalBanner'
-import { PERIODS_KEY, periodsApi } from './periods-api'
+import { DUTY_KEY, periodsApi } from './periods-api'
 
 /**
  * Add a period of a kind for a year (oms 1005; `POST Periods`, duty administrator), with the computed hint dates.
@@ -43,7 +43,7 @@ export default function AddPeriodDialog({
         hintToDate: form.hintTo || null,
       }),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: PERIODS_KEY })
+      void client.invalidateQueries({ queryKey: DUTY_KEY })
       toast.success(t('calendar.period.done'))
       onClose()
     },

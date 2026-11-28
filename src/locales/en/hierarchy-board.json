@@ -239,7 +239,7 @@
       "email": "Email",
       "mobile": "Mobile",
       "jobTitle": "Job title",
-      "overwriteHint": "The People list does not carry email or mobile: what you type here replaces them, and blank clears them."
+      "overwriteHint": "Email and mobile start from the email the board holds, else the employee record. Saving replaces both with what is shown here; a blank clears it."
     },
     "cover": {
       "title": "Deputy cover",
@@ -334,7 +334,8 @@
     "note": "Another line is not a second tree: each of its positions is attached to Operations positions or stores, which it reaches.",
     "empty": "No positions on this line.",
     "reach": "Stores reached:",
-    "attach": "Attach…"
+    "attach": "Attach…",
+    "coverNotYet": "Deputy cover is not available on a line position yet."
   },
   "actions": {
     "cover": "Deputy cover",

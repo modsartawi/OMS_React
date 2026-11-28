@@ -10,6 +10,7 @@ import Modal from '@/core/ui/Modal'
 import Textarea from '@/core/ui/Textarea'
 import { TD, TH } from '@/core/ui/sheet-table'
 import { fsi } from '@/core/util/bidi'
+import { STORE_DUTY_KEY } from './api'
 import { useRefusalText } from './ProposalBits'
 import { DUTY_PROPOSALS_KEY, storeDutyProposalsApi } from './proposals-api'
 import type { DutyMissingStore } from './wire'
@@ -29,6 +30,8 @@ export default function ConfirmUnchangedDialog({ periodId, rows, onClose }: { pe
     onSuccess: (result) => {
       toast.success(t('missing.confirmDialog.done', { count: fsi(result.proposals.length) }))
       void client.invalidateQueries({ queryKey: DUTY_PROPOSALS_KEY })
+      // A proposal with no step to climb applies at once.
+      void client.invalidateQueries({ queryKey: STORE_DUTY_KEY })
       onClose()
     },
   })

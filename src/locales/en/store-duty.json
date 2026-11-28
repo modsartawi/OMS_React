@@ -544,7 +544,8 @@
       "updated": "Last changed by",
       "save": "Save chain",
       "reset": "Undo changes",
-      "saved": "Approval chain saved."
+      "saved": "Approval chain saved.",
+      "partlySaved": "Saved before the refusal: {{kinds}}. The other kinds were not saved; your ticks for them are kept."
     },
     "kind": {
       "NORMAL": "Normal",

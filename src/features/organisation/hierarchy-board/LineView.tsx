@@ -68,7 +68,7 @@ export default function LineView({ line }: { line: OrgLineView }) {
                   >
                     {t('lines.attach')}
                   </Button>
-                  <Button variant="outlined" disabled title={t('actions.coming')}>
+                  <Button variant="outlined" disabled title={t('lines.coverNotYet')}>
                     {t('actions.cover')}
                   </Button>
                 </span>

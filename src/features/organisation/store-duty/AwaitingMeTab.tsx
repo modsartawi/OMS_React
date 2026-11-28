@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { apiErrorMessage } from '@/core/api'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
@@ -10,6 +11,7 @@ import { TD, TH } from '@/core/ui/sheet-table'
 import { fsi } from '@/core/util/bidi'
 import { formatDay } from '@/core/util/date-format'
 import { localToday } from '@/core/util/date-window'
+import { STORE_DUTY_KEY } from './api'
 import { changedDays } from './awaiting'
 import { Dates, DayHours, KindPill, Pill, useRefusalText } from './ProposalBits'
 import { REASON_CODES } from './propose-form'
@@ -38,7 +40,7 @@ export default function AwaitingMeTab({ navigate }: DutyTabProps) {
         )}
       </h2>
       <p className="text-xs text-muted-foreground">{t('awaiting.caption')}</p>
-      {awaiting.isError && <ErrorBanner message={t('awaiting.loadFailed')} className="p-2" />}
+      {awaiting.isError && <ErrorBanner message={apiErrorMessage(awaiting.error, t('awaiting.loadFailed'))} className="p-2" />}
       {awaiting.data && awaiting.data.lines.length === 0 && (
         <p className="text-sm text-muted-foreground" data-awaiting-empty="">
           {t('awaiting.empty')}
@@ -79,6 +81,8 @@ function AwaitingRow({ line, onReject, onOpenStore }: { line: DutyAwaitingLine; 
     onSuccess: () => {
       toast.success(t('awaiting.approved'))
       void client.invalidateQueries({ queryKey: DUTY_PROPOSALS_KEY })
+      // A last approval applies the roster: the rosters, week and resulting hours change.
+      void client.invalidateQueries({ queryKey: STORE_DUTY_KEY })
     },
     onError: (err) => {
       toast.error(refusalText(err))

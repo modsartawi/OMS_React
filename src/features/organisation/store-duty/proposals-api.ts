@@ -3,8 +3,8 @@
  * through `@/core/api`, and the two badge hooks the page shell calls. Gate `StoreDuty:03` on every door here: whether a
  * person may act is the organisation model's answer at that moment (a refusal `Duty…`), never the role's.
  *
- * `Periods/Year` and `Periods/Coming` are read here too (the Missing tab's period select, the propose dialog's period
- * kind) so this ticket never edits `./api` (1003) or `./periods-api` (1005).
+ * `Periods/Year` is read here too (the Missing tab's period select). `Periods/Coming` (the propose dialog's period kind)
+ * is read through `./api` comingPeriodsQuery, so the one door has one cache entry.
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from '@/core/api'
@@ -42,7 +42,6 @@ export const storeDutyProposalsApi = {
   missing: (periodId: string) => api.get<DutyMissingStore[]>('StoreDutyWeb/Periods/Missing', { periodId }),
   drafts: (periodId: string, storeCode?: string | null) => api.get<DutyDraft[]>('StoreDutyWeb/Periods/Drafts', { periodId, storeCode }),
   year: (year?: number | null) => api.get<DutyYearPeriod[]>('StoreDutyWeb/Periods/Year', { year }),
-  coming: (storeCode: string) => api.get<DutyYearPeriod[]>('StoreDutyWeb/Periods/Coming', { storeCode }),
 }
 
 /** Every proposal read sits under this prefix: invalidate it after any proposal command. */
@@ -84,13 +83,6 @@ export const missingPeriodsQuery = () =>
       const [now, next] = await Promise.all([storeDutyProposalsApi.year(year), storeDutyProposalsApi.year(year + 1)])
       return missingPeriods([...now, ...next], localToday())
     },
-    staleTime: 5 * 60_000,
-  })
-
-export const comingPeriodsQuery = (storeCode: string) =>
-  queryOptions({
-    queryKey: ['store-duty', 'proposal-periods', 'coming', storeCode] as const,
-    queryFn: () => storeDutyProposalsApi.coming(storeCode),
     staleTime: 5 * 60_000,
   })
 

@@ -41,11 +41,8 @@ export default function PromotionPerformancePage() {
     <div dir={dirOf(lang)} lang={lang} className="h-full" data-pp-page>
       <ScreenGate can={canOpenPromotionPerformance} ns={NS} t={t} title={t('title')} subtitle={t('subtitle')}>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{t('trail')}</p>
-              <h1 className="text-lg font-semibold tracking-tight">{t('title')}</h1>
-            </div>
+          {/* The gate draws the title and subtitle; the language switch stands at the end, as on the command center. */}
+          <div className="flex flex-wrap items-start justify-end gap-2">
             <div className="flex items-center gap-1" role="group" aria-label={t('lang.label')}>
               {CC_LANGS.map((option) => (
                 <Chip key={option} on={option === lang} lang={option} onClick={() => setLang(option)} data-pp-lang={option}>
@@ -346,7 +343,9 @@ function Header({
           )}
         </Fact>
         <Fact k="dates" label={t('header.dates')}>
-          <Ltr>{formatRange(promotion.validFrom, promotion.validTo)}</Ltr>
+          <span className="whitespace-nowrap">
+            <Ltr>{formatRange(promotion.validFrom, promotion.validTo)}</Ltr>
+          </span>
         </Fact>
         <Fact k="items" label={t('header.items')}>
           {h?.coveredItems != null ? <Ltr>{formatValue(h.coveredItems, 'count', lang)}</Ltr> : t('header.itemsLater')}
@@ -403,8 +402,9 @@ function Tile({ k, label, value, sub }: { k: string; label: string; value: strin
 function DidItWork({ reading, lang, t }: { reading: PromotionReading; lang: CcLang; t: PpT }) {
   const s = reading.summary
   const sar = (v: number | null) => (v === null ? t('none') : formatValue(v, 'SAR', lang))
+  // Latin digits in every language, as the charts draw them (`@/core/charts/format`); a rate keeps one decimal.
   const num = (v: number | null, digits = 0) =>
-    v === null ? t('none') : formatValue(digits === 0 ? Math.round(v) : Math.round(v * 10) / 10, 'count', lang) || '0'
+    v === null ? t('none') : new Intl.NumberFormat(`${lang}-u-nu-latn`, { maximumFractionDigits: digits }).format(v)
   const perStore = (value: string) => t('tiles.perStorePerDay', { value: fsi(value) })
   return (
     <section className="flex flex-col gap-2" data-pp-did-it-work>

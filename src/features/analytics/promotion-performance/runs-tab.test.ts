@@ -287,6 +287,15 @@ describe('bonus buys lined up and the run-day series', () => {
       ['BB2', 'BB7'],
       [null, 'BB8'],
     ])
+    // A second later bonus buy lined up with the same head (the server pairs one to one; never drop one that is not)
+    // keeps a row of its own.
+    const twice = { ...other, bonusBuys: [...other.bonusBuys, { ...HEAD.bonusBuys[0], code: 'BB9', name: 'B', linedUpWith: 'BB2', linedUpBy: 'items' as const }] }
+    expect(lineUpRows([head, twice]).map((r) => r.map((b) => b?.code ?? null))).toEqual([
+      ['BB1', null],
+      ['BB2', 'BB7'],
+      [null, 'BB8'],
+      [null, 'BB9'],
+    ])
     const chart = runDayChart([head, other], 'sales', 'en')
     expect(chart.rows.map((r) => r.values)).toEqual([
       { c0: 30, c1: 24 },

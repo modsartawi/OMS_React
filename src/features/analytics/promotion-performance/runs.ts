@@ -81,16 +81,21 @@ export const MORE: readonly { key: string; unit: RunUnit; of: (s: PromotionSumma
 ]
 
 /** The bonus buys lined up (4442 (8)): one row per first-column bonus buy with each later column's match, then each
- * later column's unpaired bonus buys on rows of their own — pairing is never forced. */
+ * later column's bonus buys not placed beside a head on rows of their own — pairing is never forced, and none is dropped
+ * (the server pairs one to one; a second one lined up with the same head still gets its own row). */
 export function lineUpRows(columns: readonly PromotionRunColumn[]): (PromotionRunBonusBuy | null)[][] {
   if (columns.length === 0) return []
+  const placed = new Set<PromotionRunBonusBuy>()
   const rows: (PromotionRunBonusBuy | null)[][] = columns[0].bonusBuys.map((head) => [
     head,
-    ...columns.slice(1).map((c) => c.bonusBuys.find((b) => b.linedUpWith === head.code) ?? null),
+    ...columns.slice(1).map((c) => {
+      const match = c.bonusBuys.find((b) => b.linedUpWith === head.code) ?? null
+      if (match) placed.add(match)
+      return match
+    }),
   ])
   columns.slice(1).forEach((c, k) => {
-    for (const b of c.bonusBuys.filter((x) => !x.linedUpWith || !columns[0].bonusBuys.some((h) => h.code === x.linedUpWith)))
-      rows.push(columns.map((_, i) => (i === k + 1 ? b : null)))
+    for (const b of c.bonusBuys.filter((x) => !placed.has(x))) rows.push(columns.map((_, i) => (i === k + 1 ? b : null)))
   })
   return rows
 }

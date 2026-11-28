@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/core/i18n'
 import { PERMISSIONS_KEY, type PermissionsAnswer } from '@/core/permissions'
 import type { PromotionCouponBlock, PromotionFound, PromotionReading, PromotionSearchResult, PromotionUplift } from '@/core/models/promotion-performance'
-import { foundHref, ppStateOf } from '@/core/promotion-performance-routes'
+import { foundHref, ppStateOf, withPpDrill } from '@/core/promotion-performance-routes'
+import { openDrill } from './drill'
 import PromotionPerformancePage from './PromotionPerformancePage'
 import { PP_KEYS, promotionApi } from './api'
 import { readingRequestOf } from './find'
@@ -251,6 +252,17 @@ describe('typed code opens Codes with the code expanded', () => {
       c.setQueryData(PP_KEYS.read(readingRequestOf(BLUE)), reading(BLUE))
     })
     expect(bank).not.toContain('data-pp-drill-option="codes"')
+  })
+})
+
+describe('a coupon opened from a typed code can leave Codes', () => {
+  it('picking another drill-down opens it; picking Codes again keeps the code', () => {
+    const params = new URLSearchParams('kind=coupon&bb=CPT00001&code=CL-003')
+    expect(openDrill(ppStateOf(params), COUPON)).toBe('codes')
+    for (const d of ['where', 'item', 'day', 'customers'] as const)
+      expect(openDrill(ppStateOf(withPpDrill(params, d)), COUPON), d).toBe(d)
+    expect(openDrill(ppStateOf(withPpDrill(params, 'where', 'region')), COUPON)).toBe('where')
+    expect(ppStateOf(withPpDrill(params, 'codes')).code).toBe('CL-003')
   })
 })
 

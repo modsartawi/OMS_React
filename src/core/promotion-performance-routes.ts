@@ -270,11 +270,14 @@ export const withPpBaseline = (params: URLSearchParams, baseline: PromotionBasel
   return next
 }
 
-/** 4517: the same address on the drill-down `drill` (and, on "where", its key), everything else kept. */
+/** 4517: the same address on the drill-down `drill` (and, on "where", its key), everything else kept - except a
+ * coupon's typed `code`, which opens Codes by default: leaving Codes for another drill-down drops it, or the default
+ * ("where", never written) would read back as Codes again. */
 export const withPpDrill = (params: URLSearchParams, drill: PpDrill, where?: PpWhere): URLSearchParams => {
   const next = new URLSearchParams(params)
   next.delete('dd')
   next.delete('by')
+  if (drill !== 'codes') next.delete('code')
   if (drill !== 'where') next.set('dd', drill)
   else if (where && where !== 'store') next.set('by', where)
   return next

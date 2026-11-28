@@ -13,15 +13,167 @@
     "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
   },
   "tree": {
-    "title": "Operations tree"
+    "title": "Operations tree",
+    "empty": "No positions on this day.",
+    "level": {
+      "OPS_DIRECTOR": "Director",
+      "OPS_DISTRICT": "District",
+      "OPS_SENIOR": "Senior area",
+      "OPS_SUPERVISOR": "Patch"
+    },
+    "vacant": "Vacant",
+    "acting": "Acting:",
+    "nobodyActs": "Nobody acts",
+    "deputy": "Deputy",
+    "deputyPlanned": "Planned deputy",
+    "deputyDates": "Covers {{range}}",
+    "yours": "Yours",
+    "deputyStores": "Stores covered: {{count}}",
+    "storeCount": "Stores beneath: {{count}}",
+    "failed": "The board could not be loaded."
   },
   "panel": {
-    "title": "Lists"
+    "title": "Lists",
+    "loading": "Loading…",
+    "failed": "This list could not be loaded.",
+    "holds": "Holds",
+    "tab": {
+      "unplaced": "Unplaced",
+      "holderLeft": "Holder has left",
+      "noLogin": "Seated without a login",
+      "planned": "Planned",
+      "people": "People"
+    },
+    "unplaced": {
+      "empty": "Every open store is in a patch.",
+      "hint": "Open stores waiting for a patch."
+    },
+    "holderLeft": {
+      "empty": "No seated person has left.",
+      "hint": "Ua says this person has left. End the seat with the true date.",
+      "endSeat": "End seat…",
+      "since": "Left on"
+    },
+    "noLogin": {
+      "empty": "Every seated person has a working login.",
+      "hint": "This person has no working Ua login. Ask Ua Admin."
+    },
+    "planned": {
+      "empty": "No changes are planned.",
+      "cancel": "Cancel"
+    },
+    "people": {
+      "empty": "No people in the record.",
+      "seated": "Seated"
+    }
   },
   "dialog": {
     "title": "Change the organisation"
   },
   "log": {
-    "title": "Change log"
+    "title": "Change log",
+    "empty": "No changes logged.",
+    "failed": "The change log could not be loaded.",
+    "close": "Close",
+    "reverse": "Reverse…",
+    "reverseHint": "Enters the opposite change with the same effective date; both stay in the log. Available with the board's change actions.",
+    "seedNotReversible": "The seed cannot be reversed.",
+    "col": {
+      "set": "Set",
+      "entered": "Entered",
+      "effective": "Effective",
+      "kind": "Kind",
+      "subject": "Subject",
+      "from": "From",
+      "to": "To",
+      "reasonNote": "Reason and note",
+      "by": "By",
+      "reverse": "Reverse"
+    },
+    "kind": {
+      "SEED": "Seed",
+      "ADD_PERSON": "Person added",
+      "OPEN_POSITION": "Position opened",
+      "SEAT_PERSON": "Person seated",
+      "END_SEAT": "Seat ended",
+      "MOVE_STORE": "Store moved",
+      "CANCEL_PLANNED": "Planned change cancelled",
+      "EDIT_PLANNED": "Planned change edited",
+      "KEEP_OFF_TREE": "Kept off the tree",
+      "CLOSED_LEFT_PATCH": "Closed store left its patch",
+      "ATTACH_LINE": "Line attached",
+      "DETACH_LINE": "Line detached",
+      "CLOSE_POSITION": "Position closed",
+      "RENAME_POSITION": "Position renamed",
+      "MERGE_POSITION": "Positions merged",
+      "REPARENT_POSITION": "Position moved under another",
+      "EDIT_PERSON": "Person edited",
+      "SET_STORE_CLASS": "Store class set"
+    }
+  },
+  "cards": {
+    "empty": "No stores under this position.",
+    "open": "Open store {{code}}",
+    "deputy": "Deputy",
+    "movePlanned": "Move planned",
+    "movePlannedOn": "Moves on {{date}}",
+    "closed": "Closed",
+    "count": "Stores:"
+  },
+  "lines": {
+    "markTitle": "Reached by the {{line}} line",
+    "label": "Line",
+    "ops": "Operations",
+    "note": "Another line is not a second tree: each of its positions is attached to Operations positions or stores, which it reaches.",
+    "empty": "No positions on this line.",
+    "reach": "Stores reached:",
+    "attach": "Attach…"
+  },
+  "actions": {
+    "cover": "Deputy cover",
+    "vacate": "Make vacant",
+    "merge": "Merge into…",
+    "history": "History",
+    "coming": "Available with the board's change actions.",
+    "notYours": "Read-only: this change is made by head office."
+  },
+  "toolbar": {
+    "asOf": "As of",
+    "today": "Today"
+  },
+  "banner": {
+    "manager": "You see the whole company read-only. You may set deputy covers on the positions marked yours.",
+    "viewer": "Read-only. You can browse the whole company and its history.",
+    "asOf": "Showing the board as it will be on this day, planned changes included. Changes you enter take this date by default:"
+  },
+  "search": {
+    "label": "Search stores, people and positions",
+    "placeholder": "Search a store, person or position",
+    "failed": "The search could not be run.",
+    "none": "Nothing matches.",
+    "group": {
+      "stores": "Stores",
+      "people": "People",
+      "positions": "Positions"
+    }
+  },
+  "sheet": {
+    "eyebrow": "Store",
+    "close": "Close",
+    "place": "Place",
+    "unplaced": "Not in a patch",
+    "class": "Class",
+    "classSince": "since",
+    "classUnknown": "Not known: this store has not been classed in the organisation record.",
+    "duty": "Duty",
+    "dutyLink": "Duty: today's hours",
+    "log": "This store's log",
+    "hours": {
+      "none": "No roster in force.",
+      "closed": "Closed today.",
+      "open24": "Open 24 hours.",
+      "nextDay": "next day",
+      "failed": "Today's hours could not be loaded."
+    }
   }
 }

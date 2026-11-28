@@ -25,14 +25,16 @@ export function openedOf(state: PpState, result: PromotionSearchResult | undefin
   )
 }
 
-/** The summary reading over the promotion's validity dates (the server stops at the last full day). */
-export const readingRequestOf = (found: PromotionFound): PromotionReadingRequest => ({
+/** The summary reading over the promotion's validity dates (the server stops at the last full day). 4516: a coupon's
+ * single code (the address's `code`) rides along, so the coupon block comes back with that code expanded. */
+export const readingRequestOf = (found: PromotionFound, code?: string): PromotionReadingRequest => ({
   kind: found.kind,
   key: found.key,
   scope: found.scope,
   reading: 'summary',
   from: found.validFrom,
   to: found.validTo,
+  ...(code && found.kind === 'coupon' ? { code } : {}),
 })
 
 /** "Read as" is offered when the address names both a bonus buy and its promotion number (4447 decision 4). */

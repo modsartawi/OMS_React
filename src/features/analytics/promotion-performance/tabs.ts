@@ -25,17 +25,20 @@ export interface PpTabProps {
 /** The tabs, in strip order. */
 export const PP_TABS: readonly PpTab[] = ['uplift', 'runs']
 
-/** Why a tab cannot be opened, or null when it can: `kind` (no uplift for this kind) or `later` (its ticket has not landed). */
-export type PpTabClosed = 'kind' | 'later' | null
+/** Why a tab cannot be opened, or null when it can: `kind` (no uplift for this kind), `none` (a bonus buy whose uplift the
+ * server does not offer: basket-wide, no item list; 4516) or `later` (its ticket has not landed). */
+export type PpTabClosed = 'kind' | 'none' | 'later' | null
 
-/** Only a bonus buy (and its promotion number) has an uplift (4441 (3)); every kind is read against another run. */
-export function tabClosed(tab: PpTab, kind: string, built: (tab: PpTab) => boolean): PpTabClosed {
+/** Only a bonus buy (and its promotion number) has an uplift (4441 (3)); every kind is read against another run. 4516:
+ * `upliftOffered` false (the uplift reading answered "not offered") greys a bonus buy's Uplift tab too. */
+export function tabClosed(tab: PpTab, kind: string, built: (tab: PpTab) => boolean, upliftOffered = true): PpTabClosed {
   if (tab === 'uplift' && kind !== 'bonus_buy') return 'kind'
+  if (tab === 'uplift' && !upliftOffered) return 'none'
   return built(tab) ? null : 'later'
 }
 
 /** The tab that opens: the address's when it can be opened, else Uplift for a bonus buy, else Against another run. */
-export function openTab(asked: PpTab | undefined, kind: string, built: (tab: PpTab) => boolean): PpTab {
-  if (asked && tabClosed(asked, kind, built) === null) return asked
-  return tabClosed('uplift', kind, built) === null ? 'uplift' : 'runs'
+export function openTab(asked: PpTab | undefined, kind: string, built: (tab: PpTab) => boolean, upliftOffered = true): PpTab {
+  if (asked && tabClosed(asked, kind, built, upliftOffered) === null) return asked
+  return tabClosed('uplift', kind, built, upliftOffered) === null ? 'uplift' : 'runs'
 }

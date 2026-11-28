@@ -9,7 +9,8 @@ import { upliftAsked, upliftRequestOf } from './uplift'
 
 export const PP_KEYS = {
   all: ['promotion-performance'] as const,
-  search: (text: string) => [...PP_KEYS.all, 'search', text] as const,
+  /** 4516: a kind (`bank_card` for the pick list) narrows the search; absent = every kind (the key stays as it was). */
+  search: (text: string, kind?: string) => (kind ? ([...PP_KEYS.all, 'search', text, kind] as const) : ([...PP_KEYS.all, 'search', text] as const)),
   read: (request: PromotionReadingRequest) =>
     [
       ...PP_KEYS.all,
@@ -27,19 +28,23 @@ export const PP_KEYS = {
       request.baseline ?? '',
       request.baselineFrom ?? '',
       request.baselineTo ?? '',
+      // 4516: a coupon's single code (the Codes drill-down expands it).
+      request.code ?? '',
     ] as const,
 }
 
 export const promotionApi = {
-  /** `GET Analytics/Promotion/Search` — what a number, code or name refers to; no text = the running and recent ones. */
-  search: (text: string): Promise<PromotionSearchResult> => api.get<PromotionSearchResult>('Analytics/Promotion/Search', { text }),
+  /** `GET Analytics/Promotion/Search` — what a number, code or name refers to; no text = the running and recent ones.
+   * 4516: `kind` narrows to one kind; `bank_card` with no text is every bank card campaign (the pick list). */
+  search: (text: string, kind?: string): Promise<PromotionSearchResult> =>
+    api.get<PromotionSearchResult>('Analytics/Promotion/Search', kind ? { text, kind } : { text }),
   /** `POST Analytics/Promotion/Read` — the reading (4505's summary; the header's master facts, 4509; 4512's runs). */
   read: (request: PromotionReadingRequest): Promise<PromotionReading> => api.post<PromotionReading>('Analytics/Promotion/Read', request),
 }
 
-export const searchQuery = (text: string) => ({
-  queryKey: PP_KEYS.search(text),
-  queryFn: () => promotionApi.search(text),
+export const searchQuery = (text: string, kind?: string) => ({
+  queryKey: PP_KEYS.search(text, kind),
+  queryFn: () => promotionApi.search(text, kind),
   retry: false,
   staleTime: 60_000,
 })

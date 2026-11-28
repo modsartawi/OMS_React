@@ -35,10 +35,11 @@
   },
   "find": {
     "label": "Find a promotion",
-    "placeholder": "Bonus buy number, promotion number or a name…",
+    "placeholder": "Bonus buy or promotion number, coupon code or template, bank campaign, web promotion code, or a name…",
     "searching": "Searching…",
     "failed": "The search could not be run.",
-    "none": "No promotion matches."
+    "none": "No promotion matches.",
+    "code": "code"
   },
   "recent": {
     "title": "Running and recent promotions",
@@ -73,7 +74,10 @@
     "none": "Not known",
     "mixed": "Mixed ({{shares}})",
     "mixedNone": "Mixed",
-    "partOf": "Part of promotion number {{number}}."
+    "partOf": "Part of promotion number {{number}}.",
+    "shape": "Coupon shape",
+    "bank": "Bank",
+    "channels": "Channels"
   },
   "readAs": {
     "label": "Read as",
@@ -104,8 +108,9 @@
     "runs": "Against another run",
     "runsHint": "this run beside up to 3 earlier ones",
     "closed": {
-      "kind": "No uplift for this kind: it covers the whole basket or has no item list. Read it against another run.",
-      "later": "The uplift reading is not built yet."
+      "kind": "No uplift for a coupon, a bank card discount or a web promotion: read it against another run.",
+      "later": "The uplift reading is not built yet.",
+      "none": "No uplift for this promotion: it covers the whole basket or has no item list. Read it against another run."
     }
   },
   "runs": {
@@ -260,6 +265,46 @@
       "during": "During",
       "baseline": "Baseline per day",
       "aria": "Covered items sales per day against the baseline average"
+    }
+  },
+  "codes": {
+    "title": "Codes",
+    "code": "Code",
+    "codesIssued": "Codes issued",
+    "codesUsed": "Codes used",
+    "rate": "Redemption rate",
+    "net": "Net redemptions",
+    "netOf": "{{redeems}} redeemed, {{refunds}} refunded",
+    "refusedTries": "Refused tries",
+    "cap": "Uses against the cap",
+    "noCap": "No cap",
+    "online": "Online invoices",
+    "onlineNone": "No online use",
+    "refusedBy": "Refused tries by reason ({{total}})",
+    "mismatches": "Redemption against receipt",
+    "shape": {
+      "code_list": "Code list",
+      "shared_code": "Shared code",
+      "no_codes": "No codes",
+      "campaign_only": "Campaign only"
+    }
+  },
+  "bank": {
+    "title": "Bank card campaigns",
+    "loading": "Loading the bank card campaigns…",
+    "failed": "The bank card campaigns could not be loaded.",
+    "none": "No bank card campaign is on the list.",
+    "column": {
+      "name": "Campaign",
+      "bank": "Bank",
+      "dates": "Dates",
+      "channels": "Channels",
+      "status": "Status"
+    },
+    "channels": {
+      "store": "In store",
+      "online": "Online",
+      "both": "In store and online"
     }
   }
 }

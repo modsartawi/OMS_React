@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { withPpTab, type PpTab } from '@/core/promotion-performance-routes'
+import { upliftQuery } from './api'
 import { PP_TAB_PANELS, ppTabBuilt } from './tab-registry'
 import { openTab, PP_TABS, tabClosed, type PpTabProps } from './tabs'
 
@@ -18,13 +20,17 @@ const TAB_LOOK: Record<PpTab, { on: string; edge: string }> = {
 export default function ReadingTabs(props: PpTabProps) {
   const { promotion, state, t } = props
   const [params, setParams] = useSearchParams()
-  const open = openTab(state.tab, promotion.kind, ppTabBuilt)
+  // 4516: the uplift reading the verdict tile shares (same query): a bonus buy it does not offer (basket-wide, no item
+  // list, a promotion number) is greyed like a kind without one, once the answer is in.
+  const uplift = useQuery(upliftQuery(promotion, state))
+  const offered = uplift.data?.uplift?.offered !== false
+  const open = openTab(state.tab, promotion.kind, ppTabBuilt, offered)
   const Panel = PP_TAB_PANELS[open]
   return (
     <section className="flex flex-col" data-pp-readings>
       <div role="tablist" aria-label={t('tabs.label')} className="flex flex-wrap border-b border-border/60">
         {PP_TABS.map((tab) => {
-          const closed = tabClosed(tab, promotion.kind, ppTabBuilt)
+          const closed = tabClosed(tab, promotion.kind, ppTabBuilt, offered)
           const on = tab === open
           return (
             <button

@@ -71,8 +71,11 @@ export interface BasketLineView {
   availability: Availability
   /** The server's own flag, from the agent's acceptance (169). Never re-derived. */
   belowAtpAtScan: boolean
+  /** Warning CODES other than below-availability, which `belowAtpAtScan` already shows. */
   warnings: string[]
-  /** `unitPrice.gross`, verbatim — the price column. Display only (CONTRACT §2). */
+  /** The Price column: `unitPriceBeforeDiscount.gross`, verbatim — one unit before discount, since
+   *  the Discount column beside it lists the discount. Falls back to `unitPrice.gross` on an older
+   *  server. Walk 1010: the after-discount figure read 52.50 for a 105.00 strip on a 2+1. */
   unitPrice: number
   /**
    * The discount column: each discount condition (negative, not statistical,
@@ -122,8 +125,8 @@ export function basketLineView(line: SessionLine, firedPromotions: FiredPromotio
     promotions: [...own, ...alsoFired],
     availability: frozenAvailability(line.atpAtScan),
     belowAtpAtScan: line.belowAtpAtScan === true,
-    warnings: line.warnings ?? [],
-    unitPrice: line.unitPrice.gross,
+    warnings: lineWarningCodes(line),
+    unitPrice: line.unitPriceBeforeDiscount?.gross ?? line.unitPrice.gross,
     discounts: (line.conditions ?? []).filter((c) => !isVat(c) && !c.isStatistical && c.value < 0),
     vatRate: lineVatRate(line),
     pricing: linePricing(line),
@@ -273,4 +276,16 @@ export function receiptView(totals: SessionTotals): ReceiptView {
       : null,
     payable: totals.payable,
   }
+}
+
+/**
+ * The server's line warnings as codes to show. 🚩 They arrive as objects
+ * (`{code, requested, available}`), never strings — a raw one is not a React child.
+ * `BELOW_ATP` is dropped: the line's below-availability badge already says it, and
+ * saying it twice reads as two problems. A plain string (an older server) passes through.
+ */
+export function lineWarningCodes(line: Pick<SessionLine, 'warnings'>): string[] {
+  return (line.warnings ?? [])
+    .map((w: unknown) => (typeof w === 'string' ? w : (w as { code?: unknown })?.code))
+    .filter((code): code is string => typeof code === 'string' && code !== '' && code !== 'BELOW_ATP')
 }

@@ -956,6 +956,7 @@
     }
   },
   "promotions": {
+    "resize": "Drag to resize the promotions · arrow keys move it · double-click resets",
     "heading": "Promotions",
     "applied": {
       "heading": "Applied",

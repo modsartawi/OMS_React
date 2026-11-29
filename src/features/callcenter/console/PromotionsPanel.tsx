@@ -31,7 +31,7 @@ export default function PromotionsPanel({
 }) {
   const { t } = useTranslation('callcenter')
   return (
-    <section className="@container shrink-0 border-t border-border-strong bg-muted/30" data-cc-promotions>
+    <section className="@container min-h-full bg-muted/30" data-cc-promotions>
       <h2 className="px-4 pt-2 text-xs font-semibold uppercase tracking-wide text-foreground">
         {t('promotions.heading')}
       </h2>
@@ -68,7 +68,7 @@ function AppliedColumn({ cards }: { cards: AppliedCard[] }) {
           {t('promotions.applied.none')}
         </p>
       ) : (
-        <ul className="mt-1 max-h-[18rem] space-y-2 overflow-auto">
+        <ul className="mt-1 space-y-2">
           {cards.map((card) => (
             <AppliedOfferCard key={card.cardId} card={card} />
           ))}

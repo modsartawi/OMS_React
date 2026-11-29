@@ -16,28 +16,30 @@ export default function StepRail({ steps, onStep }: { steps: RailStep[]; onStep:
   return (
     <nav
       aria-label={t('rail.label')}
-      className="shrink-0 border-b border-divider bg-card px-4 py-2"
+      className="shrink-0 border-b border-divider bg-card px-4 py-1.5"
       data-cc-rail
     >
-      <ol className="grid grid-cols-5 gap-1.5">
+      {/* Walk 1010 (2026-11-28): one slim line of tags, not five boxed tiles — the same pill
+          language as the offer card. Each tag still moves focus to its section. */}
+      <ol className="flex flex-wrap items-center gap-1.5">
         {steps.map((step, index) => {
           const done = step.state === 'done'
           return (
-            <li key={step.id} className="min-w-0">
-              {/* A two-line tile (name over its answer) that moves focus to its
-                  section — a picker, not a command. */}
+            <li key={step.id} className="min-w-0 max-w-full">
+              {/* A tag (name · its answer) that moves focus to its section — a
+                  picker, not a command. */}
               <button
                 type="button"
                 onClick={() => onStep(step)}
                 data-cc-rail-step={step.id}
                 data-cc-rail-state={step.state}
-                className={`flex h-full w-full min-w-0 flex-col items-start rounded-md border px-2 py-1 text-start ${
+                className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-start text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   done
-                    ? 'border-success-border bg-success-050 text-success-800'
-                    : 'border-attention-border bg-attention-050 text-attention-800'
+                    ? 'bg-success-050 text-success-800 ring-success-border hover:ring-1'
+                    : 'border border-attention-border bg-attention-050 text-attention-800 hover:border-attention-800'
                 }`}
               >
-                <span className="flex w-full min-w-0 items-center gap-1 text-[11px] font-semibold uppercase tracking-wide">
+                <span className="flex shrink-0 items-center gap-1 font-semibold">
                   {done ? (
                     <Check className="h-3 w-3 shrink-0" aria-hidden />
                   ) : (
@@ -48,7 +50,7 @@ export default function StepRail({ steps, onStep }: { steps: RailStep[]; onStep:
                   </span>
                   <span className="sr-only">{t(`rail.state.${step.state}`)}</span>
                 </span>
-                <span className="w-full min-w-0 truncate text-xs text-foreground" data-cc-rail-answer>
+                <span className="min-w-0 max-w-[14rem] truncate text-foreground/80" data-cc-rail-answer>
                   {step.answer.map((segment, i) => (
                     <span key={i}>
                       {i > 0 && ' · '}

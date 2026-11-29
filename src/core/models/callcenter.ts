@@ -428,12 +428,27 @@ export interface SessionLine {
   uom: string
   uomOptions: string[]
   unitPrice: MoneyPair
+  /** v1.15 (walk 1010) — ONE unit before any discount: the Price column beside the Discount
+   *  column. `unitPrice` is after discount, per unit. Absent on an older server. */
+  unitPriceBeforeDiscount?: MoneyPair
   lineTotal: MoneyPair
   conditions: LineCondition[]
   promotions: LinePromotion[]
   atpAtScan: AtpAtScan
   belowAtpAtScan: boolean
-  warnings: string[]
+  warnings: LineWarning[]
+}
+
+/**
+ * A server warning on a line, as the server sends it: an OBJECT with a code, never a
+ * display string (`CallCenterLineWarning`). The only code today is `BELOW_ATP`, which
+ * carries the frozen pair. Rendering one raw crashed the console on any below-stock
+ * line (walk 1010, 2026-11-28).
+ */
+export interface LineWarning {
+  code: string
+  requested?: number | null
+  available?: number | null
 }
 
 export interface DeliveryFee {

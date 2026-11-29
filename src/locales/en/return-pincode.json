@@ -50,6 +50,8 @@
     "action": "Send",
     "sending": "Sending…",
     "sent": "Return pincode sent by SMS to {{mobile}}.",
+    "pincode": "Pincode",
+    "pincodeHint": "If the SMS does not reach the customer, read this code to the pharmacist by phone.",
     "again": "Load another invoice"
   },
   "refusal": {

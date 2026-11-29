@@ -119,6 +119,7 @@ await page.getByTestId('pincode-sent').waitFor({ timeout: 10000 })
 const gen = posted.filter((p) => p.path.endsWith('Generate')).at(-1)
 check('Send posts the edited mobile, within time', gen?.body.mobile === '0507654321' && gen?.body.pincodeType === 'I', JSON.stringify(gen?.body))
 check('the SMS-sent status names the mobile', /sent by SMS to .*0507654321/.test(await text('pincode-sent')), await text('pincode-sent'))
+check('the minted code is shown, to read out by phone', (await text('pincode-code')).trim() === '482913', await text('pincode-code'))
 await shot('1-cash-sent')
 
 // 2 · A legacy-sold insurance invoice.

@@ -25,7 +25,8 @@ import { doorRefusal, verdictLabel } from './labels'
  * invoice number, then Load shows the invoice's facts (doc type, sale time, age against the return window, NewPos-sold)
  * and the server's Check verdict at once. The agent picks within / after time (after only with `ReturnPincode:AFTERTIME`),
  * confirms the mobile prefilled from the member, and presses Send. Nothing is sent before Send; Send re-runs the whole
- * verdict on the server, and a refusal there is shown verbatim. The server decides: this page only shows and hides.
+ * verdict on the server, and a refusal there is shown verbatim. A sent code is shown too, for
+ * the agent to read out by phone when the SMS does not arrive (owner, 2026-11-29). The server decides: this page only shows and hides.
  */
 export default function ReturnPincodePage() {
   const { t } = useTranslation('return-pincode')
@@ -208,6 +209,16 @@ function ReturnPincodeBody() {
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 bg-card p-3" data-testid="pincode-sent">
               <CheckCircle2 className="h-4 w-4 text-success-800" aria-hidden />
               <span className="text-sm">{t('send.sent', { mobile: fsi(send.data.mobile) })}</span>
+              {/* The minted code, as WPF shows it: an SMS can fail to arrive, and the agent then reads it to the pharmacist. */}
+              <span className="flex items-baseline gap-2">
+                <span className="text-xs font-medium text-muted-foreground">{t('send.pincode')}</span>
+                <Ltr>
+                  <span className="font-mono text-lg font-semibold tracking-widest" data-testid="pincode-code">
+                    {send.data.pincode}
+                  </span>
+                </Ltr>
+              </span>
+              <span className="w-full text-xs text-muted-foreground">{t('send.pincodeHint')}</span>
               <Button type="button" variant="secondary" onClick={again}>
                 {t('send.again')}
               </Button>

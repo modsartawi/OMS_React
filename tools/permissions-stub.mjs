@@ -17,7 +17,7 @@ export const ALL_SCREENS = Object.freeze(
   [
     ...readFileSync(new URL('../src/core/permissions.ts', import.meta.url), 'utf8')
       .match(/export const SCREEN_KEYS = \[([\s\S]*?)\] as const/)[1]
-      .matchAll(/'([A-Za-z0-9]+:\d\d)'/g),
+      .matchAll(/'([A-Za-z0-9]+:(?:\d\d|[A-Z]+))'/g), // a COMMAND is a code (03) or a word (ReturnPincode:AFTERTIME)
   ].map((m) => m[1]),
 )
 

@@ -153,6 +153,10 @@ export const SCREEN_KEYS = [
   // Parked returns (BackOffice spec 4212, ticket 4218's seed): `BackOfficeScreen[ParkedReturns, 03]` view, `06` settle.
   'ParkedReturns:03',
   'ParkedReturns:06',
+  // Return pincode (BackOffice spec 4536, ticket 4540's seed): `BackOfficeScreen[ReturnPincode, 03]` view, `AFTERTIME` an
+  // after-time pincode (the legacy WPF screen's own COMMAND, kept by the seed).
+  'ReturnPincode:03',
+  'ReturnPincode:AFTERTIME',
   // Nphies
   'Nphies:03',
   'NphiesReleaseApproval:03',

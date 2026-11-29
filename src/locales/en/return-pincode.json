@@ -1,0 +1,74 @@
+{
+  "title": "Return pincode",
+  "subtitle": "Load a sold invoice, see whether a return pincode can be issued, then send it to the customer by SMS.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to return pincodes",
+    "deniedHint": "Return pincodes need the return pincode right. Ask your administrator for it.",
+    "unreachableTitle": "Your access could not be read",
+    "unreachableHint": "Reload the page. If it keeps happening, the server may be down."
+  },
+  "menu": {
+    "pincode": "Return pincode"
+  },
+  "load": {
+    "label": "Invoice",
+    "store": "Store",
+    "trx": "Invoice number",
+    "action": "Load",
+    "loading": "Loading the invoice…"
+  },
+  "invoice": {
+    "label": "The invoice",
+    "documentType": "Document type",
+    "soldAt": "Sold at",
+    "age": "Age",
+    "window": "{{days}} days since the sale, return window {{window}} days",
+    "within": "Within the return window",
+    "outside": "Past the return window",
+    "soldOn": "Sold on",
+    "newPos": "NewPos",
+    "legacyPos": "Legacy POS",
+    "memberMobile": "Member mobile",
+    "noMobile": "No member mobile on the sale"
+  },
+  "verdict": {
+    "label": "Can a pincode be issued?",
+    "checking": "Asking the server…",
+    "allowed": "A return pincode can be issued",
+    "refused": "The server refused this invoice"
+  },
+  "type": {
+    "label": "Pincode type",
+    "I": "Within time",
+    "A": "After time"
+  },
+  "send": {
+    "label": "Send to the customer",
+    "mobile": "Mobile",
+    "mobileHint": "Prefilled from the member on the sale. Change it if the customer asks.",
+    "action": "Send",
+    "sending": "Sending…",
+    "sent": "Return pincode sent by SMS to {{mobile}}.",
+    "pincode": "Pincode",
+    "pincodeHint": "If the SMS does not reach the customer, read this code to the pharmacist by phone.",
+    "again": "Load another invoice"
+  },
+  "refusal": {
+    "RTP-00001": "No such invoice at this store.",
+    "RTP-00005": "This is not a sales invoice.",
+    "RTP-00006": "A credit invoice cannot be returned by pincode (only a HungerStation or Deliverect credit can).",
+    "RTP-00007": "Insurance returns are not open at head office.",
+    "RTP-00008": "This insurance invoice was not sold on NewPos.",
+    "RTP-00009": "The selling store is not open for insurance returns.",
+    "RTP-00010": "The selling store cannot be reached now. Try again later.",
+    "RTP-00011": "The insurance payer's month is closed, or its state is unknown.",
+    "RTP-00012": "The mobile is not valid (10 to 12 digits).",
+    "RTP-00013": "An after-time pincode needs the after-time right.",
+    "RTP-00014": "The pincode type must be within time or after time.",
+    "RTP-00015": "The selling store is not on head office's store list, or is disabled there. Contact support.",
+    "RTP-00016": "A within-time pincode cannot be issued: the invoice is past the return window. Issue an after-time pincode.",
+    "noRight": "You do not have the return pincode right.",
+    "failed": "The request failed."
+  }
+}

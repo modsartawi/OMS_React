@@ -1,6 +1,8 @@
-import { ArchiveRestore, PackageOpen, Undo2 } from 'lucide-react'
+import { ArchiveRestore, KeyRound, PackageOpen, Undo2 } from 'lucide-react'
 // 4224 · the Parked returns screen's OWN grant (BackOffice 4218's seed, `ParkedReturns:03`)
 import { canViewParkedReturns } from '@/features/returns/parked-returns/access'
+// 4541 · the Return pincode screen's OWN grant (BackOffice 4540's seed, `ReturnPincode:03`)
+import { canViewReturnPincode } from '@/features/returns/return-pincode/access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -29,6 +31,14 @@ export const RETURNS_MENU: ShellMenuItem = {
       icon: ArchiveRestore,
       routerLink: '/returns/rule-returns',
       requires: canViewParkedReturns,
+    },
+    // 4541 · Return pincode (`/returns/pincode`): its own view right; the after-time choice inside needs
+    // `ReturnPincode:AFTERTIME`. Its label lives in its own namespace.
+    {
+      labelKey: 'return-pincode:menu.pincode',
+      icon: KeyRound,
+      routerLink: '/returns/pincode',
+      requires: canViewReturnPincode,
     },
   ],
 }

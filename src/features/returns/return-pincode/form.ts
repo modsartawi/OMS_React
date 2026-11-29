@@ -1,0 +1,50 @@
+/**
+ * The return-pincode page's pure half (BackOffice ticket 4541, spec 4536 D9): what it offers and what it sends. No React,
+ * no `t`. Show and hide only — the server decides every verdict, and Send re-runs it (D10): nothing here judges an
+ * invoice, its age or a mobile.
+ */
+import type { PincodeType, ReturnPincodeInvoice, ReturnPincodeRequest } from '@/core/models/return-pincode'
+
+/** Load may be pressed with a store and an invoice number. */
+export const canLoad = (storeCode: string, trxNumber: string): boolean => storeCode.trim() !== '' && trxNumber.trim() !== ''
+
+/** Within time always; after time only with `ReturnPincode:AFTERTIME`. */
+export const pincodeTypeChoices = (canAfterTime: boolean): PincodeType[] => (canAfterTime ? ['I', 'A'] : ['I'])
+
+/** Within inside the window, after outside it — but never a choice the page does not offer. */
+export function defaultPincodeType(invoice: Pick<ReturnPincodeInvoice, 'isWithinReturnWindow'>, canAfterTime: boolean): PincodeType {
+  return !invoice.isWithinReturnWindow && canAfterTime ? 'A' : 'I'
+}
+
+/** The server's hours as days, one decimal (the window is 168 h = 7 days). */
+export const ageDays = (hours: number): number => Math.round((hours / 24) * 10) / 10
+
+/** Check's body: the loaded invoice's own keys and the chosen type; Check ignores the mobile. */
+export const checkBody = (invoice: Pick<ReturnPincodeInvoice, 'storeCode' | 'trxNumber'>, pincodeType: PincodeType): ReturnPincodeRequest => ({
+  storeCode: invoice.storeCode,
+  trxNumber: invoice.trxNumber,
+  mobile: '',
+  pincodeType,
+})
+
+/**
+ * Send may be pressed with a loaded invoice, a typed mobile and a type the page offers — never twice at once. The mobile
+ * is sent as typed (trimmed): its validity is the server's (`RTP-00012`).
+ */
+export function sendCommit({
+  invoice,
+  mobile,
+  pincodeType,
+  canAfterTime,
+  pending,
+}: {
+  invoice: Pick<ReturnPincodeInvoice, 'storeCode' | 'trxNumber'> | null
+  mobile: string
+  pincodeType: PincodeType
+  canAfterTime: boolean
+  pending: boolean
+}): { canSend: boolean; body: ReturnPincodeRequest | null } {
+  const m = mobile.trim()
+  if (pending || !invoice || m === '' || !pincodeTypeChoices(canAfterTime).includes(pincodeType)) return { canSend: false, body: null }
+  return { canSend: true, body: { ...checkBody(invoice, pincodeType), mobile: m } }
+}

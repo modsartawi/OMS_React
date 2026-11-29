@@ -60,3 +60,25 @@ describe('4226 — Parked rule returns, in the Returns area', () => {
     expect(visible(holding('ParkedReturns:06'))).not.toContain(RULE_LEAF)
   })
 })
+
+describe('4541 — Return pincode, in the Returns area', () => {
+  const PINCODE_LEAF = 'return-pincode:menu.pincode'
+
+  it('is a leaf of the Returns group at /returns/pincode', () => {
+    const group = MENU.find((g) => g.labelKey === GROUP)
+    expect(leaves([group!]).find((l) => l.labelKey === PINCODE_LEAF)).toMatchObject({ routerLink: '/returns/pincode' })
+    expect(markedLeaf(MENU, '/returns/pincode')?.labelKey).toBe(PINCODE_LEAF)
+  })
+
+  it('shows on ReturnPincode:03 alone — and nothing else in the whole menu does', () => {
+    expect(visible(holding('ReturnPincode:03'))).toEqual([PINCODE_LEAF])
+  })
+
+  it('the after-time right alone does not open it (the after-time role does not carry view)', () => {
+    expect(visible(holding('ReturnPincode:AFTERTIME'))).toEqual([])
+  })
+
+  it('the parked-returns right does not open it', () => {
+    expect(visible(holding('ParkedReturns:03'))).not.toContain(PINCODE_LEAF)
+  })
+})

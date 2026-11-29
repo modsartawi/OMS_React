@@ -23,5 +23,11 @@ export const returnsRoute: RouteObject = {
       path: 'rule-returns',
       lazy: async () => ({ Component: (await import('@/features/returns/parked-returns/ParkedRuleReturnsPage')).default }),
     },
+
+    // 4541 · Return pincode — load an invoice, see the server's verdict, send the customer a return pincode by SMS.
+    {
+      path: 'pincode',
+      lazy: async () => ({ Component: (await import('@/features/returns/return-pincode/ReturnPincodePage')).default }),
+    },
   ],
 }

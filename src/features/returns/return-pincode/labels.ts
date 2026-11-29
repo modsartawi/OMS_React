@@ -20,6 +20,8 @@ export const RTP_REFUSAL_CODES = [
   'RTP-00012',
   'RTP-00013',
   'RTP-00014',
+  'RTP-00015',
+  'RTP-00016',
 ] as const
 
 export type RtpRefusalCode = (typeof RTP_REFUSAL_CODES)[number]

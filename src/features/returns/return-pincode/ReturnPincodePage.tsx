@@ -17,7 +17,7 @@ import { formatPair, fsi } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { canIssueAfterTime, canViewReturnPincode } from './access'
 import { checkKey, invoiceKey, RETURN_PINCODE_KEY, returnPincodeApi } from './api'
-import { ageDays, canLoad, checkBody, defaultPincodeType, pincodeTypeChoices, sendCommit } from './form'
+import { ageDays, canLoad, checkRequest, effectivePincodeType, pincodeTypeChoices, sendCommit } from './form'
 import { doorRefusal, verdictLabel } from './labels'
 
 /**
@@ -76,18 +76,19 @@ function ReturnPincodeBody() {
   })
   const loaded: ReturnPincodeInvoice | null = asked && invoice.isSuccess ? invoice.data : null
 
-  const [pincodeType, setPincodeType] = useState<PincodeType>('I')
+  // The agent's own choice; null = the loaded invoice's default (derived, so Load fires exactly one Check).
+  const [chosenType, setChosenType] = useState<PincodeType | null>(null)
+  const pincodeType = loaded ? effectivePincodeType(loaded, chosenType, canAfterTime) : 'I'
   const [mobile, setMobile] = useState('')
 
-  // A freshly loaded invoice resets the choice to its default and the mobile to the member's.
+  // A freshly loaded invoice resets the mobile to the member's.
   useEffect(() => {
     if (!loaded) return
-    setPincodeType(defaultPincodeType(loaded, canAfterTime))
     setMobile(loaded.memberMobile)
-  }, [loaded, canAfterTime])
+  }, [loaded])
 
-  // The verdict follows the loaded invoice and the chosen type (an after-time request is judged on the grant too).
-  const request = loaded ? checkBody(loaded, pincodeType) : null
+  // The verdict follows the loaded invoice and the effective type (an after-time request is judged on the grant too).
+  const request = checkRequest(loaded, chosenType, canAfterTime)
   const check = useQuery({
     queryKey: request ? checkKey(request) : [...RETURN_PINCODE_KEY, 'check', 'none'],
     queryFn: () => returnPincodeApi.check(request!),
@@ -103,6 +104,7 @@ function ReturnPincodeBody() {
     e.preventDefault()
     if (!canLoad(storeCode, trxNumber)) return
     send.reset()
+    setChosenType(null)
     const next = { storeCode: storeCode.trim(), trxNumber: trxNumber.trim() }
     if (asked && asked.storeCode === next.storeCode && asked.trxNumber === next.trxNumber) void invoice.refetch()
     else setAsked(next)
@@ -115,6 +117,7 @@ function ReturnPincodeBody() {
 
   function again() {
     send.reset()
+    setChosenType(null)
     setAsked(null)
     setTrxNumber('')
   }
@@ -218,7 +221,15 @@ function ReturnPincodeBody() {
               data-testid="pincode-send"
             >
               <Field label={t('type.label')} className="w-40">
-                <Select value={pincodeType} onChange={(e) => setPincodeType(e.target.value as PincodeType)} data-testid="pincode-type">
+                <Select
+                  value={pincodeType}
+                  onChange={(e) => {
+                    // A Send refusal belongs to the type it was sent with: a new choice clears it.
+                    send.reset()
+                    setChosenType(e.target.value as PincodeType)
+                  }}
+                  data-testid="pincode-type"
+                >
                   {pincodeTypeChoices(canAfterTime).map((c) => (
                     <option key={c} value={c}>
                       {t(`type.${c}`)}
@@ -229,7 +240,11 @@ function ReturnPincodeBody() {
               <Field label={t('send.mobile')} hint={t('send.mobileHint')} className="w-60">
                 <Input
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
+                  onChange={(e) => {
+                    // A Send refusal belongs to the mobile it was sent with: editing it clears the refusal.
+                    send.reset()
+                    setMobile(e.target.value)
+                  }}
                   dir="ltr"
                   inputMode="tel"
                   autoComplete="off"

@@ -22,14 +22,16 @@ describe('every RTP code in the contract has its own sentence', () => {
     ['RTP-00012', 'refusal.RTP-00012'],
     ['RTP-00013', 'refusal.RTP-00013'],
     ['RTP-00014', 'refusal.RTP-00014'],
+    ['RTP-00015', 'refusal.RTP-00015'],
+    ['RTP-00016', 'refusal.RTP-00016'],
   ])('%s → %s', (code, key) => {
     expect(refusalKey(code)).toBe(key)
   })
 
-  it('the list is exactly the contract’s eleven codes', () => {
+  it('the list is exactly the contract’s thirteen codes', () => {
     expect([...RTP_REFUSAL_CODES]).toEqual([
       'RTP-00001', 'RTP-00005', 'RTP-00006', 'RTP-00007', 'RTP-00008', 'RTP-00009',
-      'RTP-00010', 'RTP-00011', 'RTP-00012', 'RTP-00013', 'RTP-00014',
+      'RTP-00010', 'RTP-00011', 'RTP-00012', 'RTP-00013', 'RTP-00014', 'RTP-00015', 'RTP-00016',
     ])
   })
 
@@ -55,6 +57,18 @@ describe('the Check verdict, shown at once', () => {
 
   it('the store that cannot be reached is a warning, not a "no" (RTP-00010 never means not allowed)', () => {
     expect(verdictLabel({ allowed: false, errorCode: 'RTP-00010', message: 'later' }).sev).toBe('warn')
+  })
+
+  it('a store head office does not list is a "no", not "try later" (RTP-00015 will not clear by waiting)', () => {
+    expect(verdictLabel({ allowed: false, errorCode: 'RTP-00015', message: 'contact support' }).sev).toBe('bad')
+  })
+
+  it('a within-time code past the window reads its own sentence (RTP-00016: an agent without after-time sees it at Check)', () => {
+    expect(verdictLabel({ allowed: false, errorCode: 'RTP-00016', message: 'Past the window.' })).toEqual({
+      key: 'refusal.RTP-00016',
+      sev: 'bad',
+      detail: 'Past the window.',
+    })
   })
 
   it('an unknown refusal reads "refused" and keeps the server’s message', () => {

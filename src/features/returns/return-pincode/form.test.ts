@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { ReturnPincodeInvoice } from '@/core/models/return-pincode'
-import { ageDays, canLoad, checkBody, defaultPincodeType, pincodeTypeChoices, sendCommit } from './form'
+import { ageDays, canLoad, checkBody, checkRequest, defaultPincodeType, pincodeTypeChoices, sendCommit } from './form'
 
 const invoice = (over: Partial<ReturnPincodeInvoice> = {}): ReturnPincodeInvoice => ({
   storeCode: 'S101',
@@ -42,6 +42,30 @@ describe('within time / after time', () => {
 
   it('never defaults to a choice the page does not offer (the server answers within-time outside the window)', () => {
     expect(defaultPincodeType(invoice({ isWithinReturnWindow: false }), false)).toBe('I')
+  })
+})
+
+// Review finding 8: Load of an out-of-window invoice used to Check twice - first with the stale 'I', then with the 'A' an
+// effect set afterwards. The type Check uses is derived from the loaded invoice itself, so the first Check is the right one.
+describe('the Check request follows the loaded invoice from its first render', () => {
+  const outside = invoice({ isWithinReturnWindow: false })
+
+  it('nothing chosen yet: the invoice’s own default, so an out-of-window invoice is checked once, as after-time', () => {
+    expect(checkRequest(outside, null, true)?.pincodeType).toBe('A')
+    expect(checkRequest(invoice({ isWithinReturnWindow: true }), null, true)?.pincodeType).toBe('I')
+  })
+
+  it('without the after-time grant it is checked as within-time, and the server’s RTP-00016 refusal is what shows', () => {
+    expect(checkRequest(outside, null, false)?.pincodeType).toBe('I')
+  })
+
+  it('the agent’s choice wins once made, but never a choice the page does not offer', () => {
+    expect(checkRequest(outside, 'I', true)?.pincodeType).toBe('I')
+    expect(checkRequest(outside, 'A', false)?.pincodeType).toBe('I')
+  })
+
+  it('no invoice, no Check', () => {
+    expect(checkRequest(null, null, true)).toBeNull()
   })
 })
 

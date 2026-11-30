@@ -13,6 +13,9 @@ import { buttonClass } from '@/core/ui/control-classes'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { copyText } from '@/core/util/copy-text'
 import { canViewAnalytics } from '@/core/analytics-access'
+import { useViewedPerson } from '@/core/view-as'
+import ViewAsBar from '@/core/view-as/ViewAsBar'
+import ViewAsPicker from '@/core/view-as/ViewAsPicker'
 import { ANALYTICS_MODEL_KEY, analyticsApi, analyticsReportKey } from './api'
 import AudienceChip from './AudienceChip'
 import FilterStrip from './FilterStrip'
@@ -104,6 +107,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
   const title = saysIn(report.title, lang)
   // Spec 4457: the reach as this report's own panels say it — the band under the title, or nothing to show.
   const reach = useReachState()
+  const viewing = useViewedPerson()
   return (
     <div className="flex flex-col gap-3" data-analytics-report={report.id}>
       <div className="flex flex-wrap items-center gap-3" data-analytics-report-header>
@@ -125,8 +129,9 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           {/* 834: the owner's Share (with roles and users), a curator's Narrow and Certify — as on a view or a board. */}
           {/* 819 stories 15 and 91: the revisions, revert, and the audience and reassign events. */}
           {/* 840: pin it to Home. */}
-          <PinToggle item={report} title={title} />
-          {!personal && (
+          {/* Spec 4457 (4561): viewing as a named person offers nothing that writes — no pin, revert, share or schedule. */}
+          {!viewing && <PinToggle item={report} title={title} />}
+          {!personal && !viewing && (
             <>
               <ItemHistory item={report} kind="report" />
               <ItemTierActions item={report} startShare={dialog === 'share'} />
@@ -142,8 +147,10 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
             <Printer className="size-3.5" aria-hidden />
             {t('report.print')}
           </a>
+          {!personal && <ViewAsPicker />}
         </div>
       </div>
+      <ViewAsBar />
       <ReachBand state={reach} />
       {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
       {personal && (

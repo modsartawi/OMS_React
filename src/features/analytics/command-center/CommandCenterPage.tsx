@@ -9,6 +9,7 @@ import { filterOf, withFilter, withStore } from './home-url'
 import KingdomMap from './KingdomMap'
 import PageFrame from './PageFrame'
 import QueryState from './QueryState'
+import { CcBand } from './reach'
 import ScorecardPanel from './ScorecardPanel'
 import StatusLine from './StatusLine'
 import type { CcT } from './lang'
@@ -42,7 +43,7 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
   const store = params.get('store')
   return (
     <>
-      <QueryState query={home} loading={t('loading')} failed={t('loadFailed')}>
+      <QueryState query={home} loading={t('loading')} failed={t('loadFailed')} lang={lang}>
         {(data) => (
           <>
             {!data.isLatest && (
@@ -50,8 +51,10 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
                 {t('previousNight', { night: fsi(data.night) })}
               </p>
             )}
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Brief brief={data.brief} lang={lang} filter={filter} t={t} />
+            {/* Spec 4457 (4555, 4561): a restricted reader's band; their home has no brief (hidden, not "not yet"). */}
+            <CcBand band={data.band} lang={lang} />
+            <div className={data.brief && !data.briefHidden ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-4'}>
+              {data.brief && !data.briefHidden && <Brief brief={data.brief} lang={lang} filter={filter} t={t} />}
               <KingdomMap
                 home={data}
                 filter={filter}

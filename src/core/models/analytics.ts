@@ -553,6 +553,8 @@ export interface AnalyticsQueryResult {
   band?: AnalyticsLabel
   /** Spec 4457 (ticket 4551): a restricted reader's store filter met their reach. Absent otherwise. Never names a store. */
   reachNote?: AnalyticsReachNote
+  /** Spec 4457 (ticket 4558; web 4561): the person this answer was asked as, when a curator views as them. Absent otherwise. */
+  viewedAs?: string
 }
 
 /** `left-out`: part of the filter's stores are not the reader's; `none-yours`: none is (the panel is then empty). */

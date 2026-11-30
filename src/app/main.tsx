@@ -8,12 +8,14 @@ import { router } from '@/app/router'
 import { ConfirmHost } from '@/core/services/confirm'
 import { dropPermissionsOnUserChange, invalidatePermissionsOnForbidden } from '@/core/permissions'
 import { clearQueriesOnUserChange } from '@/core/query-cache'
+import { leaveViewAsOnUserChange, viewAsQueryKeyHashFn } from '@/core/view-as'
 import { dropCopilotStartersOnUserChange } from '@/features/copilot/access'
 import ToasterHost from '@/layout/ToasterHost'
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { refetchOnWindowFocus: false, retry: 1 },
+    // Spec 4457 (ticket 4561): an answer asked as a viewed person is keyed apart from the previewer's own.
+    queries: { refetchOnWindowFocus: false, retry: 1, queryKeyHashFn: viewAsQueryKeyHashFn },
   },
 })
 
@@ -24,6 +26,9 @@ dropPermissionsOnUserChange(queryClient)
 // Spec 4457 story 47: no answer outlives its user. Analytics figures are cut to the reader's stores, so a change of
 // user (or a sign-out) resets the whole cache, not only the permissions answer.
 clearQueriesOnUserChange(queryClient)
+
+// Viewing as a named person ends with its user (spec 4457 ticket 4561).
+leaveViewAsOnUserChange()
 
 // The copilot reader's starters are the user's own: never past their user (spec 734 review item 1, 873).
 dropCopilotStartersOnUserChange(queryClient)

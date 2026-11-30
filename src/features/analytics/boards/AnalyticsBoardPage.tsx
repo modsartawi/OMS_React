@@ -10,6 +10,9 @@ import { buttonClass } from '@/core/ui/control-classes'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { saysIn } from '@/core/rules/sentence'
 import { canAuthorAnalytics, canViewAnalytics } from '@/core/analytics-access'
+import { useViewedPerson } from '@/core/view-as'
+import ViewAsBar from '@/core/view-as/ViewAsBar'
+import ViewAsPicker from '@/core/view-as/ViewAsPicker'
 import { useAnalyticsPermissions } from './access'
 import { ANALYTICS_MODEL_KEY, analyticsApi, analyticsBoardKey, analyticsItemKey } from './api'
 import AskBox from './AskBox'
@@ -151,6 +154,7 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
   const views = new Map(items.flatMap((q) => (q.data ? [[q.data.id, q.data] as const] : [])))
   // Spec 4457: the reach as this board's own answers say it — the band under the title, or nothing to show.
   const reach = useReachState()
+  const viewing = useViewedPerson()
   return (
     <div
       ref={root}
@@ -179,10 +183,16 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
               </Link>
             )}
             {canEdit && role === 'author' && <SaveAsReport board={board} views={views} pending={items.some((q) => q.isPending)} model={model} />}
-            {/* 840: pin it to Home. */}
-            <PinToggle item={board} title={title} />
-            <ItemHistory item={board} kind="board" />
-            <ItemTierActions item={board} />
+            {/* Spec 4457 (4561): viewing as a named person offers nothing that writes — no pin, revert or tier action. */}
+            {!viewing && (
+              <>
+                {/* 840: pin it to Home. */}
+                <PinToggle item={board} title={title} />
+                <ItemHistory item={board} kind="board" />
+                <ItemTierActions item={board} />
+              </>
+            )}
+            <ViewAsPicker />
           </>
         )}
         <div className="ms-auto flex items-end gap-2">
@@ -190,6 +200,7 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
           <TvButton on={tv.on} fullscreen={tv.fullscreen} onEnter={tv.enter} onExit={tv.exit} onFullscreen={tv.goFullscreen} />
         </div>
       </div>
+      {!tv.on && <ViewAsBar />}
       <ReachBand state={reach} />
       {/* Spec 4457 story 19: nothing to show. The panels stay mounted (hidden) so a later answer is still read. */}
       {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}

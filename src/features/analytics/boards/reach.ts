@@ -18,9 +18,11 @@ export const AREA_NOT_FOR_YOU = 'ANALYTICS-439'
 export const STORE_NOT_YOURS = 'ANALYTICS-440'
 export const SQL_NOT_AVAILABLE = 'ANALYTICS-441'
 export const TOOL_WITHHELD = 'ANALYTICS-442'
+/** Spec 4457 (4558; web 4561): view-as refused — not allowed to preview, or a door that writes asked while viewing as. */
+export const VIEW_AS_REFUSED = 'ANALYTICS-443'
 
 /** The reach refusals: each carries the server's own words in `data.message { en, ar }`. */
-const REACH_CODES = new Set([NOTHING_TO_SHOW, AREA_NOT_FOR_YOU, STORE_NOT_YOURS, SQL_NOT_AVAILABLE, TOOL_WITHHELD])
+const REACH_CODES = new Set([NOTHING_TO_SHOW, AREA_NOT_FOR_YOU, STORE_NOT_YOURS, SQL_NOT_AVAILABLE, TOOL_WITHHELD, VIEW_AS_REFUSED])
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {})
 

@@ -46,7 +46,7 @@ function Profile({ t }: { t: CcT }) {
   const shown = period.period ? period : ({ period: 'rolling4' } as const)
   return (
     <div className="flex flex-col gap-4">
-      <QueryState query={profile} loading={t('categoryProfile.loading')} failed={t('categoryProfile.loadFailed')}>
+      <QueryState query={profile} loading={t('categoryProfile.loading')} failed={t('categoryProfile.loadFailed')} lang={request.lang}>
         {(data) => (
           <ProfileBody profile={data} request={request} t={t}>
             <div className="flex flex-wrap items-end gap-2">

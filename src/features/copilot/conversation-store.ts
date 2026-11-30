@@ -2,6 +2,7 @@ import { create, type StoreApi } from 'zustand'
 import { useBoardContext, type BoardContextState } from '@/core/board-context'
 import { useReportContext, type ReportContextState } from '@/core/report-context'
 import { useSession } from '@/core/session'
+import { useViewAs } from '@/core/view-as'
 import { newRequestId } from '@/core/engine-session/request-id'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import type { AnalyticsLabel } from '@/core/models/analytics'
@@ -371,6 +372,14 @@ export function createCopilotConversation(
   useSession.subscribe((user, before) => {
     if (user.userId !== before.userId) abandon()
     if (user.userId !== before.userId) store.setState((s) => ({ conv: EMPTY_CONVERSATION, inFlight: null, epoch: s.epoch + 1, history: [], sqlMode: false, sqlItem: null, sqlItemSent: false, finding: null, findingSent: false, offers: {} }))
+  })
+  // Spec 4457 (ticket 4561): the server keys a conversation to the reach it was asked under, so entering view-as,
+  // switching person or leaving it starts a new one (a follow-up would be refused COPILOT-406). The thread left is not
+  // filed: it was another reader's, and its id would not answer here. SQL mode goes off (no tool of a viewed reader).
+  useViewAs.subscribe((now, before) => {
+    if ((now.person?.id ?? null) === (before.person?.id ?? null)) return
+    abandon()
+    store.setState((s) => ({ conv: EMPTY_CONVERSATION, inFlight: null, epoch: s.epoch + 1, sqlMode: false, sqlItem: null, sqlItemSent: false, finding: null, findingSent: false, offers: {} }))
   })
   return store
 }

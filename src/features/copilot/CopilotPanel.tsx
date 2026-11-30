@@ -21,6 +21,9 @@ import { helpContentsQuery } from '@/core/help/help-api'
 import { helpDir, useHelpLang } from '@/core/help/help-lang'
 import { canReadHelp } from '@/core/help/help-access'
 import { howToQuestions } from '@/core/help/how-to'
+import { useViewedPerson } from '@/core/view-as'
+import ViewAsBar from '@/core/view-as/ViewAsBar'
+import ViewAsPicker from '@/core/view-as/ViewAsPicker'
 import { COPILOT_STARTERS_KEY } from './access'
 import { COPILOT_MAX_QUESTION, copilotAnswerModel, questionFits } from './answer'
 import { COPILOT_MAX_QUESTIONS, boxOpen, canAskMore, continuesAsk, questionCount, turnTaps, type CopilotConversation, type CopilotTurn } from './conversation'
@@ -134,7 +137,9 @@ export default function CopilotPanel({ wide = false }: { wide?: boolean }) {
   const resume = useCopilotConversation((s) => s.resume)
   // 888 (spec 3632 Q27): the SQL mode toggle, only for a holder of the SQL grant (`canSqlAnalytics`).
   const permissions = usePermissions()
-  const canSql = canSqlAnalytics(permissions)
+  // Spec 4457 (4561): viewing as a named person, the copilot answers as them and read only — no SQL mode.
+  const viewing = useViewedPerson()
+  const canSql = canSqlAnalytics(permissions) && !viewing
   const sqlOn = useCopilotConversation((s) => s.sqlMode) && canSql
   const setSqlMode = useCopilotConversation((s) => s.setSqlMode)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -333,8 +338,13 @@ export default function CopilotPanel({ wide = false }: { wide?: boolean }) {
       )}
 
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col gap-3 ${wide ? 'mx-auto max-w-4xl' : ''}`}>
+        {/* Spec 4457 (4561): "View as…" for a curator, and the mark and the way back while viewing as. */}
+        <div className="flex shrink-0 justify-end empty:hidden">
+          <ViewAsPicker />
+        </div>
+        <ViewAsBar />
         <InContext />
-        <KnowsMeEntry />
+        {!viewing && <KnowsMeEntry />}
         {(!empty || history.length > 0) && !wide && (
           <div className="flex shrink-0 items-center justify-between gap-2" data-copilot-thread-bar>
             <div className="text-xs font-medium text-muted-foreground">{listing ? t('history.heading') : t('thread.heading')}</div>

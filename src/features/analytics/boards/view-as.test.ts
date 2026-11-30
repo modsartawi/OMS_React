@@ -21,7 +21,8 @@ import { VIEW_AS_HEADER, leaveViewAsOnUserChange, useViewAs, viewAsHeaders, view
 import ViewAsBar from '@/core/view-as/ViewAsBar'
 import { canManageSchedules, itemActions } from './item-actions'
 import { useItemActor } from './use-item-save'
-import ReachBand, { useReachState } from './ReachBand'
+import ReachBand, { ReachGate, useReachState } from './ReachBand'
+import ReportPrintLink from './ReportPrintLink'
 
 const PERSON = { id: 'u-fatima', name: 'Fatima Al-Harbi', employeeId: '10442' }
 const BAND = { en: 'Showing your 3 stores (patch Dammam 4)', ar: 'عرض فروعك (3) - قطاع الدمام 4' }
@@ -112,6 +113,35 @@ describe('view as a named person', () => {
     const ar = draw(createElement(ViewAsBar), client, 'ar')
     expect(ar).toContain(commonAr.viewAs.viewing)
     expect(ar).toContain(commonAr.viewAs.leave)
+  })
+
+  it('TV mode keeps a compact mark: the person and read only, without the way back (4561 review F7)', () => {
+    const client = appClient()
+    expect(draw(createElement(ViewAsBar, { compact: true }), client)).toBe('')
+    useViewAs.getState().enter(PERSON)
+    const tv = draw(createElement(ViewAsBar, { compact: true }), client)
+    expect(tv).toContain('data-view-as-compact')
+    expect(tv).toContain(PERSON.name)
+    expect(tv).toContain(common.viewAs.readOnly)
+    // A wall screen is not where the curator leaves: no button on it.
+    expect(tv).not.toContain('data-view-as-leave')
+  })
+
+  it("nothing to show hides the printed report's document, and Print is not offered while viewing as (4561 review F8)", () => {
+    const client = appClient()
+    const nothing = { kind: 'nothing' as const, words: { en: 'You are not responsible for any store today', ar: 'لست مسؤولا عن أي فرع اليوم' } }
+    const paper = draw(createElement(ReachGate, { reach: nothing }, createElement('section', { 'data-report-document': '' })), client)
+    expect(paper).toContain('data-analytics-state="nothing-to-show"')
+    // The document stays mounted (a later answer is still read) but is not on paper.
+    expect(paper).toMatch(/<div class="hidden"><section data-report-document=""><\/section><\/div>/)
+    const open = draw(createElement(ReachGate, { reach: { kind: 'open' as const } }, createElement('section', { 'data-report-document': '' })), client)
+    expect(open).not.toContain('nothing-to-show')
+    expect(open).toMatch(/<div class="contents"><section data-report-document=""><\/section><\/div>/)
+
+    // View-as is memory only: the print tab would print the curator's own figures, so Print is not offered.
+    expect(draw(createElement(ReportPrintLink, { href: '/analytics/print/report/R1' }), client)).toContain('data-report-print')
+    useViewAs.getState().enter(PERSON)
+    expect(draw(createElement(ReportPrintLink, { href: '/analytics/print/report/R1' }), client)).toBe('')
   })
 
   it("view-as shows the viewed person's band", () => {

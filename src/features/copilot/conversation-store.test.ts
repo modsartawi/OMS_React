@@ -193,6 +193,32 @@ describe('the copilot history (CTO demo)', () => {
     await done
   }
 
+  it("view-as keeps the curator's open thread and keeps the person's threads out of the curator's history (spec 4457, 4561 review F3)", async () => {
+    const d = door()
+    const store = createCopilotConversation(d.ask)
+    useSession.getState().setSession({ userId: 'a.curator' })
+    await answered(store, d, 'an older question of mine', 'c-old')
+    store.getState().startNew()
+    await answered(store, d, 'my open question', 'c-own')
+
+    useViewAs.getState().enter({ id: 'u-fatima', name: 'Fatima' })
+    // While viewing as, nothing of the curator's can be resumed: their threads would answer COPILOT-406 as Fatima.
+    expect(store.getState().history).toEqual([])
+    await answered(store, d, 'her question', 'c-fatima')
+    store.getState().startNew()
+    await answered(store, d, 'her second question', 'c-fatima-2')
+    // Her own earlier thread may be resumed while still viewing as her.
+    expect(store.getState().history.map((p) => p.conv.id)).toEqual(['c-fatima'])
+
+    // Switching person: her threads are not offered as Omar's.
+    useViewAs.getState().enter({ id: 'u-omar', name: 'Omar' })
+    expect(store.getState().history).toEqual([])
+
+    useViewAs.getState().leave()
+    // Back as the curator: the open thread was saved on entering, and only the curator's own threads are there.
+    expect(store.getState().history.map((p) => p.conv.id)).toEqual(['c-own', 'c-old'])
+  })
+
   it('copilotHistory_newConversationFilesTheOldOne_mostRecentFirst_emptyOnesNotKept', async () => {
     const d = door()
     let clock = 1000

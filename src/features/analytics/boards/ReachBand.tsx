@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Info, Store, UserX } from 'lucide-react'
@@ -69,6 +69,20 @@ export function NothingToShow({ words }: { words: AnalyticsLabel | null }) {
         <bdi>{text}</bdi>
       </p>
     </div>
+  )
+}
+
+/**
+ * A page's panels behind its reach (spec 4457 story 19): nothing to show in their place when the reader reaches no
+ * store, the panels kept mounted but hidden (a later answer is still read). The board, the report and its print page
+ * (4561 review F8: on paper too) all stand behind it.
+ */
+export function ReachGate({ reach, children }: { reach: ReachState; children?: ReactNode }) {
+  return (
+    <>
+      {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
+      <div className={reach.kind === 'nothing' ? 'hidden' : 'contents'}>{children}</div>
+    </>
   )
 }
 

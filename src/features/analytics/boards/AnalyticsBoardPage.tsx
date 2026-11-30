@@ -32,7 +32,7 @@ import PinToggle from './PinToggle'
 import ItemTierActions from './ItemTierActions'
 import { boardParams, defaultsOf, type ParamValues } from './params'
 import { readCrossFilter, readParamLink, writeCrossFilter, writeParamValues } from './permalink'
-import ReachBand, { NothingToShow, useReachState } from './ReachBand'
+import ReachBand, { ReachGate, useReachState } from './ReachBand'
 import Refused from './Refused'
 import SaveAsReport from './SaveAsReport'
 import { SourceMovedOn } from './SaveNotes'
@@ -72,7 +72,16 @@ function BoardBody() {
   const model = useQuery({ queryKey: ANALYTICS_MODEL_KEY, queryFn: () => analyticsApi.model(), staleTime: 5 * 60_000, retry: false })
 
   const failure = board.error ?? model.error
-  if (failure) return <Refused err={failure} fallbackKey="board.loadFailed" what="board" />
+  // 4561 review F6: while viewing as, the board itself is asked again as the person (its query is re-keyed on the
+  // person), so one not shared with them is their refusal - under the mark, with the way back to the curator's own.
+  if (failure) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ViewAsBar />
+        <Refused err={failure} fallbackKey="board.loadFailed" what="board" />
+      </div>
+    )
+  }
   if (!board.data || !model.data) {
     return (
       <div className="text-sm text-muted-foreground" role="status">
@@ -200,11 +209,11 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
           <TvButton on={tv.on} fullscreen={tv.fullscreen} onEnter={tv.enter} onExit={tv.exit} onFullscreen={tv.goFullscreen} />
         </div>
       </div>
-      {!tv.on && <ViewAsBar />}
+      {/* 4561 review F7: on TV a compact mark, so a wall screen never shows the person's figures unmarked. */}
+      <ViewAsBar compact={tv.on} />
       <ReachBand state={reach} />
       {/* Spec 4457 story 19: nothing to show. The panels stay mounted (hidden) so a later answer is still read. */}
-      {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
-      <div className={reach.kind === 'nothing' ? 'hidden' : 'contents'}>
+      <ReachGate reach={reach}>
       {/* Story 64: my copy of a board whose original has moved on since I copied it. */}
       {!tv.on && sourceMovedOn(board) && <SourceMovedOn />}
       {tv.on ? (
@@ -214,7 +223,7 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
       )}
       {crossFilter && <CrossFilterChip cross={crossFilter} model={model} lang={lang} onClear={clearCross} />}
       <BoardGrid panels={panels} byPanel={byPanel} context={context} model={model} lang={lang} onFetching={onFetching} onCross={onCross} registerRefresh={registerRefresh} role={role} onParamNotice={onParamNotice} />
-      </div>
+      </ReachGate>
     </div>
   )
 }

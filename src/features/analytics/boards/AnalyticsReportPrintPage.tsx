@@ -11,7 +11,7 @@ import Button from '@/core/ui/Button'
 import { buttonClass } from '@/core/ui/control-classes'
 import { useReportAndModel } from './AnalyticsReportPage'
 import { readParamLink } from './permalink'
-import ReachBand, { NothingToShow, useReachState } from './ReachBand'
+import ReachBand, { ReachGate, useReachState } from './ReachBand'
 import Refused from './Refused'
 import ReportDocument, { PAPER_PX } from './ReportDocument'
 import { FilterChips } from './TvMode'
@@ -122,7 +122,8 @@ function PrintView({ report, model }: { report: AnalyticsReport; model: Analytic
           <ReachBand state={reach} />
           <FilterChips params={declared} values={link.values} model={model} lang={lang} />
         </header>
-        {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
+        {/* 4561 review F8: nothing to show is all the paper says; the document stays mounted, hidden. */}
+        <ReachGate reach={reach}>
         <PrintMapsContext.Provider value={maps}>
           <ReportDocument
             report={report}
@@ -135,6 +136,7 @@ function PrintView({ report, model }: { report: AnalyticsReport; model: Analytic
             onParamNotice={run.onParamNotice}
           />
         </PrintMapsContext.Provider>
+        </ReachGate>
       </article>
     </div>
   )

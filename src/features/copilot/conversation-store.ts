@@ -203,6 +203,8 @@ export function createCopilotConversation(
 ) {
   /** The question in flight's abort, so Stop (and a clear) can end its request. */
   let aborter: AbortController | null = null
+  /** The curator's history, set aside while they view as someone (spec 4457, 4561 review F3). */
+  let curatorHistory: PastConversation[] | null = null
   const abandon = () => {
     aborter?.abort()
     aborter = null
@@ -371,15 +373,28 @@ export function createCopilotConversation(
   }
   useSession.subscribe((user, before) => {
     if (user.userId !== before.userId) abandon()
+    if (user.userId !== before.userId) curatorHistory = null
     if (user.userId !== before.userId) store.setState((s) => ({ conv: EMPTY_CONVERSATION, inFlight: null, epoch: s.epoch + 1, history: [], sqlMode: false, sqlItem: null, sqlItemSent: false, finding: null, findingSent: false, offers: {} }))
   })
   // Spec 4457 (ticket 4561): the server keys a conversation to the reach it was asked under, so entering view-as,
-  // switching person or leaving it starts a new one (a follow-up would be refused COPILOT-406). The thread left is not
-  // filed: it was another reader's, and its id would not answer here. SQL mode goes off (no tool of a viewed reader).
-  useViewAs.subscribe((now, before) => {
-    if ((now.person?.id ?? null) === (before.person?.id ?? null)) return
+  // switching person or leaving it starts a new one (a follow-up would be refused COPILOT-406). SQL mode goes off (no
+  // tool of a viewed reader). The history is the reader's on screen (4561 review F3): entering view-as files the
+  // curator's open thread in their history and sets that history aside, so none of it can be resumed as the person;
+  // the person's threads are kept only while viewing as them (resumable then), never filed in the curator's history,
+  // and dropped on switching person or leaving; leaving brings the curator's history back.
+  useViewAs.subscribe((viewing, before) => {
+    if ((viewing.person?.id ?? null) === (before.person?.id ?? null)) return
     abandon()
-    store.setState((s) => ({ conv: EMPTY_CONVERSATION, inFlight: null, epoch: s.epoch + 1, sqlMode: false, sqlItem: null, sqlItemSent: false, finding: null, findingSent: false, offers: {} }))
+    const s = store.getState()
+    let history: PastConversation[]
+    if (before.person === null) {
+      curatorHistory = filed(s.history, s.conv, now())
+      history = []
+    } else if (viewing.person === null) {
+      history = curatorHistory ?? []
+      curatorHistory = null
+    } else history = []
+    store.setState((s) => ({ conv: EMPTY_CONVERSATION, inFlight: null, epoch: s.epoch + 1, history, sqlMode: false, sqlItem: null, sqlItemSent: false, finding: null, findingSent: false, offers: {} }))
   })
   return store
 }

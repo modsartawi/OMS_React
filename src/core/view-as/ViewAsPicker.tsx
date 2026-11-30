@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Eye } from 'lucide-react'
 import { useCandidates } from '@/core/analytics-audience/use-candidates'
@@ -9,7 +10,7 @@ import Input from '@/core/ui/Input'
 import { usePopoverDismiss } from '@/core/ui/use-popover-dismiss'
 import { formatPair } from '@/core/util/bidi'
 import Ltr from '@/core/ui/Ltr'
-import { useViewAs, useViewedPerson } from './index'
+import { keepsViewAs, useViewAs, useViewedPerson } from './index'
 
 const NO_SEED = { roles: [], users: [] }
 
@@ -21,6 +22,9 @@ const NO_SEED = { roles: [], users: [] }
  * The people are the share dialog's (`GET Analytics/AudienceCandidates`, by name or employee id): analytics users only,
  * and asked as an author. ⚠ An organisation editor without the curate grant is allowed view-as by the server (4558) but
  * has no way in here: there is no people search open to them and no probe of their grant (noted on ticket 4561).
+ *
+ * Offered only on the pages view-as lives on (`keepsViewAs`, 4561 review F2): the copilot sheet opened over any other
+ * page offers no picker, since that page would show the person's copilot beside the curator's own, writable screen.
  */
 export default function ViewAsPicker() {
   const { t } = useTranslation('common')
@@ -29,8 +33,9 @@ export default function ViewAsPicker() {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   usePopoverDismiss(open, box, () => setOpen(false))
-  const candidates = useCandidates(NO_SEED, open && canCurate)
-  if (!canCurate || viewing) return null
+  const onItsPage = keepsViewAs(useLocation().pathname)
+  const candidates = useCandidates(NO_SEED, open && canCurate && onItsPage)
+  if (!canCurate || viewing || !onItsPage) return null
   const users = candidates.data?.users ?? []
   return (
     <div ref={box} className="relative" data-view-as-picker>

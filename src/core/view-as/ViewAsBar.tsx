@@ -6,13 +6,25 @@ import { useViewAs, useViewedPerson } from './index'
 /**
  * "Viewing as Fatima Al-Harbi — read only" (spec 4457 story 24, ticket 4561): the mark a page carries while a curator
  * views it as a named person, with the way back to their own view. Nothing at all when not viewing as. The person's
- * band is not repeated here: it stands under the page's title, as the server sent it for them.
+ * band is not repeated here: it stands under the page's title, as the server sent it for them. `compact`: the TV mark.
  */
-export default function ViewAsBar() {
+export default function ViewAsBar({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('common')
   const person = useViewedPerson()
   const leave = useViewAs((s) => s.leave)
   if (!person) return null
+  // A board on TV (4561 review F7): the wall screen still says whose figures these are, in one quiet line and with no
+  // button (the curator leaves TV first, then view-as).
+  if (compact) {
+    return (
+      <div role="status" aria-label={t('viewAs.label')} className="flex items-center gap-1.5 text-xs text-muted-foreground" data-view-as={person.id} data-view-as-compact>
+        <Eye className="size-3.5 shrink-0" aria-hidden />
+        <span>{t('viewAs.viewing')}</span>
+        <bdi className="font-medium text-foreground">{person.name || person.id}</bdi>
+        <span>{t('viewAs.readOnly')}</span>
+      </div>
+    )
+  }
   return (
     <div
       role="status"

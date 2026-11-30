@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CalendarClock, Link2, Pencil, Printer } from 'lucide-react'
+import { CalendarClock, Link2, Pencil } from 'lucide-react'
 import { reportDialogOf, reportEditHref, reportPrintHref } from '@/core/analytics-routes'
 import i18n from '@/core/i18n'
 import type { AnalyticsModel, AnalyticsReport } from '@/core/models/analytics'
@@ -27,9 +27,10 @@ import { personalReportOf } from './my-schedules'
 import { editingItemOf } from './item-save'
 import { defaultsOf, type ParamValues } from './params'
 import { readParamLink, writeParamValues } from './permalink'
-import ReachBand, { NothingToShow, useReachState } from './ReachBand'
+import ReachBand, { ReachGate, useReachState } from './ReachBand'
 import Refused from './Refused'
 import ReportDocument from './ReportDocument'
+import ReportPrintLink from './ReportPrintLink'
 import ReportSchedules from './ReportSchedules'
 import TierBadge from './TierBadge'
 import { useReportRun } from './use-report-run'
@@ -65,7 +66,16 @@ function ReportBody() {
   const { t } = useTranslation('boards')
   const { id = '' } = useParams()
   const { report, model, failure } = useReportAndModel(id)
-  if (failure) return <Refused err={failure} fallbackKey="report.loadFailed" what="report" />
+  // 4561 review F6: while viewing as, the report itself is asked again as the person (its query is re-keyed on the
+  // person), so one not shared with them is their refusal - under the mark, with the way back to the curator's own.
+  if (failure) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ViewAsBar />
+        <Refused err={failure} fallbackKey="report.loadFailed" what="report" />
+      </div>
+    )
+  }
   if (!report.data || !model.data) {
     return (
       <div className="text-sm text-muted-foreground" role="status">
@@ -143,16 +153,12 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
             <Link2 className="size-3.5" aria-hidden />
             {t('report.copyLink')}
           </Button>
-          <a href={reportPrintHref(report.id, params.toString())} target="_blank" rel="noreferrer" className={buttonClass('secondary')} data-report-print>
-            <Printer className="size-3.5" aria-hidden />
-            {t('report.print')}
-          </a>
+          <ReportPrintLink href={reportPrintHref(report.id, params.toString())} />
           {!personal && <ViewAsPicker />}
         </div>
       </div>
       <ViewAsBar />
       <ReachBand state={reach} />
-      {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
       {personal && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" data-report-personal-schedule={personal.scheduleId}>
           <CalendarClock className="size-3.5" aria-hidden />
@@ -162,7 +168,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           </Link>
         </p>
       )}
-      <div className={reach.kind === 'nothing' ? 'hidden' : 'contents'}>
+      <ReachGate reach={reach}>
       <FilterStrip params={declared} values={values} onChange={setValues} onReset={reset} fellBack={run.fellBack} invalid={run.invalid} model={model} lang={lang} wave={run.wave} />
       <ReportDocument
         report={report}
@@ -174,7 +180,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
         onFetching={run.onFetching}
         onParamNotice={run.onParamNotice}
       />
-      </div>
+      </ReachGate>
     </div>
   )
 }

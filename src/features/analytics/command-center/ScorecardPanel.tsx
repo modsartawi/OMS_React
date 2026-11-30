@@ -13,6 +13,7 @@ import SideSheetHeader from '@/core/ui/SideSheetHeader'
 import { fsi } from '@/core/util/bidi'
 import type { CcT } from './lang'
 import { scorecardQuery } from './scorecard-api'
+import { refusalWordsIn } from './reach'
 
 /**
  * A pharmacy's scorecard panel (oms 947, spec 4165 "The scorecard panel"): the six measures, each with its stored
@@ -54,7 +55,7 @@ export default function ScorecardPanel({
             {t('scorecard.loading')}
           </p>
         ) : card.isError ? (
-          <ErrorBanner message={apiErrorMessage(card.error, t('scorecard.loadFailed'))} />
+          <ErrorBanner message={refusalWordsIn(card.error, lang) || apiErrorMessage(card.error, t('scorecard.loadFailed'))} />
         ) : (
           <Scorecard card={card.data} lang={lang} t={t} action={action} />
         )}

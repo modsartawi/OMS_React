@@ -13,6 +13,7 @@
  *
  * Append-only by ticket: each later ticket adds its own block at the END under a `// 94x` banner.
  */
+import type { AnalyticsLabel } from './analytics'
 
 // ── 946: the shared vocabulary ────────────────────────────────────────────────────────────────────────────────────
 
@@ -159,7 +160,15 @@ export interface CommandCenterHome {
   /** The header's data-as-of: the oldest of all sections. */
   dataAsOf: string
   runs: CcRun[]
-  brief: CcBrief
+  /** Null before the first brief, and for a reader restricted to their stores (`briefHidden`). */
+  brief: CcBrief | null
+  /**
+   * BackOffice spec 4457 (ticket 4555; web 4561): the brief is hidden from a reader restricted to their stores — its prose
+   * cannot be cut to them. The page then shows no brief at all (not "no brief yet"). False or absent for head office.
+   */
+  briefHidden?: boolean
+  /** 4555: "Showing your 2 stores (Patch 7)", EN and AR, for a restricted reader; null for head office. */
+  band?: AnalyticsLabel | null
   regions: CcRegionRow[]
   points: CcMapPoint[]
   /** Trading pharmacies with no coordinates, counted under the map. ⚠ proposed */
@@ -307,6 +316,8 @@ export interface CcStoreProfile {
   title: string
   /** The period the answer is for, and the one beside it (last year). */
   period: CcPeriod
+  /** Spec 4457 (4555; web 4561): a restricted reader's band, EN and AR; null for head office. */
+  band?: AnalyticsLabel | null
   /** In the server's order: headline and peers; mix by category, payer type and private label; by month, weekday and
    *  hour; basket shape; customers; discounts; sales by insurer and credit customer; the product list; observations.
    *  Private label is `not-available-yet` with its reason until the item dimension carries the flag. */

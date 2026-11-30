@@ -12,6 +12,7 @@ import PeriodPicker from './PeriodPicker'
 import { periodKey } from './period-picker'
 import ProfileSection from './ProfileSection'
 import QueryState from './QueryState'
+import { CcBand } from './reach'
 import { storeRequestOf, type StoreProfileRequest } from './store-profile'
 import { storeExportName, storeProfileApi, storeProfileQuery } from './store-profile-api'
 
@@ -45,7 +46,7 @@ function Profile({ t }: { t: CcT }) {
           failed={t('storeProfile.exportFailed')}
         />
       </div>
-      <QueryState query={profile} loading={t('storeProfile.loading')} failed={t('storeProfile.loadFailed')}>
+      <QueryState query={profile} loading={t('storeProfile.loading')} failed={t('storeProfile.loadFailed')} lang={request.lang}>
         {(data) => <ProfileBody profile={data} request={request} t={t} />}
       </QueryState>
     </div>
@@ -70,6 +71,7 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
         <h2 className="text-lg font-semibold tracking-tight">
           <Ltr>{profile.title}</Ltr>
         </h2>
+        <CcBand band={profile.band} lang={lang} />
         <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground" data-cc-period-shown={period.kind}>
           <bdi>{period.label}</bdi>
           <Ltr>{formatRange(period.from, period.to)}</Ltr>

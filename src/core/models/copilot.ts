@@ -596,6 +596,8 @@ export type CopilotOutcome =
 /** `POST Copilot/Ask` → `data`. */
 export interface CopilotAnswer {
   conversationId: string
+  /** Spec 4457 (ticket 4558; web 4561): the person this answer was asked as, when a curator views as them. Absent otherwise. */
+  viewedAs?: string
   /** 1–10 within the conversation (D5). */
   questionNo: number
   /** Plain text with light markdown: paragraphs, bullet lists and simple tables only. */

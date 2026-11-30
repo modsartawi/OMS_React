@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import { useSession } from '@/core/session'
+import { useViewAs } from '@/core/view-as'
 import type { CopilotAnswer, CopilotAskRequest } from '@/core/models/copilot'
 import { createBoardContext } from '@/core/board-context'
 import { createReportContext } from '@/core/report-context'
@@ -36,7 +37,10 @@ function door() {
   return { ask, calls }
 }
 
-afterEach(() => useSession.getState().clear())
+afterEach(() => {
+  useViewAs.getState().leave()
+  useSession.getState().clear()
+})
 
 describe('the copilot conversation store (spec 734 D5, review items 1 and 2)', () => {
   it('copilotStore_oneAskInFlight_replyLandsInTheThread', async () => {
@@ -141,6 +145,43 @@ describe('the copilot conversation store (spec 734 D5, review items 1 and 2)', (
     d.calls[2].answer(reply('c-b', 1))
     await own
     useSession.getState().setCurrentStore('P002')
+    expect(store.getState().conv.turns).toHaveLength(1)
+  })
+
+  it('a new conversation on entering, switching or leaving view-as (spec 4457, 4561)', async () => {
+    // The server keys a conversation to the reach it was asked under: a follow-up as someone else is COPILOT-406.
+    const d = door()
+    const store = createCopilotConversation(d.ask)
+    useSession.getState().setSession({ userId: 'a.curator' })
+    const own = store.getState().ask('my own question')
+    d.calls[0].answer(reply('c-own', 1))
+    await own
+    store.getState().setSqlMode(true)
+
+    useViewAs.getState().enter({ id: 'u-fatima', name: 'Fatima' })
+    expect(store.getState().conv.id).toBeNull()
+    expect(store.getState().conv.turns).toHaveLength(0)
+    // SQL mode is no reader's tool while viewing as: the server offers none.
+    expect(store.getState().sqlMode).toBe(false)
+
+    // A question in flight as Fatima when the curator switches to Omar: its reply never lands in Omar's thread.
+    const hers = store.getState().ask('her question')
+    useViewAs.getState().enter({ id: 'u-omar', name: 'Omar' })
+    expect(store.getState().inFlight).toBeNull()
+    d.calls[1].answer(reply('c-fatima', 1))
+    await hers
+    expect(store.getState().conv.turns).toHaveLength(0)
+
+    const his = store.getState().ask('his question')
+    d.calls[2].answer(reply('c-omar', 1))
+    await his
+    useViewAs.getState().leave()
+    expect(store.getState().conv.turns).toHaveLength(0)
+    // The same person again is no change: nothing restarts.
+    const back = store.getState().ask('mine again')
+    d.calls[3].answer(reply('c-own-2', 1))
+    await back
+    useViewAs.getState().leave()
     expect(store.getState().conv.turns).toHaveLength(1)
   })
 })

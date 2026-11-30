@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { dirOf } from '@/core/command-center-routes'
 import { usePermissions } from '@/core/permissions'
 import ScreenGate from '@/core/ui/ScreenGate'
+import { useViewAs } from '@/core/view-as'
 import { canOpenCommandCenter, commandCenterNotOffered } from './access'
 import LanguageSwitch from './LanguageSwitch'
 import { NS, useCcLang, type CcPageLang } from './lang'
@@ -32,6 +33,9 @@ export default function PageFrame({
   const cc = useCcLang()
   const permissions = usePermissions()
   const { lang, t, setLang } = cc
+  // Spec 4457 (4558, 4561): the Command Center is not part of view-as (its doors refuse the header), so opening it
+  // leaves view-as: the page is always the reader's own, and nothing marks it as anyone else's.
+  useEffect(() => useViewAs.getState().leave(), [])
   if (commandCenterNotOffered(permissions)) return <Navigate to="/" replace />
   return (
     <div dir={dirOf(lang)} lang={lang} className="h-full" data-cc-page>

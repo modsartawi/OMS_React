@@ -6,6 +6,7 @@ import i18n from 'i18next'
 import { navigateTo, currentPath } from '@/core/nav'
 import { useSession } from '@/core/session'
 import { filenameFromDisposition } from '@/core/util/content-disposition'
+import { useViewAs, viewAsHeaders } from '@/core/view-as'
 
 // Universal SIS.Api envelope (PRD §2.2)
 export interface GeneralErrorResponse {
@@ -238,6 +239,8 @@ async function send(path: string, init: RequestInit): Promise<Response> {
         ...(init.body && !(init.body instanceof FormData)
           ? { 'Content-Type': 'application/json' }
           : {}),
+        // Spec 4457 (ticket 4561): while a curator views as a named person, the analytics and copilot doors carry them.
+        ...viewAsHeaders(cleanPath, useViewAs.getState().person),
         ...init.headers,
       },
     })

@@ -30,11 +30,9 @@ function pageEntries(client: QueryClient): ReachEntry[] {
 /** The reach as the page's own answers say it; follows the cache, so it changes as panels land. */
 export function useReachState(): ReachState {
   const client = useQueryClient()
-  const snapshot = useSyncExternalStore(
-    (onChange) => client.getQueryCache().subscribe(onChange),
-    () => JSON.stringify(reachState(pageEntries(client))),
-    () => JSON.stringify({ kind: 'unknown' }),
-  )
+  // The page is never rendered on a server: the "server" snapshot (a static render's) reads the cache as the client does.
+  const read = () => JSON.stringify(reachState(pageEntries(client)))
+  const snapshot = useSyncExternalStore((onChange) => client.getQueryCache().subscribe(onChange), read, read)
   return useMemo(() => JSON.parse(snapshot) as ReachState, [snapshot])
 }
 

@@ -1,6 +1,7 @@
-import type { AnalyticsModel, AnalyticsViewDefinition } from '@/core/models/analytics'
+import type { AnalyticsModel, AnalyticsQueryResult, AnalyticsViewDefinition } from '@/core/models/analytics'
 import type { MarkPoint } from './drill'
 import { readPeriod } from './permalink'
+import { restrictedAnswer } from './reach'
 import { resolvePeriod } from './periods'
 import { measureOf } from './wire'
 
@@ -58,4 +59,21 @@ export function deliveriesDrill(
     params.set('to', days.to)
   }
   return `${DELIVERIES_ROUTE}?${params.toString()}`
+}
+
+/**
+ * The panel's drill to detail as its answer allows it (spec 4457 story 28): never for a reader restricted to their
+ * stores — the answer carries the band or a reach note — because the Deliveries list has no reach of its own. Not
+ * before the answer has landed either: until then the web does not know who the reader is.
+ */
+export function detailDrill(
+  answer: AnalyticsQueryResult | null | undefined,
+  point: MarkPoint,
+  view: AnalyticsViewDefinition,
+  model: AnalyticsModel,
+  period: string | null | undefined,
+  now: Date,
+): string | null {
+  if (!answer || restrictedAnswer(answer)) return null
+  return deliveriesDrill(point, view, model, period, now)
 }

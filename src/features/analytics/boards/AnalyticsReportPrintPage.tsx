@@ -11,6 +11,7 @@ import Button from '@/core/ui/Button'
 import { buttonClass } from '@/core/ui/control-classes'
 import { useReportAndModel } from './AnalyticsReportPage'
 import { readParamLink } from './permalink'
+import ReachBand, { NothingToShow, useReachState } from './ReachBand'
 import Refused from './Refused'
 import ReportDocument, { PAPER_PX } from './ReportDocument'
 import { FilterChips } from './TvMode'
@@ -92,6 +93,8 @@ function PrintView({ report, model }: { report: AnalyticsReport; model: Analytic
   const printReadyNow = printReady({ idle: ready, settledAt: drawnAt, maps })
 
   const title = saysIn(report.title, lang)
+  // Spec 4457: the band on paper too — a restricted reader's copy (or a recipient's, under its ticket) says whose stores.
+  const reach = useReachState()
   return (
     <div
       className="min-h-screen bg-muted/40 py-6 print:bg-card print:py-0"
@@ -116,8 +119,10 @@ function PrintView({ report, model }: { report: AnalyticsReport; model: Analytic
               <bdi>{title}</bdi>
             </h1>
           )}
+          <ReachBand state={reach} />
           <FilterChips params={declared} values={link.values} model={model} lang={lang} />
         </header>
+        {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
         <PrintMapsContext.Provider value={maps}>
           <ReportDocument
             report={report}

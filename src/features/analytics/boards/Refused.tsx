@@ -4,6 +4,8 @@ import { apiErrorData } from '@/core/api'
 import type { AnalyticsNotShared } from '@/core/models/analytics'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
+import { AREA_NOT_FOR_YOU, NOTHING_TO_SHOW, reachRefusalWords } from './reach'
+import { NothingToShow } from './ReachBand'
 import { analyticsRefusal, refusalWords, type AnalyticsRefusal } from './wire'
 
 /**
@@ -12,10 +14,21 @@ import { analyticsRefusal, refusalWords, type AnalyticsRefusal } from './wire'
  * (`what`); any other code is the server's own words.
  */
 export default function Refused({ err, fallbackKey, what = 'view' }: { err: unknown; fallbackKey: string; what?: 'view' | 'board' | 'report' }) {
-  const { t } = useTranslation('boards')
+  const { t, i18n } = useTranslation('boards')
   const refusal = analyticsRefusal(err, t(fallbackKey))
-  const words = refusalWords(refusal, t)
+  const words = refusalWords(refusal, t, i18n.language)
   if (refusal.code === 'ANALYTICS-413') return <NotShared err={err} what={what} />
+  // Spec 4457: a reader restricted to their stores, with none today.
+  if (refusal.code === NOTHING_TO_SHOW) return <NothingToShow words={reachRefusalWords(err)} />
+  // Spec 4457: an area (or a measure) not available to a restricted reader is a placeholder in the panel's place, not
+  // a failure: the rest of the board renders.
+  if (refusal.code === AREA_NOT_FOR_YOU)
+    return (
+      <p className="flex items-start gap-1.5 text-sm text-muted-foreground" data-analytics-state="not-available-to-you">
+        <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <bdi>{words}</bdi>
+      </p>
+    )
   if (refusal.code === 'ANALYTICS-404' || refusal.code === 'ANALYTICS-401') {
     const notFound = refusal.code === 'ANALYTICS-404'
     const Icon = notFound ? SearchX : ShieldAlert
@@ -41,8 +54,8 @@ export default function Refused({ err, fallbackKey, what = 'view' }: { err: unkn
  * in English keeps its punctuation at its end under RTL. A string-only sink takes `refusalWords` from `./wire`.
  */
 export function RefusalText({ refusal }: { refusal: AnalyticsRefusal }) {
-  const { t } = useTranslation('boards')
-  return <bdi>{refusalWords(refusal, t)}</bdi>
+  const { t, i18n } = useTranslation('boards')
+  return <bdi>{refusalWords(refusal, t, i18n.language)}</bdi>
 }
 
 /**

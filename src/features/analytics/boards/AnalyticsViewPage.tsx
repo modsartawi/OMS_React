@@ -21,6 +21,7 @@ import PinToggle from './PinToggle'
 import ItemTierActions from './ItemTierActions'
 import PanelActions from './PanelActions'
 import PanelBody, { bodyState, shownAnswer } from './PanelBody'
+import { ReachBandLine, ReachNote } from './ReachBand'
 import { useFullscreen } from './panel-hooks'
 import { panelPermalink, retiredMembers } from './panel-state'
 import Refused from './Refused'
@@ -124,6 +125,9 @@ function ViewPanel({ item, model }: { item: AnalyticsItem; model: AnalyticsModel
             </p>
           )}
           {item.copiedFrom && item.sourceChangedSinceCopy && <SourceMovedOn />}
+          {/* Spec 4457: a restricted reader's band, and the note on a store filter that met their reach. */}
+          <ReachBandLine band={result?.band ?? null} />
+          <ReachNote answer={result} />
         </div>
         {actions.save !== 'read-only' && (
           <Link to={edit.to} state={edit.state} className={buttonClass('secondary')} data-analytics-edit={actions.save}>

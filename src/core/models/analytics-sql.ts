@@ -149,6 +149,11 @@ export interface AnalyticsSqlRefusal {
   line: number | null
   column: number | null
   message: string
+  /**
+   * BackOffice spec 4457 (ticket 4552): the server's words in EN and AR, sent only with `ANALYTICS-441` ("SQL is not
+   * available to you"), a SQL panel's placeholder for a reader restricted to their stores. Absent for every other refusal.
+   */
+  words?: { en: string; ar: string }
 }
 
 /** A SQL item's run on its read (3675 Q47-Q49): the result (kept 15 minutes per revision) or the refusal, or neither. */

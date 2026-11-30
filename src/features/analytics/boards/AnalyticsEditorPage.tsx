@@ -53,6 +53,7 @@ import { swapMapMeasures } from './map-chart'
 import { chartFor, chartOffers, choiceOf, designerChoice, type ChartChoice } from './shape-rules'
 import { generatedTitle } from './title'
 import ReportDesignerPage from './ReportDesignerPage'
+import { ReachBandLine, ReachNote } from './ReachBand'
 import ViewChart from './ViewChart'
 import { useItemSave, type SaveHow } from './use-item-save'
 import { analyticsRefusal, dimensionOf, refusalWords } from './wire'
@@ -482,6 +483,9 @@ function ViewEditor({
             </p>
           )}
         </header>
+        {/* Spec 4457: a restricted reader's band, and the note on a store filter that met their reach. */}
+        <ReachBandLine band={answer.data?.band ?? null} />
+        <ReachNote answer={answer.data} />
         {!asked ? (
           <p className="flex h-72 items-center justify-center text-sm text-muted-foreground" data-analytics-preview-idle>
             {t('editor.previewIdle')}

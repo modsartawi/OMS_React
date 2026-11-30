@@ -24,6 +24,7 @@ import { personalReportOf } from './my-schedules'
 import { editingItemOf } from './item-save'
 import { defaultsOf, type ParamValues } from './params'
 import { readParamLink, writeParamValues } from './permalink'
+import ReachBand, { NothingToShow, useReachState } from './ReachBand'
 import Refused from './Refused'
 import ReportDocument from './ReportDocument'
 import ReportSchedules from './ReportSchedules'
@@ -101,6 +102,8 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
     else toast.error(t('report.linkFailed'))
   }
   const title = saysIn(report.title, lang)
+  // Spec 4457: the reach as this report's own panels say it — the band under the title, or nothing to show.
+  const reach = useReachState()
   return (
     <div className="flex flex-col gap-3" data-analytics-report={report.id}>
       <div className="flex flex-wrap items-center gap-3" data-analytics-report-header>
@@ -141,6 +144,8 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           </a>
         </div>
       </div>
+      <ReachBand state={reach} />
+      {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
       {personal && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" data-report-personal-schedule={personal.scheduleId}>
           <CalendarClock className="size-3.5" aria-hidden />
@@ -150,6 +155,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           </Link>
         </p>
       )}
+      <div className={reach.kind === 'nothing' ? 'hidden' : 'contents'}>
       <FilterStrip params={declared} values={values} onChange={setValues} onReset={reset} fellBack={run.fellBack} invalid={run.invalid} model={model} lang={lang} wave={run.wave} />
       <ReportDocument
         report={report}
@@ -161,6 +167,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
         onFetching={run.onFetching}
         onParamNotice={run.onParamNotice}
       />
+      </div>
     </div>
   )
 }

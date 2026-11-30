@@ -4,6 +4,9 @@ import type {
   AnalyticsFirstLoadState,
   AnalyticsHealth,
   AnalyticsHealthStatus,
+  AnalyticsLoads,
+  AnalyticsLoadsSide,
+  AnalyticsLoadsWindow,
   AnalyticsMartsState,
 } from '@/core/models/analytics'
 import type { Severity } from '@/core/ui/severity'
@@ -54,7 +57,33 @@ export function readHealth(raw: Loose): AnalyticsHealth {
       finishedAtRiyadh: text(first?.finishedAtRiyadh),
     },
     checkedAt: text(raw?.checkedAt),
+    loads: readLoads(raw?.loads),
   }
+}
+
+const count = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null)
+const rate = (value: unknown): number | null => (typeof value === 'number' && value >= 0 && value <= 1 ? value : null)
+
+function readSide(raw: Loose): AnalyticsLoadsSide {
+  return {
+    loads: whole(raw?.loads),
+    cacheHits: whole(raw?.cacheHits),
+    cacheHitRate: rate(raw?.cacheHitRate),
+    medianWaitMs: count(raw?.medianWaitMs),
+    p95WaitMs: count(raw?.p95WaitMs),
+    timedOut: whole(raw?.timedOut),
+  }
+}
+
+function readWindow(raw: Loose): AnalyticsLoadsWindow {
+  return { restricted: readSide(raw?.restricted as Loose), unrestricted: readSide(raw?.unrestricted as Loose) }
+}
+
+/** BackOffice 4559's `loads` part: SIS.Api's own count, restricted readers apart. `null` when the server sent none. */
+function readLoads(value: unknown): AnalyticsLoads | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  return { countingSince: text(raw.countingSince), today: readWindow(raw.today as Loose), last7Days: readWindow(raw.last7Days as Loose) }
 }
 
 /**

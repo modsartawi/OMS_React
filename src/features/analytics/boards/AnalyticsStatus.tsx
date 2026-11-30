@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Activity } from 'lucide-react'
 import { formatClock, formatDay } from '@/core/charts/format'
 import i18n from '@/core/i18n'
-import type { AnalyticsHealth } from '@/core/models/analytics'
+import type { AnalyticsHealth, AnalyticsLoads, AnalyticsLoadsSide } from '@/core/models/analytics'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Ltr from '@/core/ui/Ltr'
 import { formatCount, formatPair } from '@/core/util/bidi'
@@ -156,6 +156,84 @@ function StatusBody({ h }: { h: AnalyticsHealth }) {
             </>
           )}
         </dl>
+      )}
+
+      {h.loads && <LoadsTable loads={h.loads} lang={lang} />}
+    </div>
+  )
+}
+
+type LoadsFigure = 'count' | 'cacheHitRate' | 'medianWait' | 'p95Wait' | 'timedOut'
+const LOADS_FIGURES: readonly LoadsFigure[] = ['count', 'cacheHitRate', 'medianWait', 'p95Wait', 'timedOut']
+const LOADS_COLUMNS = [
+  ['today', 'restricted'],
+  ['today', 'unrestricted'],
+  ['last7Days', 'restricted'],
+  ['last7Days', 'unrestricted'],
+] as const
+
+/**
+ * BackOffice spec 4457 (ticket 4559): SIS.Api's own count of loads, readers restricted to their stores apart from the
+ * rest, today and over the last 7 days — whether restricted readers wait longer or time out more. In process only, so
+ * "Counting since" says when the host started. Every figure is a machine value (`Ltr`); a figure the server left out
+ * (no loads, nothing queued) reads "None".
+ */
+function LoadsTable({ loads, lang }: { loads: AnalyticsLoads; lang: string }) {
+  const { t } = useTranslation('boards')
+  const number = new Intl.NumberFormat(lang)
+  const percent = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1 })
+  const figure = (side: AnalyticsLoadsSide, f: LoadsFigure): ReactNode => {
+    const value = f === 'count' ? side.loads : f === 'cacheHitRate' ? side.cacheHitRate : f === 'medianWait' ? side.medianWaitMs : f === 'p95Wait' ? side.p95WaitMs : side.timedOut
+    if (value === null) return <span className="text-muted-foreground">{t('status.loads.none')}</span>
+    if (f === 'cacheHitRate') return <Ltr>{percent.format(value)}</Ltr>
+    if (f === 'medianWait' || f === 'p95Wait') return <Trans t={t} i18nKey="status.loads.ms" values={{ ms: number.format(Math.round(value)) }} components={{ n: <Ltr /> }} />
+    return <Ltr>{number.format(value)}</Ltr>
+  }
+  const since = loads.countingSince ? formatPair(formatDay(loads.countingSince, lang), formatClock(loads.countingSince, lang)) : ''
+  return (
+    <div className="flex flex-col gap-1.5" data-analytics-status-loads>
+      <h3 className="text-sm font-medium">{t('status.loads.title')}</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-muted-foreground">
+            <tr>
+              <th />
+              <th colSpan={2} className="px-2 text-center font-medium">
+                {t('status.loads.today')}
+              </th>
+              <th colSpan={2} className="px-2 text-center font-medium">
+                {t('status.loads.last7Days')}
+              </th>
+            </tr>
+            <tr>
+              <th />
+              {LOADS_COLUMNS.map(([w, s]) => (
+                <th key={`${w}-${s}`} className="px-2 text-end font-normal">
+                  {t(`status.loads.${s}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {LOADS_FIGURES.map((f) => (
+              <tr key={f} className="border-t border-border/40" data-analytics-status-loads-row={f}>
+                <th scope="row" className="py-1 pe-2 text-start font-normal text-muted-foreground">
+                  {t(`status.loads.${f}`)}
+                </th>
+                {LOADS_COLUMNS.map(([w, s]) => (
+                  <td key={`${w}-${s}`} className="px-2 py-1 text-end" data-loads-cell={`${w}-${s}`}>
+                    {figure(loads[w][s], f)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {since && (
+        <p className="text-xs text-muted-foreground" data-analytics-status-loads-since>
+          <Trans t={t} i18nKey="status.loads.countingSince" values={{ at: since }} components={{ at: <Ltr /> }} />
+        </p>
       )}
     </div>
   )

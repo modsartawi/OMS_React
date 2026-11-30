@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Loader2, Timer, X } from 'lucide-react'
 
 import { apiErrorMessage } from '@/core/api'
+import ExportSplitButton from '@/core/inquiry-export/ExportSplitButton'
+import type { ExportMonthSource } from '@/core/inquiry-export/export-month'
+import { notify } from '@/core/services/notify'
 import { CARE_CONNECT_STATUSES, type CareConnectListRow } from '@/core/models/care-connect-support'
 import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
@@ -24,6 +27,7 @@ import { formatRange, fsi } from '@/core/util/bidi'
 import { sentenceIn } from '@/core/util/bilingual'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import { formatFigure } from '@/core/util/number-format'
+import { textSheet, writeWorkbook, xlsxFileName } from '@/core/util/grid-xlsx'
 import { useDebounced } from '@/core/util/use-debounced'
 import { canManageCareConnect, canViewCareConnect } from './access'
 import { careConnectApi, listKey } from './api'
@@ -41,6 +45,7 @@ import {
   tiles,
   type ListFilters,
 } from './filter'
+import { CARE_CONNECT_EXPORT_COLUMNS, CARE_CONNECT_QUICK_FILE, careConnectExportMonth, careConnectQuickRows } from './export-month'
 import { CARE_CONNECT_SETTINGS_PATH, careConnectCasePath } from './paths'
 import { caseLang } from './sections'
 import { counted, reasonSev, reasonText, statusSev, statusText, tileText } from './words'
@@ -118,6 +123,19 @@ function ListBody() {
 
   const agingDays = page?.agingDays ?? 0
 
+  // ---- Export (BackOffice ticket 4605, spec 4314's rail) ----
+  // Export month… sends the APPLIED filters (the address's), the table's columns with the header text shown, and the
+  // applied range (an open end filled as the list's door fills it). Quick export writes the rows on screen (this page).
+  const month = useMemo<ExportMonthSource>(() => careConnectExportMonth(filters, (id) => t(`col.${id}`)), [filters, t])
+  async function quickExport() {
+    try {
+      const sheet = textSheet(t('export.sheet'), CARE_CONNECT_EXPORT_COLUMNS.map((id) => t(`col.${id}`)), careConnectQuickRows(t, page?.rows ?? [], agingDays))
+      await writeWorkbook([sheet], xlsxFileName(CARE_CONNECT_QUICK_FILE))
+    } catch {
+      notify.error(t('export.failed'), t('export.failedDetail'))
+    }
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div role="group" aria-label={t('tile.label')} className="flex flex-wrap gap-2" data-testid="care-connect-tiles">
@@ -179,17 +197,24 @@ function ListBody() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="care-connect-caption">
-        {page && problem === null && <span data-testid="care-connect-count">{t('list.count', counted(page.total))}</span>}
-        {page && problem === null && page.from && page.to && !filters.q && (
-          <span>{t('list.range', { range: fsi(formatRange(formatDay(page.from), formatDay(page.to))) })}</span>
-        )}
-        {list.isFetching && (
-          <span className="flex items-center gap-1" role="status">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-            {t('list.reading')}
-          </span>
-        )}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="care-connect-caption">
+          {page && problem === null && <span data-testid="care-connect-count">{t('list.count', counted(page.total))}</span>}
+          {page && problem === null && page.from && page.to && !filters.q && (
+            <span>{t('list.range', { range: fsi(formatRange(formatDay(page.from), formatDay(page.to))) })}</span>
+          )}
+          {list.isFetching && (
+            <span className="flex items-center gap-1" role="status">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+              {t('list.reading')}
+            </span>
+          )}
+        </div>
+        <ExportSplitButton
+          screen="CareConnect"
+          quick={{ label: t('export.button'), onExport: () => void quickExport(), disabled: !page || page.rows.length === 0 || problem !== null || list.isError || list.isFetching }}
+          month={month}
+        />
       </div>
 
       {problem !== null ? null : list.isError ? (

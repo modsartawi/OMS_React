@@ -61,12 +61,13 @@ describe('the real MENU over the one permissions answer', () => {
     expect(labels(resolveMenu(MENU, ADMIN, offered).items)).toEqual(labels(MENU))
   })
 
-  it('…but My schedules (886) and the two My exports leaves (4318) still wait for their doors to offer them', () => {
+  it("…but My schedules (886) and the three My exports leaves (4318, and the Insurance group's 4605) still wait for their doors to offer them", () => {
     const shown = labels(resolveMenu(MENU, ADMIN).items)
     expect(labels(MENU).filter((l) => !shown.includes(l))).toEqual([
       'inquiry-export:menu.myExports',
       'inquiry-export:menu.myExports',
       'boards:menu.mySchedules',
+      'inquiry-export:menu.myExports',
     ])
   })
 

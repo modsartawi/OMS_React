@@ -15,8 +15,8 @@ import { INQUIRY_EXPORT_JOBS_KEY, inquiryExportApi } from './api'
 import { STATUS_SEV, canCancel, downloadFailure, jobFile, refreshEvery } from './jobs'
 
 /**
- * **My exports** (BackOffice spec 4314, ticket 4318) at `/collection/exports` and `/oms/exports` — one page, linked
- * from both menus. It lists the caller's own export jobs (the server answers no one else's): screen, range, state,
+ * **My exports** (BackOffice spec 4314, ticket 4318) at `/collection/exports`, `/oms/exports` and (4605)
+ * `/insurance/exports` — one page, linked from each of those menus. It lists the caller's own export jobs (the server answers no one else's): screen, range, state,
  * rows, the cut flag, times, and the file — a download while it is kept, "file removed" once the sweeper took it. It
  * re-reads every few seconds while any job is waiting or running.
  *

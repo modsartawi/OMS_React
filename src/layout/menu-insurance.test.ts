@@ -46,3 +46,24 @@ describe('922 — the Pattern cases leaf', () => {
     }
   })
 })
+
+// Ticket 4605 — the two support consoles' Export month… files are collected from My exports under `/insurance/`, so the
+// Insurance group stays lit. A reader of either console sees it, and only while the rail says yes (`offered`).
+describe('4605 — the Insurance group’s My exports leaf', () => {
+  const EXPORTS = 'inquiry-export:menu.myExports'
+  const offered = () => true
+  const shown = (p: Permissions, yes: () => boolean) =>
+    leaves(resolveMenu(MENU, p, yes).items).filter((l) => l.routerLink === '/insurance/exports').map((l) => l.labelKey)
+
+  it('sits in the Insurance group at /insurance/exports', () => {
+    const group = MENU.find((g) => g.labelKey === GROUP)
+    expect(leaves([group!]).find((l) => l.routerLink === '/insurance/exports')).toMatchObject({ labelKey: EXPORTS })
+  })
+
+  it('shows to a reader of either console once the rail offers it, never before', () => {
+    expect(shown(holding('InsuranceReferralSupport:03'), offered)).toEqual([EXPORTS])
+    expect(shown(holding('CareConnectSupport:03'), offered)).toEqual([EXPORTS])
+    expect(shown(holding('InsuranceReferralSupport:03', 'CareConnectSupport:03'), () => false)).toEqual([])
+    expect(shown(holding('InsurancePattern:03'), offered)).toEqual([])
+  })
+})

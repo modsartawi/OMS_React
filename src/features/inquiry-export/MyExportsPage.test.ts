@@ -110,6 +110,23 @@ describe('MyExportsPage shows waiting, running, done with download, failed and f
   })
 })
 
+// Ticket 4605: the two insurance support consoles' jobs are named by their screen, in both languages.
+describe('My exports names the insurance consoles’ jobs in English and Arabic', () => {
+  const jobs = [job({ jobId: 'T', jobNumber: 'J-T', screen: 'TawuniyaReferrals' }), job({ jobId: 'B', jobNumber: 'J-B', screen: 'CareConnect' })]
+
+  it('English', () => {
+    const html = draw(jobs)
+    expect(row(html, 'T')).toContain('Tawuniya referrals')
+    expect(row(html, 'B')).toContain('Bupa Care Connect')
+  })
+
+  it('Arabic', () => {
+    const html = draw(jobs, 'ar')
+    expect(row(html, 'T')).toContain('إحالات التعاونية')
+    expect(row(html, 'B')).toContain('بوبا كير كونكت')
+  })
+})
+
 describe('My exports refreshes while a job is waiting or running', () => {
   it('polls while any job is waiting or running, and stops when none is', () => {
     expect(refreshEvery([DONE, WAITING])).toBeGreaterThan(0)

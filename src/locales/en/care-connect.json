@@ -223,5 +223,11 @@
       "by": "By",
       "at": "When"
     }
+  },
+  "export": {
+    "button": "Export",
+    "sheet": "Bupa Care Connect",
+    "failed": "The export failed",
+    "failedDetail": "The workbook could not be written. Try again."
   }
 }

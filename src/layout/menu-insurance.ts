@@ -11,6 +11,9 @@ import { canManageCareConnect, canViewCareConnect } from '@/features/insurance/c
 // 4567 · Tawuniya referrals (BackOffice spec 4563; 4564's seed `InsuranceReferralSupport:03` view, `:06` act)
 import { HandHelping } from 'lucide-react'
 import { canViewReferrals } from '@/features/insurance/referrals/access'
+// 4605 · My exports for the two consoles' Export month… files (BackOffice spec 4314's rail)
+import { FileDown } from 'lucide-react'
+import { MY_EXPORTS_OFFER } from '@/core/inquiry-export/api'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -76,6 +79,18 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: Timer,
       routerLink: '/insurance/care-connect/settings',
       requires: canManageCareConnect,
+    },
+
+    // 4605 · My exports (`inquiry-export:menu.myExports`, `/insurance/exports`): the caller's export jobs, the same page as
+    // the OMS and Collections groups' leaves. For a reader of either console, and only while the rail is on and the
+    // session may export something (`offered`).
+    {
+      labelKey: 'inquiry-export:menu.myExports',
+      icon: FileDown,
+      routerLink: '/insurance/exports',
+      activePrefix: '/insurance/exports',
+      requires: (p) => canViewReferrals(p) || canViewCareConnect(p),
+      offered: MY_EXPORTS_OFFER,
     },
   ],
 }

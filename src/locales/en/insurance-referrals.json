@@ -303,5 +303,11 @@
     "title": "Re-send the CANCEL of invoice {{trx}}",
     "send": "Re-send",
     "note": "Only the quantity Tawuniya still holds on this invoice is cancelled again."
+  },
+  "export": {
+    "button": "Export",
+    "sheet": "Tawuniya referrals",
+    "failed": "The export failed",
+    "failedDetail": "The workbook could not be written. Try again."
   }
 }

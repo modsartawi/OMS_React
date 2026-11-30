@@ -72,6 +72,8 @@
     "Deposits": "Deposits",
     "Acrs": "ACRs",
     "DeliveryList": "Delivery Documents",
-    "DocumentPayments": "Document payments"
+    "DocumentPayments": "Document payments",
+    "TawuniyaReferrals": "Tawuniya referrals",
+    "CareConnect": "Bupa Care Connect"
   }
 }

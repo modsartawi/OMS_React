@@ -205,3 +205,6 @@ tools/.sourcing-sets-shots/
 tools/.sourcing-record-shots/
 # Sourcing planner data drive screenshots (tools/sourcing-planner-drive.mjs, ticket 968)
 tools/.sourcing-planner-shots/
+
+# Bupa Care Connect drive screenshots (tools/care-connect-drive.mjs, ticket 4569)
+tools/.care-connect-shots/

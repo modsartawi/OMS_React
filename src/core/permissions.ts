@@ -150,6 +150,10 @@ export const SCREEN_KEYS = [
   'InsurancePattern:06',
   'InsurancePattern:01',
   'InsurancePatientBlock:02',
+  // Bupa Care Connect support (BackOffice spec 4563, ticket 4568's seed): `BackOfficeScreen[CareConnectSupport, 03]` view
+  // (the list, a case), `01` manage (the aging days).
+  'CareConnectSupport:03',
+  'CareConnectSupport:01',
   // Parked returns (BackOffice spec 4212, ticket 4218's seed): `BackOfficeScreen[ParkedReturns, 03]` view, `06` settle.
   'ParkedReturns:03',
   'ParkedReturns:06',

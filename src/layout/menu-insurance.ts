@@ -5,6 +5,9 @@ import { FileClock, SlidersHorizontal } from 'lucide-react'
 import { canOpenPatternCases } from '@/features/insurance/patterns/access'
 // 924 · the manager's grant (BackOffice 4055's seed, `InsurancePattern:01`): the settings and the reveal log
 import { canManagePatterns } from '@/features/insurance/patterns/access'
+// 4569 · Bupa Care Connect (BackOffice spec 4563; 4568's seed `CareConnectSupport:03` view, `:01` manage)
+import { Stethoscope, Timer } from 'lucide-react'
+import { canManageCareConnect, canViewCareConnect } from '@/features/insurance/care-connect/access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -45,6 +48,22 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: FileClock,
       routerLink: '/insurance/patterns/reveals',
       requires: canManagePatterns,
+    },
+
+    // 4569 · Bupa Care Connect (`care-connect:menu.careConnect`, `/insurance/care-connect`; a case lights it). Read-only.
+    {
+      labelKey: 'care-connect:menu.careConnect',
+      icon: Stethoscope,
+      routerLink: '/insurance/care-connect',
+      requires: canViewCareConnect,
+    },
+
+    // 4569 · Care Connect settings (`care-connect:menu.settings`, the aging days; the manager's grant only)
+    {
+      labelKey: 'care-connect:menu.settings',
+      icon: Timer,
+      routerLink: '/insurance/care-connect/settings',
+      requires: canManageCareConnect,
     },
   ],
 }

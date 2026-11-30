@@ -1,0 +1,222 @@
+{
+  "title": "Bupa Care Connect",
+  "subtitle": "Bupa Care Connect orders: what Bupa sent, what we dispensed and invoiced, and why an order is held.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to Bupa Care Connect",
+    "deniedHint": "This console needs the Care Connect support grant (CareConnectSupport · View). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "careConnect": "Bupa Care Connect",
+    "settings": "Care Connect settings"
+  },
+  "tile": {
+    "label": "Orders by reason",
+    "attention": "Needs attention",
+    "REFUSE_GUARD": "REFUSE blocks invoicing",
+    "NOT_INVOICED": "Not invoiced after {{days}} days",
+    "LINE_DIFFERS": "Line differs from Bupa",
+    "RETURN_IN_PROGRESS": "Return in progress",
+    "all": "All orders"
+  },
+  "filters": {
+    "label": "Filters",
+    "search": "Search",
+    "searchHint": "Order, ERX, member id, mobile or invoice number. A search ignores the dates.",
+    "from": "From",
+    "to": "To",
+    "store": "Store",
+    "status": "Status",
+    "any": "All",
+    "clear": "Clear filters",
+    "reversed": "The end is before the start.",
+    "tooLong": "At most {{days}} days."
+  },
+  "status": {
+    "LANDED": "Landed",
+    "HELD": "Held",
+    "INVOICED": "Invoiced",
+    "CANCELLED": "Cancelled",
+    "unknown": "Unknown status"
+  },
+  "reason": {
+    "REFUSE_GUARD": "REFUSE guard blocks invoicing",
+    "LINE_DIFFERS": "Line differs from Bupa",
+    "RETURN_IN_PROGRESS": "Return in progress",
+    "NOT_INVOICED": "Not invoiced after {{days}} days",
+    "unknown": "Other reason"
+  },
+  "col": {
+    "order": "Order",
+    "erx": "ERX",
+    "member": "Member id",
+    "store": "Store",
+    "placed": "Placed",
+    "status": "Status",
+    "lines": "Lines",
+    "invoice": "Invoice",
+    "why": "Why"
+  },
+  "list": {
+    "count_one": "{{n}} order",
+    "count_other": "{{n}} orders",
+    "range": "Placed {{range}}",
+    "reading": "Reading…",
+    "failed": "The orders could not be read",
+    "empty": "No order matches these filters.",
+    "emptyAttention": "No order needs attention over these dates.",
+    "openCase": "Open order {{documentNo}}",
+    "readOnly": "Read-only. The mobile is masked. A case links out to the order, line-outcomes and document-family pages.",
+    "settings": "Aging setting"
+  },
+  "outcome": {
+    "unchanged": "As sent",
+    "resolved": "Resolved by the pharmacist",
+    "autoResolved": "Resolved by the order",
+    "swapped": "Item swapped",
+    "quantityOnly": "Quantity differs",
+    "voided": "Voided",
+    "unresolved": "Not resolved",
+    "unknown": "Other outcome"
+  },
+  "case": {
+    "back": "Back to the list",
+    "title": "Order {{documentNo}}",
+    "reading": "Reading the order…",
+    "readAgain": "Read again",
+    "failed": "The order could not be read",
+    "notFound": "No Bupa Care Connect order {{documentNo}}.",
+    "badNumber": "This address does not name an order.",
+    "erx": "ERX",
+    "member": "Member id",
+    "mobile": "Mobile",
+    "store": "Store",
+    "placed": "Placed",
+    "status": "Status",
+    "bupaReference": "Bupa reference",
+    "approvalNo": "Approval",
+    "openOrder": "Open the order",
+    "openOutcomes": "Line outcomes",
+    "openFamily": "Document family",
+    "links": "Open elsewhere",
+    "lines": {
+      "title": "Sent by Bupa vs dispensed",
+      "line": "Line",
+      "sent": "Bupa sent",
+      "dispensed": "Dispensed",
+      "ourSfda": "Our SFDA",
+      "outcome": "Line outcome",
+      "nothing": "Nothing dispensed",
+      "voided": "Voided",
+      "unresolvedReason": "Why: {{reason}}",
+      "differs": "Differs from what Bupa sent",
+      "none": "The order has no lines."
+    },
+    "guards": {
+      "title": "Guard findings",
+      "checkedAt": "Checked {{at}}",
+      "failure": "The check failed: {{failure}}",
+      "blocks": "Blocks invoicing",
+      "notBlocking": "Does not block invoicing",
+      "severityRule": "Severity · Rule",
+      "line": "Line",
+      "finding": "Finding",
+      "effect": "Effect",
+      "exception": "Passed by HQ exception {{id}}",
+      "answered": "Answered by {{user}}: {{outcome}}",
+      "unanswered": "Not answered yet",
+      "lineGone": "Line no longer live",
+      "empty": {
+        "noFindings": "No findings: the guard check found nothing on this order.",
+        "notChecked": "The guards have not checked this order.",
+        "pending": "The guard check has not answered yet. Invoicing waits for it."
+      }
+    },
+    "money": {
+      "title": "Money",
+      "agrees": "As stored = as priced",
+      "differs": "Stored and priced differ",
+      "notPriced": "Not priced by the engine",
+      "unavailable": "The money could not be read",
+      "engineRefused": "The engine refused to price the order",
+      "figure": "Figure",
+      "stored": "As stored",
+      "priced": "As priced",
+      "source": "Source: {{source}}",
+      "name": {
+        "gross": "Gross",
+        "deductibleBase": "Deductible base",
+        "deductible": "Deductible",
+        "patientShare": "Patient share",
+        "insurerShare": "Insurer share"
+      },
+      "header": {
+        "title": "Header conditions",
+        "type": "Condition",
+        "money": "Amount",
+        "statistical": "Statistical"
+      }
+    },
+    "documents": {
+      "title": "Documents",
+      "kindCol": "Document",
+      "number": "Number",
+      "type": "Type",
+      "state": "State",
+      "store": "Store",
+      "at": "Made",
+      "tillInvoice": "Till invoice {{no}}",
+      "none": "No documents yet.",
+      "kind": {
+        "ORDER": "Order",
+        "DELIVERY": "Delivery",
+        "INVOICE": "Invoice",
+        "CREDIT": "Credit note",
+        "RETURN": "Return",
+        "OTHER": "Other"
+      }
+    }
+  },
+  "settings": {
+    "title": "Care Connect settings",
+    "subtitle": "How long an order may wait for its invoice before it needs attention.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to the Care Connect settings",
+      "deniedHint": "Changing the aging days needs the manager grant (CareConnectSupport · Manage). Ask your administrator.",
+      "unreachableTitle": "Could not check your access",
+      "unreachableHint": "The server did not answer. Try again in a moment."
+    },
+    "label": "Aging days",
+    "help": "An order not invoiced this many days after it landed is listed under \"Needs attention\".",
+    "range": "A whole number from {{range}}. Default {{default}}.",
+    "was": "Was {{value}}",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Aging days saved",
+    "savedDetail": "The list reads the new value from now on.",
+    "discard": "Discard",
+    "notSaved": "The setting was not saved",
+    "failed": "The setting could not be read",
+    "reading": "Reading the setting…",
+    "fixFirst": "Fix the value first.",
+    "nothingChanged": "Nothing changed.",
+    "lastChanged": "Last changed by {{user}} at {{at}}",
+    "problem": {
+      "missing": "Enter a number of days.",
+      "notNumber": "Enter a number.",
+      "notWhole": "Enter a whole number of days.",
+      "outOfRange": "Enter a number from {{range}}."
+    },
+    "log": {
+      "title": "Changes",
+      "none": "No change yet: the default applies.",
+      "old": "From",
+      "new": "To",
+      "by": "By",
+      "at": "When"
+    }
+  }
+}

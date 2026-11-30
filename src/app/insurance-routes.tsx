@@ -42,5 +42,20 @@ export const insuranceRoute: RouteObject = {
       path: 'patterns/reveals',
       lazy: async () => ({ Component: (await import('@/features/insurance/patterns/RevealLogPage')).default }),
     },
+
+    // 4569 · Bupa Care Connect (BackOffice spec 4563) — the list (`?view=&reason=&from=&to=&store=&status=&q=&page=`), the
+    // manager's aging setting (`care-connect/settings`, a static leaf ranked above the param), and one order's case.
+    {
+      path: 'care-connect',
+      lazy: async () => ({ Component: (await import('@/features/insurance/care-connect/CareConnectListPage')).default }),
+    },
+    {
+      path: 'care-connect/settings',
+      lazy: async () => ({ Component: (await import('@/features/insurance/care-connect/CareConnectSettingsPage')).default }),
+    },
+    {
+      path: 'care-connect/:documentNo',
+      lazy: async () => ({ Component: (await import('@/features/insurance/care-connect/CareConnectCasePage')).default }),
+    },
   ],
 }

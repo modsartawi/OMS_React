@@ -22,7 +22,9 @@ const REVEALS = 'insurance-patterns:menu.reveals'
 describe('924 — the manager’s two leaves', () => {
   it('sit in the Insurance group at /insurance/patterns/settings and /insurance/patterns/reveals', () => {
     const group = MENU.find((g) => g.labelKey === GROUP)
-    expect(leaves([group!]).map((l) => [l.labelKey, l.routerLink])).toEqual([
+    // The pattern leaves only: the group also holds other consoles' leaves (4569's Care Connect), pinned by their own tests.
+    const patternLeaves = leaves([group!]).filter((l) => l.labelKey.startsWith('insurance-patterns:'))
+    expect(patternLeaves.map((l) => [l.labelKey, l.routerLink])).toEqual([
       [CASES, '/insurance/patterns'],
       [SETTINGS, '/insurance/patterns/settings'],
       [REVEALS, '/insurance/patterns/reveals'],

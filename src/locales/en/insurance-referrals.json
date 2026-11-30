@@ -1,0 +1,304 @@
+{
+  "title": "Tawuniya referrals",
+  "subtitle": "Every hand-over to Tawuniya (Waseel Jisr), with its invoice and what Tawuniya holds now.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to Tawuniya referrals",
+    "deniedHint": "This console needs the referral support grant (InsuranceReferralSupport · View). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "referrals": "Tawuniya referrals"
+  },
+  "tile": {
+    "label": "Hand-overs by reason",
+    "attention": "Needs attention",
+    "UNANSWERED": "No answer from Tawuniya",
+    "HELD_ON_UNFINISHED": "Held on an unfinished invoice",
+    "UNJUDGED": "Cannot be judged",
+    "CANCEL_FAILED": "CANCEL failed",
+    "all": "All hand-overs"
+  },
+  "filters": {
+    "label": "Filters",
+    "search": "Search",
+    "searchHint": "Episode, member id or invoice number. A search covers all dates.",
+    "from": "From",
+    "to": "To",
+    "store": "Store",
+    "status": "Hand-over",
+    "any": "All",
+    "clear": "Clear filters",
+    "reversed": "The end is before the start.",
+    "tooLong": "At most {{days}} days."
+  },
+  "status": {
+    "PENDING": "Pending",
+    "HELD": "Held by Tawuniya",
+    "GIVEN_BACK": "Given back",
+    "FAILED": "Never taken",
+    "unknown": "Unknown status"
+  },
+  "reason": {
+    "UNANSWERED": "No answer from Tawuniya",
+    "HELD_ON_UNFINISHED": "Held on an invoice that never completed",
+    "UNJUDGED": "Cannot be judged automatically",
+    "CANCEL_FAILED": "CANCEL failed",
+    "unknown": "Other reason"
+  },
+  "hqState": {
+    "COMPLETED": "Completed",
+    "NOT_AT_HQ": "Not at HQ yet",
+    "none": "No invoice",
+    "unknown": "Unknown"
+  },
+  "storeState": {
+    "Completed": "Completed",
+    "OpenOnTill": "Open on a till",
+    "NeverCompleted": "Never completed",
+    "Unreachable": "Store unreachable",
+    "NotInFleet": "Not a readable store",
+    "none": "Not read",
+    "unknown": "Unknown store answer"
+  },
+  "rowAction": {
+    "DISPENSE": "Dispense",
+    "CANCEL": "Cancel",
+    "unknown": "Other"
+  },
+  "rowStatus": {
+    "PENDING": "Pending",
+    "SENT": "Sent",
+    "FAILED": "Failed",
+    "unknown": "Unknown"
+  },
+  "actReason": {
+    "TILL_HUNG": "Till hung or crashed during the sale",
+    "VOIDED_NO_ANSWER": "Invoice voided after no answer",
+    "CANCEL_FAILED": "Compensating CANCEL failed",
+    "PHARMACIST_REQUEST": "Pharmacist request (invoice never completed)",
+    "TAWUNIYA_CONFIRMED_TOOK": "Tawuniya confirmed it took it",
+    "TAWUNIYA_CONFIRMED_NEVER": "Tawuniya confirmed it never reached it",
+    "RESEND": "Re-sent a failed CANCEL",
+    "unknown": "Other reason"
+  },
+  "outcome": {
+    "COMPLETED_RETURN_IT": "Completed: return it",
+    "OPEN_ON_TILL": "Open on a till",
+    "STORE_UNREACHABLE": "Store unreachable",
+    "NOT_IN_FLEET": "Not a readable store",
+    "NOTHING_OUTSTANDING": "Nothing to give back",
+    "REASON_REQUIRED": "Reason required",
+    "GIVEN_BACK": "Given back",
+    "NEVER_REACHED": "Never reached Tawuniya",
+    "UNRESOLVED": "Partly unresolved",
+    "REFERENCE_REQUIRED": "Reference required",
+    "VERDICT_REQUIRED": "Verdict required",
+    "ATTEMPT_NOT_FOUND": "No such attempt",
+    "NOT_PENDING": "Already settled",
+    "NOT_A_HAND_OVER": "Not a hand-over",
+    "SETTLED_TOOK": "Recorded as taken",
+    "RESENT": "Re-sent",
+    "unknown": "Other outcome"
+  },
+  "age": {
+    "minutes_one": "{{n}} minute",
+    "minutes_other": "{{n}} minutes",
+    "hours_one": "{{n}} hour",
+    "hours_other": "{{n}} hours",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days"
+  },
+  "col": {
+    "episode": "Episode",
+    "member": "Member id",
+    "store": "Store",
+    "invoice": "Invoice",
+    "invoiceState": "Invoice at HQ",
+    "status": "Hand-over",
+    "medications": "Medications",
+    "age": "Age",
+    "why": "Why it needs attention"
+  },
+  "list": {
+    "count_one": "{{n}} hand-over",
+    "count_other": "{{n}} hand-overs",
+    "range": "Handed over {{range}}",
+    "reading": "Reading…",
+    "failed": "The hand-overs could not be read",
+    "empty": "No hand-over matches these filters.",
+    "emptyAttention": "No hand-over needs attention over these dates.",
+    "openCase": "Open episode {{episode}}",
+    "note": "The invoice column is the last state head office knows; a case reads each selling store live. Give back, settle and re-send need the Act grant.",
+    "medication": "{{item}} ×{{qty}}",
+    "medicationTitle": "Tawuniya service {{service}}"
+  },
+  "case": {
+    "back": "Back to the list",
+    "title": "Episode {{episode}}",
+    "reading": "Reading the episode from Tawuniya and the stores…",
+    "readAgain": "Read again",
+    "failed": "The episode could not be read",
+    "notFound": "No hand-over of ours on episode {{episode}}.",
+    "badNumber": "This address does not name an episode.",
+    "member": "Member id",
+    "policy": "Policy",
+    "notRead": "Not read",
+    "eligibility": "Eligibility check",
+    "store": "Store",
+    "status": "Hand-over",
+    "live": {
+      "title": "What Tawuniya holds now",
+      "readAt": "Read live from Tawuniya at {{at}}",
+      "failed": "Tawuniya could not be read",
+      "episodeStatus": "Episode {{status}} · {{provider}}",
+      "none": "Tawuniya lists no medication on this episode.",
+      "medication": "Medication",
+      "approved": "Approved",
+      "remaining": "Remaining",
+      "ours": "Dispensed by us",
+      "elsewhere": "Elsewhere",
+      "ourRecords": "Held per our rows",
+      "rejected": "Rejected by Tawuniya"
+    },
+    "invoices": {
+      "title": "Invoices and returns",
+      "none": "No invoice on this episode.",
+      "invoice": "Invoice",
+      "storeRead": "At the store (live)",
+      "atHq": "At HQ",
+      "amount": "Amount",
+      "patientShare": "Patient share",
+      "creditNotes": "Credit notes",
+      "noInvoice": "No invoice",
+      "storeAndStatus": "Store {{store}} · {{status}}",
+      "note": "An invoice opens the web OMS document family page. The store state was read live from the selling store when the case opened."
+    },
+    "timeline": {
+      "title": "Our hand-over timeline",
+      "none": "No row of ours on this episode.",
+      "at": "When",
+      "action": "Action",
+      "medication": "Medication",
+      "where": "Store · invoice",
+      "detail": "Detail",
+      "attempt": "Attempt {{id}}",
+      "refund": "Refund {{no}}",
+      "staff": "Staff {{staff}}",
+      "supportAct": "Support act",
+      "actBy": "by {{user}} · {{reason}}",
+      "guardCheck": "Guard check {{id}}",
+      "guardDecision": "Guard decision {{id}}",
+      "guardUnchecked": "Dispensed without a guard check",
+      "eligibility": "Eligibility {{id}}"
+    }
+  },
+  "banner": {
+    "GiveBack": {
+      "title": "Invoice {{trx}} never completed at store {{store}}: its hand-over can be given back.",
+      "hint": "The store was read live when the case opened, and is read again inside the act. Give back reads Tawuniya first: if it took the hand-over, it is CANCELled; if it never did, it is closed as never reached."
+    },
+    "ReturnInstead": {
+      "title": "Give back is not possible: invoice {{trx}} completed at store {{store}}.",
+      "hint": "A medication on a completed invoice comes back only through a return of that invoice at the store. The return tells Tawuniya by itself."
+    },
+    "VoidAtTill": {
+      "title": "Invoice {{trx}} is still open on a till at store {{store}}.",
+      "hint": "Void it at the till: the till's own void gives the hand-over back, so the two never race."
+    },
+    "Settle": {
+      "title": "A hand-over on invoice {{trx}} has no answer that can be judged.",
+      "hint": "Confirm with Tawuniya whether our attempt landed, then settle it. \"Tawuniya took it\" is followed by a give-back when the invoice never completed; \"never reached\" closes it with nothing sent."
+    },
+    "Resend": {
+      "title": "Tawuniya refused the CANCEL of invoice {{trx}} and still holds its quantity.",
+      "hint": "Re-send the CANCEL. Only what is still outstanding is sent."
+    },
+    "StoreUnreachable": {
+      "title": "Store {{store}} could not be read, so whether invoice {{trx}} completed is unknown.",
+      "hint": "Give back stays closed until the store answers: an unreachable store is never read as \"not completed\". Read it again when the store is online."
+    },
+    "Nothing": {
+      "title": "Nothing to do.",
+      "hint": "No invoice on this episode needs support."
+    },
+    "unknown": {
+      "title": "The server named an action this page does not know.",
+      "hint": "Nothing is offered here. Refresh the page, or ask IT."
+    },
+    "button": {
+      "giveBack": "Give back",
+      "settle": "Settle by hand",
+      "resend": "Re-send CANCEL",
+      "readAgain": "Read the store again"
+    },
+    "why": {
+      "needsAct": "Needs the Act grant",
+      "completed": "Completed invoice: return it",
+      "openOnTill": "Open on a till: void it there",
+      "noAttempt": "No pending hand-over to settle"
+    }
+  },
+  "dialog": {
+    "refused": "Refused",
+    "failed": "The request failed",
+    "noStoreRead": "This hand-over names no invoice, so no store was read.",
+    "storeOf": "Store {{store}}",
+    "readAtOpen": "Store read when the case opened:",
+    "readInAct": "Store read inside the act:",
+    "noLines": "Nothing is held on this invoice.",
+    "medication": "Medication",
+    "held": "Held on this invoice",
+    "pending": "Not known to be taken",
+    "close": "Close",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "reason": "Reason",
+    "choose": "Choose…",
+    "reference": "Ticket or call reference (optional)",
+    "referenceHint": "For example INC-20411.",
+    "problem": {
+      "reasonMissing": "Choose a reason.",
+      "attemptMissing": "Choose the hand-over to settle.",
+      "verdictMissing": "Choose what Tawuniya confirmed.",
+      "referenceMissing": "Write who at Tawuniya confirmed it, and how.",
+      "referenceTooLong": "At most {{max}} characters."
+    },
+    "result": {
+      "givenBack": "Given back",
+      "neverReached": "Never reached Tawuniya",
+      "unresolved": "Left for support"
+    }
+  },
+  "giveBack": {
+    "title": "Give back invoice {{trx}}",
+    "send": "Give back",
+    "note": "The whole invoice is given back, never part of it and never another invoice's lines. A PENDING hand-over is read back from Tawuniya first."
+  },
+  "settle": {
+    "title": "Settle by hand · invoice {{trx}}",
+    "send": "Settle",
+    "attempt": "Hand-over",
+    "attemptOption": "{{at}} · ×{{qty}} · {{id}}",
+    "verdict": "What did Tawuniya confirm?",
+    "reference": "Who confirmed it, and how (required)",
+    "referenceHint": "For example: Tawuniya provider desk, call 30 Nov 10:20, agent Sara.",
+    "followedBy": "Then given back:",
+    "verdicts": {
+      "TOOK": {
+        "title": "Tawuniya took it",
+        "note": "Marked sent, then given back at once when the invoice never completed."
+      },
+      "NEVER_REACHED": {
+        "title": "It never reached Tawuniya",
+        "note": "Marked failed. Nothing is sent to Tawuniya."
+      }
+    }
+  },
+  "resend": {
+    "title": "Re-send the CANCEL of invoice {{trx}}",
+    "send": "Re-send",
+    "note": "Only the quantity Tawuniya still holds on this invoice is cancelled again."
+  }
+}

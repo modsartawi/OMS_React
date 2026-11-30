@@ -43,6 +43,17 @@ export const insuranceRoute: RouteObject = {
       lazy: async () => ({ Component: (await import('@/features/insurance/patterns/RevealLogPage')).default }),
     },
 
+    // 4567 · Tawuniya referrals (BackOffice spec 4563) — the list (`?view=&reason=&from=&to=&store=&status=&q=&page=`) and
+    // one episode's case. The param is the only leaf under `referrals/`, so no static word is ever read as an episode.
+    {
+      path: 'referrals',
+      lazy: async () => ({ Component: (await import('@/features/insurance/referrals/ReferralsListPage')).default }),
+    },
+    {
+      path: 'referrals/:episodeNumber',
+      lazy: async () => ({ Component: (await import('@/features/insurance/referrals/ReferralCasePage')).default }),
+    },
+
     // 4569 · Bupa Care Connect (BackOffice spec 4563) — the list (`?view=&reason=&from=&to=&store=&status=&q=&page=`), the
     // manager's aging setting (`care-connect/settings`, a static leaf ranked above the param), and one order's case.
     {

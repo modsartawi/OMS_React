@@ -8,6 +8,9 @@ import { canManagePatterns } from '@/features/insurance/patterns/access'
 // 4569 · Bupa Care Connect (BackOffice spec 4563; 4568's seed `CareConnectSupport:03` view, `:01` manage)
 import { Stethoscope, Timer } from 'lucide-react'
 import { canManageCareConnect, canViewCareConnect } from '@/features/insurance/care-connect/access'
+// 4567 · Tawuniya referrals (BackOffice spec 4563; 4564's seed `InsuranceReferralSupport:03` view, `:06` act)
+import { HandHelping } from 'lucide-react'
+import { canViewReferrals } from '@/features/insurance/referrals/access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -48,6 +51,15 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: FileClock,
       routerLink: '/insurance/patterns/reveals',
       requires: canManagePatterns,
+    },
+
+    // 4567 · Tawuniya referrals (`insurance-referrals:menu.referrals`, `/insurance/referrals`; a case lights it). The View
+    // key opens it; the acts need Act on the page.
+    {
+      labelKey: 'insurance-referrals:menu.referrals',
+      icon: HandHelping,
+      routerLink: '/insurance/referrals',
+      requires: canViewReferrals,
     },
 
     // 4569 · Bupa Care Connect (`care-connect:menu.careConnect`, `/insurance/care-connect`; a case lights it). Read-only.

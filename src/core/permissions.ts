@@ -154,6 +154,10 @@ export const SCREEN_KEYS = [
   // (the list, a case), `01` manage (the aging days).
   'CareConnectSupport:03',
   'CareConnectSupport:01',
+  // Tawuniya referral support (BackOffice spec 4563, ticket 4564's seed): `BackOfficeScreen[InsuranceReferralSupport, 03]`
+  // view (the list, a case), `06` act (give back, settle by hand, re-send).
+  'InsuranceReferralSupport:03',
+  'InsuranceReferralSupport:06',
   // Parked returns (BackOffice spec 4212, ticket 4218's seed): `BackOfficeScreen[ParkedReturns, 03]` view, `06` settle.
   'ParkedReturns:03',
   'ParkedReturns:06',

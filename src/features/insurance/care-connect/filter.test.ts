@@ -3,7 +3,7 @@
  * carry the server's counts, and its filters live in the URL and reach the door as 4568's query.
  */
 import { describe, expect, it } from 'vitest'
-import { activeTile, changeFilter, filtersFromParams, filtersToParams, listQuery, NO_FILTERS, PAGE_SIZE, periodProblem, selectTile, tiles } from './filter'
+import { activeTile, changeFilter, filtersFromParams, filtersToParams, listQuery, NO_FILTERS, PAGE_SIZE, periodProblem, fromMax, selectTile, tiles } from './filter'
 
 const COUNTS = { needsAttention: 3, refuseGuard: 1, lineDiffers: 4, returnInProgress: 1, notInvoiced: 1, all: 212 }
 
@@ -79,5 +79,18 @@ describe('the door’s query', () => {
     expect(periodProblem({ from: '2026-08-01', to: '2026-11-30' })).toBe('tooLong')
     expect(periodProblem({ from: '2026-09-01', to: '2026-11-30' })).toBeNull()
     expect(periodProblem({ from: '', to: '2026-11-30' })).toBeNull()
+  })
+
+  it('a From with no To is checked against today, as the server reads a blank To (code review)', () => {
+    const today = '2026-11-30'
+    expect(periodProblem({ from: '2026-12-05', to: '' }, today)).toBe('reversed')
+    expect(periodProblem({ from: '2026-08-01', to: '' }, today)).toBe('tooLong')
+    expect(periodProblem({ from: '2026-09-01', to: '' }, today)).toBeNull()
+    expect(periodProblem({ from: '', to: '' }, today)).toBeNull()
+  })
+
+  it('the From input reaches no later than the To, or today when To is blank', () => {
+    expect(fromMax({ to: '2026-11-20' }, '2026-11-30')).toBe('2026-11-20')
+    expect(fromMax({ to: '' }, '2026-11-30')).toBe('2026-11-30')
   })
 })

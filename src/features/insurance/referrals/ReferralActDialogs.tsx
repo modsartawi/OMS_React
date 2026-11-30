@@ -36,6 +36,7 @@ import {
   outcomeTone,
   resendProblems,
   sentenceIn,
+  settleShown,
   settleProblems,
   type ActProblem,
   type GiveBackForm,
@@ -187,11 +188,18 @@ function GiveBackOutcome({ result }: { result: ReferralGiveBackResult }) {
 function SettleOutcome({ result }: { result: ReferralSettleResult }) {
   const { t } = useTranslation('insurance-referrals')
   const lang = useLang()
+  const shown = settleShown(result)
   return (
-    <div className="flex flex-col gap-2" data-testid="referral-act-result" data-outcome={result.outcome}>
+    <div className="flex flex-col gap-2" data-testid="referral-act-result" data-outcome={result.outcome} data-shown={shown.outcome}>
       <p className="flex flex-wrap items-center gap-2">
-        <StatusBadge sev={outcomeTone(result.outcome)}>{outcomeText(t, result.outcome)}</StatusBadge>
-        {result.message && <bdi className="text-sm">{sentenceIn(result.message, lang)}</bdi>}
+        <StatusBadge sev={outcomeTone(shown.outcome)}>{outcomeText(t, shown.outcome)}</StatusBadge>
+        {shown.giveBackBlocked ? (
+          <span className="text-sm" data-testid="referral-settle-give-back-blocked">
+            {t('settle.giveBackBlocked', { trx: fsi(result.trxNumber) })}
+          </span>
+        ) : (
+          result.message && <bdi className="text-sm">{sentenceIn(result.message, lang)}</bdi>
+        )}
       </p>
       {!result.giveBack &&
         result.storeReads.map((r, i) => <StoreReadLine key={`${r.storeCode}-${i}`} read={r} label={t('dialog.readInAct')} />)}

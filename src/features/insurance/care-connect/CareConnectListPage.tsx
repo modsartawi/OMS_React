@@ -21,6 +21,7 @@ import { TD, TH } from '@/core/ui/sheet-table'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { formatRange, fsi } from '@/core/util/bidi'
+import { sentenceIn } from '@/core/util/bilingual'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import { formatFigure } from '@/core/util/number-format'
 import { useDebounced } from '@/core/util/use-debounced'
@@ -29,6 +30,7 @@ import { careConnectApi, listKey } from './api'
 import {
   changeFilter,
   filtersFromParams,
+  fromMax,
   filtersToParams,
   listQuery,
   MAX_RANGE_DAYS,
@@ -40,7 +42,8 @@ import {
   type ListFilters,
 } from './filter'
 import { CARE_CONNECT_SETTINGS_PATH, careConnectCasePath } from './paths'
-import { counted, reasonSev, reasonText, statusSev, statusText } from './words'
+import { caseLang } from './sections'
+import { counted, reasonSev, reasonText, statusSev, statusText, tileText } from './words'
 
 /**
  * **Bupa Care Connect** (ticket 4569; BackOffice spec 4563, door 4568 `GET CareConnectSupport/List`): the insurance team's
@@ -60,7 +63,8 @@ export default function CareConnectListPage() {
 }
 
 function ListBody() {
-  const { t } = useTranslation('care-connect')
+  const { t, i18n } = useTranslation('care-connect')
+  const lang = caseLang(i18n.language)
   const permissions = usePermissions()
   const { query: filters, update, changedFromOutside } = useUrlQuery(filtersFromParams, filtersToParams)
 
@@ -129,7 +133,7 @@ function ListBody() {
             <span className="text-lg font-semibold tabular-nums">
               <Ltr>{page ? formatFigure(tile.count) : ''}</Ltr>
             </span>
-            <span className="text-xs">{tile.id === 'NOT_INVOICED' ? t('tile.NOT_INVOICED', { days: fsi(agingDays) }) : t(`tile.${tile.id}`)}</span>
+            <span className="text-xs">{tileText(t, tile.id, page ? agingDays : null)}</span>
           </Chip>
         ))}
       </div>
@@ -139,7 +143,7 @@ function ListBody() {
           <Input value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} dir="ltr" type="search" data-testid="care-connect-search" />
         </Field>
         <Field label={t('filters.from')} className="w-40">
-          <Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} dir="ltr" data-testid="care-connect-from" />
+          <Input type="date" value={filters.from} max={fromMax(filters)} onChange={(e) => set({ from: e.target.value })} dir="ltr" data-testid="care-connect-from" />
         </Field>
         <Field
           label={t('filters.to')}
@@ -189,7 +193,7 @@ function ListBody() {
       </div>
 
       {problem !== null ? null : list.isError ? (
-        <ErrorBanner title={t('list.failed')} message={apiErrorMessage(list.error, t('list.failed'))} className="p-3" />
+        <ErrorBanner title={t('list.failed')} message={sentenceIn(apiErrorMessage(list.error, t('list.failed')), lang, '/')} className="p-3" />
       ) : page && page.rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-testid="care-connect-empty">
           {filters.view === 'attention' && !filters.reason ? t('list.emptyAttention') : t('list.empty')}

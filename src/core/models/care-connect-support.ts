@@ -192,6 +192,9 @@ export interface CareConnectCaseGuards {
   failure: string
   blocksInvoicing: boolean
   findings: CareConnectGuardFinding[]
+  /** Null when the findings were read; else why not (spec 4563 code review). The findings are then empty and
+   *  `blocksInvoicing` says nothing: the section is unknown, not clear. */
+  unavailable: CareConnectRefusal | null
 }
 
 /** `GET CareConnectSupport/Case/{documentNo}`. */
@@ -210,6 +213,8 @@ export interface CareConnectCase {
   lines: CareConnectCaseLine[]
   money: CareConnectCaseMoney
   documents: CareConnectCaseDocument[]
+  /** Null when the documents were read; else why not (`documents` is then empty; spec 4563 code review). */
+  documentsUnavailable: CareConnectRefusal | null
   guards: CareConnectCaseGuards
 }
 

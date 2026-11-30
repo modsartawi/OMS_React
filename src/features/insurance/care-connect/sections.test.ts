@@ -98,6 +98,7 @@ const guards = (over: Partial<CareConnectCaseGuards> = {}): CareConnectCaseGuard
   failure: '',
   blocksInvoicing: true,
   findings: [],
+  unavailable: null,
   ...over,
 })
 
@@ -109,6 +110,16 @@ describe('guard findings', () => {
   it('an order never checked says that, not "no findings"', () => {
     expect(guardSection(guards({ state: 'none', checkedAt: null, blocksInvoicing: false }), 'en')).toMatchObject({ kind: 'empty', why: 'notChecked' })
     expect(guardSection(guards({ state: 'unchecked', blocksInvoicing: false }), 'en')).toMatchObject({ kind: 'empty', why: 'notChecked' })
+  })
+
+  it('state `none` with a check time is a check that found nothing, not "not checked" (code review)', () => {
+    expect(guardSection(guards({ state: 'none', checkedAt: '2026-11-28T09:20:00', blocksInvoicing: false }), 'en')).toEqual({ kind: 'empty', why: 'noFindings', blocksInvoicing: false })
+  })
+
+  it('findings that could not be read: unknown, never clear, and blocksInvoicing is not trusted', () => {
+    const unavailable = { code: 'GUARDS_READ_FAILED', english: 'The guard findings could not be read: timeout', arabic: 'تعذرت قراءة نتائج الضوابط: timeout' }
+    expect(guardSection(guards({ state: 'none', checkedAt: null, blocksInvoicing: false, unavailable }), 'en')).toEqual({ kind: 'unknown', refusal: unavailable, blocksInvoicing: false })
+    expect(guardSection(guards({ blocksInvoicing: true, findings: [finding()], unavailable }), 'ar')).toEqual({ kind: 'unknown', refusal: unavailable, blocksInvoicing: false })
   })
 
   it('a check still waiting for its answer says so, and that it holds invoicing', () => {
@@ -127,9 +138,9 @@ describe('guard findings', () => {
     )
     expect(section.kind).toBe('findings')
     if (section.kind !== 'findings') return
-    expect(section.rows.map((r) => [r.heading, r.text, r.tone, r.blocksInvoicing])).toEqual([
-      ['REFUSE · BRE-REFILL-07', 'إعادة صرف نفس الفئة خلال ٢١ يومًا', 'bad', true],
-      ['WARN · BRE-QTY-02', 'الكمية أكثر من المرسل', 'warn', false],
+    expect(section.rows.map((r) => [r.severity, r.ruleId, r.text, r.tone, r.blocksInvoicing])).toEqual([
+      ['REFUSE', 'BRE-REFILL-07', 'إعادة صرف نفس الفئة خلال ٢١ يومًا', 'bad', true],
+      ['WARN', 'BRE-QTY-02', 'الكمية أكثر من المرسل', 'warn', false],
     ])
     expect(section.blocksInvoicing).toBe(true)
   })
@@ -176,10 +187,25 @@ describe('money', () => {
     expect(section.agrees).toBe(false)
   })
 
-  it('a figure not known on one side is no difference', () => {
+  it('a figure not known on one side is no difference, and is marked not compared', () => {
     const section = moneySection(money({ stored: { ...figures(412.6, 34.5), deductibleBase: 391.97 } }))
     if (section.kind !== 'figures') throw new Error('figures expected')
-    expect(section.rows.find((r) => r.key === 'deductibleBase')?.differs).toBe(false)
+    expect(section.rows.map((r) => [r.key, r.compared, r.differs])).toEqual([
+      ['gross', true, false],
+      ['deductibleBase', false, false],
+      ['deductible', true, false],
+      ['patientShare', true, false],
+      ['insurerShare', true, false],
+    ])
+    expect(section.agrees).toBe(true)
+  })
+
+  it('agrees only over figures known on both sides: none compared is no agreement (code review)', () => {
+    const blank = { gross: null, deductibleBase: null, deductible: null, patientShare: null, insurerShare: null }
+    const section = moneySection(money({ stored: figures(412.6, 34.5), priced: blank }))
+    if (section.kind !== 'figures') throw new Error('figures expected')
+    expect(section.rows.every((r) => !r.compared)).toBe(true)
+    expect(section.agrees).toBe(false)
   })
 
   it('an engine refusal: the stored figures only, and no claim that they agree', () => {

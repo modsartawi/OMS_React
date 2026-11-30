@@ -1,12 +1,12 @@
 /**
  * Ticket 4567 (BackOffice spec 4563) — the Tawuniya console's two addresses: the list and one episode's case, both under
  * the Insurance area's one route file. `:episodeNumber` never swallows a static leaf of the area, a case asks the door
- * only for an episode number it can name, and an invoice links to the document family page.
+ * only for an episode number it can name.
  */
 import { matchRoutes, type RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { insuranceRoute } from '@/app/insurance-routes'
-import { episodeNumberOf, invoiceFamilyPath, REFERRALS_PATH, referralCasePath } from './paths'
+import { episodeNumberOf, REFERRALS_PATH, referralCasePath } from './paths'
 
 const routes: RouteObject[] = [{ path: '/', children: [insuranceRoute] }]
 const leaf = (url: string) => matchRoutes(routes, url)?.at(-1)
@@ -68,12 +68,5 @@ describe('the episode number an address names', () => {
 
   it('is escaped in a case link', () => {
     expect(referralCasePath('A#1')).toBe('/insurance/referrals/A%231')
-  })
-})
-
-describe('an invoice links to the document family page', () => {
-  it('the document page’s family section', () => {
-    expect(invoiceFamilyPath('P077-0412-88231')).toBe('/oms/document/P077-0412-88231#doc-family')
-    expect(invoiceFamilyPath('A B')).toBe('/oms/document/A%20B#doc-family')
   })
 })

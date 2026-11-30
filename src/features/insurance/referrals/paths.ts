@@ -1,6 +1,5 @@
 /**
- * The Tawuniya referrals console's addresses (ticket 4567; `app/insurance-routes.tsx` mounts them) and the page an invoice
- * links out to. Pure.
+ * The Tawuniya referrals console's addresses (ticket 4567; `app/insurance-routes.tsx` mounts them) Pure.
  */
 
 export const REFERRALS_PATH = '/insurance/referrals'
@@ -19,6 +18,3 @@ export function episodeNumberOf(param: string | undefined): string | null {
   const typed = (param ?? '').trim()
   return EPISODE_NUMBER.test(typed) ? typed : null
 }
-
-/** The web OMS document family page (spec 3953: the document page's `#doc-family` section) of an invoice. */
-export const invoiceFamilyPath = (trxNumber: string) => `/oms/document/${encodeURIComponent(trxNumber)}#doc-family`

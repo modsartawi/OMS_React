@@ -200,6 +200,7 @@ function readGuards(v: unknown): CareConnectCaseGuards {
     failure: str(o.failure),
     blocksInvoicing: bool(o.blocksInvoicing),
     findings: list(o.findings, readFinding),
+    unavailable: readRefusal(o.unavailable),
   }
 }
 
@@ -220,6 +221,7 @@ export function readCase(v: unknown): CareConnectCase {
     lines: list(o.lines, readLine),
     money: readMoney(o.money),
     documents: list(o.documents, readDocument),
+    documentsUnavailable: readRefusal(o.documentsUnavailable),
     guards: readGuards(o.guards),
   }
 }

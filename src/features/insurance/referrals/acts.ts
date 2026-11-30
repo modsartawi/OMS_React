@@ -14,9 +14,11 @@ import {
   type GiveBackReason,
   type ReferralCaseInvoice,
   type ReferralMedication,
+  type ReferralSettleResult,
   type SettleVerdict,
 } from '@/core/models/insurance-referral-support'
 import type { Severity } from '@/core/ui/severity'
+import { sentenceIn as bilingual } from '@/core/util/bilingual'
 
 export type ActProblem = 'reasonMissing' | 'attemptMissing' | 'verdictMissing' | 'referenceMissing' | 'referenceTooLong'
 
@@ -90,17 +92,18 @@ export function resendBody(form: ResendForm): { reason: string; reference: strin
 export const actLines = (invoice: Pick<ReferralCaseInvoice, 'medications'>): ReferralMedication[] =>
   invoice.medications.filter((m) => m.outstanding > 0 || m.pending > 0)
 
+/** A server sentence (`English · Arabic`) in the page's language: `@/core/util/bilingual`'s, at the Tawuniya doors' ` · `. */
+export const sentenceIn = (sentence: string, lang: 'en' | 'ar'): string => bilingual(sentence, lang, '·')
+
 /**
- * A server sentence (`English · Arabic`) in the page's language. A sentence with no separator is shown whole, and a blank
- * half falls back to the other.
+ * What a settle's answer shows (spec 4563 code review). "Took it" while another support act holds the invoice answers
+ * `ACT_IN_PROGRESS` with no give-back: the settle STANDS (the hand-over is SENT), only the give-back after it did not run.
+ * It reads as settled, with that said beside it — never as a refusal.
  */
-export function sentenceIn(sentence: string, lang: 'en' | 'ar'): string {
-  const text = (sentence ?? '').trim()
-  const sep = /\s+·(?:\s+|$)/.exec(text)
-  if (!sep) return text
-  const en = text.slice(0, sep.index).trim()
-  const ar = text.slice(sep.index + sep[0].length).trim()
-  return lang === 'ar' ? ar || en : en || ar
+export function settleShown(result: Pick<ReferralSettleResult, 'outcome' | 'giveBack'>): { outcome: string; giveBackBlocked: boolean } {
+  return result.outcome === 'ACT_IN_PROGRESS' && !result.giveBack
+    ? { outcome: 'SETTLED_TOOK', giveBackBlocked: true }
+    : { outcome: result.outcome, giveBackBlocked: false }
 }
 
 /** The tone of an act's outcome: done, left for support, or nothing done. */
@@ -116,6 +119,8 @@ export function outcomeTone(outcome: string): Severity {
     case 'OPEN_ON_TILL':
     case 'STORE_UNREACHABLE':
     case 'NOT_IN_FLEET':
+    case 'ACT_IN_PROGRESS':
+    case 'CALL_IN_FLIGHT':
       return 'warn'
     default:
       return 'mute'

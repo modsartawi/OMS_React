@@ -13,11 +13,13 @@
 //   3. a reason tile narrows the list (reason in the URL and the query);
 //   4. the four prototype states, each from the server's allowedAction: GiveBack, ReturnInstead (disabled, "completed"),
 //      Settle, StoreUnreachable ("read the store again" reads the case again); View only → act buttons disabled with
-//      "needs the Act grant"; the invoice links to the document family page; a failed Tawuniya read still shows the rest;
+//      "needs the Act grant"; the invoice number is plain text to copy (no OMS page opens a till invoice — code review);
+//      a failed Tawuniya read still shows the rest; a refused list read shows the page's half of `English · Arabic`;
 //   5. with Act: Give back refuses to send without a reason, then POSTs { reason, reference } and shows GIVEN_BACK; the case
 //      is read again and the timeline carries the support act;
 //   6. a refused give-back shows the server's sentence (in the page's language) and its code;
-//   7. Settle POSTs { verdict, reason, reference } and shows the result;
+//   7. Settle POSTs { verdict, reason, reference } and shows the result; a "took it" answered ACT_IN_PROGRESS (another act
+//      holds the invoice) reads as settled, with the give-back not done (code review);
 //   8. no page errors.
 // It saves a screenshot of each state to `tools/.referrals-shots/`.
 //
@@ -111,6 +113,11 @@ const CASES = {
     invoices: [invoice({ trxNumber: 'D102-0101-00418', storeCode: 'D102', status: 'HELD', medications: [med('1', '100600', 28, 0)], storeRead: sread('D102', 'D102-0101-00418', 'Unreachable', '', ''), storeState: 'Unreachable', allowedAction: 'StoreUnreachable' })],
   }),
 }
+// REF-7742: unjudged, settled "took it" while another act holds the invoice: ACT_IN_PROGRESS, no give-back.
+CASES['REF-7742'] = () => ({
+  ...CASES['REF-7739'](), episodeNumber: 'REF-7742',
+  invoices: [invoice({ trxNumber: 'J031-0399-55121', storeCode: 'J031', medications: [med('4', '100500', 0, 2)], storeRead: sread('J031', 'J031-0399-55121', 'NeverCompleted', '', ''), storeState: 'NeverCompleted', pendingAttempts: [{ attemptId: '01JD9Z', action: 'DISPENSE', at: '2026-11-27T21:03:00', callOver: true, unjudged: true, quantity: 2 }], allowedAction: 'Settle' })],
+})
 // REF-7999: offered GiveBack, but the act's own store read finds it completed: the door refuses.
 CASES['REF-7999'] = () => ({ ...CASES['REF-7741'](), episodeNumber: 'REF-7999', invoices: [invoice({ trxNumber: 'P077-9999', storeRead: sread('P077', 'P077-9999', 'NeverCompleted'), storeState: 'NeverCompleted', allowedAction: 'GiveBack' })] })
 
@@ -134,7 +141,15 @@ async function open(dir, keys) {
     calls.push({ method: req.method(), p, q: url.searchParams, body: req.postData() })
     if (p === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: 'P001' }))
     if (p === 'Auth/Permissions') return route.fulfill(permissions(['DocumentList:03', ...keys]))
+    if (p === 'InsuranceReferralSupport/List' && url.searchParams.get('search') === 'BOOM')
+      return route.fulfill(envelope(null, { status: 400, success: false, message: 'The date range is longer than 92 days. · نطاق التاريخ أطول من 92 يومًا.', errors: [{ errorCode: 'REFERRAL_QUERY_INVALID', internalErrorCode: '', errorMessage: 'x' }] }))
     if (p === 'InsuranceReferralSupport/List') return route.fulfill(envelope(list(url.searchParams)))
+    if (p === 'InsuranceReferralSupport/Attempts/01JD9Z/Settle')
+      return route.fulfill(envelope({
+        attemptId: '01JD9Z', trxNumber: 'J031-0399-55121', verdict: 'TOOK', outcome: 'ACT_IN_PROGRESS',
+        message: 'Invoice J031-0399-55121 is being acted on by someone else right now. Open the case again in a moment to see the result. · الفاتورة J031-0399-55121 قيد المعالجة من مستخدم آخر الآن.',
+        storeReads: [], giveBack: null,
+      }))
     const c = /^InsuranceReferralSupport\/Case\/(.+)$/.exec(p)
     if (c && CASES[c[1]]) return route.fulfill(envelope(CASES[c[1]]()))
     if (p === 'InsuranceReferralSupport/Invoices/P077-0412-88231/GiveBack') {
@@ -223,8 +238,7 @@ for (const dir of ['ltr', 'rtl']) {
     await openCase(page, 'REF-7741')
     b = await banners(page)
     check(`${dir} 4 voided → GiveBack, disabled without Act`, b[0]?.[0] === 'GiveBack' && b[0][2] === true && b[0][3] !== '', JSON.stringify(b))
-    const href = await page.locator('[data-testid="referral-invoice-family"]').first().getAttribute('href')
-    check(`${dir} 4 invoice links to the family page`, href === '/oms/document/P077-0412-88231#doc-family', href)
+    check(`${dir} 4 invoice number is plain text, no OMS link`, (await page.locator('[data-testid="referral-invoice-family"]').count()) === 0 && (await page.locator('[data-testid="referral-invoice-number"]').first().innerText()).includes('P077-0412-88231'))
     check(`${dir} 4 store read shown live`, (await page.locator('[data-testid="referral-invoice"]').first().getAttribute('data-store-state')) === 'NeverCompleted')
     await page.screenshot({ path: `${SHOTS}/${dir}-case-giveback.png`, fullPage: true })
 
@@ -241,6 +255,12 @@ for (const dir of ['ltr', 'rtl']) {
     await settle(page)
     check(`${dir} 4 read again reads the case again`, calls.filter((c) => c.p === 'InsuranceReferralSupport/Case/REF-7740').length === before + 1)
     await page.screenshot({ path: `${SHOTS}/${dir}-case-unreachable.png`, fullPage: true })
+    // a refused list read: the page's half of `English · Arabic`
+    await page.goto(`${BASE}/insurance/referrals?q=BOOM`)
+    await page.locator('[role="alert"]').first().waitFor({ timeout: 10000 })
+    const listRefusal = await page.locator('[role="alert"]').first().innerText()
+    const [lMine, lOther] = (await page.evaluate(() => document.documentElement.lang)).startsWith('ar') ? ['نطاق التاريخ', 'The date range'] : ['The date range', 'نطاق التاريخ']
+    check(`${dir} 4 list refusal in the page's language only`, listRefusal.includes(lMine) && !listRefusal.includes(lOther), listRefusal)
     check(`${dir} 8 View: no POST, no page errors`, !calls.some((c) => c.method === 'POST') && errors.length === 0, errors.join(' | '))
     await context.close()
   }
@@ -303,6 +323,19 @@ for (const dir of ['ltr', 'rtl']) {
     const s = calls.find((c) => c.p.endsWith('/Settle'))
     check(`${dir} 7 settle POST`, s?.p === 'InsuranceReferralSupport/Attempts/01JD7K/Settle' && s?.body === '{"verdict":"NEVER_REACHED","reason":"TAWUNIYA_CONFIRMED_NEVER","reference":"Tawuniya provider desk, agent Sara"}', s?.body)
     await page.screenshot({ path: `${SHOTS}/${dir}-settle-result.png` })
+    await page.keyboard.press('Escape')
+
+    // 7. "took it" while another act holds the invoice: settled, the give-back not done
+    await openCase(page, 'REF-7742')
+    await page.locator('[data-testid="referral-banner-button"][data-kind="settle"]').click()
+    await page.locator('[data-testid="referral-settle-dialog"]').waitFor({ timeout: 5000 })
+    await page.locator('[data-verdict="TOOK"]').click()
+    await page.locator('[data-testid="referral-act-reference"]').fill('Tawuniya provider desk, agent Sara')
+    await page.locator('[data-testid="referral-act-send"]').click()
+    await page.locator('[data-testid="referral-act-result"]').waitFor({ timeout: 5000 })
+    const busy = page.locator('[data-testid="referral-act-result"]')
+    check(`${dir} 7 ACT_IN_PROGRESS after took it: settled, give-back not done`, (await busy.getAttribute('data-shown')) === 'SETTLED_TOOK' && (await page.locator('[data-testid="referral-settle-give-back-blocked"]').count()) === 1, await busy.innerText())
+    await page.screenshot({ path: `${SHOTS}/${dir}-settle-act-in-progress.png` })
     check(`${dir} 8 Act: no page errors`, errors.length === 0, errors.join(' | '))
     await context.close()
   }

@@ -25,7 +25,8 @@ import { formatFigure } from '@/core/util/number-format'
 import { useDebounced } from '@/core/util/use-debounced'
 import { canViewReferrals } from './access'
 import { listKey, referralsApi } from './api'
-import { changeFilter, filtersFromParams, filtersToParams, listQuery, MAX_RANGE_DAYS, NO_FILTERS, PAGE_SIZE, periodProblem, selectTile, tiles, type ListFilters } from './filter'
+import { sentenceIn } from './acts'
+import { changeFilter, filtersFromParams, filtersToParams, fromMax, listQuery, MAX_RANGE_DAYS, NO_FILTERS, PAGE_SIZE, periodProblem, selectTile, tiles, type ListFilters } from './filter'
 import { referralCasePath } from './paths'
 import { ageText, counted, hqStateSev, hqStateText, reasonSev, reasonText, statusSev, statusText } from './words'
 
@@ -48,7 +49,8 @@ export default function ReferralsListPage() {
 }
 
 function ListBody() {
-  const { t } = useTranslation('insurance-referrals')
+  const { t, i18n } = useTranslation('insurance-referrals')
+  const lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
   const { query: filters, update, changedFromOutside } = useUrlQuery(filtersFromParams, filtersToParams)
 
   // The search and the store are typed into drafts and reach the address once typing stops; Back or a pasted link moves
@@ -124,7 +126,7 @@ function ListBody() {
           <Input value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} dir="ltr" type="search" data-testid="referrals-search" />
         </Field>
         <Field label={t('filters.from')} className="w-40">
-          <Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} dir="ltr" data-testid="referrals-from" />
+          <Input type="date" value={filters.from} max={fromMax(filters)} onChange={(e) => set({ from: e.target.value })} dir="ltr" data-testid="referrals-from" />
         </Field>
         <Field
           label={t('filters.to')}
@@ -168,7 +170,7 @@ function ListBody() {
       </div>
 
       {problem !== null ? null : list.isError ? (
-        <ErrorBanner title={t('list.failed')} message={apiErrorMessage(list.error, t('list.failed'))} className="p-3" />
+        <ErrorBanner title={t('list.failed')} message={sentenceIn(apiErrorMessage(list.error, t('list.failed')), lang)} className="p-3" />
       ) : page && page.rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-testid="referrals-empty">
           {filters.view === 'attention' && !filters.reason ? t('list.emptyAttention') : t('list.empty')}

@@ -74,6 +74,10 @@ export const REFERRAL_ACT_CODES = [
   'NOT_A_HAND_OVER',
   'SETTLED_TOOK',
   'RESENT',
+  // Spec 4563 code review: Settle refuses while the hand-over's own call may still answer; GiveBack and ResendCancel
+  // refuse while another act holds the invoice — and a Settle "took it" answers it as its outcome (the settle stands).
+  'CALL_IN_FLIGHT',
+  'ACT_IN_PROGRESS',
 ] as const
 
 /** The read doors' refusal codes (`WaseelSupportCaseCodes`). */

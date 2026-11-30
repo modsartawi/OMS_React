@@ -7,6 +7,7 @@ import { CARE_CONNECT_REASONS, CARE_CONNECT_STATUSES } from '@/core/models/care-
 import type { Severity } from '@/core/ui/severity'
 import { fsi } from '@/core/util/bidi'
 import { formatFigure } from '@/core/util/number-format'
+import type { TileId } from './filter'
 import { LINE_OUTCOMES } from './sections'
 
 type T = TFunction
@@ -44,6 +45,15 @@ export function reasonSev(reason: string): Severity {
     default:
       return 'mute'
   }
+}
+
+/**
+ * A tile's words. "Not invoiced" names the aging days the server judged by — only once the list has answered: before
+ * that (`agingDays` null) it reads a neutral label, never "after 0 days" (spec 4563 code review).
+ */
+export function tileText(t: T, id: TileId, agingDays: number | null): string {
+  if (id !== 'NOT_INVOICED') return t(`tile.${id}`)
+  return agingDays === null ? t('tile.NOT_INVOICED_loading') : t('tile.NOT_INVOICED', { days: fsi(agingDays) })
 }
 
 export const outcomeText = (t: T, outcome: string) => (known(LINE_OUTCOMES, outcome) ? t(`outcome.${outcome}`) : t('outcome.unknown'))

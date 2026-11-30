@@ -100,6 +100,8 @@
     "NOT_A_HAND_OVER": "Not a hand-over",
     "SETTLED_TOOK": "Recorded as taken",
     "RESENT": "Re-sent",
+    "CALL_IN_FLIGHT": "Tawuniya may still answer",
+    "ACT_IN_PROGRESS": "Another act is running",
     "unknown": "Other outcome"
   },
   "age": {
@@ -173,7 +175,7 @@
       "creditNotes": "Credit notes",
       "noInvoice": "No invoice",
       "storeAndStatus": "Store {{store}} · {{status}}",
-      "note": "An invoice opens the web OMS document family page. The store state was read live from the selling store when the case opened."
+      "note": "An invoice number is shown as text to copy: a store till invoice has no web OMS page. The store state was read live from the selling store when the case opened."
     },
     "timeline": {
       "title": "Our hand-over timeline",
@@ -285,6 +287,7 @@
     "reference": "Who confirmed it, and how (required)",
     "referenceHint": "For example: Tawuniya provider desk, call 30 Nov 10:20, agent Sara.",
     "followedBy": "Then given back:",
+    "giveBackBlocked": "The give-back did not run: another act on invoice {{trx}} is running. Open the case again in a moment to see the result.",
     "verdicts": {
       "TOOK": {
         "title": "Tawuniya took it",

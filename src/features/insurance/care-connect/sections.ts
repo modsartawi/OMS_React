@@ -118,7 +118,6 @@ export interface FindingRow {
   lineLive: boolean
   severity: string
   ruleId: string
-  heading: string
   text: string
   tone: Severity
   exceptionId: string
@@ -130,6 +129,8 @@ export interface FindingRow {
 export type EmptyFindings = 'notChecked' | 'pending' | 'noFindings'
 
 export type GuardSection =
+  /** The findings could not be read: unknown, never clear — and nothing is said about invoicing. */
+  | { kind: 'unknown'; refusal: CareConnectRefusal; blocksInvoicing: false }
   | { kind: 'empty'; why: EmptyFindings; blocksInvoicing: boolean }
   | { kind: 'findings'; rows: FindingRow[]; blocksInvoicing: boolean }
 
@@ -141,12 +142,20 @@ export function severitySev(severity: string): Severity {
 
 const severityRank = (severity: string) => (severity.toUpperCase() === 'REFUSE' ? 0 : severity.toUpperCase() === 'WARN' ? 1 : 2)
 
+/**
+ * Why an empty findings list is empty. `none` is the server's default as well as "never checked", so it means not checked
+ * only while no check time is stamped; with one, the check ran and nothing fired (spec 4563 code review).
+ */
+function emptyWhy(guards: CareConnectCaseGuards): EmptyFindings {
+  if (guards.state === 'pending') return 'pending'
+  if (guards.state === 'unchecked' || guards.state === '') return 'notChecked'
+  if (guards.state === 'none') return guards.checkedAt ? 'noFindings' : 'notChecked'
+  return 'noFindings'
+}
+
 export function guardSection(guards: CareConnectCaseGuards, lang: CaseLang): GuardSection {
-  if (guards.findings.length === 0) {
-    const why: EmptyFindings =
-      guards.state === 'pending' ? 'pending' : guards.state === 'none' || guards.state === 'unchecked' || guards.state === '' ? 'notChecked' : 'noFindings'
-    return { kind: 'empty', why, blocksInvoicing: guards.blocksInvoicing }
-  }
+  if (guards.unavailable) return { kind: 'unknown', refusal: guards.unavailable, blocksInvoicing: false }
+  if (guards.findings.length === 0) return { kind: 'empty', why: emptyWhy(guards), blocksInvoicing: guards.blocksInvoicing }
   const rows = [...guards.findings]
     .sort(
       (a, b) =>
@@ -160,7 +169,6 @@ export function guardSection(guards: CareConnectCaseGuards, lang: CaseLang): Gua
       lineLive: f.lineLive,
       severity: f.severity,
       ruleId: f.ruleId,
-      heading: f.heading || [f.severity, f.ruleId].filter(Boolean).join(' · '),
       text: inLang(lang, f.en, f.ar),
       tone: severitySev(f.severity),
       exceptionId: f.exceptionId,
@@ -180,7 +188,9 @@ export interface MoneyRow {
   key: MoneyFigure
   stored: number | null
   priced: number | null
-  /** Both known, and apart by more than half a fils. */
+  /** Both sides known: the figure was compared. A figure with a side unknown is marked "not compared". */
+  compared: boolean
+  /** Compared, and apart by more than half a fils. */
   differs: boolean
 }
 
@@ -189,7 +199,7 @@ export type MoneySection =
   | {
       kind: 'figures'
       rows: MoneyRow[]
-      /** Priced by the engine, and every figure agrees with what is stored. */
+      /** Priced by the engine, at least one figure compared, and every compared figure agrees with what is stored. */
       agrees: boolean
       engineRefusal: CareConnectRefusal | null
       moneySource: string
@@ -197,7 +207,7 @@ export type MoneySection =
     }
 
 const HALF_FILS = 0.0005
-const apart = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(a - b) > HALF_FILS
+const apart = (a: number, b: number) => Math.abs(a - b) > HALF_FILS
 
 export function moneySection(money: CareConnectCaseMoney): MoneySection {
   if (!money.available) return { kind: 'unavailable', refusal: money.unavailable }
@@ -205,12 +215,14 @@ export function moneySection(money: CareConnectCaseMoney): MoneySection {
   const rows = MONEY_FIGURES.map((key) => {
     const stored = money.stored[key]
     const p = priced ? priced[key] : null
-    return { key, stored, priced: p, differs: apart(stored, p) }
+    const compared = stored !== null && p !== null
+    return { key, stored, priced: p, compared, differs: stored !== null && p !== null && apart(stored, p) }
   })
+  const comparedRows = rows.filter((r) => r.compared)
   return {
     kind: 'figures',
     rows,
-    agrees: priced !== null && rows.every((r) => !r.differs),
+    agrees: priced !== null && comparedRows.length > 0 && comparedRows.every((r) => !r.differs),
     engineRefusal: money.engineRefusal,
     moneySource: money.moneySource,
     headerConditions: money.headerConditions,

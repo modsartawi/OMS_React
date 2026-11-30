@@ -3,6 +3,7 @@
  * the body the doors of 4564/4566 read; and a server sentence (`English · Arabic`) shows in the page's language.
  */
 import { describe, expect, it } from 'vitest'
+import type { ReferralSettleResult } from '@/core/models/insurance-referral-support'
 import {
   actLines,
   EMPTY_GIVE_BACK,
@@ -14,6 +15,7 @@ import {
   resendProblems,
   sentenceIn,
   settleBody,
+  settleShown,
   settleProblems,
 } from './acts'
 
@@ -83,5 +85,30 @@ describe('what the dialogs show', () => {
     expect(['GIVEN_BACK', 'NEVER_REACHED', 'RESENT', 'SETTLED_TOOK'].map(outcomeTone)).toEqual(['ok', 'ok', 'ok', 'ok'])
     expect(['UNRESOLVED', 'COMPLETED_RETURN_IT', 'OPEN_ON_TILL', 'STORE_UNREACHABLE', 'NOT_IN_FLEET'].map(outcomeTone)).toEqual(['warn', 'warn', 'warn', 'warn', 'warn'])
     expect(['NOTHING_OUTSTANDING', 'SOMETHING_NEW'].map(outcomeTone)).toEqual(['mute', 'mute'])
+  })
+
+  it('another act running, or the call still answering, is a wait: amber (code review)', () => {
+    expect(['ACT_IN_PROGRESS', 'CALL_IN_FLIGHT'].map(outcomeTone)).toEqual(['warn', 'warn'])
+  })
+})
+
+describe('a settle’s answer (code review)', () => {
+  const settled = (outcome: string, giveBack: ReferralSettleResult['giveBack'] = null): ReferralSettleResult => ({
+    attemptId: 'A1',
+    trxNumber: 'T1',
+    verdict: 'TOOK',
+    outcome,
+    message: 'x · y',
+    storeReads: [],
+    giveBack,
+  })
+
+  it('"took it" while another act holds the invoice: settled, with the give-back not done', () => {
+    expect(settleShown(settled('ACT_IN_PROGRESS'))).toEqual({ outcome: 'SETTLED_TOOK', giveBackBlocked: true })
+  })
+
+  it('any other answer reads as itself', () => {
+    expect(settleShown(settled('NEVER_REACHED'))).toEqual({ outcome: 'NEVER_REACHED', giveBackBlocked: false })
+    expect(settleShown(settled('OPEN_ON_TILL'))).toEqual({ outcome: 'OPEN_ON_TILL', giveBackBlocked: false })
   })
 })

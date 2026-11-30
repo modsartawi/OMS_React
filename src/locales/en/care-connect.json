@@ -17,6 +17,7 @@
     "attention": "Needs attention",
     "REFUSE_GUARD": "REFUSE blocks invoicing",
     "NOT_INVOICED": "Not invoiced after {{days}} days",
+    "NOT_INVOICED_loading": "Not invoiced in time",
     "LINE_DIFFERS": "Line differs from Bupa",
     "RETURN_IN_PROGRESS": "Return in progress",
     "all": "All orders"
@@ -128,6 +129,7 @@
       "answered": "Answered by {{user}}: {{outcome}}",
       "unanswered": "Not answered yet",
       "lineGone": "Line no longer live",
+      "unknown": "Unknown: the guard findings could not be read, so whether this order is clear or blocked is not known.",
       "empty": {
         "noFindings": "No findings: the guard check found nothing on this order.",
         "notChecked": "The guards have not checked this order.",
@@ -139,6 +141,8 @@
       "agrees": "As stored = as priced",
       "differs": "Stored and priced differ",
       "notPriced": "Not priced by the engine",
+      "notCompared": "Not compared",
+      "notComparedHint": "Known on one side only: not compared.",
       "unavailable": "The money could not be read",
       "engineRefused": "The engine refused to price the order",
       "figure": "Figure",
@@ -169,6 +173,7 @@
       "at": "Made",
       "tillInvoice": "Till invoice {{no}}",
       "none": "No documents yet.",
+      "unavailable": "The documents could not be read",
       "kind": {
         "ORDER": "Order",
         "DELIVERY": "Delivery",

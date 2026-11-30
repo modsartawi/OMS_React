@@ -15,11 +15,13 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { TD, TH } from '@/core/ui/sheet-table'
 import { formatRange, fsi } from '@/core/util/bidi'
+import { sentenceIn } from '@/core/util/bilingual'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatNumber } from '@/core/util/number-format'
 import { canManageCareConnect } from './access'
 import { CARE_CONNECT_KEY, careConnectApi, settingsKey } from './api'
 import { CARE_CONNECT_PATH } from './paths'
+import { caseLang } from './sections'
 import { AGING_MAX, AGING_MIN, agingBody, agingProblem } from './settings'
 
 /**
@@ -42,7 +44,8 @@ export default function CareConnectSettingsPage() {
 const rangeText = () => fsi(formatRange(AGING_MIN, AGING_MAX))
 
 function SettingsBody() {
-  const { t } = useTranslation('care-connect')
+  const { t, i18n } = useTranslation('care-connect')
+  const lang = caseLang(i18n.language)
   const queryClient = useQueryClient()
   const read = useQuery({ queryKey: settingsKey, queryFn: () => careConnectApi.settings(), retry: false })
   // The field as typed; null reads the saved value.
@@ -63,7 +66,7 @@ function SettingsBody() {
   })
 
   const data = read.data
-  if (!data && read.isError) return <ErrorBanner title={t('settings.failed')} message={apiErrorMessage(read.error, t('settings.failed'))} className="p-3" />
+  if (!data && read.isError) return <ErrorBanner title={t('settings.failed')} message={sentenceIn(apiErrorMessage(read.error, t('settings.failed')), lang, '/')} className="p-3" />
   if (!data)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
@@ -100,7 +103,7 @@ function SettingsBody() {
         {t('case.back')}
       </Link>
       {read.isError && (
-        <ErrorBanner title={t('settings.failed')} message={apiErrorMessage(read.error, t('settings.failed'))} className="p-2">
+        <ErrorBanner title={t('settings.failed')} message={sentenceIn(apiErrorMessage(read.error, t('settings.failed')), lang, '/')} className="p-2">
           <Button variant="outlined" className="mt-2" onClick={() => void read.refetch()} disabled={read.isFetching}>
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             {t('case.readAgain')}
@@ -135,7 +138,7 @@ function SettingsBody() {
           />
         </Field>
 
-        {save.isError && <ErrorBanner title={t('settings.notSaved')} message={apiErrorMessage(save.error, t('settings.notSaved'))} className="p-2" />}
+        {save.isError && <ErrorBanner title={t('settings.notSaved')} message={sentenceIn(apiErrorMessage(save.error, t('settings.notSaved')), lang, '/')} className="p-2" />}
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
           {changed && (

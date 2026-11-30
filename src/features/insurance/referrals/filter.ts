@@ -16,7 +16,7 @@ import {
   type ReferralStatus,
   type ReferralView,
 } from '@/core/models/insurance-referral-support'
-import { windowProblem } from '@/core/util/date-window'
+import { localToday, windowProblem, type LocalDate } from '@/core/util/date-window'
 
 /** Rows a page. */
 export const PAGE_SIZE = 50
@@ -97,12 +97,19 @@ export function changeFilter(f: ListFilters, change: Partial<Omit<ListFilters, '
   return { ...f, ...change, page: 1 }
 }
 
-/** Why the dates are not asked for: they run backwards, or span more than the door answers. Null: they may be sent. */
-export function periodProblem(f: Pick<ListFilters, 'from' | 'to'>): 'reversed' | 'tooLong' | null {
-  if (!f.from || !f.to) return null
-  const problem = windowProblem(f.from, f.to, { maxDays: MAX_RANGE_DAYS })
+/**
+ * Why the dates are not asked for: they run backwards, or span more than the door answers. Null: they may be sent. A From
+ * with a blank To is checked against today, because that is the To the server reads (spec 4563 code review); a blank From
+ * is the server's to choose, back from the To, and is never a problem.
+ */
+export function periodProblem(f: Pick<ListFilters, 'from' | 'to'>, today: LocalDate = localToday()): 'reversed' | 'tooLong' | null {
+  if (!f.from) return null
+  const problem = windowProblem(f.from, f.to || today, { maxDays: MAX_RANGE_DAYS })
   return problem === 'reversed' || problem === 'tooLong' ? problem : null
 }
+
+/** The latest day the From input offers: the To, or today when To is blank. */
+export const fromMax = (f: Pick<ListFilters, 'to'>, today: LocalDate = localToday()): LocalDate => f.to || today
 
 // ── the tiles ─────────────────────────────────────────────────────────────────────────────
 

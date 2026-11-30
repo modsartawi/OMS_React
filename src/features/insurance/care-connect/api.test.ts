@@ -55,6 +55,15 @@ describe('the list', () => {
 })
 
 describe('a case', () => {
+  it('a section the server could not read keeps its refusal: documentsUnavailable, guards.unavailable (code review)', async () => {
+    const docs = { code: 'DOCUMENTS_READ_FAILED', english: 'Documents could not be read', arabic: 'تعذرت قراءة المستندات' }
+    const grd = { code: 'GUARDS_READ_FAILED', english: 'Guards could not be read', arabic: 'تعذرت قراءة الضوابط' }
+    api.get.mockResolvedValue({ documentNo: '1006358459', documentsUnavailable: docs, guards: { state: 'none', unavailable: grd } })
+    const c = await careConnectApi.case('1006358459')
+    expect(c.documentsUnavailable).toEqual(docs)
+    expect(c.guards.unavailable).toEqual(grd)
+  })
+
   it('GET CareConnectSupport/Case/{documentNo}, escaped; guards default to never checked; money refusals kept', async () => {
     api.get.mockResolvedValue({
       documentNo: '1006358459',
@@ -63,7 +72,8 @@ describe('a case', () => {
     })
     const c = await careConnectApi.case(' 1006/358 ')
     expect(api.get).toHaveBeenCalledWith('CareConnectSupport/Case/1006%2F358')
-    expect(c.guards).toEqual({ state: 'none', checkedAt: null, failure: '', blocksInvoicing: false, findings: [] })
+    expect(c.guards).toEqual({ state: 'none', checkedAt: null, failure: '', blocksInvoicing: false, findings: [], unavailable: null })
+    expect(c.documentsUnavailable).toBeNull()
     expect(c.money.unavailable).toEqual({ code: 'INSURANCE_READ_FAILED', english: 'No', arabic: 'لا' })
     expect(c.money.priced).toBeNull()
     expect(c.lines[0].sentMaterialNumber).toBe('')

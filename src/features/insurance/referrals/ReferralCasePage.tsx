@@ -21,7 +21,7 @@ import { canActOnReferrals, canViewReferrals } from './access'
 import { sentenceIn } from './acts'
 import { caseKey, referralsApi } from './api'
 import { caseBanners, type Banner, type BannerButtonKind } from './banner'
-import { episodeNumberOf, invoiceFamilyPath, REFERRALS_PATH } from './paths'
+import { episodeNumberOf, REFERRALS_PATH } from './paths'
 import ReferralActDialog, { ReadAgainButton, type ActKind } from './ReferralActDialogs'
 import { actReasonText, hqStateSev, hqStateText, localStamp, rowActionText, rowStatusSev, rowStatusText, statusSev, statusText, storeStateSev, storeStateText } from './words'
 
@@ -29,7 +29,7 @@ import { actReasonText, hqStateSev, hqStateText, localStamp, rowActionText, rowS
  * **A Tawuniya referral** (ticket 4567; BackOffice spec 4563, door 4565 `GET InsuranceReferralSupport/Case/{episodeNumber}`):
  * the header (episode, member id, policy, eligibility check, store, status); **the banner** the server's `allowedAction`
  * chose for each invoice (`./banner`), with its act; what Tawuniya holds now (read live when the case opened, with the
- * read time); the invoices with the selling store's live state, linked to the document family page; and our timeline,
+ * read time); the invoices with the selling store's live state, the number as text to copy (no OMS page opens a till invoice); and our timeline,
  * support acts included.
  *
  * The View grant opens the page (`canViewReferrals`); the acts need Act (`canActOnReferrals`) — without it each act's
@@ -156,7 +156,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 /** A cell whose free text wraps (the sheet cell never does). */
 const TDW = 'px-2 py-1.5 align-top'
-const LINK = 'text-primary underline-offset-2 hover:underline'
 
 function CaseHeader({ referral }: { referral: ReferralCase }) {
   const { t } = useTranslation('insurance-referrals')
@@ -349,9 +348,11 @@ function InvoicesSection({ referral }: { referral: ReferralCase }) {
                   <td className={TDW}>
                     <span className="flex flex-col">
                       {inv.trxNumber ? (
-                        <Link to={invoiceFamilyPath(inv.trxNumber)} className={`${LINK} whitespace-nowrap`} data-testid="referral-invoice-family">
+                        // Plain text to copy, never a link: the case answer names no OMS document for the invoice, and a store
+                        // till invoice has none, so /oms/document/{trx} would land on "not found" (spec 4563 code review).
+                        <span className="select-all whitespace-nowrap font-medium" data-testid="referral-invoice-number">
                           <Ltr>{inv.trxNumber}</Ltr>
-                        </Link>
+                        </span>
                       ) : (
                         <span className="text-muted-foreground">{t('case.invoices.noInvoice')}</span>
                       )}

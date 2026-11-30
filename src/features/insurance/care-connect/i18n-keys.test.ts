@@ -94,6 +94,11 @@ describe('care-connect — the keys the screens build exist', () => {
       ...MONEY_FIGURES.map((f) => `case.money.name.${f}`),
       ...CARE_CONNECT_DOCUMENT_KINDS.map((k) => `case.documents.kind.${k}`),
       ...PROBLEMS.map((p) => `settings.problem.${p}`),
+      // Code review: the states the review fixes added.
+      'tile.NOT_INVOICED_loading',
+      'case.guards.unknown',
+      'case.money.notCompared',
+      'case.documents.unavailable',
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

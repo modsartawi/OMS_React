@@ -4,14 +4,18 @@
 // shapes (`CareConnectSupportModels.cs`), camelCase:
 //   GET Auth/Permissions                  → the screen keys the drive grants (`permissions-stub.mjs`)
 //   GET CareConnectSupport/List           → { from, to, page, pageSize, total, agingDays, counts, rows[] }
-//   GET CareConnectSupport/Case/{no}      → lines, money, documents, guards
+//   GET CareConnectSupport/Case/{no}      → lines, money, documents, documentsUnavailable, guards (+ guards.unavailable)
 //   GET/PUT CareConnectSupport/Settings   → { agingDays, defaultAgingDays, min, max, updatedBy, updatedAt, changes[] }
 // In LTR and RTL it asserts:
 //   1. without the View grant: no leaf, the denied card, no list call;
 //   2. with View only: the Care Connect leaf, no settings leaf; the list opens on "needs attention" with the tiles' counts;
 //   3. a reason tile narrows the list (reason in the URL and the query);
 //   4. the held order's case: the REFUSE finding blocks invoicing, the differing line is highlighted, the links out;
-//   5. an order with no findings says so;
+//   5. an order with no findings says so (state `none` WITH a check time = checked, nothing fired); its documents could
+//      not be read and say so; findings that could not be read read UNKNOWN, never clear, with no "blocks" badge;
+//   5b. code review: a missing order's `English / Arabic` refusal shows the page's half only; a From with no To is checked
+//      against today (no list call); the From input's max is today; the Not invoiced tile never says "0 days" before
+//      the list answers; a figure known on one side only is marked not compared;
 //   6. the settings page: denied without Manage; with it, 31 is refused before any call, 5 is PUT;
 //   7. no page errors.
 // It saves a screenshot of each state to `tools/.care-connect-shots/`.
@@ -72,12 +76,13 @@ const HELD = {
     headerConditions: [{ conditionType: 'FBBD', description: 'Delivery fee', conditionRate: 15, money: 15, isStatistical: false }],
     lines: [],
   },
+  documentsUnavailable: null,
   documents: [
     { no: '1006358459', category: 'O', kind: 'ORDER', parentNo: null, documentType: 'BUPA', documentTypeDescription: 'Bupa Care Connect', status: 'B', statusDescription: 'Picked · not invoiced', storeCode: 'P077', entryTime: '2026-11-28T09:14:00', pageKind: 'document', tillInvoiceNo: null },
     { no: '8000771201', category: 'D', kind: 'DELIVERY', parentNo: '1006358459', documentType: 'BUPA', documentTypeDescription: 'Bupa delivery', status: 'C', statusDescription: 'Picked', storeCode: 'P077', entryTime: '2026-11-28T10:02:00', pageKind: 'delivery', tillInvoiceNo: null },
   ],
   guards: {
-    state: 'actionNeeded', checkedAt: '2026-11-28T09:20:00', failure: '', blocksInvoicing: true,
+    state: 'actionNeeded', checkedAt: '2026-11-28T09:20:00', failure: '', blocksInvoicing: true, unavailable: null,
     findings: [
       { lineNumber: 3, lineLive: true, severity: 'WARN', ruleId: 'BRE-QTY-02', heading: 'WARN · BRE-QTY-02', en: 'Vitamin D3 quantity above what was sent', ar: 'كمية فيتامين د٣ أكثر من المرسل', exceptionId: '', decision: { outcome: 'Doctor’s note', outcomeCode: 'NOTE', reasonCode: 'DR', note: 'Doctor asked for 8', user: 'P077-ph01', answeredAt: '2026-11-28T09:25:00' }, blocksInvoicing: false },
       { lineNumber: 2, lineLive: true, severity: 'REFUSE', ruleId: 'BRE-REFILL-07', heading: 'REFUSE · BRE-REFILL-07', en: 'Same E-class refilled within 21 days (Sitagliptin)', ar: 'إعادة صرف نفس الفئة خلال ٢١ يومًا (سيتاغليبتين)', exceptionId: '', decision: null, blocksInvoicing: true },
@@ -87,9 +92,16 @@ const HELD = {
 const LANDED = {
   ...HELD, documentNo: '1006360112', erxOrderNo: 'ERX-221477', memberId: 'BP-1180032', mobile: '•••••••090', storeCode: 'R014', status: 'LANDED', reasons: ['NOT_INVOICED'],
   lines: [line(1, { sentMaterialNumber: '500100', sentText: 'Levothyroxine 50 mcg', dispensedMaterialNumber: '500100', dispensedNameEn: 'Levothyroxine 50 mcg', dispensedNameAr: 'ليفوثيروكسين ٥٠', ourSfdaCode: '0201-330' })],
-  guards: { state: 'actionNeeded', checkedAt: '2026-11-26T14:05:00', failure: '', blocksInvoicing: false, findings: [] },
+  // Code review: `none` with a check time stamped is a check that found nothing.
+  guards: { state: 'none', checkedAt: '2026-11-26T14:05:00', failure: '', blocksInvoicing: false, findings: [], unavailable: null },
   money: { available: false, unavailable: { code: 'INSURANCE_READ_FAILED', english: 'The order’s money could not be read: timeout', arabic: 'تعذرت قراءة مبالغ الطلب: انتهت المهلة' } },
   documents: [],
+  documentsUnavailable: { code: 'DOCUMENTS_READ_FAILED', english: 'The order\'s documents could not be read: timeout', arabic: 'تعذرت قراءة مستندات الطلب: timeout' },
+}
+// The guard findings could not be read: the server says so, and its blocksInvoicing says nothing.
+const UNKNOWN = {
+  ...HELD, documentNo: '1006357001', status: 'INVOICED', reasons: ['RETURN_IN_PROGRESS'],
+  guards: { state: 'none', checkedAt: null, failure: '', blocksInvoicing: true, findings: [], unavailable: { code: 'GUARDS_READ_FAILED', english: 'The guard findings could not be read: deadlock', arabic: 'تعذرت قراءة نتائج الضوابط: deadlock' } },
 }
 let settings = { agingDays: 3, defaultAgingDays: 3, min: 1, max: 30, updatedBy: '', updatedAt: null, changes: [] }
 
@@ -113,7 +125,14 @@ async function open(dir, keys) {
     calls.push({ method: req.method(), p, q: url.searchParams, body: req.postData() })
     if (p === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: 'P001' }))
     if (p === 'Auth/Permissions') return route.fulfill(permissions(['DocumentList:03', ...keys]))
-    if (p === 'CareConnectSupport/List') return route.fulfill(envelope(list(url.searchParams)))
+    if (p === 'CareConnectSupport/List') {
+      // A beat before the answer, so the drive sees the tiles before the list has loaded.
+      await new Promise((r) => setTimeout(r, 600))
+      return route.fulfill(envelope(list(url.searchParams)))
+    }
+    if (p === 'CareConnectSupport/Case/1006357001') return route.fulfill(envelope(UNKNOWN))
+    if (p === 'CareConnectSupport/Case/1006399999')
+      return route.fulfill(envelope(null, { status: 404, success: false, message: 'No Bupa Care Connect order 1006399999. / لا يوجد طلب بوبا كير كونكت 1006399999.' }))
     if (p === 'CareConnectSupport/Case/1006358459') return route.fulfill(envelope(HELD))
     if (p === 'CareConnectSupport/Case/1006360112') return route.fulfill(envelope(LANDED))
     if (p === 'CareConnectSupport/Settings') {
@@ -148,6 +167,10 @@ for (const dir of ['ltr', 'rtl']) {
   const { context, page, errors, calls } = await open(dir, ['CareConnectSupport:03'])
   // 2. the list
   await page.goto(`${BASE}/insurance/care-connect`)
+  await page.locator('[data-tile="NOT_INVOICED"]').waitFor({ timeout: 15000 })
+  const early = await page.locator('[data-tile="NOT_INVOICED"]').innerText()
+  const loadedEarly = (await page.locator('[data-testid="care-connect-row"]').count()) > 0
+  check(`${dir} 5b Not invoiced tile before the list answers: no "0 days"`, loadedEarly || !/\b0\b|٠/.test(early), early)
   await page.locator('[data-testid="care-connect-row"]').first().waitFor({ timeout: 15000 })
   await settle(page)
   const links = await navLinks(page)
@@ -163,7 +186,8 @@ for (const dir of ['ltr', 'rtl']) {
   // 3. a reason tile
   await page.locator('[data-tile="REFUSE_GUARD"]').click()
   await page.waitForURL(/reason=REFUSE_GUARD/)
-  await settle(page)
+  // The stub answers the list a beat late: wait for the narrowed answer, not a fixed pause.
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="care-connect-row"]').length === 1, null, { timeout: 5000 }).catch(() => {})
   const narrowed = calls.filter((c) => c.p === 'CareConnectSupport/List').at(-1)
   check(`${dir} 3 reason tile narrows`, narrowed?.q.get('reason') === 'REFUSE_GUARD' && (await page.locator('[data-testid="care-connect-row"]').count()) === 1, narrowed?.q.toString())
 
@@ -177,6 +201,8 @@ for (const dir of ['ltr', 'rtl']) {
   check(`${dir} 4 differing lines highlighted`, JSON.stringify(differs) === JSON.stringify(['false', 'true', 'true']), differs.join(','))
   const hrefs = await page.locator('[data-testid="care-connect-case-links"] a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))
   check(`${dir} 4 links out`, hrefs.join(' ') === '/oms/document/1006358459 /oms/bupa-line-outcomes?from=2026-11-28&to=2026-11-28&store=P077 /oms/document/1006358459#doc-family', hrefs.join(' '))
+  const money = await page.locator('[data-testid="care-connect-money-row"]').evaluateAll((els) => els.map((e) => [e.getAttribute('data-figure'), e.getAttribute('data-compared')]))
+  check(`${dir} 5b a figure priced on one side only: not compared`, JSON.stringify(money.filter((m) => m[1] === 'false').map((m) => m[0])) === '["deductibleBase"]' && (await page.locator('[data-testid="care-connect-money-not-compared"]').count()) === 1, JSON.stringify(money))
   const header = await page.locator('[data-testid="care-connect-case-header"]').innerText()
   check(`${dir} 4 masked mobile, no more`, header.includes('•••••••412') && !/05\d{8}/.test(header))
   await page.screenshot({ path: `${SHOTS}/${dir}-case-held.png`, fullPage: true })
@@ -184,8 +210,34 @@ for (const dir of ['ltr', 'rtl']) {
   // 5. an order with no findings
   await page.goto(`${BASE}/insurance/care-connect/1006360112`)
   await page.locator('[data-testid="care-connect-guards-empty"]').waitFor({ timeout: 10000 })
-  check(`${dir} 5 empty findings say so`, (await page.locator('[data-testid="care-connect-guards-empty"]').getAttribute('data-why')) === 'noFindings')
+  check(`${dir} 5 empty findings say so (state none, checked)`, (await page.locator('[data-testid="care-connect-guards-empty"]').getAttribute('data-why')) === 'noFindings')
+  check(`${dir} 5 documents could not be read: said so`, (await page.locator('[data-testid="care-connect-documents-unavailable"]').getAttribute('data-code')) === 'DOCUMENTS_READ_FAILED')
   await page.screenshot({ path: `${SHOTS}/${dir}-case-landed.png`, fullPage: true })
+
+  // 5. findings that could not be read
+  await page.goto(`${BASE}/insurance/care-connect/1006357001`)
+  await page.locator('[data-testid="care-connect-guards-unknown"]').waitFor({ timeout: 10000 })
+  const guardsText = await page.locator('[data-testid="care-connect-guards"]').innerText()
+  const blocksWord = (await page.evaluate(() => document.documentElement.lang)).startsWith('ar') ? 'يمنع الفوترة' : 'Blocks invoicing'
+  check(`${dir} 5 findings unreadable: unknown, no blocks badge, no "no findings"`, (await page.locator('[data-testid="care-connect-guards-empty"]').count()) === 0 && !guardsText.includes(blocksWord), guardsText)
+  await page.screenshot({ path: `${SHOTS}/${dir}-case-guards-unknown.png`, fullPage: true })
+
+  // 5b. a missing order: the page's half of `English / Arabic`
+  await page.goto(`${BASE}/insurance/care-connect/1006399999`)
+  await page.locator('[role="alert"]').first().waitFor({ timeout: 10000 })
+  const missing = await page.locator('[role="alert"]').first().innerText()
+  const [mine, other] = (await page.evaluate(() => document.documentElement.lang)).startsWith('ar') ? ['لا يوجد طلب', 'No Bupa Care Connect order'] : ['No Bupa Care Connect order', 'لا يوجد طلب']
+  check(`${dir} 5b refusal sentence in the page's language only`, missing.includes(mine) && !missing.includes(other) && !missing.includes(' / '), missing)
+
+  // 5b. a From with no To is checked against today
+  const listCalls = calls.filter((c) => c.p === 'CareConnectSupport/List').length
+  await page.goto(`${BASE}/insurance/care-connect?from=2099-01-01`)
+  await page.locator('[data-testid="care-connect-filters"]').waitFor({ timeout: 10000 })
+  await settle(page)
+  const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })
+  check(`${dir} 5b From past today with no To: not asked`, calls.filter((c) => c.p === 'CareConnectSupport/List').length === listCalls)
+  check(`${dir} 5b From input's max is today when To is blank`, (await page.locator('[data-testid="care-connect-from"]').getAttribute('max')) === today)
+  await page.screenshot({ path: `${SHOTS}/${dir}-list-from-only.png`, fullPage: true })
 
   // 6a. settings without Manage
   await page.goto(`${BASE}/insurance/care-connect/settings`)

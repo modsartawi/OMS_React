@@ -13,6 +13,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import { TD, TH } from '@/core/ui/sheet-table'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatParts, fsi } from '@/core/util/bidi'
+import { sentenceIn } from '@/core/util/bilingual'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatMoney, formatNumber } from '@/core/util/number-format'
 import { canViewCareConnect } from './access'
@@ -71,7 +72,7 @@ function CaseBody({ documentNo }: { documentNo: string }) {
     return (
       <div className="flex flex-col gap-3">
         <BackToList />
-        <ErrorBanner title={t('case.failed')} message={apiErrorMessage(read.error, t('case.notFound', { documentNo: fsi(documentNo) }))} className="p-3" />
+        <ErrorBanner title={t('case.failed')} message={sentenceIn(apiErrorMessage(read.error, t('case.notFound', { documentNo: fsi(documentNo) })), lang, '/')} className="p-3" />
       </div>
     )
   if (!order)
@@ -89,7 +90,7 @@ function CaseBody({ documentNo }: { documentNo: string }) {
     <div className="flex flex-col gap-3" data-testid="care-connect-case" data-order={order.documentNo} data-status={order.status}>
       <BackToList />
       {read.isError && (
-        <ErrorBanner title={t('case.failed')} message={apiErrorMessage(read.error, t('case.failed'))} className="p-2">
+        <ErrorBanner title={t('case.failed')} message={sentenceIn(apiErrorMessage(read.error, t('case.failed')), lang, '/')} className="p-2">
           <Button variant="outlined" className="mt-2" onClick={() => void read.refetch()} disabled={read.isFetching}>
             <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             {t('case.readAgain')}
@@ -102,7 +103,7 @@ function CaseBody({ documentNo }: { documentNo: string }) {
         <GuardsSection order={order} lang={lang} />
         <MoneySection order={order} lang={lang} />
       </div>
-      <DocumentsSection order={order} />
+      <DocumentsSection order={order} lang={lang} />
     </div>
   )
 }
@@ -290,7 +291,12 @@ function GuardsSection({ order, lang }: { order: CareConnectCase; lang: CaseLang
     >
       {guards.checkedAt && <p className="text-xs text-muted-foreground">{t('case.guards.checkedAt', { at: fsi(formatDateTime(guards.checkedAt)) })}</p>}
       {guards.failure && <ErrorBanner message={t('case.guards.failure', { failure: fsi(guards.failure) })} className="p-2" />}
-      {section.kind === 'empty' ? (
+      {section.kind === 'unknown' ? (
+        <div className="flex flex-col gap-1" data-testid="care-connect-guards-unknown" data-code={section.refusal.code}>
+          <p className="text-sm font-medium text-attention-800">{t('case.guards.unknown')}</p>
+          <ErrorBanner message={refusalText(section.refusal, lang)} className="p-2" />
+        </div>
+      ) : section.kind === 'empty' ? (
         <p className="text-sm text-muted-foreground" data-testid="care-connect-guards-empty" data-why={section.why}>
           {t(`case.guards.empty.${section.why}`)}
         </p>
@@ -383,13 +389,20 @@ function MoneySection({ order, lang }: { order: CareConnectCase; lang: CaseLang 
         </thead>
         <tbody>
           {section.rows.map((r) => (
-            <tr key={r.key} className={`border-t border-border/60 ${r.differs ? 'bg-attention-050' : ''}`} data-testid="care-connect-money-row" data-figure={r.key} data-differs={r.differs}>
+            <tr key={r.key} className={`border-t border-border/60 ${r.differs ? 'bg-attention-050' : ''}`} data-testid="care-connect-money-row" data-figure={r.key} data-differs={r.differs} data-compared={r.compared}>
               <td className={TD}>{t(`case.money.name.${r.key}`)}</td>
               <td className={`${TD} text-end tabular-nums`}>
                 <Ltr>{formatMoney(r.stored)}</Ltr>
               </td>
-              <td className={`${TD} text-end tabular-nums ${r.differs ? DIFF_CELL : ''}`}>
-                <Ltr>{formatMoney(r.priced)}</Ltr>
+              <td className={`${TD} text-end tabular-nums ${r.differs ? DIFF_CELL : ''}`} title={r.compared ? undefined : t('case.money.notComparedHint')}>
+                <span className="inline-flex items-center justify-end gap-1.5">
+                  {!r.compared && (
+                    <span className="text-xs font-normal text-muted-foreground" data-testid="care-connect-money-not-compared">
+                      {t('case.money.notCompared')}
+                    </span>
+                  )}
+                  <Ltr>{formatMoney(r.priced)}</Ltr>
+                </span>
               </td>
             </tr>
           ))}
@@ -429,12 +442,16 @@ function MoneySection({ order, lang }: { order: CareConnectCase; lang: CaseLang 
   )
 }
 
-function DocumentsSection({ order }: { order: CareConnectCase }) {
+function DocumentsSection({ order, lang }: { order: CareConnectCase; lang: CaseLang }) {
   const { t } = useTranslation('care-connect')
   const rows = documentRows(order.documents)
   return (
     <Section title={t('case.documents.title')} testId="care-connect-documents">
-      {rows.length === 0 ? (
+      {order.documentsUnavailable ? (
+        <div data-testid="care-connect-documents-unavailable" data-code={order.documentsUnavailable.code}>
+          <ErrorBanner title={t('case.documents.unavailable')} message={refusalText(order.documentsUnavailable, lang)} className="p-2" />
+        </div>
+      ) : rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('case.documents.none')}</p>
       ) : (
         <div className="overflow-auto">

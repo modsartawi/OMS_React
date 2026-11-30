@@ -5,11 +5,13 @@ import { Loader2 } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Chip from '@/core/ui/Chip'
+import Button from '@/core/ui/Button'
 import { usePermissions } from '@/core/permissions'
 import type { AuthzRoleLists } from '@/core/models/authz-admin'
 import { AUTHZ_ROLE_LISTS_KEY, authzAdminApi, canOpenAuthzAdmin } from './api'
 import UsersWorkspace from './UsersWorkspace'
 import RolesWorkspace from './RolesWorkspace'
+import BulkRoleChangesModal from './BulkRoleChangesModal'
 
 type Workspace = 'users' | 'roles'
 
@@ -22,6 +24,7 @@ export default function AuthzAdminPage() {
   // Set only when the Roles workspace's "Held by" jumps to a person; seeds the
   // Users workspace search on arrival. Cleared on any manual tab switch.
   const [jumpTerm, setJumpTerm] = useState<string | null>(null)
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   function switchWs(id: Workspace) {
     setJumpTerm(null)
@@ -61,6 +64,9 @@ export default function AuthzAdminPage() {
   }
 
   const roleLists = lists.data ?? NO_ROLE_LISTS
+  // Bulk role changes is offered to whoever may assign or revoke anything: the preview blocks each
+  // row outside that scope, and the doors re-check every row regardless.
+  const canBulkChange = roleLists.assignableRoles.length > 0 || roleLists.revocableRoles.length > 0
 
   return (
     <section className="flex flex-col gap-4">
@@ -72,12 +78,25 @@ export default function AuthzAdminPage() {
       </div>
 
       {/* Users | Roles workspace switch (Roles workspace lands in a later slice). */}
-      <div className="inline-flex gap-1 self-start" role="tablist" aria-label={t('workspace.ariaLabel')}>
-        {(['users', 'roles'] as Workspace[]).map((id) => (
-          <Chip key={id} variant="tab" on={ws === id} onClick={() => switchWs(id)} data-authz-workspace={id}>
-            {t(`workspace.${id}`)}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex gap-1" role="tablist" aria-label={t('workspace.ariaLabel')}>
+          {(['users', 'roles'] as Workspace[]).map((id) => (
+            <Chip key={id} variant="tab" on={ws === id} onClick={() => switchWs(id)} data-authz-workspace={id}>
+              {t(`workspace.${id}`)}
+            </Chip>
+          ))}
+        </div>
+        {canBulkChange && !catalog.isError && (
+          <Button
+            variant="outlined"
+            onClick={() => setBulkOpen(true)}
+            disabled={!catalog.data}
+            title={t('roleChanges.buttonHint')}
+            data-testid="authz-bulk-role-changes"
+          >
+            {t('roleChanges.button')}
+          </Button>
+        )}
       </div>
 
       {catalog.isError ? (
@@ -87,6 +106,13 @@ export default function AuthzAdminPage() {
       ) : (
         <RolesWorkspace roleLists={roleLists} catalog={catalog.data ?? []} onJumpToUser={jumpToUser} />
       )}
+
+      <BulkRoleChangesModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        roleLists={roleLists}
+        catalog={catalog.data ?? []}
+      />
     </section>
   )
 }

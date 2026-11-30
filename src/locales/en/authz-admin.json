@@ -295,6 +295,86 @@
     "pasteNotFound": "Not found — send these back:",
     "pasteFailed": "The lookup failed"
   },
+  "roleChanges": {
+    "button": "Bulk role changes",
+    "buttonHint": "Assign or revoke roles for many people from a CSV file",
+    "title": "Bulk role changes",
+    "intro": "Upload a CSV with one row per person and role: userId, role (single or composite), and optionally action — ASSIGN (or ADD) / REVOKE (or REMOVE). A blank action assigns. Every row is checked before anything is sent; admin roles are never changed from a file.",
+    "chooseFile": "CSV file",
+    "saveAsHint": "In Excel: File → Save As → CSV UTF-8.",
+    "template": "Download a template",
+    "fileName": "File: {{name}}",
+    "unexpected": "The change failed — unexpected error.",
+    "checking": "Checking people {{done}} of {{total}}…",
+    "progress": "Sending {{done}} of {{total}}…",
+    "summary": "{{ready}} ready · {{skipped}} nothing to do · {{blocked}} blocked",
+    "resultSummary": "{{done}} done · {{refused}} refused · {{skipped}} nothing to do · {{blocked}} blocked · {{notAttempted}} not sent",
+    "reset": "Choose another file",
+    "revokeTick_one": "I have checked the {{count}} revoke",
+    "revokeTick_other": "I have checked the {{count}} revokes",
+    "run": "Assign {{assign}} · Revoke {{revoke}}",
+    "retry_one": "Retry {{count}} refused",
+    "retry_other": "Retry {{count}} refused",
+    "download": "Download results",
+    "close": "Close",
+    "doneToast": "Role changes sent",
+    "doneToastDetail": "{{done}} done, {{refused}} refused",
+    "readError": {
+      "empty": "The file has no rows under its header.",
+      "missingColumns": "The file is missing a column: {{columns}}."
+    },
+    "column": {
+      "userId": "userId",
+      "role": "role",
+      "action": "action"
+    },
+    "action": {
+      "assign": "Assign",
+      "revoke": "Revoke"
+    },
+    "grid": {
+      "line": "Line",
+      "userId": "User ID",
+      "name": "Name",
+      "role": "Role",
+      "action": "Action",
+      "result": "Result"
+    },
+    "outcome": {
+      "ready": "Ready",
+      "blocked": "Blocked",
+      "skipped": "Nothing to do",
+      "done": "Done",
+      "refused": "Refused",
+      "notAttempted": "Not sent"
+    },
+    "issue": {
+      "missingId": "No user ID",
+      "missingRole": "No role",
+      "unknownRole": "No such role",
+      "protectedRole": "Admin role — change it by hand on this screen",
+      "unknownAction": "Unknown action — use ASSIGN or REVOKE",
+      "outOfScope": "Outside the roles you may change",
+      "duplicate": "Repeats line {{line}}",
+      "contradiction": "Assigned and revoked in the same file",
+      "notFound": "No person with this ID",
+      "tooMany": "Too many matches to tell — check by hand",
+      "lookupFailed": "The person lookup failed"
+    },
+    "skip": {
+      "alreadyHolds": "Already holds this role",
+      "notHeld": "Does not hold this role"
+    },
+    "csv": {
+      "line": "Line",
+      "userId": "User ID",
+      "name": "Name",
+      "role": "Role",
+      "action": "Action",
+      "outcome": "Outcome",
+      "message": "Message"
+    }
+  },
   "deleteBlocked": {
     "title": "Role is still in use",
     "body": "{{role}} can't be deleted while anything references it. Remove every holder, bound grant, and composite membership first — each act is audited — then delete.",

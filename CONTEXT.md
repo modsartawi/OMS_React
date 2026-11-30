@@ -275,6 +275,15 @@ brought in lives outside the identity.
 _Avoid_: contractor user (a *user* is the authorization record, not the person), new identity (the
 door for staff the SAP sync missed), vendor account.
 
+**Role change file**:
+A CSV an administrator uploads on the Authorization Admin screen to change many people's roles at
+once. Each row is one person, one role (single or composite) and one action: **assign** or
+**revoke**, a blank action meaning assign. Rows are checked before anything is sent and then applied
+one at a time, every assign before any revoke, so each row has its own outcome. A row that is already
+true (assigning a role the person holds, revoking one they do not) has *nothing to do* and is not
+sent. Admin roles are never changed by a file.
+_Avoid_: bulk assign (it also revokes), role import (nothing is created; roles must already exist).
+
 **Page** (of a list read):
 A fixed 50-row window of one query's match set, asked for by `skip` and walked with Previous / Next.
 The envelope's `isCapped` reads as **"a row exists beyond *this* page"** — it is the next-page flag,

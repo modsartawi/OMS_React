@@ -1143,6 +1143,21 @@
       "test_fail": "Tests failed",
       "stale_source": "Refused: the POS replica was behind"
     },
+    "loads": {
+      "title": "Loads by reader",
+      "today": "Today",
+      "last7Days": "Last 7 days",
+      "restricted": "Restricted",
+      "unrestricted": "Unrestricted",
+      "count": "Loads",
+      "cacheHitRate": "Cache hit rate",
+      "medianWait": "Median wait",
+      "p95Wait": "p95 wait",
+      "timedOut": "Timed out",
+      "ms": "<n>{{ms}}</n> ms",
+      "none": "None",
+      "countingSince": "Counting since <at>{{at}}</at>"
+    },
     "versionLabel": "Image version",
     "none": "None yet"
   },
@@ -1812,5 +1827,11 @@
       "needs-sql-grant": "Running SQL needs the SQL grant.",
       "unknown": "The statement was refused."
     }
+  },
+  "reach": {
+    "bandLabel": "Your stores",
+    "nothingToShow": "You are not responsible for any store today",
+    "nothingToShowTitle": "Nothing to show",
+    "sqlNotAvailable": "SQL is not available to you."
   }
 }

@@ -1183,6 +1183,21 @@
       "test_fail": "فشلت الاختبارات",
       "stale_source": "رُفض: نسخة POS المتماثلة كانت متأخرة"
     },
+    "loads": {
+      "title": "الاستعلامات حسب القارئ",
+      "today": "اليوم",
+      "last7Days": "آخر 7 أيام",
+      "restricted": "مقيّد",
+      "unrestricted": "غير مقيّد",
+      "count": "الاستعلامات",
+      "cacheHitRate": "نسبة الإجابة من الذاكرة المؤقتة",
+      "medianWait": "وسيط الانتظار",
+      "p95Wait": "انتظار p95",
+      "timedOut": "انتهت مهلتها",
+      "ms": "<n>{{ms}}</n> م.ث",
+      "none": "لا يوجد",
+      "countingSince": "العدّ منذ <at>{{at}}</at>"
+    },
     "versionLabel": "إصدار الصورة",
     "none": "لا يوجد بعد"
   },
@@ -1860,5 +1875,11 @@
       "needs-sql-grant": "تشغيل SQL يتطلب صلاحية SQL.",
       "unknown": "رُفضت العبارة."
     }
+  },
+  "reach": {
+    "bandLabel": "فروعك",
+    "nothingToShow": "لست مسؤولاً عن أي فرع اليوم",
+    "nothingToShowTitle": "لا يوجد ما يُعرض",
+    "sqlNotAvailable": "استعلامات SQL غير متاحة لك."
   }
 }

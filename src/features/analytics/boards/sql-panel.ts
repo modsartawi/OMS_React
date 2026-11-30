@@ -23,8 +23,25 @@ export function sqlMark(x: { engine?: string; verified?: boolean; sql?: object |
 /** A report block holding a SQL item by reference (3677). */
 export const isSqlBlock = (b: AnalyticsReportBlock): b is AnalyticsReportSqlBlock => b.kind === 'panel' && b.engine === 'sql'
 
-/** What a SQL panel's body draws (Q47, Q49): its rows, the reason it can no longer run in place of the chart, or neither. */
-export type SqlPanelBody = { kind: 'result'; result: AnalyticsSqlResult } | { kind: 'refusal'; refusal: AnalyticsSqlRefusal } | { kind: 'notRun' }
+/**
+ * What a SQL panel's body draws (Q47, Q49): its rows, the reason it can no longer run in place of the chart, or neither.
+ * Spec 4457 (ticket 4560): `notAvailable` — the reader is restricted to their stores and SQL is not for them
+ * (`ANALYTICS-441`), the server's words in place of the chart while the rest of the board renders.
+ */
+export type SqlPanelBody =
+  | { kind: 'result'; result: AnalyticsSqlResult }
+  | { kind: 'refusal'; refusal: AnalyticsSqlRefusal }
+  | { kind: 'notAvailable'; words: AnalyticsLabel }
+  | { kind: 'notRun' }
+
+/** The code of a SQL panel answered in place for a restricted reader (BackOffice 4552). */
+export const SQL_NOT_AVAILABLE_CODE = 'ANALYTICS-441'
+
+function refusalBody(refusal: AnalyticsSqlRefusal): SqlPanelBody {
+  if (refusal.code !== SQL_NOT_AVAILABLE_CODE) return { kind: 'refusal', refusal }
+  const words = refusal.words && (refusal.words.en || refusal.words.ar) ? refusal.words : { en: refusal.message, ar: '' }
+  return { kind: 'notAvailable', words }
+}
 
 export interface SqlPanelView {
   mark: SqlMark
@@ -45,7 +62,7 @@ export interface SqlPanelView {
 export function sqlPanelView(answer: AnalyticsQueryResult | undefined, params: readonly Param[]): SqlPanelView | null {
   const sql = answer?.engine === 'sql' ? answer.sql : undefined
   if (!answer || !sql) return null
-  const body: SqlPanelBody = sql.refusal ? { kind: 'refusal', refusal: sql.refusal } : sql.result ? { kind: 'result', result: sql.result } : { kind: 'notRun' }
+  const body: SqlPanelBody = sql.refusal ? refusalBody(sql.refusal) : sql.result ? { kind: 'result', result: sql.result } : { kind: 'notRun' }
   const unreached = (answer.notReached ?? []).some((n) => n.reason === ANALYTICS_SQL_PANEL_REASON)
   return {
     mark: sql.verified ? 'verified' : 'sql',

@@ -123,3 +123,28 @@ describe('runTone and storedTime', () => {
     expect(storedTime('2026-11-05 14:30:12')).toBe('2026-11-05T14:30:12')
   })
 })
+
+describe('loads by reader (BackOffice spec 4457, ticket 4559)', () => {
+  const side = (over: Record<string, unknown> = {}) => ({ loads: 120, cacheHits: 30, cacheHitRate: 0.25, medianWaitMs: 40, p95WaitMs: 900, timedOut: 2, ...over })
+  const loads = {
+    countingSince: '2026-11-30T06:00:00',
+    today: { restricted: side(), unrestricted: side({ loads: 0, cacheHits: 0, cacheHitRate: null, medianWaitMs: null, p95WaitMs: null, timedOut: 0 }) },
+    last7Days: { restricted: side({ loads: 800 }), unrestricted: side({ loads: 4000, cacheHitRate: 0.5 }) },
+  }
+
+  it('reads the counters as sent: null rate and waits stay null (no loads, nothing queued)', () => {
+    const h = readHealth({ ...fresh, loads })
+    expect(h.loads).toEqual(loads)
+  })
+
+  it('an older SIS.Api sends none: no loads, so the card shows no table', () => {
+    expect(readHealth(fresh).loads).toBeNull()
+  })
+
+  it('unreadable counters are blanked, never invented', () => {
+    const h = readHealth({ ...fresh, loads: { countingSince: 7, today: { restricted: { loads: '5', cacheHitRate: 2 } } } })
+    expect(h.loads?.countingSince).toBe('')
+    expect(h.loads?.today.restricted).toEqual({ loads: null, cacheHits: null, cacheHitRate: null, medianWaitMs: null, p95WaitMs: null, timedOut: null })
+    expect(h.loads?.last7Days.unrestricted.loads).toBeNull()
+  })
+})

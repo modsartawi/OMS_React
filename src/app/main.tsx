@@ -7,6 +7,7 @@ import '@/app/global.css'
 import { router } from '@/app/router'
 import { ConfirmHost } from '@/core/services/confirm'
 import { dropPermissionsOnUserChange, invalidatePermissionsOnForbidden } from '@/core/permissions'
+import { clearQueriesOnUserChange } from '@/core/query-cache'
 import { dropCopilotStartersOnUserChange } from '@/features/copilot/access'
 import ToasterHost from '@/layout/ToasterHost'
 
@@ -19,6 +20,10 @@ const queryClient = new QueryClient({
 // The one permissions answer (oms 914): a 403 from any door refetches it, and it never outlives its user.
 invalidatePermissionsOnForbidden(queryClient)
 dropPermissionsOnUserChange(queryClient)
+
+// Spec 4457 story 47: no answer outlives its user. Analytics figures are cut to the reader's stores, so a change of
+// user (or a sign-out) resets the whole cache, not only the permissions answer.
+clearQueriesOnUserChange(queryClient)
 
 // The copilot reader's starters are the user's own: never past their user (spec 734 review item 1, 873).
 dropCopilotStartersOnUserChange(queryClient)

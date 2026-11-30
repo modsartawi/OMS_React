@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalyticsModel, AnalyticsViewDefinition } from '@/core/models/analytics'
-import { deliveriesDrill, periodDays } from './detail-drill'
+import { deliveriesDrill, detailDrill, periodDays } from './detail-drill'
 
 // The browser's clock is NOT in Riyadh (766 §C: the server resolves a relative period in Riyadh time, so the
 // drill must too). Node re-reads the zone when TZ is set.
@@ -100,5 +100,22 @@ describe('drill to detail: See deliveries', () => {
   it('a city or channel point offers no Deliveries drill: the list has no filter entry for them', () => {
     expect(deliveriesDrill({ dimension: 'city', member: 'riyadh' }, viewOf(['orders']), MODEL, 'today', NOW)).toBeNull()
     expect(deliveriesDrill({ dimension: 'channel_group', member: 'app' }, viewOf(['orders']), MODEL, 'today', NOW)).toBeNull()
+  })
+})
+
+describe('drill to detail for a reader restricted to their stores (spec 4457 story 28)', () => {
+  const answerOf = (over: Record<string, unknown>) =>
+    ({ columns: [], rows: [], total: 0, truncated: false, period: null, previous: [], fetchedAt: '', dataAsOf: '', ...over }) as never
+  const point = { dimension: 'store', member: 'P001' }
+
+  it('drill hidden for a restricted reader', () => {
+    const open = answerOf({})
+    const banded = answerOf({ band: { en: 'Showing your 14 stores', ar: 'عرض فروعك (14)' } })
+    const noted = answerOf({ reachNote: { kind: 'left-out', message: { en: 'Stores in this filter that are not yours are left out.', ar: 'x' } } })
+    expect(detailDrill(open, point, viewOf(['orders']), MODEL, 'today', NOW)).toBe('/oms/deliveries?store=P001&from=2026-11-05&to=2026-11-05')
+    expect(detailDrill(banded, point, viewOf(['orders']), MODEL, 'today', NOW)).toBeNull()
+    expect(detailDrill(noted, point, viewOf(['orders']), MODEL, 'today', NOW)).toBeNull()
+    // No answer yet: nothing is offered until the answer says who the reader is.
+    expect(detailDrill(undefined, point, viewOf(['orders']), MODEL, 'today', NOW)).toBeNull()
   })
 })

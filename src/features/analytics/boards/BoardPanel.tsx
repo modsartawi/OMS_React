@@ -18,6 +18,7 @@ import { useFullscreen, useScrollToPanel } from './panel-hooks'
 import { panelMarks, panelPermalink, refusedParam, retiredMembers } from './panel-state'
 import { asBoardPanel, type ReportPanelBlock } from './report'
 import { notFilteredBy, paramLabel } from './params'
+import { ReachNote } from './ReachBand'
 import Refused from './Refused'
 import SqlPanel from './SqlPanel'
 import { viewTitleOf } from './ViewChart'
@@ -283,8 +284,10 @@ function ViewPanelCard({ panel, item, itemError, context, model, lang, onFetchin
           ))}
         </p>
       )}
+      {/* Spec 4457: a restricted reader's store filter met their reach (left out / none of these is yours). */}
+      <ReachNote answer={result} />
       <PanelMarks definition={chartDef ?? drawn} result={result} model={model} lang={lang} />
-      <PanelDrill view={item.definition} drilled={drawn} steps={drill} point={point} model={model} lang={lang} period={panelPeriod(panel, item.definition, context)} onDrill={setDrill} />
+      <PanelDrill view={item.definition} drilled={drawn} steps={drill} point={point} model={model} lang={lang} period={panelPeriod(panel, item.definition, context)} answer={result} onDrill={setDrill} />
       <PanelBody
         result={result}
         error={answer.error}

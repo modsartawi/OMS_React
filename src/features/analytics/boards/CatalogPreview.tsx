@@ -13,6 +13,8 @@ import { fsi } from '@/core/util/bidi'
 import { analyticsApi } from './api'
 import { analyticsPreviewKey, droppedNotes, previewChoice, previewDimensions, previewRefusal, previewRequest, previewTable, withPreviewPeriod } from './catalog-preview'
 import { PERIODS, periodNameKey } from './periods'
+import { NOTHING_TO_SHOW, reachRefusalWords } from './reach'
+import { NothingToShow, ReachBandLine, ReachNote } from './ReachBand'
 import { refusalWords } from './wire'
 
 /**
@@ -40,6 +42,9 @@ export default function CatalogPreview({ area, measure }: { area: AnalyticsCatal
     <section className="flex min-w-0 flex-col gap-3 border-t border-border/60 pt-4" aria-label={t('catalog.preview.title')} data-catalog-preview>
       <h3 className="text-sm font-semibold">{t('catalog.preview.title')}</h3>
       <p className="text-xs text-muted-foreground">{t('catalog.preview.hint')}</p>
+      {/* Spec 4457: the server's band for a reader restricted to their stores, and its note on a store filter. */}
+      <ReachBandLine band={q.data?.band ?? null} />
+      <ReachNote answer={q.data} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t('catalog.preview.period')}>
           <Select value={choice.period} onChange={(e) => setChoice((c) => withPreviewPeriod(c, e.target.value))} data-catalog-preview-period>
@@ -125,10 +130,12 @@ function PreviewRefused({ area, err, onRetry }: { area: AnalyticsCatalogArea; er
   const { t, i18n } = useTranslation('boards')
   const lang = i18n.language
   const r = previewRefusal(err, area)
+  // Spec 4457: a reader restricted to their stores, with none today.
+  if (r.kind === 'words' && r.code === NOTHING_TO_SHOW) return <NothingToShow words={reachRefusalWords(err)} />
   const words =
     r.kind === 'area'
       ? (r.reason && saysIn(r.reason, lang)) || r.message || t('catalog.preview.refusal.areaUnavailable')
-      : refusalWords(r, t) || t('catalog.preview.loadFailed')
+      : refusalWords(r, t, lang) || t('catalog.preview.loadFailed')
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-sm" role="alert" data-catalog-preview-state="refused">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

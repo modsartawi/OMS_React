@@ -29,6 +29,7 @@ import PinToggle from './PinToggle'
 import ItemTierActions from './ItemTierActions'
 import { boardParams, defaultsOf, type ParamValues } from './params'
 import { readCrossFilter, readParamLink, writeCrossFilter, writeParamValues } from './permalink'
+import ReachBand, { NothingToShow, useReachState } from './ReachBand'
 import Refused from './Refused'
 import SaveAsReport from './SaveAsReport'
 import { SourceMovedOn } from './SaveNotes'
@@ -148,6 +149,8 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
   const canEdit = itemActions(editingItemOf({ ...board, kind: 'board' }), useItemActor()).save !== 'read-only'
   // 830: an author who may edit or copy the board may save it as a report, once its views are read.
   const views = new Map(items.flatMap((q) => (q.data ? [[q.data.id, q.data] as const] : [])))
+  // Spec 4457: the reach as this board's own answers say it — the band under the title, or nothing to show.
+  const reach = useReachState()
   return (
     <div
       ref={root}
@@ -187,6 +190,10 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
           <TvButton on={tv.on} fullscreen={tv.fullscreen} onEnter={tv.enter} onExit={tv.exit} onFullscreen={tv.goFullscreen} />
         </div>
       </div>
+      <ReachBand state={reach} />
+      {/* Spec 4457 story 19: nothing to show. The panels stay mounted (hidden) so a later answer is still read. */}
+      {reach.kind === 'nothing' && <NothingToShow words={reach.words} />}
+      <div className={reach.kind === 'nothing' ? 'hidden' : 'contents'}>
       {/* Story 64: my copy of a board whose original has moved on since I copied it. */}
       {!tv.on && sourceMovedOn(board) && <SourceMovedOn />}
       {tv.on ? (
@@ -196,7 +203,7 @@ function BoardView({ board, model }: { board: AnalyticsBoard; model: AnalyticsMo
       )}
       {crossFilter && <CrossFilterChip cross={crossFilter} model={model} lang={lang} onClear={clearCross} />}
       <BoardGrid panels={panels} byPanel={byPanel} context={context} model={model} lang={lang} onFetching={onFetching} onCross={onCross} registerRefresh={registerRefresh} role={role} onParamNotice={onParamNotice} />
-
+      </div>
     </div>
   )
 }

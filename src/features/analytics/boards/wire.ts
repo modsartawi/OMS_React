@@ -1,4 +1,5 @@
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
+import { reachRefusalWords } from './reach'
 import type {
   AnalyticsBoard,
   AnalyticsBoardPanel,
@@ -477,12 +478,18 @@ const REFUSAL_KEYS: Record<string, string> = {
   'ANALYTICS-419': 'refusal.personalScheduled',
 }
 
-/** A refusal the screen words itself (`key`), or the server's message as it came; `code` either way. */
-export type AnalyticsRefusal = { code: string | null; key: string } | { code: string | null; message: string }
+/**
+ * A refusal the screen words itself (`key`), or the server's message as it came; `code` either way. Spec 4457: a reach
+ * refusal (438-442) also carries the server's `words` in EN and AR, read in the reader's language.
+ */
+export type AnalyticsRefusal = { code: string | null; key: string } | { code: string | null; message: string; words?: AnalyticsLabel }
 
-/** A refusal's words: its own key's in the `boards` namespace, or the server's message as it came. */
-export const refusalWords = (refusal: AnalyticsRefusal, t: (key: string) => string): string =>
-  'key' in refusal ? t(refusal.key) : refusal.message
+/**
+ * A refusal's words: its own key's in the `boards` namespace, or the server's message as it came — in `lang` when the
+ * server sent both languages (a reach refusal, spec 4457).
+ */
+export const refusalWords = (refusal: AnalyticsRefusal, t: (key: string) => string, lang?: string): string =>
+  'key' in refusal ? t(refusal.key) : (lang && refusal.words && saysIn(refusal.words, lang)) || refusal.message
 
 /**
  * A failure's words for a toast or a note (api-envelope.md): a known `ANALYTICS-*` code's own key, else the
@@ -493,5 +500,7 @@ export const analyticsErrorWords = (err: unknown, fallback: string, t: (key: str
 export function analyticsRefusal(err: unknown, fallback: string): AnalyticsRefusal {
   const code = apiErrorCode(err)
   const key = code ? REFUSAL_KEYS[code] : undefined
-  return key ? { code, key } : { code, message: apiErrorMessage(err, fallback) }
+  if (key) return { code, key }
+  const words = reachRefusalWords(err)
+  return words ? { code, message: apiErrorMessage(err, fallback), words } : { code, message: apiErrorMessage(err, fallback) }
 }

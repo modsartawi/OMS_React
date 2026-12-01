@@ -31,6 +31,7 @@ import ReplayBanner from './ReplayBanner'
 import RunBasisNotes from './RunBasisNotes'
 import { SimulatorRunContext, type SimulatorRun } from './run-context'
 import RunRefusal from './RunRefusal'
+import { RefusedCall } from './ApiCallPanel'
 import RunSummary from './RunSummary'
 import SimulatorTabs from './SimulatorTabs'
 import StoredRunBanner from './StoredRunBanner'
@@ -94,6 +95,8 @@ interface RunOutput {
   lines: RunLines
   /** Planning again found the held copy gone, so the cart ran again. */
   heldGone: boolean
+  /** The body the door was sent, as it went (the `json` tab); absent for a stored run opened by its link. */
+  sent?: SimulatorRequest
   /** Ticket 969: a stored run opened by its link (`?run=`), not a run of this page. */
   stored?: boolean
 }
@@ -187,12 +190,12 @@ function Workbench() {
   const run = useMutation({
     mutationFn: async ({ ask, request, lines }: RunInput): Promise<RunOutput> => {
       try {
-        return { reply: await simulatorApi.advise(request), ask, lines, heldGone: false }
+        return { reply: await simulatorApi.advise(request), ask, lines, heldGone: false, sent: request }
       } catch (err) {
         // Planning again after the 30 minutes: the held copy is gone, so the cart runs again with a read of its own.
         const again = cartAgain(request, err, ask)
         if (!again) throw err
-        return { reply: await simulatorApi.advise(again), ask, lines, heldGone: true }
+        return { reply: await simulatorApi.advise(again), ask, lines, heldGone: true, sent: again }
       }
     },
     onSuccess: (out) => {
@@ -345,7 +348,10 @@ function Workbench() {
           )}
           {openId && opened.isError && !openGone && !reply && <ErrorBanner className="px-3 py-2" message={apiErrorMessage(opened.error, t('stored.failed'))} />}
           {run.isError && !run.isPending && (
-            <RunRefusal error={run.error} retrying={run.isPending} onRetry={() => run.variables && run.mutate(run.variables)} />
+            <>
+              <RunRefusal error={run.error} retrying={run.isPending} onRetry={() => run.variables && run.mutate(run.variables)} />
+              <RefusedCall sent={run.variables?.request} error={run.error} />
+            </>
           )}
           {stale && !run.isPending && (
             <p className="rounded-md border border-attention-border bg-attention-050 px-3 py-2 text-xs text-attention-800" data-run-stale="">
@@ -375,7 +381,11 @@ function Workbench() {
               )}
               <PlanNotes notes={notes} />
               <SimulatorRunContext.Provider value={runContext}>
-                <SimulatorTabs reply={reply} request={ran ? cartRequestOf(cartRequest(ran.ask)) : null} />
+                <SimulatorTabs
+                  reply={reply}
+                  request={ran ? cartRequestOf(cartRequest(ran.ask)) : null}
+                  call={ran ? { sent: ran.sent ? { kind: 'advise', body: ran.sent } : ran.stored ? { kind: 'open', runId: reply.runId } : null, ask: ran.stored ? null : ran.ask } : undefined}
+                />
               </SimulatorRunContext.Provider>
             </div>
           ) : (

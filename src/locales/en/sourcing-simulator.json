@@ -225,13 +225,62 @@
       "body": "Something went wrong running this cart. Try again in a moment."
     }
   },
+  "apiCall": {
+    "viewLabel": "Which call to show",
+    "views": {
+      "developer": "For a developer",
+      "page": "This page's full call (for learning)"
+    },
+    "pageLede": "The call this page made for the plans above, exactly as sent, and the run that came back. Change the cart, a pin or a weight, press Run, and read the JSON change.",
+    "request": "Request",
+    "reply": "Reply",
+    "replyLine": "200 · data, inside SIS.Api's usual envelope",
+    "storedNoBody": "This run was opened by its link: it was read as stored, so no request body was sent.",
+    "channelLede": "What a channel sends: the order's lines and the customer's place, nothing more. The settings are not sent: the server plans on its candidate weight set. The simulator's own fields ({{fields}}) are refused on this route with ADVISE-403. The address and the key are your own; they are never written here.",
+    "curlLine": "the same call from a terminal",
+    "channelReply": "Asked of the server for this cart at the channel's level, on the candidate set, from the figures this run already read (no second stock read). Asked this way it carries basedOnRun and figuresReadAt, and its kind and madeBy are this page's: a channel's own call has neither of the first two, its kind is CHECKOUT and its madeBy is the caller.",
+    "noChannel": {
+      "replay": "A replay names an OMS order, and a channel has no order number to send. Build a cart to see the channel's call.",
+      "stored": "This run was opened by its link, not asked. Build a cart or replay an order to see the channel's call."
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "notCopied": "Not copied. Select the text and press Ctrl+C.",
+    "count": "{{count}} entries",
+    "count_one": "{{count}} entry",
+    "size": "{{size}} characters",
+    "size_one": "{{size}} character",
+    "refusedSummary": "See the refused call as JSON: the request as sent and the error the server answered",
+    "settingsTitle": "Settings and defaults",
+    "settingsSet": "The server plans on its candidate weight set: {{name}}, version {{version}}. A channel cannot choose or change it.",
+    "settingsCandidate": "The server plans on its candidate weight set. A channel cannot choose or change it.",
+    "settingsDraft": "The plans above use your unsaved weights. The channel's reply below uses the candidate set, so it may differ.",
+    "fieldHead": "Optional field",
+    "sentHead": "Sent here",
+    "withoutHead": "Without it",
+    "sentYes": "yes",
+    "sentNo": "no",
+    "fields": {
+      "goodsTotal": "Each shipment's fee is the fee rule's row for the lowest total, and the shipment is marked NO_TOTAL.",
+      "customer_district": "Slot delivery has no district store to plan from.",
+      "collectFrom": "The pick-up plan chooses the store itself.",
+      "lines_namedStore": "A line no store's figure covers is answered 'not available' instead of planned at the store you showed, marked FIGURE_SHORT.",
+      "pins": "Nothing is fixed. A run with pins never becomes the order's comparison run.",
+      "orderRef": "The run is not tied to an order (guide section 11).",
+      "cartRef": "Nothing changes: it is only echoed back and kept on the run."
+    },
+    "channelReplyLine": "200 · plans-only level, as the channel's route answers",
+    "channelReplyLoading": "Asking the server for the channel's reply…",
+    "channelReplyFailed": "The channel's reply could not be read. The held figures may be gone after 30 minutes: press Run, then open this tab again."
+  },
   "tabs": {
     "label": "More about the run",
     "names": {
       "map": "Map",
       "why": "Why this plan",
       "used": "What the run used",
-      "solver": "Solver"
+      "solver": "Solver",
+      "json": "Request and reply"
     },
     "planLabel": "Plan shown in the tab",
     "pending": "This tab is not built yet. It comes with a later release of the simulator."

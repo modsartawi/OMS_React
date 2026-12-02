@@ -62,7 +62,7 @@ export interface BacktestRule {
 export interface GuardBacktest {
   id: string
   status: BacktestStatus
-  /** A fraction 0–1 (read defensively: held inside 0–100 %). */
+  /** HQ's whole percent 0–100, as built (BackOffice 4629 found the screen reading it as a fraction: 1–99 % showed 100 %). */
   progress: number
   /** The draft revision it replayed — ties it to Submit (611). */
   revision: number
@@ -77,6 +77,10 @@ export interface GuardBacktest {
   /** Past requests replayed, and their lines. */
   requests: number
   lines: number
+  /** BackOffice 4629: the patients with a dispense in the window, and how many HQ replayed. They differ on a sample, and
+   *  every figure is then the sample's. Absent (or 0) on a run from before 4629. */
+  patientsInWindow?: number
+  patientsReplayed?: number
   fires: { refuse: number; override: number; warn: number }
   /** The first 500 stopped lines; `stoppedTotal` counts them all. */
   stopped: BacktestStopped[]
@@ -153,8 +157,16 @@ export const draftHoldsMonitors = (rules: readonly Pick<GuardRule, 'kind' | 'sta
 export const backtestRunning = (bt: Pick<GuardBacktest, 'status'>): boolean => bt.status === 'queued' || bt.status === 'running'
 
 export function backtestProgressPct(bt: Pick<GuardBacktest, 'progress'>): number {
-  const pct = Math.round((Number.isFinite(bt.progress) ? bt.progress : 0) * 100)
+  const pct = Math.round(Number.isFinite(bt.progress) ? bt.progress : 0)
   return Math.min(100, Math.max(0, pct))
+}
+
+/** BackOffice 4629: whether the run replayed a sample of the window's patients, and its two counts. A run from before
+ *  4629 carries neither count and reads as not sampled. */
+export function backtestSample(bt: Pick<GuardBacktest, 'patientsInWindow' | 'patientsReplayed'>): { sampled: boolean; replayed: number; inWindow: number } {
+  const inWindow = bt.patientsInWindow ?? 0
+  const replayed = bt.patientsReplayed ?? 0
+  return { sampled: replayed > 0 && inWindow > replayed, replayed, inWindow }
 }
 
 /** The back-test 611's Submit needs: finished, on the revision the draft is at now. */

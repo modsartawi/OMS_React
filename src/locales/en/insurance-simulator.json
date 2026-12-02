@@ -119,6 +119,7 @@
     "current": "It is the draft's current revision.",
     "stale": "The draft has changed since (now revision {{revision}}): run it again before asking for approval.",
     "window": "Replayed {{days}} days from {{since}}.",
+    "sample": "Replayed a sample of {{replayed}} of the {{inWindow}} patients in the window, the same patients on every run. Every figure below is the sample's.",
     "windowNoSince": "Replays {{days}} days.",
     "requestedBy": "Requested by"
   },

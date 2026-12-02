@@ -10,6 +10,7 @@ import {
   BACKTEST_DAYS,
   backtestByIdQuery,
   backtestFires,
+  backtestSample,
   backtestIsCurrent,
   backtestKinds,
   backtestProgressPct,
@@ -173,6 +174,7 @@ function Report({ b }: { b: GuardBacktest }) {
 function Done({ b, draftRevision }: { b: GuardBacktest; draftRevision: number | null }) {
   const { t } = useTranslation(['insurance-simulator', 'insurance-rules'])
   const current = draftRevision !== null && backtestIsCurrent(b, draftRevision)
+  const sample = backtestSample(b)
   return (
     <section className="flex flex-col gap-4" data-backtest-report={b.id} data-revision={b.revision}>
       <p
@@ -190,6 +192,11 @@ function Done({ b, draftRevision }: { b: GuardBacktest; draftRevision: number | 
           </>
         )}
       </p>
+      {sample.sampled && (
+        <p className="rounded-md border border-border/60 bg-card p-3 text-sm" data-backtest-sample={sample.replayed}>
+          {t('backtest.sample', { replayed: fsi(formatNumber(sample.replayed)), inWindow: fsi(formatNumber(sample.inWindow)) })}
+        </p>
+      )}
       {backtestKinds(b).includes('guard') && <GuardFigures b={b} />}
       {b.monitors && <MonitorBacktestReport monitors={b.monitors} />}
     </section>

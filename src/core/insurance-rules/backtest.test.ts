@@ -4,7 +4,7 @@
  * key that is never shown whole.
  */
 import { describe, expect, it } from 'vitest'
-import { backtestKinds, backtestWindowLimit, cappedBacktestDays, draftHoldsMonitors, monitorBacktestReading, offeredBacktestDays, backtestFires, backtestIsCurrent, backtestProgressPct, backtestRunning, draftBacktest, maskedKey, stoppedShown, type GuardBacktest, type MonitorBacktest } from './backtest'
+import { backtestKinds, backtestWindowLimit, cappedBacktestDays, draftHoldsMonitors, monitorBacktestReading, offeredBacktestDays, backtestFires, backtestIsCurrent, backtestProgressPct, backtestRunning, backtestSample, draftBacktest, maskedKey, stoppedShown, type GuardBacktest, type MonitorBacktest } from './backtest'
 
 const bt = (o: Partial<GuardBacktest> = {}): GuardBacktest => ({
   id: 'BT-1',
@@ -39,8 +39,14 @@ describe('a back-test', () => {
     ])
   })
 
-  it('reads its progress as a whole percent, held inside 0–100', () => {
-    expect([0, 0.426, 1, 1.4, -0.2].map((p) => backtestProgressPct(bt({ progress: p })))).toEqual([0, 43, 100, 100, 0])
+  it('reads its progress as HQ sends it, a whole percent, held inside 0–100 (4629: 1 % is 1 %, not 100 %)', () => {
+    expect([0, 1, 42.6, 99, 100, 140, -2, Number.NaN].map((p) => backtestProgressPct(bt({ progress: p })))).toEqual([0, 1, 43, 99, 100, 100, 0, 0])
+  })
+
+  it('says when it replayed a sample of the window patients (4629)', () => {
+    expect(backtestSample({ patientsInWindow: 120100, patientsReplayed: 2000 })).toEqual({ sampled: true, replayed: 2000, inWindow: 120100 })
+    expect(backtestSample({ patientsInWindow: 40, patientsReplayed: 40 }).sampled).toBe(false)
+    expect(backtestSample({}).sampled).toBe(false)
   })
 
   it('is current only when it finished on the revision the draft is at', () => {

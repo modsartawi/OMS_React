@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { TEMPLATES } from '../../../tools/insurance-rules-stubs.mjs'
-import { blankCandidates, blankKind, fillTemplate, missingBlanks, templateIn, templateOut, valueAt, type GuardTemplate } from './templates'
+import { blankCandidates, blankKind, fillTemplate, missingBlanks, parseCodes, templateIn, templateOut, valueAt, type GuardTemplate } from './templates'
 
 const DUPLICATE: GuardTemplate = {
   id: 'T-DUP',
@@ -128,6 +128,41 @@ describe('missingBlanks — a per-list blank (the 80% refill template)', () => {
     const rows = [{ list: 'controlled', value: 0.85 }]
     const rule = fillTemplate(REFILL80, { 'when[0].consumedBelowFor': rows }, { id: 'G-900' })
     expect(rule.when[0]).toMatchObject({ check: 'supply', consumedBelow: 0.8, consumedBelowFor: rows })
+  })
+})
+
+describe("a code-list blank — every HQ BRE template's audience.stores (126), which crashed the fill dialog", () => {
+  const BRE: GuardTemplate = {
+    ...DUPLICATE,
+    id: 'bre-br-baby-milk-age',
+    blanks: [{ path: 'audience.stores', label: { en: 'Stores', ar: 'الفروع' } }],
+    rule: { ...DUPLICATE.rule, audience: { channels: ['nphies', 'waseel', 'bupa', 'oms'], stores: ['1208'] } },
+  }
+
+  it('is typed as codes, never as per-list rows', () => {
+    expect(blankKind(BRE, 'audience.stores')).toBe('codes')
+    expect(blankKind(BRE, 'audience.channels')).toBe('codes')
+  })
+
+  it('is filled with its default, and an empty store list means every store', () => {
+    expect(missingBlanks(BRE, {})).toEqual([])
+    expect(missingBlanks(BRE, { 'audience.stores': [] })).toEqual([])
+  })
+
+  it('fills the codes typed into the rule', () => {
+    const codes = parseCodes(' 1208, 1301 ,,1402')
+    expect(codes).toEqual(['1208', '1301', '1402'])
+    expect(fillTemplate(BRE, { 'audience.stores': codes }, { id: 'G-901' }).audience?.stores).toEqual(['1208', '1301', '1402'])
+  })
+
+  it('a payer list (anyOf) is codes too, and empty is a blank still to fill', () => {
+    const payer: GuardTemplate = {
+      ...BRE,
+      blanks: [{ path: 'when[0].anyOf', label: { en: 'Payers', ar: 'الدافعون' } }],
+      rule: { ...BRE.rule, when: [{ check: 'request', field: 'payer', anyOf: ['BUPA'] } as never] },
+    }
+    expect(blankKind(payer, 'when[0].anyOf')).toBe('codes')
+    expect(missingBlanks(payer, { 'when[0].anyOf': [] })).toEqual(['when[0].anyOf'])
   })
 })
 

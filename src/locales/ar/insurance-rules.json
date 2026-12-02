@@ -388,7 +388,10 @@
       "match": "ما يُحتسب",
       "by": "يُحتسب لكل",
       "eligibleDaysBeforeDueFor": "الأيام قبل الاستحقاق لكل قائمة",
-      "consumedBelowFor": "نسبة الاستهلاك لكل قائمة"
+      "consumedBelowFor": "نسبة الاستهلاك لكل قائمة",
+      "stores": "الفروع",
+      "channels": "القنوات",
+      "anyOf": "أي من"
     }
   },
   "publishChecks": {

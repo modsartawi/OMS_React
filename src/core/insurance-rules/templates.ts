@@ -85,7 +85,7 @@ export const teamTemplateId = (ruleId: string): string => `team-${ruleId}`.repla
 /** One row of a per-list blank (`consumedBelowFor`, `eligibleDaysBeforeDueFor`). */
 export type PerListRow = { list: string; value: number }
 
-export type BlankValue = number | string | Says | PerListRow[]
+export type BlankValue = number | string | Says | PerListRow[] | string[]
 
 // Spelled out, not imported from `./api`, so this pure module loads in vitest without the http client.
 export const GUARD_TEMPLATES_KEY = ['insurance-rules', 'guards', 'templates'] as const
@@ -137,8 +137,21 @@ const isPerListRow = (v: unknown): v is PerListRow =>
 
 const isSays = (v: unknown): v is Says => typeof v === 'object' && v !== null && 'en' in v && 'ar' in v
 
+/**
+ * The keys whose value is a list of codes (`audience.stores: ["1208"]`, `anyOf: ["BUPA"]`), not rows of a list and its
+ * number. Every HQ BRE template (126) has `audience.stores` as its blank; reading it as per-list rows crashed the dialog.
+ */
+const CODE_KEYS = new Set(['stores', 'channels', 'anyOf', 'noneOf'])
+/** A code list left empty means every one (`audience.stores` / `.channels`: none = every store / channel). */
+const EMPTY_MEANS_ALL = new Set(['stores', 'channels'])
+
+const isCodeList = (path: string, v: unknown): v is string[] =>
+  Array.isArray(v) && (CODE_KEYS.has(blankKey(path)) || (v.length > 0 && v.every((x) => typeof x === 'string')))
+
 /** Whether a blank's value is still empty: no number, an empty text, or words missing a language. */
-export function blankIsEmpty(v: unknown): boolean {
+export function blankIsEmpty(v: unknown, path = ''): boolean {
+  // A code list (stores, payers) is filled with one code; an empty store or channel list is "every one".
+  if (isCodeList(path, v)) return v.length === 0 && !EMPTY_MEANS_ALL.has(blankKey(path))
   if (typeof v === 'number') return !Number.isFinite(v)
   if (typeof v === 'string') return v.trim() === ''
   if (isSays(v)) return !v.en.trim() || !v.ar.trim()
@@ -160,7 +173,7 @@ const finalValue = (t: GuardTemplate, values: Readonly<Record<string, unknown>>,
 
 /** The blanks (by path) still empty once the values are filled in — Create waits for none. */
 export function missingBlanks(t: GuardTemplate, values: Readonly<Record<string, unknown>>): string[] {
-  return t.blanks.filter((b) => blankIsEmpty(finalValue(t, values, b.path))).map((b) => b.path)
+  return t.blanks.filter((b) => blankIsEmpty(finalValue(t, values, b.path), b.path)).map((b) => b.path)
 }
 
 /**
@@ -242,12 +255,13 @@ export const blankKey = (path: string): string => {
 
 /** How a blank is typed: words in two languages, a list picked from the ruleset, a number, rows of a list and its own
  * number (a supply's per-list days or share), or a code. */
-export type BlankKind = 'says' | 'list' | 'number' | 'perList' | 'text'
+export type BlankKind = 'says' | 'list' | 'number' | 'perList' | 'codes' | 'text'
 
 export function blankKind(t: Pick<GuardTemplate, 'rule'>, path: string): BlankKind {
   const v = valueAt(t.rule, path)
   if (isSays(v)) return 'says'
   if (typeof v === 'number') return 'number'
+  if (isCodeList(path, v)) return 'codes'
   if (Array.isArray(v)) return 'perList'
   const key = blankKey(path)
   if (key === 'list' || key === 'inList') return 'list'
@@ -279,7 +293,13 @@ export const BLANK_WORDS = [
   'by',
   'eligibleDaysBeforeDueFor',
   'consumedBelowFor',
+  'stores',
+  'channels',
+  'anyOf',
 ] as const
+
+/** A code list as typed: codes split by commas or spaces, blanks dropped. */
+export const parseCodes = (text: string): string[] => text.split(/[\s,،]+/).map((x) => x.trim()).filter(Boolean)
 
 export const blankWord = (path: string): string => {
   const k = blankKey(path)

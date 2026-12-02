@@ -13,7 +13,7 @@ import { guardEditPath, type GuardRuleset, type Says } from '@/core/insurance-ru
 import { fieldsQuery } from '@/core/insurance-rules/registry-api'
 import { guardSentence } from '@/core/insurance-rules/sentence'
 import { nextGuardId } from '@/core/insurance-rules/guard-edit'
-import { blankKind, changedValues, fillTemplate, listBlankId, listBlankValue, missingBlanks, valueAt, type BlankValue, type GuardTemplate, type PerListRow } from '@/core/insurance-rules/templates'
+import { blankKey, blankKind, changedValues, fillTemplate, listBlankId, listBlankValue, missingBlanks, parseCodes, valueAt, type BlankValue, type GuardTemplate, type PerListRow } from '@/core/insurance-rules/templates'
 import { saysIn } from '@/core/rules/sentence'
 import { notify } from '@/core/services/notify'
 import Button from '@/core/ui/Button'
@@ -123,6 +123,8 @@ export default function FillDialog({ template, draft, onClose }: { template: Gua
                       path={b.path}
                       onChange={(rows) => set(b.path, rows)}
                     />
+                  ) : kind === 'codes' ? (
+                    <CodesInput codes={Array.isArray(v) ? (v as string[]) : []} invalid={empty} path={b.path} onChange={(codes) => set(b.path, codes)} />
                   ) : kind === 'list' ? (
                     <Select value={listBlankId(b.path, v)} onChange={(e) => set(b.path, listBlankValue(b.path, e.target.value))} aria-invalid={empty || undefined} className="w-64" data-input={b.path}>
                       <option value="">{t('fill.pickList')}</option>
@@ -206,7 +208,7 @@ function PerListRows({
           <Select
             value={r.list}
             onChange={(e) => setRow(i, { list: e.target.value })}
-            aria-invalid={(invalid && !r.list.trim()) || undefined}
+            aria-invalid={(invalid && !String(r.list ?? '').trim()) || undefined}
             aria-label={t('fill.perList.list')}
             className="w-64"
             data-input={`${path}.${i}.list`}
@@ -228,6 +230,34 @@ function PerListRows({
         <Button variant="text" onClick={() => onChange([...rows, { list: '', value: start }])} data-per-list-add="">
           {t('fill.perList.add')}
         </Button>
+      </span>
+    </div>
+  )
+}
+
+/**
+ * A code-list blank (`audience.stores`, a payer's `anyOf`): the codes typed with commas or spaces between them. The text
+ * is kept as typed so a trailing comma survives while the next code is typed; the blank holds the parsed codes.
+ */
+function CodesInput({ codes, invalid, path, onChange }: { codes: string[]; invalid: boolean; path: string; onChange: (codes: string[]) => void }) {
+  const { t } = useTranslation('insurance-templates')
+  const [text, setText] = useState(() => codes.join(', '))
+  const all = blankKey(path) === 'stores' || blankKey(path) === 'channels'
+  return (
+    <div className="flex flex-col gap-1">
+      <Input
+        dir="ltr"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          onChange(parseCodes(e.target.value))
+        }}
+        aria-invalid={invalid || undefined}
+        className="w-80 font-mono"
+        data-input={path}
+      />
+      <span className="text-muted-foreground" data-codes-hint={path}>
+        {t(all ? 'fill.codes.emptyIsAll' : 'fill.codes.hint')}
       </span>
     </div>
   )

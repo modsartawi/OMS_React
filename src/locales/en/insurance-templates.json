@@ -39,7 +39,11 @@
     "create": "Create draft rule",
     "created": "Draft rule {{id}} was created.",
     "failed": "The rule could not be created from the template.",
-    "json": "The new rule {{id}} as JSON"
+    "json": "The new rule {{id}} as JSON",
+    "codes": {
+      "hint": "Codes separated by commas.",
+      "emptyIsAll": "Store codes separated by commas; leave empty for every store."
+    }
   },
   "access": {
     "deniedTitle": "You do not have access",

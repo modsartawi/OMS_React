@@ -84,7 +84,7 @@ function CandidateValue({ value }: { value: BlankValue }) {
     return (
       <span className="flex flex-col font-mono text-xs" data-candidate-per-list="">
         {value.map((r, i) => (
-          <Ltr key={i}>{`${r.value} ${r.list}`}</Ltr>
+          <Ltr key={i}>{typeof r === 'string' ? r : `${r.value} ${r.list}`}</Ltr>
         ))}
       </span>
     )

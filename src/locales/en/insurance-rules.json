@@ -364,7 +364,10 @@
       "match": "What counts",
       "by": "Counted per",
       "eligibleDaysBeforeDueFor": "Days before due, per list",
-      "consumedBelowFor": "Share consumed, per list"
+      "consumedBelowFor": "Share consumed, per list",
+      "stores": "Stores",
+      "channels": "Channels",
+      "anyOf": "Any of"
     }
   },
   "publishChecks": {

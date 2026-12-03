@@ -14,7 +14,7 @@ const holding = (...screens: string[]) => permissionsOf({ screens })
 describe('the Organisation nav group', () => {
   it('has the board and store duty under /organisation, each gated, just before Administration', () => {
     expect(group).toBeDefined()
-    expect(group!.items!.map((i) => i.routerLink)).toEqual(['/organisation/hierarchy', '/organisation/store-duty'])
+    expect(group!.items!.map((i) => i.routerLink)).toEqual(['/organisation/hierarchy', '/organisation/store-duty', '/organisation/store-card'])
     for (const leaf of group!.items!) expect(isGated(leaf)).toBe(true)
     expect(MENU[MENU.indexOf(group!) + 1]?.labelKey).toBe('ua-admin:menu.admin')
   })
@@ -31,10 +31,17 @@ describe('the Organisation nav group', () => {
     expect(labels(resolveMenu([group!], holding('Organisation:03', 'StoreDuty:03')).items)).toHaveLength(3)
   })
 
+  it('shows the store card for StoreCard:03 (BackOffice spec 4682)', () => {
+    expect(labels(resolveMenu([group!], holding('StoreCard:03')).items)).toEqual([
+      'hierarchy-board:menu.organisation',
+      'store-card:menu.card',
+    ])
+  })
+
   it('disappears for the change keys alone, an error and pending', () => {
     const errored = permissionsFromQuery({ isPending: false, isError: true, data: undefined })
     const pending = permissionsFromQuery({ isPending: true, isError: false, data: undefined })
-    for (const p of [holding(), holding('Organisation:02', 'StoreDuty:02'), errored, pending])
+    for (const p of [holding(), holding('Organisation:02', 'StoreDuty:02', 'StoreCard:02'), errored, pending])
       expect(resolveMenu([group!], p).items).toEqual([])
   })
 })

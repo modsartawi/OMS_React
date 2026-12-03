@@ -1,0 +1,34 @@
+{
+  "menu": {
+    "card": "Store card"
+  },
+  "title": "Store card",
+  "subtitle": "What each store is: its region and the rest of its card. Saved here, it reaches OMS's store tables.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the store card",
+    "deniedHint": "Your account does not hold the store card view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
+  },
+  "list": {
+    "title": "Stores",
+    "search": "Search by code or name",
+    "empty": "No store matches.",
+    "closed": "Closed",
+    "loadFailed": "The stores could not be loaded."
+  },
+  "card": {
+    "pick": "Pick a store to see its card.",
+    "loadFailed": "The card could not be loaded.",
+    "regionAreaName": "Region area",
+    "unsaved": "No card has been saved for this store yet: these are OMS's current values. Saving creates its card.",
+    "viewer": "You can read this card. Only a store card editor can change it.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "The card is saved.",
+    "unchanged": "Nothing changed.",
+    "onSaveFailed": "The card is saved, but OMS was not updated now. Tonight's run will update it.",
+    "saveFailed": "The card could not be saved."
+  }
+}

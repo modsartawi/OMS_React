@@ -227,6 +227,10 @@ export const SCREEN_KEYS = [
   'Organisation:02',
   'StoreDuty:03',
   'StoreDuty:02',
+  // Store card (BackOffice spec 4682, `StoreCardGrants.cs`): `StoreCard:03` reads (every org role and the card editor),
+  // `StoreCard:02` saves (STORE_CARD_EDITOR).
+  'StoreCard:03',
+  'StoreCard:02',
 ] as const
 
 /**

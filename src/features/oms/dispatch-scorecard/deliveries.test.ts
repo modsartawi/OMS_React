@@ -3,7 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/core/api'
 import type { DispatchDeliveryRow } from '@/core/models/dispatch-scorecard'
 import { dispatchScorecardApi } from './api'
-import { DELIVERY_COLUMNS, NOT_COMPETED_REASONS, afterTakeText, hourCellParts, outcomeText, secondsText, yesNoText } from './deliveries'
+import {
+  DELIVERY_COLUMNS,
+  NOT_COMPETED_REASONS,
+  afterTakeText,
+  failedTakeText,
+  hourCellParts,
+  outcomeText,
+  runnerUpGapText,
+  secondsText,
+  yesNoText,
+} from './deliveries'
 import { DEFAULT_FILTERS, deliveriesQuery, filtersFromParams, filtersToParams } from './range'
 
 const read = (lng: string) => JSON.parse(readFileSync(`src/locales/${lng}/dispatch-scorecard.json`, 'utf8'))
@@ -15,6 +25,13 @@ function tOf(lng: string) {
     const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], ns)
     return typeof value === 'string' ? value : key
   }
+}
+
+/** `tOf` that also fills `{{name}}` params, as i18next does. */
+function tiOf(lng: string) {
+  const t = tOf(lng)
+  return (key: string, options?: Record<string, unknown>): string =>
+    t(key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options?.[name] ?? ''))
 }
 
 const row = (over: Partial<DispatchDeliveryRow>): DispatchDeliveryRow =>
@@ -149,7 +166,34 @@ describe('deliveries columns and outcome labels', () => {
         } as never,
         en,
       ),
-    ).toEqual({ day: 'Sun', hour: '09:00', rate: '81.3%' })
+    ).toEqual({ day: 'Sun', hourRate: '09:00 · 81.3%' })
+  })
+
+  it('🚩 the hour line never glues the hour and the rate in the locale (one pair, isolated once)', () => {
+    for (const lng of ['en', 'ar']) {
+      const template: string = read(lng).deliveries.summary.hour
+      expect(template).not.toContain('·')
+      expect(template).toContain('{{hourRate}}')
+    }
+  })
+
+  it('🚩 Failed take is blank on a row that was never taken', () => {
+    expect(failedTakeText(row({ outcome: 'FellBack', failedTake: false }), en)).toBe('')
+    expect(failedTakeText(row({ outcome: 'NotCompeted', failedTake: false }), en)).toBe('')
+    expect(failedTakeText(row({ outcome: 'Withdrawn', failedTake: false }), en)).toBe('')
+  })
+
+  it('Failed take reads Yes / No on a taken row, or on one with an after-take outcome', () => {
+    expect(failedTakeText(row({ outcome: 'Taken', failedTake: false }), en)).toBe('No')
+    expect(failedTakeText(row({ outcome: 'Taken', failedTake: true }), en)).toBe('Yes')
+    expect(failedTakeText(row({ outcome: 'Withdrawn', afterTakeOutcome: 'StoreCancelled', failedTake: true } as never), en)).toBe('Yes')
+  })
+
+  it('the runner-up gap carries a near miss through its own locale template', () => {
+    expect(runnerUpGapText(row({ runnerUpGapSeconds: 8, nearMiss: true }), tiOf('en'))).toBe('8 s (near miss)')
+    expect(runnerUpGapText(row({ runnerUpGapSeconds: 8, nearMiss: true }), tiOf('ar'))).toBe('8 s (سباق متقارب)')
+    expect(runnerUpGapText(row({ runnerUpGapSeconds: 30, nearMiss: false }), tiOf('en'))).toBe('30 s')
+    expect(runnerUpGapText(row({ runnerUpGapSeconds: null, nearMiss: true }), tiOf('en'))).toBe('')
   })
 })
 

@@ -5,24 +5,18 @@ import Button from '@/core/ui/Button'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
+import {
+  BLANK_TEXT_FILTERS,
+  FILTER_INPUTS,
+  appliedTextFilters,
+  textFiltersOf,
+  type TextFilterKey,
+  type TextFilters,
+} from './filter-draft'
 import { MAX_DAYS, type ResolvedRange, type ScorecardFilters } from './range'
 
-export const FILTER_INPUTS = ['type', 'channel', 'city', 'region', 'store'] as const
-/** The Deliveries tab's inputs (oms 1011): the CUSTOMER's city, and no region (the address carries none). */
-export const DELIVERY_FILTER_INPUTS = ['type', 'channel', 'customerCity', 'store'] as const
-type TextFilterKey = (typeof FILTER_INPUTS)[number] | (typeof DELIVERY_FILTER_INPUTS)[number]
-export type TextFilters = Pick<ScorecardFilters, TextFilterKey>
+export { DELIVERY_FILTER_INPUTS, FILTER_INPUTS, type TextFilters } from './filter-draft'
 export type RangeAndTextFilters = Pick<ScorecardFilters, 'from' | 'to'> & TextFilters
-
-const textFiltersOf = (f: TextFilters): TextFilters => ({
-  type: f.type,
-  channel: f.channel,
-  city: f.city,
-  region: f.region,
-  customerCity: f.customerCity,
-  store: f.store,
-})
-const BLANK: TextFilters = { type: '', channel: '', city: '', region: '', customerCity: '', store: '' }
 
 /**
  * The scorecard's range and filters (ticket 543), shared by the scorecard and the closes report (758).
@@ -44,7 +38,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
   changedFromOutside: () => boolean
   /** Back to the defaults; the text filters are blanked here. */
   onReset: () => void
-  /** The text inputs shown (the scorecard's by default); applying writes every draft filter, shown or not. */
+  /** The text inputs shown (the scorecard's by default); applying writes only these, the hidden ones keep their applied values. */
   inputs?: readonly TextFilterKey[]
 }) {
   const { t } = useTranslation('dispatch-scorecard')
@@ -53,7 +47,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
     if (changedFromOutside()) setDraft(textFiltersOf(filters))
   }, [filters, changedFromOutside])
   const applyDraft = () => {
-    const applied = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])) as TextFilters
+    const applied = appliedTextFilters(draft, textFiltersOf(filters), inputs)
     setDraft(applied)
     update((prev) => ({ ...prev, ...applied }))
   }
@@ -104,7 +98,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
       <Button
         variant="outlined"
         onClick={() => {
-          setDraft(BLANK)
+          setDraft(BLANK_TEXT_FILTERS)
           onReset()
         }}
         data-sc-reset=""

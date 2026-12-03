@@ -80,6 +80,24 @@ export function afterTakeText(row: Pick<DispatchDeliveryRow, 'afterTakeOutcome'>
   return key ? t(key, { defaultValue: row.afterTakeOutcome }) : ''
 }
 
+/**
+ * The runner-up gap; a near miss rides beside it, as the scorecard's lost races carry theirs. The words are the
+ * locale's (`deliveries.gapNearMiss`), never glued here.
+ */
+export function runnerUpGapText(row: Pick<DispatchDeliveryRow, 'runnerUpGapSeconds' | 'nearMiss'>, t: T): string {
+  const gap = secondsText(row.runnerUpGapSeconds)
+  return gap && row.nearMiss ? t('deliveries.gapNearMiss', { gap }) : gap
+}
+
+/**
+ * Failed take: Yes / No only where a take happened (the row was Taken, or something happened after a take). The door
+ * sends `false` on every other row; it is not "No", it does not apply, so it reads blank.
+ */
+export function failedTakeText(row: Pick<DispatchDeliveryRow, 'outcome' | 'afterTakeOutcome' | 'failedTake'>, t: T): string {
+  const taken = row.outcome === 'Taken' || (row.afterTakeOutcome ?? '') !== ''
+  return taken ? yesNoText(row.failedTake, t) : ''
+}
+
 /** Yes / No; one that cannot be told is blank. */
 export function yesNoText(value: boolean | null | undefined, t: T): string {
   return value == null ? '' : t(value ? 'deliveries.yes' : 'deliveries.no')
@@ -90,16 +108,18 @@ export function rateText(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : ''
 }
 
-/** A best or worst hour's parts: the weekday (0 = Sunday) in the page's words, the hour it starts, and its take rate. */
+/**
+ * A best or worst hour's parts: the weekday (0 = Sunday) in the page's words, and the hour it starts with its take
+ * rate as ONE pair (`09:00 · 81.3%`, `bidi`), isolated once by the caller.
+ */
 export function hourCellParts(
   cell: Pick<DispatchDeliveryHeatmapCell, 'weekday' | 'weekdayName' | 'hour' | 'takeRate'>,
   t: T,
-): { day: string; hour: string; rate: string } {
+): { day: string; hourRate: string } {
   const key = `deliveries.weekday.${cell.weekday}`
   const day = t(key)
   return {
     day: day === key ? cell.weekdayName : day,
-    hour: `${String(cell.hour).padStart(2, '0')}:00`,
-    rate: rateText(cell.takeRate),
+    hourRate: formatPair(`${String(cell.hour).padStart(2, '0')}:00`, rateText(cell.takeRate)),
   }
 }

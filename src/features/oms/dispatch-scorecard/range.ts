@@ -92,7 +92,7 @@ export function filtersFromParams(params: URLSearchParams): ScorecardFilters {
   return filters
 }
 
-/** The filters as their URL: `tab` (Staff only), then each non-blank filter. */
+/** The filters as their URL: `tab` (every tab but Stores, the default), then each non-blank filter. */
 export function filtersToParams(filters: ScorecardFilters): URLSearchParams {
   const qs = new URLSearchParams()
   if (filters.tab !== 'stores') qs.set('tab', filters.tab)

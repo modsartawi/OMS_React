@@ -310,7 +310,7 @@
       "bestHours": "Best hours",
       "worstHours": "Worst hours",
       "notEnoughHours": "Not enough data yet",
-      "hour": "<d>{{day}}</d> <h>{{hour}}</h> · <r>{{rate}}</r>",
+      "hour": "<d>{{day}}</d> <h>{{hourRate}}</h>",
       "ratedHint": "Withdrawn and open deliveries are out of every rate."
     },
     "column": {
@@ -343,7 +343,7 @@
       "winnerSeconds": "From the winner's till receiving the bid to its take.",
       "runnerUpGapSeconds": "How long after the award the first lost bid answered. Ten seconds or less is a near miss."
     },
-    "nearMiss": "near miss",
+    "gapNearMiss": "{{gap}} (near miss)",
     "outcome": {
       "Taken": "Taken",
       "FellBack": "Fell back",
@@ -379,7 +379,8 @@
     "export": {
       "button": "Export Excel",
       "fileName": "dispatch-deliveries.xlsx",
-      "failed": "The Excel export could not be downloaded"
+      "failed": "The Excel export could not be downloaded",
+      "failedDetail": "Something went wrong building the Excel export. Try again in a moment."
     }
   }
 }

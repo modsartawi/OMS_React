@@ -61,3 +61,4 @@ Built 2026-12-03 on `spec/4634-dispatch-deliveries`.
   two query tests; a null seconds reading `0` fails the blank test).
 - ⚠ **Walk not done:** no SIS.Api was reachable on :5111 from this session, so the tab has not been walked against the
   dev door and no export has been opened. The third Proof box stays open until someone does.
+- **review fixes:** Apply writes only the tab's shown inputs (hidden keys keep their applied values; `filter-draft.ts`); Failed take is blank unless the row was Taken or has an after-take outcome; Export Excel needs a successful read with rows; the export toast has its own `deliveries.export.failedDetail`; gap + near miss is the `deliveries.gapNearMiss` template; the best/worst hour is one `formatPair` isolated once (`{{hourRate}}`); `filtersToParams` doc says `tab` is written for every tab but Stores.

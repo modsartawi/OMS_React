@@ -338,7 +338,7 @@
       "bestHours": "أفضل الساعات",
       "worstHours": "أسوأ الساعات",
       "notEnoughHours": "لا توجد بيانات كافية بعد",
-      "hour": "<d>{{day}}</d> <h>{{hour}}</h> · <r>{{rate}}</r>",
+      "hour": "<d>{{day}}</d> <h>{{hourRate}}</h>",
       "ratedHint": "التوصيلات المسحوبة والمطروحة خارج كل النسب."
     },
     "column": {
@@ -371,7 +371,7 @@
       "winnerSeconds": "من وصول العرض إلى جهاز الفائز حتى أخذه.",
       "runnerUpGapSeconds": "المدة بعد الإسناد حتى رد أول عرض خاسر. عشر ثوانٍ أو أقل سباق متقارب."
     },
-    "nearMiss": "سباق متقارب",
+    "gapNearMiss": "{{gap}} (سباق متقارب)",
     "outcome": {
       "Taken": "مأخوذة",
       "FellBack": "آلت إلى الاحتياطي",
@@ -407,7 +407,8 @@
     "export": {
       "button": "تصدير Excel",
       "fileName": "dispatch-deliveries.xlsx",
-      "failed": "تعذّر تنزيل ملف Excel"
+      "failed": "تعذّر تنزيل ملف Excel",
+      "failedDetail": "حدث خطأ أثناء إعداد ملف Excel. حاول مرة أخرى بعد قليل."
     }
   }
 }

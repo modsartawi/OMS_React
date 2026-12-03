@@ -7,7 +7,16 @@ import Ltr from '@/core/ui/Ltr'
 import { formatPair } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatMoney3 } from '@/core/util/number-format'
-import { DELIVERY_COLUMNS, afterTakeText, outcomeText, secondsText, yesNoText, type DeliveryColumn } from './deliveries'
+import {
+  DELIVERY_COLUMNS,
+  afterTakeText,
+  failedTakeText,
+  outcomeText,
+  runnerUpGapText,
+  secondsText,
+  yesNoText,
+  type DeliveryColumn,
+} from './deliveries'
 
 const SECONDS: ReadonlySet<DeliveryColumn> = new Set(['secondsToTake', 'secondsToFirstAnswer', 'winnerSeconds', 'runnerUpGapSeconds'])
 const TEXT_CODES: ReadonlySet<DeliveryColumn> = new Set(['orderNumber', 'deliveryType', 'channel', 'takenByStaff', 'fallbackParty'])
@@ -42,11 +51,8 @@ function column(
       type: 'numericColumn',
       cellClass: 'text-end tabular-nums',
       minWidth: 90,
-      valueFormatter: ({ value, data }) => {
-        const text = secondsText(value as number | null)
-        // A near miss rides beside the runner-up gap, as the scorecard's lost races carry theirs.
-        return col === 'runnerUpGapSeconds' && data?.nearMiss && text ? `${text} (${t('deliveries.nearMiss')})` : text
-      },
+      valueFormatter: ({ value, data }) =>
+        col === 'runnerUpGapSeconds' && data ? runnerUpGapText(data, tt) : secondsText(value as number | null),
     }
   if (TIMES.has(col))
     return {
@@ -116,9 +122,15 @@ function column(
         minWidth: 80,
         valueFormatter: ({ value }) => (typeof value === 'number' ? value.toFixed(2) : ''),
       }
+    case 'failedTake':
+      return {
+        ...base,
+        minWidth: 80,
+        cellDataType: false,
+        valueGetter: ({ data }) => (data ? failedTakeText(data, tt) : ''),
+      }
     case 'nearestWon':
     case 'promiseKept':
-    case 'failedTake':
       return {
         ...base,
         minWidth: 80,

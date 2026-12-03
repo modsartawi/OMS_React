@@ -60,7 +60,7 @@ export default function DeliveriesTab({ query }: { query: DispatchDeliveriesQuer
       saveBlob(file.filename || t('deliveries.export.fileName'), file.blob)
     } catch (err) {
       const refusal = refusalKey(err)
-      notify.error(t('deliveries.export.failed'), refusal ? t(refusal) : apiErrorMessage(err, t('deliveries.failed')))
+      notify.error(t('deliveries.export.failed'), refusal ? t(refusal) : apiErrorMessage(err, t('deliveries.export.failedDetail')))
     } finally {
       setExporting(false)
     }
@@ -87,7 +87,7 @@ export default function DeliveriesTab({ query }: { query: DispatchDeliveriesQuer
             <Trans t={t} i18nKey="asOf" values={{ at: formatDateTime(read.data.asOf) }} components={{ at: <Ltr /> }} />
           </span>
         )}
-        <Button variant="outlined" disabled={query === null || exporting} onClick={() => void exportXlsx()} data-sc-export="deliveries">
+        <Button variant="outlined" disabled={query === null || exporting || !read.isSuccess || rows.length === 0} onClick={() => void exportXlsx()} data-sc-export="deliveries">
           {exporting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
           ) : (
@@ -196,7 +196,7 @@ function Hours({ cells }: { cells: DispatchDeliveryHeatmapCell[] }) {
         const parts = hourCellParts(cell, tt)
         return (
           <li key={`${cell.weekday}-${cell.hour}`}>
-            <Trans t={t} i18nKey="deliveries.summary.hour" values={parts} components={{ d: <bdi />, h: <Ltr />, r: <Ltr /> }} />
+            <Trans t={t} i18nKey="deliveries.summary.hour" values={parts} components={{ d: <bdi />, h: <Ltr /> }} />
           </li>
         )
       })}

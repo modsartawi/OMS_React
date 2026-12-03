@@ -37,6 +37,8 @@ import {
   type SimProblem,
   type SimulateBody,
   type SimulateResult,
+  SIM_CHECKPOINTS,
+  SIM_CLAIM_TYPES,
 } from './simulate'
 import { lineRules, type TracedRule, type TraceNode } from './trace'
 import { DeniedCard, Loading, TD, TH } from '@/core/insurance-rules/parts'
@@ -102,6 +104,35 @@ export default function SimulateTab() {
                 autoComplete="off"
                 data-field={f}
               />
+            </FormField>
+          ))}
+        </div>
+
+        {/* 2026-12-03: the request facts the BRE rules read. Left blank, a fact is not sent and a rule reading it cannot decide. */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-sim-facts="">
+          <UiField label={t('form.claimType')}>
+            <Select className="w-full" value={form.claimType} onChange={(e) => set({ claimType: e.target.value })} data-field="claimType">
+              <option value="">{t('form.notSent')}</option>
+              {SIM_CLAIM_TYPES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`form.claimTypes.${c}`)}
+                </option>
+              ))}
+            </Select>
+          </UiField>
+          <UiField label={t('form.checkpoint')}>
+            <Select className="w-full" value={form.checkpoint} onChange={(e) => set({ checkpoint: e.target.value as SimForm['checkpoint'] })} data-field="checkpoint">
+              <option value="">{t('form.notSent')}</option>
+              {SIM_CHECKPOINTS.map((c) => (
+                <option key={c} value={c}>
+                  {t(`form.checkpoints.${c}`)}
+                </option>
+              ))}
+            </Select>
+          </UiField>
+          {(['dob', 'policyEnd'] as const).map((f) => (
+            <FormField key={f} label={t(`form.${f}`)} problem={problemOf(problems, f)}>
+              <Input className="w-full" dir="ltr" type="date" value={form[f]} onChange={(e) => set({ [f]: e.target.value })} data-field={f} />
             </FormField>
           ))}
         </div>

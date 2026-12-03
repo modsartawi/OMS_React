@@ -189,5 +189,14 @@
     "removedRole": "removed from Authz — ignored",
     "people": "People",
     "peopleHint": "Search by name or employee id."
+  },
+  "routeError": {
+    "title": "This screen could not open.",
+    "body": "Something went wrong while showing this screen. Reload it; if it happens again, send the line below to support.",
+    "staleTitle": "A newer version of the OMS is out.",
+    "staleBody": "This tab is still running the old one. Reload to open the screen.",
+    "newVersion": "Loading the newer version of the OMS…",
+    "reload": "Reload",
+    "back": "Back"
   }
 }

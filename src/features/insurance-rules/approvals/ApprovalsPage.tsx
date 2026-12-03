@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react'
 
 import { apiErrorCode, apiErrorMessage, isBareDenial } from '@/core/api'
 import { GUARD_DRAFT_KEY, INSURANCE_RULES_KEY, guardDraftStateQuery, insuranceRulesApi } from '@/core/insurance-rules/api'
-import { GUARD_BACKTESTS_KEY, backtestProgressPct, backtestStanding, draftBacktest, draftBacktestsQuery, monitorBacktestReading, type GuardBacktest } from '@/core/insurance-rules/backtest'
+import { GUARD_BACKTESTS_KEY, backtestProgressPct, backtestStanding, backtestWindowLimitQuery, draftBacktest, draftBacktestsQuery, monitorBacktestReading, offeredBacktestDays, startDraftBacktest, type GuardBacktest } from '@/core/insurance-rules/backtest'
 import { GuardSeverityBadge, RuleId } from '@/core/insurance-rules/badges'
 import { checksVerdict } from '@/core/insurance-rules/checks'
 import { isMonitor } from '@/core/insurance-rules/monitor'
@@ -32,8 +32,9 @@ import { approvalsApi, shadowFiguresQuery, versionsQuery, type RulesetVersion } 
 import { ByAt, DeniedCard, Loading } from '@/core/insurance-rules/parts'
 
 const NS = 'insurance-approvals'
-/** 612's simulator, where the back-test is run (`app/insurance-rules-routes`). */
-const SIMULATOR_PATH = `${INSURANCE_RULES_PATH}/simulator`
+/** 612's simulator's Back-test tab: the full report of a back-test (`app/insurance-rules-routes`). */
+const BACKTEST_PATH = `${INSURANCE_RULES_PATH}/simulator?tab=backtest`
+const backtestReportPath = (id: string) => `${BACKTEST_PATH}&id=${encodeURIComponent(id)}`
 /** Submit's refusal while no back-test of the draft's current revision is done (BackOffice 3140). */
 const BACKTEST_MISSING = 'GUARDS_BACKTEST_MISSING'
 
@@ -219,9 +220,7 @@ function DraftPanel({ doc, approval }: { doc: GuardRuleset; approval: DraftAppro
             <div data-action-refused={apiErrorCode(act.error) ?? ''}>
               {apiErrorCode(act.error) === BACKTEST_MISSING ? (
                 <ErrorBanner title={t('failedAction')} message={t('refused.backtestMissing')}>
-                  <Link to={SIMULATOR_PATH} className="underline" data-refused-run="">
-                    {t('backtest.open')}
-                  </Link>
+                  <RunBacktest />
                 </ErrorBanner>
               ) : (
                 <ErrorBanner message={apiErrorMessage(act.error, t('failedAction'))} />
@@ -234,13 +233,34 @@ function DraftPanel({ doc, approval }: { doc: GuardRuleset; approval: DraftAppro
   )
 }
 
+/**
+ * Runs the back-test of the saved draft from here (2026-12-03): the author asking for approval should not have to
+ * go to the simulator for the one step Submit needs. The shortest window the door offers (30 days); the simulator's
+ * Back-test tab keeps the longer windows and the full report.
+ */
+function RunBacktest() {
+  const { t } = useTranslation(NS)
+  const queryClient = useQueryClient()
+  const limit = useQuery(backtestWindowLimitQuery())
+  const days = limit.data === undefined ? undefined : offeredBacktestDays(limit.data)[0]
+  const start = useMutation({
+    mutationFn: () => startDraftBacktest(days!),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: GUARD_BACKTESTS_KEY }),
+  })
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button variant="secondary" aria-disabled={!days || start.isPending} onClick={() => days && !start.isPending && start.mutate()} data-run-backtest="">
+        {start.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+        {t('backtest.run', { n: fsi(days ?? 30) })}
+      </Button>
+      {start.isError && <span className="text-xs text-danger-800">{apiErrorMessage(start.error, t('backtest.runFailed'))}</span>}
+    </span>
+  )
+}
+
 function BacktestLine({ standing, bt, loading }: { standing: ReturnType<typeof backtestStanding>; bt: GuardBacktest | null; loading: boolean }) {
   const { t } = useTranslation(NS)
-  const run = (
-    <Link to={SIMULATOR_PATH} className="text-primary hover:underline">
-      {t('backtest.open')}
-    </Link>
-  )
+  const run = <RunBacktest />
   if (loading) return <>{t('backtest.loading')}</>
   if (!bt)
     return (
@@ -254,6 +274,9 @@ function BacktestLine({ standing, bt, loading }: { standing: ReturnType<typeof b
       {standing === 'running' && <Ltr>{`${backtestProgressPct(bt)}%`}</Ltr>}
       <span className="text-muted-foreground">{t('backtest.ofRevision')}</span>
       <Ltr>{bt.revision}</Ltr>
+      <Link to={backtestReportPath(bt.id)} className="text-primary hover:underline" data-backtest-report="">
+        {t('backtest.report')}
+      </Link>
       {standing !== 'current' && standing !== 'running' && run}
     </span>
   )
@@ -268,7 +291,7 @@ function MonitorRaised({ bt }: { bt: GuardBacktest }) {
       <dt className="text-muted-foreground">{t('backtest.raisedLabel')}</dt>
       <dd className="flex flex-wrap items-baseline gap-1" data-backtest-raised={r.total} data-backtest-raised-on={r.raisedOn}>
         <span>{t('backtest.raised', { items: fsi(formatNumber(r.total)), answers: fsi(formatNumber(r.raisedOn)) })}</span>
-        <Link to={`${SIMULATOR_PATH}?tab=backtest&id=${encodeURIComponent(bt.id)}`} className="text-primary hover:underline" data-backtest-raised-open="">
+        <Link to={backtestReportPath(bt.id)} className="text-primary hover:underline" data-backtest-raised-open="">
           {t('backtest.raisedOpen')}
         </Link>
       </dd>

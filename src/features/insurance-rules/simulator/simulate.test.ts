@@ -93,3 +93,34 @@ describe('lineUnknowns', () => {
     expect(lineUnknowns({ unknowns: undefined as unknown as string[] })).toEqual([])
   })
 })
+
+describe('the request facts the BRE rules read (2026-12-03)', () => {
+  const ready = (patch: Partial<SimForm>): SimForm => ({
+    ...emptySimForm(),
+    store: '1208',
+    patientKey: '1000000001',
+    lines: [{ ...emptyLine(), item: '245275', price: '250' }],
+    ...patch,
+  })
+
+  it('sends the claim type, checkpoint, date of birth and policy end only when typed', () => {
+    const none = simulateBody(ready({})).body!.request
+    expect(none).not.toHaveProperty('claimType')
+    expect(none).not.toHaveProperty('checkpoint')
+    expect(none).not.toHaveProperty('dob')
+    expect(none).not.toHaveProperty('eligibility')
+
+    const all = simulateBody(ready({ claimType: '2', checkpoint: 'dispense', dob: '2025-06-01', policyEnd: '2026-12-31' })).body!.request
+    expect(all.claimType).toBe('2')
+    expect(all.checkpoint).toBe('dispense')
+    expect(all.dob).toBe('2025-06-01')
+    expect(all.eligibility).toEqual({ source: 'bupa', answer: { policyEndDate: '2026-12-31' } })
+  })
+
+  it('refuses a date that is not yyyy-MM-dd', () => {
+    expect(simulateBody(ready({ dob: '01/06/2025', policyEnd: 'soon' })).problems).toEqual([
+      { field: 'dob', problem: 'date' },
+      { field: 'policyEnd', problem: 'date' },
+    ])
+  })
+})

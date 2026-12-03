@@ -239,6 +239,12 @@ export function backtestWindowLimitQuery() {
   } as const
 }
 
+/** `POST InsuranceRules/Guards/Backtests` `{ days }` → the back-test of the saved draft (queued, or the one already running
+ * for it). Started from the simulator's Back-test tab and from the Approvals page (2026-12-03). */
+export function startDraftBacktest(days: BacktestDays): Promise<GuardBacktest> {
+  return api.post<GuardBacktest>(`${INSURANCE_RULES_BASE}/Guards/Backtests`, { days })
+}
+
 /** `GET InsuranceRules/Guards/Backtests` — the current draft's back-tests, newest first; polled while one runs. */
 export function draftBacktestsQuery() {
   return {

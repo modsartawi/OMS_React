@@ -9,6 +9,7 @@ import { ConfirmHost } from '@/core/services/confirm'
 import { dropPermissionsOnUserChange, invalidatePermissionsOnForbidden } from '@/core/permissions'
 import { dropCopilotStartersOnUserChange } from '@/features/copilot/access'
 import ToasterHost from '@/layout/ToasterHost'
+import { reloadForNewBuild } from '@/app/stale-build'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,6 +23,12 @@ dropPermissionsOnUserChange(queryClient)
 
 // The copilot reader's starters are the user's own: never past their user (spec 734 review item 1, 873).
 dropCopilotStartersOnUserChange(queryClient)
+
+// A tab open across a deploy asks for chunks the new build removed: reload once onto the new build (2026-12-03).
+// A route's failure lands in RouteError, which does the same; this catches the preloads vite starts outside a route.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadForNewBuild()) event.preventDefault()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

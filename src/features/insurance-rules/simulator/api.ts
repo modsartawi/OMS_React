@@ -7,7 +7,7 @@
  */
 import { api } from '@/core/api'
 import { INSURANCE_RULES_BASE } from '@/core/insurance-rules/api'
-import type { BacktestDays, GuardBacktest } from '@/core/insurance-rules/backtest'
+import { startDraftBacktest, type BacktestDays, type GuardBacktest } from '@/core/insurance-rules/backtest'
 import type { CategorySimulateResult } from '@/core/insurance-rules/coverage-model'
 import type { CategorySimulateBody } from './category'
 import type { SimulateBody, SimulateResult, TraceValue } from './simulate'
@@ -33,7 +33,7 @@ export const simulatorApi = {
   },
   /** `POST InsuranceRules/Guards/Backtests` `{ days }` → the back-test of the saved draft (queued, or the one already running for it). */
   startBacktest(days: BacktestDays): Promise<GuardBacktest> {
-    return api.post<GuardBacktest>(`${GUARDS}/Backtests`, { days })
+    return startDraftBacktest(days)
   },
 }
 

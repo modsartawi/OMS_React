@@ -36,8 +36,25 @@
       "required": "Required",
       "positive": "Must be more than zero",
       "wholeNumber": "A whole number",
-      "amount": "An amount, like 12.50"
-    }
+      "amount": "An amount, like 12.50",
+      "date": "A date"
+    },
+    "claimType": "Claim type",
+    "notSent": "Not sent",
+    "claimTypes": {
+      "0": "0 · Institutional",
+      "2": "2 · Pharmacy",
+      "3": "3 · Professional",
+      "4": "4 · Oral",
+      "6": "6 · Vision"
+    },
+    "checkpoint": "Checkpoint",
+    "checkpoints": {
+      "submit": "Before the request is sent",
+      "dispense": "At dispense"
+    },
+    "dob": "Date of birth",
+    "policyEnd": "Policy end"
   },
   "result": {
     "title": "What the draft does",

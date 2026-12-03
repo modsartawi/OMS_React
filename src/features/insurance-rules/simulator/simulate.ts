@@ -29,10 +29,20 @@ export interface SimulateBody {
     payer: string | null
     policy: string | null
     class: string | null
-    /** Not typed on this screen (3140 takes them optional): `user`, `dob`, `gender`. */
+    /** Not typed on this screen (3140 takes it optional). */
     user?: string
+    /** The patient's date of birth (`yyyy-MM-dd`): what a rule reads as the patient's age. Only when typed. */
     dob?: string
     gender?: string
+    /** The NPHIES claim type a rule reads as `request.claimType` (spec 3972). Only when picked. */
+    claimType?: string
+    /** `submit` or `dispense`, a rule's `request.checkpoint` (spec 3972). Only when picked; HQ reads none as `submit`. */
+    checkpoint?: SimCheckpoint
+    /**
+     * The payer's eligibility answer, as far as the screen types it: the policy's end date, read by HQ's eligibility parser
+     * as `eligibility.coverage.periodEnd` (Bupa's answer shape: `policyEndDate`). Only when typed.
+     */
+    eligibility?: { source: 'bupa'; answer: { policyEndDate: string } }
     lines: SimLineBody[]
   }
   patientKey: string
@@ -54,6 +64,11 @@ export interface SimLineForm {
   price: string
 }
 
+/** The NPHIES claim types (spec 3972): institutional 0, pharmacy 2, professional 3, oral 4, vision 6. */
+export const SIM_CLAIM_TYPES = ['0', '2', '3', '4', '6'] as const
+export const SIM_CHECKPOINTS = ['submit', 'dispense'] as const
+export type SimCheckpoint = (typeof SIM_CHECKPOINTS)[number]
+
 export interface SimForm {
   channel: GuardChannel
   store: string
@@ -61,15 +76,35 @@ export interface SimForm {
   policy: string
   class: string
   patientKey: string
+  /** Blank: not sent, so a rule reading it cannot decide (as on every channel but NPHIES). */
+  claimType: string
+  /** Blank: not sent (HQ reads a submit). */
+  checkpoint: '' | SimCheckpoint
+  /** `yyyy-MM-dd` from a date input; blank: not sent. */
+  dob: string
+  /** `yyyy-MM-dd` from a date input; blank: not sent. */
+  policyEnd: string
   lines: SimLineForm[]
 }
 
 /** GUESS (612): the brief names `unit`, not its words; a new line starts in pieces (`PC`). */
 export const emptyLine = (): SimLineForm => ({ item: '', qty: '1', unit: 'PC', daysSupply: '', icd: '', price: '' })
-export const emptySimForm = (): SimForm => ({ channel: 'nphies', store: '', payer: '', policy: '', class: '', patientKey: '', lines: [emptyLine()] })
+export const emptySimForm = (): SimForm => ({
+  channel: 'nphies',
+  store: '',
+  payer: '',
+  policy: '',
+  class: '',
+  patientKey: '',
+  claimType: '',
+  checkpoint: '',
+  dob: '',
+  policyEnd: '',
+  lines: [emptyLine()],
+})
 
-export type SimField = 'store' | 'patientKey' | 'lines' | 'item' | 'qty' | 'unit' | 'daysSupply' | 'price'
-export type SimProblemKind = 'required' | 'positive' | 'wholeNumber' | 'amount'
+export type SimField = 'store' | 'patientKey' | 'dob' | 'policyEnd' | 'lines' | 'item' | 'qty' | 'unit' | 'daysSupply' | 'price'
+export type SimProblemKind = 'required' | 'positive' | 'wholeNumber' | 'amount' | 'date'
 export interface SimProblem {
   field: SimField
   /** A line's number, from 1. */
@@ -90,12 +125,17 @@ export function parseCodes(text: string): string[] {
 const WHOLE = /^\d+$/
 const AMOUNT = /^\d+(\.\d+)?$/
 const blankToNull = (s: string): string | null => (s.trim() ? s.trim() : null)
+const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /** The typed form → the brief's body, or what is missing / wrong (request fields first, then line by line). */
 export function simulateBody(form: SimForm): { body: SimulateBody | null; problems: SimProblem[] } {
   const problems: SimProblem[] = []
   if (!form.store.trim()) problems.push({ field: 'store', problem: 'required' })
   if (!form.patientKey.trim()) problems.push({ field: 'patientKey', problem: 'required' })
+  const dob = form.dob.trim()
+  const policyEnd = form.policyEnd.trim()
+  if (dob && !DATE.test(dob)) problems.push({ field: 'dob', problem: 'date' })
+  if (policyEnd && !DATE.test(policyEnd)) problems.push({ field: 'policyEnd', problem: 'date' })
   if (form.lines.length === 0) problems.push({ field: 'lines', problem: 'required' })
   const lines: SimLineBody[] = form.lines.map((l, i) => {
     const line = i + 1
@@ -122,6 +162,11 @@ export function simulateBody(form: SimForm): { body: SimulateBody | null; proble
         payer: blankToNull(form.payer),
         policy: blankToNull(form.policy),
         class: blankToNull(form.class),
+        // Only what was typed: a fact left blank stays unknown, as it is on a request that does not carry it.
+        ...(dob ? { dob } : {}),
+        ...(form.claimType ? { claimType: form.claimType } : {}),
+        ...(form.checkpoint ? { checkpoint: form.checkpoint } : {}),
+        ...(policyEnd ? { eligibility: { source: 'bupa' as const, answer: { policyEndDate: policyEnd } } } : {}),
         lines,
       },
       patientKey: form.patientKey.trim(),

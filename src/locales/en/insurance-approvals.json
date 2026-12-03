@@ -31,7 +31,10 @@
     "open": "Run a back-test",
     "raisedLabel": "Monitors",
     "raised": "Review items they would have raised: {{items}}. Kept answers raised on: {{answers}}.",
-    "raisedOpen": "Read the answers"
+    "raisedOpen": "Read the answers",
+    "run": "Run the back-test ({{n}} days)",
+    "runFailed": "The back-test could not start.",
+    "report": "Read the report"
   },
   "checks": {
     "label": "HQ's checks",

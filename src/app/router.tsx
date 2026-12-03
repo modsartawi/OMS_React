@@ -1,9 +1,10 @@
-import { createBrowserRouter, Navigate, Outlet, redirect, useSearchParams, type LoaderFunctionArgs } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, redirect, useSearchParams, type LoaderFunctionArgs, type RouteObject } from 'react-router'
 import { ALL_ITEMS_PATH, LIBRARY_PAGES, libraryRedirect, type LibraryPage, type LibraryPageEntry } from '@/features/analytics/boards/library-pages'
 import { CC_ROUTES } from '@/core/command-center-routes'
 import { PP_ROUTE } from '@/core/promotion-performance-routes'
 import { setNavigator } from '@/core/nav'
 import ProtectedLayout from '@/features/auth/ProtectedLayout'
+import RouteError from '@/app/RouteError'
 import type { PaletteRouteHandle } from '@/core/commands/palette-model'
 import type { ShellRouteHandle } from '@/layout/shell-route'
 import { insuranceRulesRoute } from './insurance-rules-routes'
@@ -60,6 +61,11 @@ const SINGLE_KEYS: PaletteRouteHandle = { singleKeys: true }
 const FILL_CONTENT: ShellRouteHandle = { fill: true }
 // A board's TV mode (ticket 780): `?tv=1` hides the shell for a wall screen.
 const TV_MODE: ShellRouteHandle = { chromeless: 'tv' }
+
+/** Each screen under the shell fails into RouteError in the shell's outlet, so the menu stays (2026-12-03). */
+function withErrorScreen(routes: RouteObject[]): RouteObject[] {
+  return routes.map((route) => (route.errorElement ? route : { ...route, errorElement: <RouteError /> }))
+}
 
 // Library/data mode (baseline §1): plain route arrays; each future module
 // contributes its own subtree here. Lazy chunks: login + each screen.
@@ -189,7 +195,9 @@ export const router = createBrowserRouter([
   {
     path: '/',
     Component: ProtectedLayout,
-    children: [
+    // A failing screen shows RouteError INSIDE the shell (the menu stays); outside it, the root's one below.
+    errorElement: <RouteError />,
+    children: withErrorScreen([
       { index: true, lazy: async () => ({ Component: (await import('@/app/HomePage')).default }) },
       // The copilot as a full page (ticket 735, spec 734 D11) — the same panel the top bar's "Ask the OMS"
       // opens, behind `canAskCopilot` on the one permissions answer, failing closed. Not a nav item.
@@ -1509,9 +1517,9 @@ export const router = createBrowserRouter([
       // Returns (BackOffice spec 4212, ticket 4224): the whole area at `/returns/*` — its leaves live in `./returns-routes`.
       returnsRoute,
       { path: '*', element: <Navigate to="/" replace /> },
-    ],
+    ]),
   },
-])
+].map((route) => ('errorElement' in route ? route : { ...route, errorElement: <RouteError /> })))
 
 setNavigator((to) => {
   void router.navigate(to)

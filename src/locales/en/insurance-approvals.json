@@ -13,11 +13,15 @@
     "revision": "Revision",
     "state": {
       "draft": "Being authored",
-      "waiting": "Waiting for approval"
+      "waiting": "Waiting for approval",
+      "none": "Nothing waiting"
     },
     "submittedBy": "Asked by",
     "sentBackBy": "Sent back by",
-    "waitingForApprover": "A different user, an approver, approves it or sends it back."
+    "waitingForApprover": "A different user, an approver, approves it or sends it back.",
+    "noneLive": "Nothing is waiting for approval. Version {{version}} is published. A change in Guards starts a new draft, which is back-tested and approved here.",
+    "noneNothing": "Nothing is waiting for approval. A change in Guards starts a draft, which is back-tested and approved here.",
+    "openGuards": "Open Guards"
   },
   "backtest": {
     "label": "Back-test",

@@ -130,3 +130,18 @@ describe('a supply\'s per-list share through the draft codec (ticket 3952)', () 
     expect(out.rules[0].when[0]).toEqual(block)
   })
 })
+
+describe('a published guard document keeps its schema (2026-12-03)', () => {
+  it('reads schema 2 as 2 and sends it back as 2', () => {
+    // HQ publishes schema 2 (fields, fact scopes). Read as 1, the Approvals checks refused all 19 rules of version 1.
+    const doc = guardRulesetIn({ schema: 2, kind: 'guard', revision: 0, fields: [], lists: [], rules: [] })
+    expect(doc.schema).toBe(2)
+    expect(guardRulesetOut(doc).schema).toBe(2)
+  })
+
+  it('reads a missing or unknown schema as 1', () => {
+    expect(guardRulesetIn({ kind: 'guard', rules: [] }).schema).toBe(1)
+    expect(guardRulesetIn({ schema: 'x', kind: 'guard', rules: [] }).schema).toBe(1)
+  })
+})
+

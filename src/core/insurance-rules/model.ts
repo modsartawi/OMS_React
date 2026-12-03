@@ -386,7 +386,8 @@ export interface GuardRule {
 
 /** The guard ruleset — its own document with its own version line (K1). */
 export interface GuardRuleset {
-  schema: 1
+  /** 1, or 2 once HQ has published it with `fields` and fact scopes; sent back as read. */
+  schema: 1 | 2
   kind: 'guard'
   /** A PUT with a stale revision is answered 409. */
   revision: number

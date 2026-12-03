@@ -240,7 +240,8 @@ export function guardRulesetIn(raw: unknown): GuardRuleset {
   const d: Obj = isObj(raw) ? raw : {}
   return {
     ...d,
-    schema: 1,
+    // HQ publishes schema 2 (fields, fact scopes): kept as sent. Forced to 1, HQ's checks refused every schema-2 rule.
+    schema: d.schema === 2 ? 2 : 1,
     kind: 'guard',
     revision: typeof d.revision === 'number' ? d.revision : 0,
     lists: arr(d.lists).map(listIn),

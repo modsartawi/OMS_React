@@ -11,7 +11,7 @@ import { GuardSeverityBadge, RuleId } from '@/core/insurance-rules/badges'
 import { checksVerdict } from '@/core/insurance-rules/checks'
 import { isMonitor } from '@/core/insurance-rules/monitor'
 import PublishChecks from '@/core/insurance-rules/PublishChecks'
-import { INSURANCE_RULES_PATH, guardRulePath, ruleSeverity, type GuardRule, type GuardRuleset } from '@/core/insurance-rules/model'
+import { INSURANCE_RULES_PATH, guardRulePath, guardsPath, ruleSeverity, type GuardRule, type GuardRuleset } from '@/core/insurance-rules/model'
 import { saysIn } from '@/core/rules/sentence'
 import { confirmAction } from '@/core/services/confirm'
 import { notify } from '@/core/services/notify'
@@ -61,7 +61,7 @@ export default function ApprovalsPage() {
     const approval = approvalOf(draft.data)
     body = (
       <>
-        <DraftPanel doc={draft.data.document} approval={approval} />
+        {approval.exists ? <DraftPanel doc={draft.data.document} approval={approval} /> : <NoDraftPanel version={draft.data.baseVersionNo} />}
         <ShadowSection doc={draft.data.document} approver={approval.viewer.approver} />
         <VersionsSection author={approval.viewer.author} />
       </>
@@ -80,6 +80,30 @@ export default function ApprovalsPage() {
 }
 
 // ── The draft: ask, approve, send back ─────────────────────────────────────────────────────────
+
+/**
+ * No draft (2026-12-03): what is live, and where a change starts. HQ answers the newest published document at revision
+ * 0 then; shown as a draft, it read "Revision 0 · Being authored · No back-test" right after an approval.
+ */
+function NoDraftPanel({ version }: { version: number | null }) {
+  const { t } = useTranslation(NS)
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border border-border/60 bg-card p-4" data-approval-panel="none">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h2 className="text-base font-semibold tracking-tight">{t('draft.title')}</h2>
+        <span className="ms-auto rounded-full border border-border px-2 py-0.5 text-xs font-medium" data-approval-state="none">
+          {t('draft.state.none')}
+        </span>
+      </div>
+      <p className="text-sm">
+        {version ? t('draft.noneLive', { version: fsi(version) }) : t('draft.noneNothing')}{' '}
+        <Link to={guardsPath()} className="text-primary hover:underline" data-open-guards="">
+          {t('draft.openGuards')}
+        </Link>
+      </p>
+    </section>
+  )
+}
 
 function DraftPanel({ doc, approval }: { doc: GuardRuleset; approval: DraftApproval }) {
   const { t } = useTranslation(NS)

@@ -79,7 +79,7 @@ describe('insurance-invoices — the keys the screen builds exist', () => {
       'subtitle',
       ...ACCESS.map((k) => `access.${k}`),
       'menu.invoices',
-      ...['label', 'box', 'from', 'to', 'rangeHint', 'reversed', 'submit', 'required'].map((k) => `search.${k}`),
+      ...['label', 'box', 'from', 'to', 'rangeHint', 'legacyHint', 'reversed', 'submit', 'required'].map((k) => `search.${k}`),
       ...INVOICE_STATES.map((s) => `state.${s}`),
       ...RETURNED_STATES.map((s) => `returned.${s}`),
       'returned.unknown',
@@ -97,5 +97,6 @@ describe('insurance-invoices — the keys the screen builds exist', () => {
   it('the box says what it takes, in English', () => {
     expect(localeAt(en, 'search.box')).toBe('Approval no., authorization ID or patient ID')
     expect(localeAt(en, 'link.askNphies')).toBe('Ask Nphies support to undispense {{authId}}')
+    expect(localeAt(en, 'search.legacyHint')).toBe('Returns made on a legacy till are not counted here.')
   })
 })

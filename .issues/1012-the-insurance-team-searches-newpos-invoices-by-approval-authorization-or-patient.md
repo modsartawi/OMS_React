@@ -77,6 +77,17 @@ namespace `insurance-invoices` in en and ar. Leaf `invoices` in `app/insurance-r
   gate, the empty-box refusal, the URL, the rows, no sideways scroll and no clipped badge or header, the expansion, the
   links and hints by grant, the truncated note. 54/54.
 
+**Review fixes (2026-12-04)**, test-first (`columns.test.ts` new; `filter.test.ts`, `i18n-keys.test.ts` extended; each red
+first):
+- Wire meaning (BackOffice 4651 review): `undispense` is now null on a referral row (its `linkKind = referral` stands) and
+  on a sale superseded by a later completed sale under the same authorization (`linkKind = none`). The shape is unchanged,
+  so the screen needed no code for it: a null badge shows nothing, and a referral still shows "Referral case".
+- The Date column shows the OPENED day and time (the day the range filters on), headed "Opened" / "تاريخ الفتح"; it showed
+  the completed day before.
+- Search with unchanged criteria asks the door again (`isSameSearch` → `refetch()`); it was a silent no-op.
+- The search hint adds "Returns made on a legacy till are not counted here." in en and ar (owner ruling: NewPos tables only).
+- Full vitest 13962/13962, typecheck and lint green.
+
 **Left:** the walk against the dev SIS.Api. The door (BackOffice 4650/4651) is on `spec4649` and not deployed, no SIS.Api
 answers on :5111 here, and BackOffice 4651 notes the dev mirror has no returned insurance sale. Status stays open until
 that walk is done.

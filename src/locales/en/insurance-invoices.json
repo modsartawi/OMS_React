@@ -17,6 +17,7 @@
     "from": "From",
     "to": "To",
     "rangeHint": "A patient search covers the last 90 days unless dates are set.",
+    "legacyHint": "Returns made on a legacy till are not counted here.",
     "reversed": "The end is before the start.",
     "submit": "Search",
     "required": "Enter an approval number, an authorization ID or a patient ID."
@@ -42,7 +43,7 @@
   "col": {
     "store": "Store",
     "receipt": "Receipt no.",
-    "date": "Date",
+    "date": "Opened",
     "state": "State",
     "payer": "Payer",
     "claimType": "Claim type",

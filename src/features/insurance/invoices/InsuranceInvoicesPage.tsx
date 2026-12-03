@@ -21,7 +21,7 @@ import { formatFigure } from '@/core/util/number-format'
 import { canViewInsuranceInvoices } from './access'
 import { invoicesApi, searchKey } from './api'
 import { buildInvoiceColumns, INVOICES_DEFAULT_COL_DEF, ReturnsPanel } from './columns'
-import { criteriaFromParams, criteriaToParams, rangeProblem, searchQuery, type Criteria } from './filter'
+import { criteriaFromParams, criteriaToParams, isSameSearch, rangeProblem, searchQuery, type Criteria } from './filter'
 import { gridRows, rowHeightOf, toggle, type GridRow } from './grid-rows'
 import { finishLink } from './link'
 import type { InvoiceRow } from './wire'
@@ -57,14 +57,6 @@ function SearchBody() {
     setDraft(criteria)
   }, [criteria, changedFromOutside])
 
-  const draftProblem = rangeProblem(draft)
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    setTried(true)
-    if (searchQuery(draft) === null) return
-    update(() => ({ q: draft.q.trim(), from: draft.from, to: draft.to }))
-  }
-
   const query = searchQuery(criteria)
   const search = useQuery({
     queryKey: query ? searchKey(query) : ['insurance-invoices', 'idle'],
@@ -73,6 +65,20 @@ function SearchBody() {
     retry: false,
   })
   const page = query ? search.data : undefined
+
+  const draftProblem = rangeProblem(draft)
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setTried(true)
+    const next = searchQuery(draft)
+    if (next === null) return
+    // The same criteria leave the address as it is, so nothing would refetch: ask the door again.
+    if (isSameSearch(next, query)) {
+      void search.refetch()
+      return
+    }
+    update(() => ({ q: draft.q.trim(), from: draft.from, to: draft.to }))
+  }
 
   // A new search starts collapsed.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
@@ -117,7 +123,7 @@ function SearchBody() {
           {t('search.submit')}
         </Button>
         <p className="basis-full text-xs text-muted-foreground" data-testid="invoices-range-hint">
-          {t('search.rangeHint')}
+          {t('search.rangeHint')} {t('search.legacyHint')}
         </p>
       </form>
 

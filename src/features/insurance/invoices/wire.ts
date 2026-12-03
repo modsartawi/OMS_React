@@ -10,7 +10,10 @@
 export const INVOICE_STATES = ['Invoiced', 'OpenAtStore', 'Voided'] as const
 /** `InsuranceInvoiceReturned`: counted item by item on the HQ mirror. */
 export const RETURNED_STATES = ['Not', 'Partly', 'Fully'] as const
-/** `InsuranceInvoiceUndispense`; a row with no authorization, or nothing to undispense, has none (null). */
+/**
+ * `InsuranceInvoiceUndispense`; null on a row with no authorization, nothing to undispense, a Tawuniya referral (given back
+ * on the referrals console), or a sale a later completed sale under the same authorization superseded (BackOffice 4651).
+ */
 export const UNDISPENSE_STATES = ['Ready', 'Pending', 'Failed', 'Done'] as const
 /** `InsuranceInvoiceLink`: where the row sends the team to finish it, set by the server. */
 export const LINK_KINDS = ['undispense', 'referral', 'none'] as const

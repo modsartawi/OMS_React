@@ -48,3 +48,11 @@ export function searchQuery(c: Criteria): SearchQuery | null {
   if (!q || rangeProblem(c) !== null) return null
   return { q, from: c.from, to: c.to }
 }
+
+/**
+ * Whether Search would ask the very query already on screen. The address does not change then, so the page asks the door
+ * again itself (a re-search after a return or an undispense lands must not be a silent no-op).
+ */
+export function isSameSearch(next: SearchQuery | null, current: SearchQuery | null): boolean {
+  return next !== null && current !== null && next.q === current.q && next.from === current.from && next.to === current.to
+}

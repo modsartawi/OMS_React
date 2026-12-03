@@ -94,8 +94,8 @@ export function buildInvoiceColumns(t: TFunction, onToggle: (id: string) => void
       },
     }),
     col('receipt', 76, 1.4, { cellRenderer: machine((r) => r.receiptNumber) }),
-    // The day; the time is in its tooltip (the completed time, else the opened one).
-    col('date', 92, 1, { cellRenderer: machine((r) => formatDay(r.completedAt ?? r.openedAt), (r) => formatDateTime(r.completedAt ?? r.openedAt)) }),
+    // The day the invoice was OPENED — the day the search's range filters on — with its time in the tooltip.
+    col('date', 92, 1, { cellRenderer: machine((r) => formatDay(r.openedAt), (r) => formatDateTime(r.openedAt)) }),
     col('state', 100, 1, {
       cellRenderer: (p: ICellRendererParams<GridRow>) => {
         const r = invoiceOf(p)

@@ -69,6 +69,13 @@ export const insuranceRoute: RouteObject = {
       lazy: async () => ({ Component: (await import('@/features/insurance/care-connect/CareConnectCasePage')).default }),
     },
 
+    // 1012 · Insurance invoices (BackOffice spec 4649) — every NewPos insurance invoice of an approval, authorization or
+    // patient (`?q=&from=&to=`). Read-only; its links open the undispense page and a referral's case.
+    {
+      path: 'invoices',
+      lazy: async () => ({ Component: (await import('@/features/insurance/invoices/InsuranceInvoicesPage')).default }),
+    },
+
     // 4605 · My exports (BackOffice spec 4314's rail) — the same page as `/oms/exports` and `/collection/exports`, under
     // `/insurance/` so the Insurance group stays lit for the two consoles' Export month… files. No grant: every row is
     // the caller's own and the doors are owner-scoped.

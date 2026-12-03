@@ -158,6 +158,9 @@ export const SCREEN_KEYS = [
   // view (the list, a case), `06` act (give back, settle by hand, re-send).
   'InsuranceReferralSupport:03',
   'InsuranceReferralSupport:06',
+  // Insurance invoice lookup (BackOffice spec 4649, ticket 4650's seed): `BackOfficeScreen[InsuranceInvoiceLookup, 03]` view
+  // only — the search; the screen acts on nothing.
+  'InsuranceInvoiceLookup:03',
   // Parked returns (BackOffice spec 4212, ticket 4218's seed): `BackOfficeScreen[ParkedReturns, 03]` view, `06` settle.
   'ParkedReturns:03',
   'ParkedReturns:06',

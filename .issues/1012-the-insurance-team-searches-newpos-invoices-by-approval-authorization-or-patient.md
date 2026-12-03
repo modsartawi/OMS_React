@@ -53,8 +53,30 @@ The page sits behind a `ScreenGate`.
 
 ## Proof
 
-- [ ] `rows map from the wire`: state, returned and undispense labels, and a blank null undispense · vitest
-- [ ] `the link follows linkKind and the grant`: the undispense link, the referral link, and the tooltip without the grant · vitest
-- [ ] `an empty box does not search, and the URL round-trips q/from/to` · vitest
-- [ ] `i18n keys exist in en and ar` · vitest, prior art the referrals console's `i18n-keys.test.ts`
+- [x] `rows map from the wire`: state, returned and undispense labels, and a blank null undispense · vitest
+- [x] `the link follows linkKind and the grant`: the undispense link, the referral link, and the tooltip without the grant · vitest
+- [x] `an empty box does not search, and the URL round-trips q/from/to` · vitest
+- [x] `i18n keys exist in en and ar` · vitest, prior art the referrals console's `i18n-keys.test.ts`
 - [ ] The screen is walked against the dev SIS.Api: an authorization with a full return shows Ready and opens the undispense page on it
+
+## Build notes
+
+Built 2026-12-04 on `impl-1012`, test-first. `features/insurance/invoices/`: `access.ts` (`canViewInsuranceInvoices` =
+`InsuranceInvoiceLookup:03`, added to `SCREEN_KEYS`; `canOpenReferralCase` = `InsuranceReferralSupport:03`, its own
+predicate because a feature may not import the referrals feature), `api.ts`, `wire.ts`, `words.ts`, `filter.ts` (URL-held
+`?q=&from=&to=`), `link.ts` (the link by `linkKind` and grant), `grid-rows.ts`, `columns.tsx`, `InsuranceInvoicesPage.tsx`;
+namespace `insurance-invoices` in en and ar. Leaf `invoices` in `app/insurance-routes.tsx` and `menu-insurance.ts`.
+
+- Tests (vitest): `wire`, `link` (mutation-checked: the undispense branch reading the referral grant turns 2 red),
+  `filter`, `api`, `access`, `grid-rows`, `route`, `i18n-keys`, and `layout/menu-insurance-invoices.test.ts`. Full suite,
+  typecheck and lint green.
+- The grid is AG Grid. Community has no master/detail, so an expanded row's returns are one full-width row under it.
+  Columns flex from minimums that sum to 924 px, so there is no sideways scroll at 1024 wide; a long ID trims with a
+  tooltip there and reads whole from ~1280. A referral row has no undispense state, so its link shows as "Referral case".
+- `tools/insurance-invoices-drive.mjs` drives the screen against a stub of the door (LTR and RTL, 1440 and 1024): the
+  gate, the empty-box refusal, the URL, the rows, no sideways scroll and no clipped badge or header, the expansion, the
+  links and hints by grant, the truncated note. 54/54.
+
+**Left:** the walk against the dev SIS.Api. The door (BackOffice 4650/4651) is on `spec4649` and not deployed, no SIS.Api
+answers on :5111 here, and BackOffice 4651 notes the dev mirror has no returned insurance sale. Status stays open until
+that walk is done.

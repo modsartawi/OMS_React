@@ -1,0 +1,80 @@
+{
+  "title": "Insurance invoices",
+  "subtitle": "Every NewPos insurance invoice of an approval, an authorization or a patient: where it was invoiced, whether it came back, and whether its authorization is undispensed.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to insurance invoices",
+    "deniedHint": "This screen needs the insurance invoice lookup grant (InsuranceInvoiceLookup · View). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "invoices": "Insurance invoices"
+  },
+  "search": {
+    "label": "Search",
+    "box": "Approval no., authorization ID or patient ID",
+    "from": "From",
+    "to": "To",
+    "rangeHint": "A patient search covers the last 90 days unless dates are set.",
+    "reversed": "The end is before the start.",
+    "submit": "Search",
+    "required": "Enter an approval number, an authorization ID or a patient ID."
+  },
+  "state": {
+    "Invoiced": "Invoiced",
+    "OpenAtStore": "Open at store",
+    "Voided": "Voided"
+  },
+  "returned": {
+    "Not": "Not",
+    "Partly": "Partly",
+    "Fully": "Fully",
+    "unknown": "Unknown"
+  },
+  "undispense": {
+    "Ready": "Ready",
+    "Pending": "Pending",
+    "Failed": "Failed",
+    "Done": "Done",
+    "unknown": "Unknown"
+  },
+  "col": {
+    "store": "Store",
+    "receipt": "Receipt no.",
+    "date": "Date",
+    "state": "State",
+    "payer": "Payer",
+    "claimType": "Claim type",
+    "approval": "Approval no.",
+    "authId": "Auth ID",
+    "patient": "Patient ID",
+    "total": "Total",
+    "returned": "Returned",
+    "undispense": "Undispense"
+  },
+  "link": {
+    "referral": "Referral case",
+    "open": "Open the page that finishes it",
+    "askNphies": "Ask Nphies support to undispense {{authId}}",
+    "askReferral": "Ask the referral support team to give back episode {{episode}}"
+  },
+  "returns": {
+    "title": "Returns of this invoice",
+    "receipt": "Receipt no.",
+    "store": "Store",
+    "date": "Date",
+    "amount": "Amount",
+    "expand": "Show the returns",
+    "collapse": "Hide the returns"
+  },
+  "list": {
+    "prompt": "Enter an approval number, an authorization ID or a patient ID to find its invoices.",
+    "empty": "No NewPos insurance invoice matches this value.",
+    "failed": "Could not search the invoices",
+    "reading": "Searching…",
+    "truncated": "Showing the first 500 invoices, newest first. Set dates to narrow the search.",
+    "count_one": "{{n}} invoice",
+    "count_other": "{{n}} invoices"
+  }
+}

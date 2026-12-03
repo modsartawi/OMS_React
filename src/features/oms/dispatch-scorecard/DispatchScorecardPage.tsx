@@ -29,13 +29,15 @@ import {
   SCORECARD_TABS,
   filtersFromParams,
   filtersToParams,
+  deliveriesQuery,
   refusalKey,
   resolveRange,
   wireQuery,
   type ScorecardFilters,
 } from './range'
 import StoreCardDrawer from './StoreCardDrawer'
-import FilterForm from './FilterForm'
+import DeliveriesTab from './DeliveriesTab'
+import FilterForm, { DELIVERY_FILTER_INPUTS } from './FilterForm'
 import Chip from '@/core/ui/Chip'
 
 /**
@@ -79,11 +81,14 @@ function Scorecard() {
   const range = useMemo(() => resolveRange(filters, now), [filters, now])
   // Over 92 days, reversed or half-typed: no call at all (the door would refuse it as CALLOUT-301/302).
   const wire = useMemo(() => (range.ok ? wireQuery(filters, range) : null), [filters, range])
+  // The Deliveries tab's own query (oms 1011): the customer city, no region. Its grid and its export both send it.
+  const deliveries = useMemo(() => (range.ok ? deliveriesQuery(filters, range) : null), [filters, range])
+  const onDeliveries = filters.tab === 'deliveries'
 
   const grid = useQuery({
     queryKey: ['oms', 'dispatch-scorecard', 'grid', wire],
     queryFn: () => dispatchScorecardApi.grid(wire!),
-    enabled: wire !== null,
+    enabled: wire !== null && !onDeliveries,
     retry: false,
   })
 
@@ -124,9 +129,10 @@ function Scorecard() {
         update={update}
         changedFromOutside={changedFromOutside}
         onReset={() => update((prev) => ({ ...DEFAULT_FILTERS, tab: prev.tab }))}
+        {...(onDeliveries ? { inputs: DELIVERY_FILTER_INPUTS } : {})}
       />
 
-      {grid.isError && (
+      {grid.isError && !onDeliveries && (
         <div data-sc-refusal={refusal ?? ''}>
           <ErrorBanner
             className="p-2.5"
@@ -144,78 +150,86 @@ function Scorecard() {
             </Chip>
           ))}
         </div>
-        <div className="flex items-center gap-3">
-          {grid.data?.asOf && (
-            <span className="text-xs text-muted-foreground" data-sc-as-of={grid.data.asOf}>
-              <Trans t={t} i18nKey="asOf" values={{ at: formatDateTime(grid.data.asOf) }} components={{ at: <Ltr /> }} />
-            </span>
-          )}
-          <Button variant="outlined" disabled={!grid.isSuccess || shown === 0} onClick={() => void exportXlsx()} data-sc-export="">
-            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
-            {t('export.button')}
-          </Button>
-        </div>
+        {!onDeliveries && (
+          <div className="flex items-center gap-3">
+            {grid.data?.asOf && (
+              <span className="text-xs text-muted-foreground" data-sc-as-of={grid.data.asOf}>
+                <Trans t={t} i18nKey="asOf" values={{ at: formatDateTime(grid.data.asOf) }} components={{ at: <Ltr /> }} />
+              </span>
+            )}
+            <Button variant="outlined" disabled={!grid.isSuccess || shown === 0} onClick={() => void exportXlsx()} data-sc-export="">
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
+              {t('export.button')}
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className="relative h-[calc(100vh-22rem)] min-h-96" data-sc-grid={filters.tab}>
-        {filters.tab === 'stores' ? (
-          <AgGridReact<DispatchScorecardStoreRow>
-            key="stores"
-            theme={omsGridTheme}
-            rowData={grid.isError ? [] : storeRows}
-            columnDefs={storeCols}
-            defaultColDef={DEFAULT_COL_DEF}
-            getRowId={({ data }) => data.store}
-            onGridReady={({ api }) => {
-              storesApi.current = api
-            }}
-            rowHeight={OMS_GRID_ROW_HEIGHT}
-            headerHeight={OMS_GRID_HEADER_HEIGHT}
-            tooltipShowDelay={400}
-            animateRows={false}
-            suppressColumnVirtualisation
-            loading={grid.isFetching && !grid.data}
-            noRowsOverlayComponent={NoRows}
-            suppressNoRowsOverlay={grid.isError || !range.ok}
-          />
-        ) : (
-          <AgGridReact<DispatchScorecardStaffRow>
-            key="staff"
-            theme={omsGridTheme}
-            rowData={grid.isError ? [] : staffRows}
-            columnDefs={staffCols}
-            defaultColDef={DEFAULT_COL_DEF}
-            getRowId={({ data }) => data.staff}
-            onGridReady={({ api }) => {
-              staffApi.current = api
-            }}
-            rowHeight={OMS_GRID_ROW_HEIGHT}
-            headerHeight={OMS_GRID_HEADER_HEIGHT}
-            animateRows={false}
-            suppressColumnVirtualisation
-            loading={grid.isFetching && !grid.data}
-            noRowsOverlayComponent={NoRows}
-            suppressNoRowsOverlay={grid.isError || !range.ok}
-          />
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground" data-sc-note="">
-        {filters.tab === 'stores' ? (
-          <Trans
-            t={t}
-            i18nKey="note.stores"
-            values={{ n: String(grid.data?.minimumBids ?? 20) }}
-            components={{ n: <Ltr /> }}
-          />
-        ) : (
-          <Trans
-            t={t}
-            i18nKey="note.staff"
-            values={{ n: String(grid.data?.minimumAnswers ?? 10) }}
-            components={{ n: <Ltr /> }}
-          />
-        )}
-      </p>
+      {onDeliveries ? (
+        <DeliveriesTab query={deliveries} />
+      ) : (
+        <>
+          <div className="relative h-[calc(100vh-22rem)] min-h-96" data-sc-grid={filters.tab}>
+            {filters.tab === 'stores' ? (
+              <AgGridReact<DispatchScorecardStoreRow>
+                key="stores"
+                theme={omsGridTheme}
+                rowData={grid.isError ? [] : storeRows}
+                columnDefs={storeCols}
+                defaultColDef={DEFAULT_COL_DEF}
+                getRowId={({ data }) => data.store}
+                onGridReady={({ api }) => {
+                  storesApi.current = api
+                }}
+                rowHeight={OMS_GRID_ROW_HEIGHT}
+                headerHeight={OMS_GRID_HEADER_HEIGHT}
+                tooltipShowDelay={400}
+                animateRows={false}
+                suppressColumnVirtualisation
+                loading={grid.isFetching && !grid.data}
+                noRowsOverlayComponent={NoRows}
+                suppressNoRowsOverlay={grid.isError || !range.ok}
+              />
+            ) : (
+              <AgGridReact<DispatchScorecardStaffRow>
+                key="staff"
+                theme={omsGridTheme}
+                rowData={grid.isError ? [] : staffRows}
+                columnDefs={staffCols}
+                defaultColDef={DEFAULT_COL_DEF}
+                getRowId={({ data }) => data.staff}
+                onGridReady={({ api }) => {
+                  staffApi.current = api
+                }}
+                rowHeight={OMS_GRID_ROW_HEIGHT}
+                headerHeight={OMS_GRID_HEADER_HEIGHT}
+                animateRows={false}
+                suppressColumnVirtualisation
+                loading={grid.isFetching && !grid.data}
+                noRowsOverlayComponent={NoRows}
+                suppressNoRowsOverlay={grid.isError || !range.ok}
+              />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground" data-sc-note="">
+            {filters.tab === 'stores' ? (
+              <Trans
+                t={t}
+                i18nKey="note.stores"
+                values={{ n: String(grid.data?.minimumBids ?? 20) }}
+                components={{ n: <Ltr /> }}
+              />
+            ) : (
+              <Trans
+                t={t}
+                i18nKey="note.staff"
+                values={{ n: String(grid.data?.minimumAnswers ?? 10) }}
+                components={{ n: <Ltr /> }}
+              />
+            )}
+          </p>
+        </>
+      )}
 
       {card && wire && <StoreCardDrawer query={wire} store={card} openDrill={openDrill} onClose={() => setCard(null)} />}
       {drill && wire && <DrillDrawer query={wire} target={drill} onClose={() => setDrill(null)} />}

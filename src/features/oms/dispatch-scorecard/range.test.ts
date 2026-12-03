@@ -64,6 +64,7 @@ describe('the URL', () => {
       channel: 'HYBR',
       city: 'Riyadh',
       region: 'Central',
+      customerCity: '',
       store: 'P001',
     })
     expect(filtersToParams(filters).toString()).toBe(qs)

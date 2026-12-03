@@ -7,12 +7,14 @@
  *   A longer, reversed or half-typed range is refused HERE, before any call; the door still refuses
  *   one with `CALLOUT-301` / `302`, and each refusal reads as its own sentence.
  * - 🔑 **The URL is the single source of truth** (`useUrlQuery`): `tab`, `from`, `to`, `type`,
- *   `channel`, `city`, `region`, `store`. A default writes nothing.
+ *   `channel`, `city`, `region`, `customerCity`, `store`. A default writes nothing.
+ * - The Deliveries tab (oms 1011) filters by the CUSTOMER's city, held apart in `customerCity` so a store city typed
+ *   on Stores never silently narrows Deliveries to a customer city of the same name; it has no region.
  *
  * Dates are local `yyyy-MM-dd` calendar days (`no-utc-time`).
  */
 import { apiErrorCode } from '@/core/api'
-import { DISPATCH_SCORECARD_REFUSALS, type DispatchScorecardQuery } from '@/core/models/dispatch-scorecard'
+import { DISPATCH_SCORECARD_REFUSALS, type DispatchDeliveriesQuery, type DispatchScorecardQuery } from '@/core/models/dispatch-scorecard'
 import { fromIsoDate, toIsoDate } from '@/core/util/date-format'
 
 /** The default window, in days ending today (inclusive). */
@@ -20,7 +22,7 @@ export const DEFAULT_DAYS = 30
 /** The longest range the door answers, inclusive of both ends. */
 export const MAX_DAYS = 92
 
-export const SCORECARD_TABS = ['stores', 'staff'] as const
+export const SCORECARD_TABS = ['stores', 'staff', 'deliveries'] as const
 export type ScorecardTab = (typeof SCORECARD_TABS)[number]
 
 /** The screen's whole query, as its URL holds it. `''` = blank (the default range, or no filter). */
@@ -32,10 +34,22 @@ export interface ScorecardFilters {
   channel: string
   city: string
   region: string
+  /** The Deliveries tab's customer city (sent as its door's `city`). */
+  customerCity: string
   store: string
 }
 
-export const DEFAULT_FILTERS: ScorecardFilters = { tab: 'stores', from: '', to: '', type: '', channel: '', city: '', region: '', store: '' }
+export const DEFAULT_FILTERS: ScorecardFilters = {
+  tab: 'stores',
+  from: '',
+  to: '',
+  type: '',
+  channel: '',
+  city: '',
+  region: '',
+  customerCity: '',
+  store: '',
+}
 
 /** Why a range makes no call. */
 export type RangeProblem = 'incomplete' | 'reversed' | 'tooLong'
@@ -68,12 +82,12 @@ export function resolveRange(filters: Pick<ScorecardFilters, 'from' | 'to'>, now
   return { ok: true, from: toIsoDate(from), to: toIsoDate(to) }
 }
 
-const FILTER_KEYS = ['from', 'to', 'type', 'channel', 'city', 'region', 'store'] as const
+const FILTER_KEYS = ['from', 'to', 'type', 'channel', 'city', 'region', 'customerCity', 'store'] as const
 
 /** The filters a URL describes. Anything unknown reads as its default. */
 export function filtersFromParams(params: URLSearchParams): ScorecardFilters {
   const tab = params.get('tab')
-  const filters: ScorecardFilters = { ...DEFAULT_FILTERS, tab: tab === 'staff' ? 'staff' : 'stores' }
+  const filters: ScorecardFilters = { ...DEFAULT_FILTERS, tab: tab === 'staff' || tab === 'deliveries' ? tab : 'stores' }
   for (const key of FILTER_KEYS) filters[key] = (params.get(key) ?? '').trim()
   return filters
 }
@@ -95,6 +109,21 @@ export function wireQuery(filters: ScorecardFilters, range: { from: string; to: 
     channel: filters.channel,
     city: filters.city,
     region: filters.region,
+    store: filters.store,
+  }
+}
+
+/**
+ * What the Deliveries grid AND its export send (oms 1011): one function, so the file always matches the screen. The
+ * customer city goes as the door's `city`; the store city and the region are never sent.
+ */
+export function deliveriesQuery(filters: ScorecardFilters, range: { from: string; to: string }): DispatchDeliveriesQuery {
+  return {
+    from: range.from,
+    to: range.to,
+    type: filters.type,
+    channel: filters.channel,
+    city: filters.customerCity,
     store: filters.store,
   }
 }

@@ -8,7 +8,10 @@ import Ltr from '@/core/ui/Ltr'
 import { MAX_DAYS, type ResolvedRange, type ScorecardFilters } from './range'
 
 export const FILTER_INPUTS = ['type', 'channel', 'city', 'region', 'store'] as const
-export type TextFilters = Pick<ScorecardFilters, (typeof FILTER_INPUTS)[number]>
+/** The Deliveries tab's inputs (oms 1011): the CUSTOMER's city, and no region (the address carries none). */
+export const DELIVERY_FILTER_INPUTS = ['type', 'channel', 'customerCity', 'store'] as const
+type TextFilterKey = (typeof FILTER_INPUTS)[number] | (typeof DELIVERY_FILTER_INPUTS)[number]
+export type TextFilters = Pick<ScorecardFilters, TextFilterKey>
 export type RangeAndTextFilters = Pick<ScorecardFilters, 'from' | 'to'> & TextFilters
 
 const textFiltersOf = (f: TextFilters): TextFilters => ({
@@ -16,9 +19,10 @@ const textFiltersOf = (f: TextFilters): TextFilters => ({
   channel: f.channel,
   city: f.city,
   region: f.region,
+  customerCity: f.customerCity,
   store: f.store,
 })
-const BLANK: TextFilters = { type: '', channel: '', city: '', region: '', store: '' }
+const BLANK: TextFilters = { type: '', channel: '', city: '', region: '', customerCity: '', store: '' }
 
 /**
  * The scorecard's range and filters (ticket 543), shared by the scorecard and the closes report (758).
@@ -32,6 +36,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
   update,
   changedFromOutside,
   onReset,
+  inputs = FILTER_INPUTS,
 }: {
   filters: F
   range: ResolvedRange
@@ -39,6 +44,8 @@ export default function FilterForm<F extends RangeAndTextFilters>({
   changedFromOutside: () => boolean
   /** Back to the defaults; the text filters are blanked here. */
   onReset: () => void
+  /** The text inputs shown (the scorecard's by default); applying writes every draft filter, shown or not. */
+  inputs?: readonly TextFilterKey[]
 }) {
   const { t } = useTranslation('dispatch-scorecard')
   const [draft, setDraft] = useState<TextFilters>(() => textFiltersOf(filters))
@@ -46,7 +53,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
     if (changedFromOutside()) setDraft(textFiltersOf(filters))
   }, [filters, changedFromOutside])
   const applyDraft = () => {
-    const applied = Object.fromEntries(FILTER_INPUTS.map((key) => [key, draft[key].trim()])) as TextFilters
+    const applied = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()])) as TextFilters
     setDraft(applied)
     update((prev) => ({ ...prev, ...applied }))
   }
@@ -79,7 +86,7 @@ export default function FilterForm<F extends RangeAndTextFilters>({
           data-sc-filter="to"
         />
       </Field>
-      {FILTER_INPUTS.map((key) => (
+      {inputs.map((key) => (
         <Field key={key} label={t(`filters.${key}`)}>
           <Input
             type="text"

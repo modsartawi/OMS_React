@@ -10,8 +10,10 @@
  * 🚩 The answers are passed through as sent — the screen never recomputes a rank or a median. Only a
  * missing list is read as empty, so a bare answer draws an empty grid, not a crash.
  */
-import { api } from '@/core/api'
+import { api, type FileResponse } from '@/core/api'
 import type {
+  DispatchDeliveriesQuery,
+  DispatchDeliveriesResult,
   DispatchScorecardCard,
   DispatchScorecardDrill,
   DispatchScorecardFigure,
@@ -60,5 +62,28 @@ export const dispatchScorecardApi = {
       classes: data?.classes ?? [],
       staff: data?.staff ?? [],
     }
+  },
+
+  /**
+   * `GET DispatchScorecard/Deliveries` (oms 1011, BO 4635/4637) → one row per competed delivery and the summary. Its
+   * `city` is the CUSTOMER's; it takes no region.
+   */
+  async deliveries(query: DispatchDeliveriesQuery): Promise<DispatchDeliveriesResult> {
+    const data = await api.get<Partial<DispatchDeliveriesResult> | null>('DispatchScorecard/Deliveries', { ...query })
+    return {
+      asOf: data?.asOf ?? '',
+      from: data?.from ?? query.from,
+      to: data?.to ?? query.to,
+      rows: data?.rows ?? [],
+      summary: data?.summary ?? null,
+    }
+  },
+
+  /**
+   * `GET DispatchScorecard/Deliveries/Export` (BO 4638) → the workbook for the SAME query the grid read, named by the
+   * server (`dispatch-deliveries_<from>_<to>.xlsx`). A refusal comes back as the usual envelope, thrown as `ApiError`.
+   */
+  deliveriesExport(query: DispatchDeliveriesQuery): Promise<FileResponse> {
+    return api.blob('DispatchScorecard/Deliveries/Export', { ...query })
   },
 }

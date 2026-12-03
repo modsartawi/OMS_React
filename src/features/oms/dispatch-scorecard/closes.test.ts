@@ -129,6 +129,7 @@ describe("the report's URL", () => {
       channel: '',
       city: '',
       region: '',
+      customerCity: '',
       store: '',
       outcomes: ['StoreClosed', 'CourierBlamedStore'],
     })

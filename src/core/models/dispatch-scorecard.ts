@@ -319,3 +319,142 @@ export interface DispatchScorecardDrill {
   staff: string
   rows: DispatchScorecardDrillRow[]
 }
+
+// ── The Deliveries tab (oms 1011, BackOffice spec 4634: doors 4635, 4637, 4638) ──────────────────────────────────
+// Mirrored from BackOffice `Modules\Callouts\Scorecard\DispatchDeliveriesModels.cs` and
+// `DispatchDeliveriesAnalysisModels.cs`. Only what the tab reads is typed; the analysis sets live in the workbook.
+
+/** What became of a competed delivery, from its callout's Status (the dispatch board's codes). */
+export type DispatchDeliveryOutcome = 'Taken' | 'FellBack' | 'NotCompeted' | 'Withdrawn' | 'Open' | (string & {})
+
+/**
+ * The Deliveries door's query: the scorecard's range rule, the delivery type, the channel, the CUSTOMER's city (the
+ * delivery address's code or name) and a store (offered, won or fallback). No region: the address carries none.
+ */
+export interface DispatchDeliveriesQuery {
+  from: string
+  to: string
+  type: string
+  channel: string
+  city: string
+  store: string
+}
+
+/** One competed delivery (one callout). A seconds figure, km or Y/N that does not apply is `null`, never 0. */
+export interface DispatchDeliveryRow {
+  calloutId: string
+  deliveryNumber: string
+  orderNumber: string
+  deliveryType: string
+  channel: string
+  customerCityCode: string
+  customerCity: string
+  orderValue: number
+  /** OTO's courier company (`ExpressCourierId`). */
+  otoCourier: string
+
+  outcome: DispatchDeliveryOutcome
+  /** `EndReason` on a NotCompeted row (`CalloutNotOpenedReasons`), else `''`. */
+  notCompetedReason: string
+  openedAt: string
+  endedAt: string | null
+
+  secondsToTake: number | null
+  secondsToFirstAnswer: number | null
+  winnerSeconds: number | null
+  runnerUpGapSeconds: number | null
+  nearMiss: boolean
+
+  awardedParty: string
+  /** Only on FellBack / NotCompeted rows. */
+  fallbackParty: string
+  offeredStores: string[]
+
+  candidateCount?: number
+  bidsOffered?: number
+  bidsPassed?: number
+  bidsExpired?: number
+  bidsLost?: number
+  darkOffers?: number
+  dutyRemovedCount?: number
+
+  winnerKm?: number | null
+  nearestKm?: number | null
+  nearestWon?: boolean | null
+  widened?: boolean
+  measuredBy?: string
+  distanceFallbackReason?: string
+  unreachableCount?: number
+
+  winnerName?: string
+  takenByStaff?: string
+  takenByRegister?: string
+  basketCoveredAtOffer?: boolean | null
+  atpShortLines?: number | null
+  locked?: boolean
+  releasedAt?: string | null
+  releasedBy?: string
+  releaseReason?: string
+  fallbackAt?: string | null
+
+  afterTakeOutcome?: DispatchScorecardAfterTakeOutcome
+  afterTakeAt?: string | null
+  afterTakeBy?: string
+  afterTakeReason?: string
+  afterTakeCourier?: string
+  failedTake?: boolean
+
+  pickedAt?: string | null
+  outForDeliveryAt?: string | null
+  deliveredAt?: string | null
+  expressPromisedBy?: string | null
+  promiseKept?: boolean | null
+}
+
+/** Outcome counts and rates (0..1, `null` when nothing is rated). Withdrawn and Open are out of every rate. */
+export interface DispatchDeliveryOutcomeCounts {
+  deliveries: number
+  rated: number
+  taken: number
+  fellBack: number
+  notCompeted: number
+  /** Fell back + not competed. */
+  fallback: number
+  withdrawn: number
+  open: number
+  takeRate: number | null
+  fallbackRate: number | null
+  fellBackRate: number | null
+  notCompetedRate: number | null
+}
+
+/** One weekday × hour cell of `OpenedAt` (weekday 0 = Sunday). */
+export interface DispatchDeliveryHeatmapCell extends DispatchDeliveryOutcomeCounts {
+  weekday: number
+  weekdayName: string
+  hour: number
+  medianSecondsToTake: number | null
+  tooFew: boolean
+}
+
+/** The headline strip. `bestHours` / `worstHours` are empty when `enoughHourData` is false. */
+export interface DispatchDeliveriesSummary extends DispatchDeliveryOutcomeCounts {
+  medianSecondsToTake: number | null
+  nearMisses: number
+  nearestWonRate: number | null
+  darkOfferRate: number | null
+  failedTakes: number
+  enoughHourData: boolean
+  bestHours: DispatchDeliveryHeatmapCell[]
+  worstHours: DispatchDeliveryHeatmapCell[]
+}
+
+/** `GET DispatchScorecard/Deliveries`. The analysis sets are sent too, but the tab reads only the summary. */
+export interface DispatchDeliveriesResult {
+  asOf: string
+  from: string
+  to: string
+  rows: DispatchDeliveryRow[]
+  /** `null` when the door sent none (a server before 4637). */
+  summary: DispatchDeliveriesSummary | null
+}

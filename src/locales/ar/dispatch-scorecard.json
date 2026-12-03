@@ -23,6 +23,7 @@
     "channel": "القناة",
     "city": "مدينة الفرع",
     "region": "منطقة الفرع",
+    "customerCity": "مدينة العميل",
     "store": "الفرع",
     "any": "الكل",
     "apply": "تطبيق",
@@ -47,7 +48,8 @@
   "tabs": {
     "label": "الترتيب",
     "stores": "الفروع",
-    "staff": "الموظفون (إجراءاتهم فقط)"
+    "staff": "الموظفون (إجراءاتهم فقط)",
+    "deliveries": "التوصيلات"
   },
   "asOf": "حتى <at>{{at}}</at>",
   "note": {
@@ -320,6 +322,92 @@
       "reasonsSheet": "الأسباب",
       "fileName": "closes-after-take",
       "refusedFileName": "refused-closes"
+    }
+  },
+  "deliveries": {
+    "summary": {
+      "label": "الفترة بالأرقام",
+      "deliveries": "التوصيلات",
+      "takeRate": "نسبة الأخذ",
+      "fallback": "الاحتياطي",
+      "fallbackSplit": "<a>{{fellBack}}</a> آلت إلى الاحتياطي · <b>{{notCompeted}}</b> لم تُطرح",
+      "medianToTake": "وسيط زمن الأخذ",
+      "nearMisses": "سباقات متقاربة",
+      "nearestWon": "فاز الأقرب",
+      "failedTakes": "أخذ لم يكتمل",
+      "bestHours": "أفضل الساعات",
+      "worstHours": "أسوأ الساعات",
+      "notEnoughHours": "لا توجد بيانات كافية بعد",
+      "hour": "<d>{{day}}</d> <h>{{hour}}</h> · <r>{{rate}}</r>",
+      "ratedHint": "التوصيلات المسحوبة والمطروحة خارج كل النسب."
+    },
+    "column": {
+      "deliveryNumber": "التوصيل",
+      "orderNumber": "الطلب",
+      "openedAt": "وقت الطرح",
+      "deliveryType": "النوع",
+      "channel": "القناة",
+      "customerCity": "مدينة العميل",
+      "orderValue": "قيمة الطلب",
+      "outcome": "النتيجة",
+      "secondsToTake": "حتى الأخذ",
+      "secondsToFirstAnswer": "حتى أول رد",
+      "winnerSeconds": "رد الفائز",
+      "runnerUpGapSeconds": "فارق الثاني",
+      "winner": "الفائز",
+      "takenByStaff": "أخذه",
+      "fallbackParty": "الفرع الاحتياطي",
+      "winnerKm": "كم الفائز",
+      "nearestWon": "فاز الأقرب",
+      "afterTakeOutcome": "بعد الأخذ",
+      "failedTake": "أخذ لم يكتمل",
+      "otoCourier": "شركة التوصيل",
+      "deliveredAt": "وقت التسليم",
+      "promiseKept": "الوفاء بالموعد"
+    },
+    "columnHint": {
+      "secondsToTake": "من طرح الطلب حتى الأخذ الفائز.",
+      "secondsToFirstAnswer": "من طرح الطلب حتى أول رد من أي فرع، أخذًا أو اعتذارًا.",
+      "winnerSeconds": "من وصول العرض إلى جهاز الفائز حتى أخذه.",
+      "runnerUpGapSeconds": "المدة بعد الإسناد حتى رد أول عرض خاسر. عشر ثوانٍ أو أقل سباق متقارب."
+    },
+    "nearMiss": "سباق متقارب",
+    "outcome": {
+      "Taken": "مأخوذة",
+      "FellBack": "آلت إلى الاحتياطي",
+      "NotCompeted": "لم تُطرح",
+      "Withdrawn": "مسحوبة",
+      "Open": "مطروحة"
+    },
+    "notCompetedReason": {
+      "NoGps": "العنوان بلا موقع",
+      "NoCandidates": "لا متجر في النطاق",
+      "OneCandidate": "متجر واحد فقط في النطاق",
+      "StockLeftFewerThanTwo": "أقل من متجرين لديهما المخزون",
+      "ServingListInactive": "قائمة الخدمة غير مفعّلة أو فارغة",
+      "DutyLeftFewerThanTwo": "أقل من متجرين في المناوبة",
+      "CoverageUnavailable": "تعذر التحقق من تغطية OTO",
+      "CoverageEmpty": "لم تُدرج OTO أي متجر لهذا العنوان"
+    },
+    "weekday": {
+      "0": "الأحد",
+      "1": "الاثنين",
+      "2": "الثلاثاء",
+      "3": "الأربعاء",
+      "4": "الخميس",
+      "5": "الجمعة",
+      "6": "السبت"
+    },
+    "yes": "نعم",
+    "no": "لا",
+    "empty": "لا توجد توصيلات متنافس عليها في هذه الفترة.",
+    "failedTitle": "تعذّر تحميل التوصيلات",
+    "failed": "حدث خطأ أثناء قراءة التوصيلات. حاول مرة أخرى بعد قليل.",
+    "note": "صف لكل توصيل متنافس عليه، مؤرخ باليوم المحلي الذي طُرح فيه. الرقم الذي لا ينطبق يبقى فارغًا. أوراق التحليل (الساعة × اليوم، النتائج والأسباب، حسب مدينة العميل، بعد الأخذ) في ملف Excel المُصدَّر.",
+    "export": {
+      "button": "تصدير Excel",
+      "fileName": "dispatch-deliveries.xlsx",
+      "failed": "تعذّر تنزيل ملف Excel"
     }
   }
 }

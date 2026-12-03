@@ -23,6 +23,7 @@
     "channel": "Channel",
     "city": "Store city",
     "region": "Store region",
+    "customerCity": "Customer city",
     "store": "Store",
     "any": "Any",
     "apply": "Apply",
@@ -47,7 +48,8 @@
   "tabs": {
     "label": "Rank",
     "stores": "Stores",
-    "staff": "Staff (own actions only)"
+    "staff": "Staff (own actions only)",
+    "deliveries": "Deliveries"
   },
   "asOf": "As of <at>{{at}}</at>",
   "note": {
@@ -292,6 +294,92 @@
       "reasonsSheet": "Reasons",
       "fileName": "closes-after-take",
       "refusedFileName": "refused-closes"
+    }
+  },
+  "deliveries": {
+    "summary": {
+      "label": "The range in figures",
+      "deliveries": "Deliveries",
+      "takeRate": "Take rate",
+      "fallback": "Fallback",
+      "fallbackSplit": "<a>{{fellBack}}</a> fell back · <b>{{notCompeted}}</b> not competed",
+      "medianToTake": "Median to take",
+      "nearMisses": "Near misses",
+      "nearestWon": "Nearest won",
+      "failedTakes": "Failed takes",
+      "bestHours": "Best hours",
+      "worstHours": "Worst hours",
+      "notEnoughHours": "Not enough data yet",
+      "hour": "<d>{{day}}</d> <h>{{hour}}</h> · <r>{{rate}}</r>",
+      "ratedHint": "Withdrawn and open deliveries are out of every rate."
+    },
+    "column": {
+      "deliveryNumber": "Delivery",
+      "orderNumber": "Order",
+      "openedAt": "Opened",
+      "deliveryType": "Type",
+      "channel": "Channel",
+      "customerCity": "Customer city",
+      "orderValue": "Order value",
+      "outcome": "Outcome",
+      "secondsToTake": "To take",
+      "secondsToFirstAnswer": "To first answer",
+      "winnerSeconds": "Winner's answer",
+      "runnerUpGapSeconds": "Runner-up gap",
+      "winner": "Winner",
+      "takenByStaff": "Taken by",
+      "fallbackParty": "Fallback store",
+      "winnerKm": "Winner km",
+      "nearestWon": "Nearest won",
+      "afterTakeOutcome": "After the take",
+      "failedTake": "Failed take",
+      "otoCourier": "Courier",
+      "deliveredAt": "Delivered",
+      "promiseKept": "Promise kept"
+    },
+    "columnHint": {
+      "secondsToTake": "From the callout opening to the winning take.",
+      "secondsToFirstAnswer": "From the callout opening to the first answer by any store, take or pass.",
+      "winnerSeconds": "From the winner's till receiving the bid to its take.",
+      "runnerUpGapSeconds": "How long after the award the first lost bid answered. Ten seconds or less is a near miss."
+    },
+    "nearMiss": "near miss",
+    "outcome": {
+      "Taken": "Taken",
+      "FellBack": "Fell back",
+      "NotCompeted": "Not competed",
+      "Withdrawn": "Withdrawn",
+      "Open": "Open"
+    },
+    "notCompetedReason": {
+      "NoGps": "The address has no location",
+      "NoCandidates": "No store in reach",
+      "OneCandidate": "Only one store in reach",
+      "StockLeftFewerThanTwo": "Fewer than two stores had the stock",
+      "ServingListInactive": "Serving list inactive or empty",
+      "DutyLeftFewerThanTwo": "Fewer than two stores on duty",
+      "CoverageUnavailable": "OTO coverage could not be checked",
+      "CoverageEmpty": "OTO listed no stores for this address"
+    },
+    "weekday": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "empty": "No competed deliveries in this range.",
+    "failedTitle": "The deliveries could not be loaded",
+    "failed": "Something went wrong reading the deliveries. Try again in a moment.",
+    "note": "One row per competed delivery, dated by the local day its callout opened. A figure that does not apply is blank. The analysis sheets (hour × weekday, outcome & reasons, by customer city, after the take) are in the Excel export.",
+    "export": {
+      "button": "Export Excel",
+      "fileName": "dispatch-deliveries.xlsx",
+      "failed": "The Excel export could not be downloaded"
     }
   }
 }

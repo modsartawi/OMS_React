@@ -14,6 +14,9 @@ import { canViewReferrals } from '@/features/insurance/referrals/access'
 // 4605 · My exports for the two consoles' Export month… files (BackOffice spec 4314's rail)
 import { FileDown } from 'lucide-react'
 import { MY_EXPORTS_OFFER } from '@/core/inquiry-export/api'
+// 1012 · Insurance invoices (BackOffice spec 4649; 4650's seed `InsuranceInvoiceLookup:03` view only)
+import { FileSearch } from 'lucide-react'
+import { canViewInsuranceInvoices } from '@/features/insurance/invoices/access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -79,6 +82,14 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: Timer,
       routerLink: '/insurance/care-connect/settings',
       requires: canManageCareConnect,
+    },
+
+    // 1012 · Insurance invoices (`insurance-invoices:menu.invoices`, `/insurance/invoices`). Read-only.
+    {
+      labelKey: 'insurance-invoices:menu.invoices',
+      icon: FileSearch,
+      routerLink: '/insurance/invoices',
+      requires: canViewInsuranceInvoices,
     },
 
     // 4605 · My exports (`inquiry-export:menu.myExports`, `/insurance/exports`): the caller's export jobs, the same page as

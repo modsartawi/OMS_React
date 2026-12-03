@@ -217,6 +217,13 @@ export const SCREEN_KEYS = [
   // Price command center (BackOffice spec 3495/4127; PriceWatchGrants.cs): 03 view, 06 manage (decisions, matching)
   'PriceWatch:03',
   'PriceWatch:06',
+  // Organisation and store duty (BackOffice spec 4456, `OrganisationGrants.cs`; oms 1001-1005): `Organisation:03` views
+  // the board (every org role, the seat role ORG_SEAT too), `Organisation:02` is the organisation editor (ORG_EDITOR);
+  // `StoreDuty:03` views the duty page (every org role), `StoreDuty:02` is the duty administrator (DUTY_ADMIN).
+  'Organisation:03',
+  'Organisation:02',
+  'StoreDuty:03',
+  'StoreDuty:02',
 ] as const
 
 /**

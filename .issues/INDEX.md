@@ -1669,3 +1669,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1008](1008-a-prescription-order-asks-for-the-patient-id-and-reference-and-shows-its-rules.md) — A prescription order asks for the patient ID and reference, and shows its rules · **done** (reconciled to BO pricing2 e1433bf00) · blocked by: 1007, BackOffice 4486, 4487
 - [1009](1009-a-prescription-that-already-has-an-open-order-is-confirmed-before-submit.md) — A prescription that already has an open order is confirmed before submit · **done** (reconciled to BO pricing2 e1433bf00) · blocked by: 1008, BackOffice 4488
 - [1010](1010-walk-wasfaty-and-nphies-orders-on-production.md) — Walk Wasfaty and Nphies orders on production · **open** · HITL · blocked by: 1009
+- [1011](1011-hq-reads-the-deliveries-tab-on-the-dispatch-scorecard-and-exports-it.md) — HQ reads the Deliveries tab on the dispatch scorecard and exports it · **open** · blocked by: BackOffice 4638

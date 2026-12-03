@@ -599,3 +599,34 @@ describe('an installed 401 handler replaces the OMS redirect', () => {
     expect(navigated).toEqual([])
   })
 })
+
+// Production 2026-12-03: the Mini POS phone opened in a browser also signed in to OMS sent the OMS cookie with its key,
+// and SIS.Api's cookie branch answered every key-channel door with a bare 403. A key-channel call goes cookie-less.
+describe('the x-api-key channel goes without the OMS cookie', () => {
+  const ok = () => answer(200, { statusCode: 200, success: true, message: '', errors: [], data: {} })
+
+  it('omits credentials on a call that carries x-api-key (get and post)', async () => {
+    const fetchStub = ok()
+    vi.stubGlobal('fetch', fetchStub)
+
+    await api.get('MiniPos/MyOrdersToday', undefined, { 'x-api-key': 'k', Authorization: 'Bearer t' })
+    await api.post('UaAuth/Login', { userId: 'u' }, undefined, { 'x-api-key': 'k' })
+
+    for (const [, init] of fetchStub.mock.calls as [string, RequestInit][]) {
+      expect(init.credentials).toBe('omit')
+      expect((init.headers as Record<string, string>)['x-api-key']).toBe('k')
+    }
+  })
+
+  it('keeps same-origin credentials on every other call, extra headers or not', async () => {
+    const fetchStub = ok()
+    vi.stubGlobal('fetch', fetchStub)
+
+    await api.get('Notifications/Poll', undefined, { 'x-presence': 'skip' })
+    await api.post('Anything', {})
+
+    for (const [, init] of fetchStub.mock.calls as [string, RequestInit][]) {
+      expect(init.credentials).toBe('same-origin')
+    }
+  })
+})

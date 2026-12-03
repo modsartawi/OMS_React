@@ -220,13 +220,24 @@ function handle401(requestPath: string): ApiError {
  * Extracted at ticket 262 so `api.blob` reaches the same door as `request`
  * rather than hand-rolling a `fetch` beside it (`api-envelope`).
  */
+/**
+ * Whether a call rides the `x-api-key` channel (today only the Mini POS phone, BackOffice spec 4063). Such a call must
+ * go WITHOUT the OMS session cookie: SIS.Api's `ApiKeyEndpointFilter` takes the cookie branch first whenever a cookie
+ * is present, and answers a key-channel door (`UaAuth/Login`, `MiniPos/*`) with a bare 403 (802, default-deny). So a
+ * phone app opened in a browser that is also signed in to OMS — same origin, same cookie jar — was refused on every
+ * call ("Unexpected API error (HTTP 403)", production 2026-12-03). The key and the bearer are the whole credential.
+ */
+function carriesApiKey(headers: HeadersInit | undefined): boolean {
+  return !!headers && new Headers(headers).has('x-api-key')
+}
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   const cleanPath = path.replace(/^\//, '')
   let res: Response
   try {
     res = await fetch(BASE + cleanPath, {
       ...init,
-      credentials: 'same-origin',
+      credentials: carriesApiKey(init.headers) ? 'omit' : 'same-origin',
       headers: {
         'X-Web-Client': '1',
         // ⚠ A `FormData` body is deliberately left WITHOUT a Content-Type (ticket

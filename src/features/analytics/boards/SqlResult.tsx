@@ -85,9 +85,11 @@ export function SqlResultTable({ result }: { result: AnalyticsSqlResult }) {
  * the parser could not read, the line it stopped at with the character marked.
  */
 export function SqlRefusalNote({ refusal, statement }: { refusal: AnalyticsSqlRefusal; statement: string }) {
-  const { t } = useTranslation('boards')
+  const { t, i18n } = useTranslation('boards')
   const spot = refusalSpot(statement, refusal.line, refusal.column)
-  const words = KNOWN_REASONS.has(refusal.reason) ? t(`sqlEditor.reason.${refusal.reason}`) : refusal.message || t('sqlEditor.reason.unknown')
+  // Spec 4457: "SQL is not available to you" comes with the server's own words in EN and AR.
+  const said = refusal.words ? (i18n.language.startsWith('ar') && refusal.words.ar) || refusal.words.en : ''
+  const words = said ? said : KNOWN_REASONS.has(refusal.reason) ? t(`sqlEditor.reason.${refusal.reason}`) : refusal.message || t('sqlEditor.reason.unknown')
   return (
     <div role="alert" className="flex flex-col gap-1.5 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm" data-analytics-sql-refusal={refusal.reason}>
       <p className="font-medium text-destructive">{words}</p>

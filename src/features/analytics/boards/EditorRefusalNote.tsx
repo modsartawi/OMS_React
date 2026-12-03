@@ -7,6 +7,8 @@ import ErrorBanner from '@/core/ui/ErrorBanner'
 import { fsi } from '@/core/util/bidi'
 import type { EditorRefusal } from './editor-refusal'
 import { periodPhraseKey } from './periods'
+import { NOTHING_TO_SHOW, reachRefusalWords } from './reach'
+import { NothingToShow } from './ReachBand'
 import { analyticsRefusal, measureOf, refusalWords } from './wire'
 
 /** 406 names the field, 407 offers the shorter window, 410 shows the area's reason; else the server's words. */
@@ -27,7 +29,9 @@ export default function EditorRefusalNote({
   const lang = i18n.language
   if (!refusal) {
     const r = analyticsRefusal(err, t(fallbackKey))
-    return <ErrorBanner title={t(fallbackKey)} message={refusalWords(r, t)} />
+    // Spec 4457: a reader restricted to their stores, with none today.
+    if (r.code === NOTHING_TO_SHOW) return <NothingToShow words={reachRefusalWords(err)} />
+    return <ErrorBanner title={t(fallbackKey)} message={refusalWords(r, t, lang)} />
   }
   if (refusal.kind === 'window') {
     const measure = saysIn(measureOf(model, refusal.measure)?.label, lang) || refusal.measure

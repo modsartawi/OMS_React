@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CalendarClock, Link2, Pencil, Printer } from 'lucide-react'
+import { CalendarClock, Link2, Pencil } from 'lucide-react'
 import { reportDialogOf, reportEditHref, reportPrintHref } from '@/core/analytics-routes'
 import i18n from '@/core/i18n'
 import type { AnalyticsModel, AnalyticsReport } from '@/core/models/analytics'
@@ -13,6 +13,9 @@ import { buttonClass } from '@/core/ui/control-classes'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { copyText } from '@/core/util/copy-text'
 import { canViewAnalytics } from '@/core/analytics-access'
+import { useViewedPerson } from '@/core/view-as'
+import ViewAsBar from '@/core/view-as/ViewAsBar'
+import ViewAsPicker from '@/core/view-as/ViewAsPicker'
 import { ANALYTICS_MODEL_KEY, analyticsApi, analyticsReportKey } from './api'
 import AudienceChip from './AudienceChip'
 import FilterStrip from './FilterStrip'
@@ -24,8 +27,10 @@ import { personalReportOf } from './my-schedules'
 import { editingItemOf } from './item-save'
 import { defaultsOf, type ParamValues } from './params'
 import { readParamLink, writeParamValues } from './permalink'
+import ReachBand, { ReachGate, useReachState } from './ReachBand'
 import Refused from './Refused'
 import ReportDocument from './ReportDocument'
+import ReportPrintLink from './ReportPrintLink'
 import ReportSchedules from './ReportSchedules'
 import TierBadge from './TierBadge'
 import { useReportRun } from './use-report-run'
@@ -61,7 +66,16 @@ function ReportBody() {
   const { t } = useTranslation('boards')
   const { id = '' } = useParams()
   const { report, model, failure } = useReportAndModel(id)
-  if (failure) return <Refused err={failure} fallbackKey="report.loadFailed" what="report" />
+  // 4561 review F6: while viewing as, the report itself is asked again as the person (its query is re-keyed on the
+  // person), so one not shared with them is their refusal - under the mark, with the way back to the curator's own.
+  if (failure) {
+    return (
+      <div className="flex flex-col gap-3">
+        <ViewAsBar />
+        <Refused err={failure} fallbackKey="report.loadFailed" what="report" />
+      </div>
+    )
+  }
   if (!report.data || !model.data) {
     return (
       <div className="text-sm text-muted-foreground" role="status">
@@ -101,6 +115,9 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
     else toast.error(t('report.linkFailed'))
   }
   const title = saysIn(report.title, lang)
+  // Spec 4457: the reach as this report's own panels say it — the band under the title, or nothing to show.
+  const reach = useReachState()
+  const viewing = useViewedPerson()
   return (
     <div className="flex flex-col gap-3" data-analytics-report={report.id}>
       <div className="flex flex-wrap items-center gap-3" data-analytics-report-header>
@@ -122,8 +139,9 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           {/* 834: the owner's Share (with roles and users), a curator's Narrow and Certify — as on a view or a board. */}
           {/* 819 stories 15 and 91: the revisions, revert, and the audience and reassign events. */}
           {/* 840: pin it to Home. */}
-          <PinToggle item={report} title={title} />
-          {!personal && (
+          {/* Spec 4457 (4561): viewing as a named person offers nothing that writes — no pin, revert, share or schedule. */}
+          {!viewing && <PinToggle item={report} title={title} />}
+          {!personal && !viewing && (
             <>
               <ItemHistory item={report} kind="report" />
               <ItemTierActions item={report} startShare={dialog === 'share'} />
@@ -135,12 +153,12 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
             <Link2 className="size-3.5" aria-hidden />
             {t('report.copyLink')}
           </Button>
-          <a href={reportPrintHref(report.id, params.toString())} target="_blank" rel="noreferrer" className={buttonClass('secondary')} data-report-print>
-            <Printer className="size-3.5" aria-hidden />
-            {t('report.print')}
-          </a>
+          <ReportPrintLink href={reportPrintHref(report.id, params.toString())} />
+          {!personal && <ViewAsPicker />}
         </div>
       </div>
+      <ViewAsBar />
+      <ReachBand state={reach} />
       {personal && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" data-report-personal-schedule={personal.scheduleId}>
           <CalendarClock className="size-3.5" aria-hidden />
@@ -150,6 +168,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
           </Link>
         </p>
       )}
+      <ReachGate reach={reach}>
       <FilterStrip params={declared} values={values} onChange={setValues} onReset={reset} fellBack={run.fellBack} invalid={run.invalid} model={model} lang={lang} wave={run.wave} />
       <ReportDocument
         report={report}
@@ -161,6 +180,7 @@ function ReportView({ report, model }: { report: AnalyticsReport; model: Analyti
         onFetching={run.onFetching}
         onParamNotice={run.onParamNotice}
       />
+      </ReachGate>
     </div>
   )
 }

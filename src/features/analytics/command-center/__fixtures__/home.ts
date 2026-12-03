@@ -3,7 +3,7 @@
  * (unbuilt). The words differ by language because the server writes them; the figures and colours are the server's too.
  * Later tickets' tests (947-950) reuse it.
  */
-import type { CcLang, CcSection, CommandCenterHome } from '@/core/models/command-center'
+import type { CcBrief, CcLang, CcSection, CommandCenterHome } from '@/core/models/command-center'
 
 const words = {
   en: {
@@ -38,7 +38,7 @@ const words = {
   },
 } as const
 
-export function homeFixture(lang: CcLang): CommandCenterHome {
+export function homeFixture(lang: CcLang): CommandCenterHome & { brief: CcBrief } {
   const w = words[lang]
   const open = (key: CcSection['key'], lines: CcSection['lines'], extra: Partial<CcSection> = {}): CcSection => ({
     key,

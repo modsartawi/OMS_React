@@ -545,6 +545,22 @@ export interface AnalyticsQueryResult {
   engine?: 'sql'
   /** A SQL panel's item and run (`AnalyticsSqlPanelAnswer`); present exactly when `engine` is `'sql'`. */
   sql?: AnalyticsSqlPanelAnswer
+  /**
+   * BackOffice spec 4457 (ticket 4549; web 4560): for a reader restricted to the stores they reach, the server's band,
+   * "Showing your 14 stores (patch Khobar 2)" in EN and AR. Absent for everyone else: its presence is how the web knows
+   * the reader is restricted (the drill to detail is then not offered). Never composed in the browser.
+   */
+  band?: AnalyticsLabel
+  /** Spec 4457 (ticket 4551): a restricted reader's store filter met their reach. Absent otherwise. Never names a store. */
+  reachNote?: AnalyticsReachNote
+  /** Spec 4457 (ticket 4558; web 4561): the person this answer was asked as, when a curator views as them. Absent otherwise. */
+  viewedAs?: string
+}
+
+/** `left-out`: part of the filter's stores are not the reader's; `none-yours`: none is (the panel is then empty). */
+export interface AnalyticsReachNote {
+  kind: 'left-out' | 'none-yours'
+  message: AnalyticsLabel
 }
 
 // ── Boards (ticket 771) ──────────────────────────────────────────────────────────────────────────────
@@ -821,6 +837,36 @@ export interface AnalyticsHealth {
   }
   /** When SIS.Api asked, its local clock. */
   checkedAt: string
+  /**
+   * BackOffice spec 4457 (ticket 4559): SIS.Api's own count of loads, restricted readers apart from the rest, for today
+   * and the last 7 local days. In process only: `countingSince` is when the host started counting. `null` from an older
+   * SIS.Api, which sends none.
+   */
+  loads: AnalyticsLoads | null
+}
+
+export interface AnalyticsLoads {
+  /** The host's start, local wall clock. */
+  countingSince: string
+  today: AnalyticsLoadsWindow
+  last7Days: AnalyticsLoadsWindow
+}
+
+export interface AnalyticsLoadsWindow {
+  restricted: AnalyticsLoadsSide
+  unrestricted: AnalyticsLoadsSide
+}
+
+/** `null` where the server sent none: the rate with no loads, the waits with nothing queued. */
+export interface AnalyticsLoadsSide {
+  loads: number | null
+  cacheHits: number | null
+  /** 0..1. */
+  cacheHitRate: number | null
+  medianWaitMs: number | null
+  p95WaitMs: number | null
+  /** Loads that ended in a time-out (`ANALYTICS-408`). */
+  timedOut: number | null
 }
 
 // ── Schedules and kept runs (spec 819 §C, ticket 833; research 803) ────────────────────────────────────────

@@ -1,13 +1,13 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import type { TFunction } from 'i18next'
-import type { AnalyticsModel, AnalyticsViewDefinition } from '@/core/models/analytics'
+import type { AnalyticsModel, AnalyticsQueryResult, AnalyticsViewDefinition } from '@/core/models/analytics'
 import Button from '@/core/ui/Button'
 import { fsi } from '@/core/util/bidi'
 import { saysIn } from '@/core/rules/sentence'
 import { canAuthorAnalytics } from '@/core/analytics-access'
 import { useAnalyticsPermissions } from './access'
-import { deliveriesDrill } from './detail-drill'
+import { detailDrill } from './detail-drill'
 import { crumbsOf, drillTargets, type MarkPoint } from './drill'
 import { newViewLink } from './editor'
 import type { DrillStep } from './effective-query'
@@ -91,6 +91,7 @@ export default function PanelDrill({
   model,
   lang,
   period,
+  answer,
   onDrill,
 }: {
   /** The panel's saved view, and the same view drilled by `steps`. */
@@ -103,6 +104,8 @@ export default function PanelDrill({
   lang: string
   /** The period the panel is asked over (its effective query's), for drill to detail (774). */
   period?: string | null
+  /** The panel's answer: a restricted reader's (band or reach note) is offered no drill to detail (spec 4457). */
+  answer: AnalyticsQueryResult | undefined
   onDrill: (steps: DrillStep[]) => void
 }) {
   const { t } = useTranslation('boards')
@@ -117,7 +120,7 @@ export default function PanelDrill({
         navigate(link.to, { state: link.state })
       }
     : null
-  const onDetail = { href: point ? deliveriesDrill(point, drilled, model, period, new Date()) : null, open: (to: string) => navigate(to) }
+  const onDetail = { href: point ? detailDrill(answer, point, drilled, model, period, new Date()) : null, open: (to: string) => navigate(to) }
   const actions = drillActions({ drilled, steps, point, model, lang, onDrill, onSaveAsView, onDetail, t })
 
   return (

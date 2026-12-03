@@ -2,7 +2,7 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Trans, useTranslation } from 'react-i18next'
-import { Code2, Filter, TriangleAlert } from 'lucide-react'
+import { Code2, Filter, Lock, TriangleAlert } from 'lucide-react'
 import { itemHref } from '@/core/analytics-routes'
 import { formatClock, formatDay } from '@/core/charts/format'
 import type { AnalyticsLabel, Param } from '@/core/models/analytics'
@@ -127,6 +127,12 @@ export default function SqlPanel({
           </p>
           <SqlRefusalNote refusal={view.body.refusal} statement="" />
         </div>
+      ) : view.body.kind === 'notAvailable' ? (
+        // Spec 4457 (ticket 4560): SQL is not for a reader restricted to their stores; the server's words, as sent.
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground" data-sql-panel-not-available>
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <bdi>{saysIn(view.body.words, lang) || t('reach.sqlNotAvailable')}</bdi>
+        </p>
       ) : view.body.kind === 'result' ? (
         <SqlResultTable result={view.body.result} />
       ) : (

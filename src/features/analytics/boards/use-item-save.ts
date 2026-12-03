@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { AnalyticsBoard, AnalyticsItem, AnalyticsItemDefinition, AnalyticsLabel, AnalyticsReport } from '@/core/models/analytics'
 import { useSession } from '@/core/session'
 import { canAuthorAnalytics, canCurateAnalytics, canViewAnalytics } from '@/core/analytics-access'
+import { useViewedPerson, viewingActor } from '@/core/view-as'
 import { needsAuthor, useAnalyticsPermissions, refreshAfterLostGrant } from './access'
 import { ANALYTICS_ITEMS_KEY, analyticsApi, analyticsBoardKey, analyticsItemKey, analyticsReportKey } from './api'
 import { itemActions, type ItemActions, type ItemActor } from './item-actions'
@@ -14,7 +15,9 @@ import { analyticsErrorWords } from './wire'
 export function useItemActor(): ItemActor {
   const userId = useSession((s) => s.userId)
   const access = useAnalyticsPermissions()
-  return { userId, canView: canViewAnalytics(access), canAuthor: canAuthorAnalytics(access), canCurate: canCurateAnalytics(access) }
+  // Spec 4457 (ticket 4561): viewing as a named person is read only — the actor is a runner while it lasts.
+  const viewing = useViewedPerson()
+  return viewingActor({ userId, canView: canViewAnalytics(access), canAuthor: canAuthorAnalytics(access), canCurate: canCurateAnalytics(access) }, viewing)
 }
 
 /** How a save goes: a new Personal item (775), in place with `baseRevision`, or as my copy (776). */

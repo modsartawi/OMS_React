@@ -198,5 +198,18 @@
     "newVersion": "Loading the newer version of the OMS…",
     "reload": "Reload",
     "back": "Back"
+  },
+  "viewAs": {
+    "open": "View as…",
+    "openHint": "See this page as a named person sees it: their stores, their band, what they are refused. Nothing can be saved or sent while you look.",
+    "search": "Find a person",
+    "searchHint": "Search by name or employee id. Only people who use analytics are listed.",
+    "none": "Nobody matches.",
+    "failed": "The people could not be read.",
+    "cancel": "Cancel",
+    "viewing": "Viewing as",
+    "readOnly": "Read only: nothing can be saved, shared, scheduled or sent.",
+    "leave": "Leave view as",
+    "label": "Viewing as another person"
   }
 }

@@ -199,7 +199,12 @@
     "trail": "موقعك",
     "beside": "مقابل",
     "export": "تصدير",
-    "exportFailed": "تعذّر تنزيل المصنّف."
+    "exportFailed": "تعذّر تنزيل المصنّف.",
+    "expected": {
+      "Expected": "متوقع",
+      "NoDeliveryExpected": "لا تسليم متوقع",
+      "NotCovered": "ليس خلال 4 أسابيع"
+    }
   },
   "period": {
     "label": "الفترة",

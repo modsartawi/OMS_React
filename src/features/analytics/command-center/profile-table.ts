@@ -81,6 +81,18 @@ const stateOf = (section: CcProfileSection): SectionState =>
 /** The sections whose `category` column names a top-level category the page can open. */
 const CATEGORY_LINKED = new Set(['category-mix', 'products'])
 
+/** The expected date's statuses the Items owed section carries (BackOffice 4723, `DpExpectedStates`). */
+const EXPECTED_STATUSES = new Set(['Expected', 'NoDeliveryExpected', 'NotCovered'])
+
+/**
+ * oms 1021: the Items owed section's `expectedStatus` is a code; the page says it in words (a forecast, never a promise).
+ * Undefined for any other cell, which reads as the server sent it.
+ */
+function owedExpected(section: string, column: string, value: CcCellValue | undefined, t: CcT): string | undefined {
+  if (section !== 'owed' || column !== 'expectedStatus' || typeof value !== 'string') return undefined
+  return EXPECTED_STATUSES.has(value) ? t(`storeProfile.expected.${value}`) : value
+}
+
 /**
  * One store-profile section in `lang`. A column `xAr` is the Arabic twin of the column `x` (a label, a sentence, a
  * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
@@ -91,7 +103,9 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
   const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
   const rows = section.rows.map((row): RowView => {
-    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[twin(c.key)], c.unit, t)]))
+    const cells = Object.fromEntries(
+      columns.map((c) => [c.key, owedExpected(section.key, c.key, row[c.key], t) ?? cellText(row[twin(c.key)], c.unit, t)]),
+    )
     const category = row.category
     return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
       ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }

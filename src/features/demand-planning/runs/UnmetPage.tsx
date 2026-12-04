@@ -11,6 +11,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
+import DeliverySection from './DeliverySection'
 import DpGrid, { num } from './DpGrid'
 import { daysBefore, reasonKey } from './runs'
 
@@ -19,7 +20,8 @@ const NS = 'demand-planning-runs'
 /**
  * Demand planning — unmet demand (oms 1020, BackOffice 4710): the order lines calculated and not sent, by warehouse and
  * day (lines, units, value), the items with the most and the stores they hurt, and the lines another warehouse held the
- * stock for. A line is judged two days after its day, so the default week ends the day before yesterday.
+ * stock for. A line is judged two days after its day, so the default week ends the day before yesterday. Oms 1021 (BackOffice
+ * 4720 / 4723) adds where the sent lines got to and the expected date of every unsent or undelivered line (`DeliverySection`).
  *
  * Behind `DemandPlanning:03`.
  */
@@ -196,6 +198,7 @@ function Unmet() {
           marker={{ 'data-dp-unmet-days': '' }}
         />
       </section>
+      <DeliverySection warehouse={query.warehouse} />
       <section className="flex flex-col gap-1.5">
         <h3 className="text-sm font-semibold">{t('unmet.topItems')}</h3>
         <DpGrid

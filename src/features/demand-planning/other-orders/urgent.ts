@@ -113,17 +113,34 @@ export function answeredElsewhere(err: unknown): boolean {
   return apiErrorCode(err) === 'DP-UR-ANSWERED' || data?.code === 'DP-UR-ANSWERED'
 }
 
-export type LastOrderKind = 'never' | 'pending' | 'notSent' | 'sent' | 'issued' | 'issuedShort' | 'received' | 'notDelivered'
+export type LastOrderKind =
+  | 'never'
+  | 'pending'
+  | 'notSent'
+  | 'skipped'
+  | 'unknown'
+  | 'sent'
+  | 'issued'
+  | 'issuedShort'
+  | 'received'
+  | 'notDelivered'
+
+/** The outcomes that put a line on the warehouse's file (`DpOutcomes`); only these go on to a delivery state. */
+const SENT_OUTCOMES = new Set(['Sent', 'SentDifferentQuantity', 'SentReduced'])
 
 /**
- * How far the store's last order of the item got: never ordered, waiting for the night, not sent (and why), sent, issued
- * (on the truck), issued short, received, or never delivered — with the quantity and the day of that step.
+ * How far the store's last order of the item got: never ordered, waiting for the night, not sent (and why), skipped by a
+ * push guard (and why), sent, issued (on the truck), issued short, received, or never delivered — with the quantity and the
+ * day of that step. An outcome the page does not know reads as unknown: never as sent, which would refuse a store's
+ * urgent request as covered.
  */
 export function lastOrderStep(last: UrgentLastOrder | null): { kind: LastOrderKind; qty: number; on: string; reason: string } {
   if (!last) return { kind: 'never', qty: 0, on: '', reason: '' }
   const day = dayOf(last.day)
   if (last.outcome === 'Pending') return { kind: 'pending', qty: last.qty, on: day, reason: '' }
   if (last.outcome === 'NotSent') return { kind: 'notSent', qty: last.qty, on: day, reason: last.reason }
+  if (last.outcome === 'Skipped') return { kind: 'skipped', qty: last.qty, on: day, reason: last.reason }
+  if (!SENT_OUTCOMES.has(last.outcome)) return { kind: 'unknown', qty: last.qty, on: day, reason: '' }
   switch (last.deliveryState) {
     case 'Received':
       return { kind: 'received', qty: last.receivedQty, on: dayOf(last.receivedOn), reason: '' }

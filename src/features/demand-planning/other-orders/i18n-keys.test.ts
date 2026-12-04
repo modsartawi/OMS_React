@@ -59,7 +59,7 @@ describe('demand-planning-other-orders — the keys the pages build exist', () =
       ...['open', 'approved', 'reduced', 'refused', 'expected'].map((k) => `urgentAnswer.${k}`),
       ...['store', 'limit', 'item', 'qty', 'reason', 'noteTooLong'].map((b) => `urgentStore.form.block.${b}`),
       ...['qty', 'more', 'warehouse', 'reason', 'tooLong'].map((b) => `urgent.answer.block.${b}`),
-      ...['never', 'pending', 'notSent', 'sent', 'issued', 'issuedShort', 'received', 'notDelivered'].map((k) => `urgent.last.${k}`),
+      ...['never', 'pending', 'notSent', 'skipped', 'unknown', 'sent', 'issued', 'issuedShort', 'received', 'notDelivered'].map((k) => `urgent.last.${k}`),
       ...['toAnswer', 'answered', 'storeUsers'].map((k) => `urgent.tabs.${k}`),
     ]
     for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])

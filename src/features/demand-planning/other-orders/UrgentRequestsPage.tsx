@@ -98,7 +98,9 @@ function UrgentRequests() {
   const columns = useMemo<ColDef<UrgentPlannerRow>[]>(() => {
     const last = (r: UrgentPlannerRow) => {
       const step = lastOrderStep(r.lastOrder)
-      return t(`urgent.last.${step.kind}`, { qty: step.qty, on: step.on })
+      // A grid value: no fsi() (it reaches Ctrl+C); the reason a line was not sent or a guard skipped it follows the step.
+      const said = t(`urgent.last.${step.kind}`, { qty: step.qty, on: step.on })
+      return step.reason ? `${said} · ${t(`demand-planning-runs:reason.${step.reason}`, { defaultValue: step.reason })}` : said
     }
     const stock = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v))
     return [

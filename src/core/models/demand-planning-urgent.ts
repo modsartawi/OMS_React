@@ -99,7 +99,7 @@ export interface UrgentLastOrder {
   day: string
   qty: number
   orderType: string
-  /** `DpOutcomes`: Pending, Sent, SentDifferentQuantity, SentReduced, NotSent. */
+  /** `DpOutcomes`: Pending, Sent, SentDifferentQuantity, SentReduced, NotSent, Skipped (a push line a guard skipped, 4741). */
   outcome: string
   reason: string
   sapQty: number

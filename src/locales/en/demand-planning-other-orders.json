@@ -415,6 +415,8 @@
       "never": "Never ordered",
       "pending": "{{qty}} ordered {{on}}, waiting for the night",
       "notSent": "{{qty}} ordered {{on}}, not sent",
+      "skipped": "{{qty}} pushed {{on}}, skipped",
+      "unknown": "{{qty}} ordered {{on}}, outcome not known",
       "sent": "{{qty}} sent {{on}}",
       "issued": "{{qty}} issued {{on}}, on the way",
       "issuedShort": "{{qty}} issued {{on}}, short",

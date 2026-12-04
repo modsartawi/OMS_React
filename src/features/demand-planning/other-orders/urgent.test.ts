@@ -198,6 +198,21 @@ describe('how far the store’s last order got', () => {
     expectedOn: NONE,
   }
 
+  it('🚩 a push line a guard skipped reads as skipped, with the guard’s reason — never as sent', () => {
+    expect(lastOrderStep({ ...last, orderType: 'Push', outcome: 'Skipped', sapQty: 0, reason: 'PushCoverAboveCeiling' })).toEqual({
+      kind: 'skipped',
+      qty: 12,
+      on: '2026-12-01',
+      reason: 'PushCoverAboveCeiling',
+    })
+  })
+
+  it('an outcome the page does not know reads as unknown, never as sent', () => {
+    expect(lastOrderStep({ ...last, outcome: 'SomethingNew', sapQty: 0 })).toEqual({ kind: 'unknown', qty: 12, on: '2026-12-01', reason: '' })
+    expect(lastOrderStep({ ...last, outcome: 'SentReduced', deliveryState: 'Awaiting' }).kind).toBe('sent')
+    expect(lastOrderStep({ ...last, outcome: 'SentDifferentQuantity' }).kind).toBe('sent')
+  })
+
   it('never ordered', () => {
     expect(lastOrderStep(null)).toEqual({ kind: 'never', qty: 0, on: '', reason: '' })
   })

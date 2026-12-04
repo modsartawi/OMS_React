@@ -222,6 +222,12 @@ export const parseStores = (text: string): string[] => [
 
 const ceilingOf = (text: string): number => (text.trim() === '' ? CEILING_DEFAULT : Number(text.trim()))
 
+/** The ceiling text is a whole number of days within the bounds (or empty: the default). */
+const ceilingOk = (text: string): boolean => {
+  const ceiling = ceilingOf(text)
+  return /^\d*$/.test(text.trim()) && Number.isInteger(ceiling) && ceiling >= CEILING_MIN && ceiling <= CEILING_MAX
+}
+
 export type FormBlock =
   | 'name'
   | 'nameTooLong'
@@ -256,9 +262,9 @@ export function formBlock(form: PushForm): FormBlock | null {
     const items = parseRuleItems(form.ruleItemsText)
     if (items.bad.length > 0 || items.items.length === 0) return 'ruleItems'
   }
-  const ceiling = ceilingOf(form.ceilingText)
-  if (!/^\d*$/.test(form.ceilingText.trim()) || !Number.isInteger(ceiling) || ceiling < CEILING_MIN || ceiling > CEILING_MAX) return 'ceiling'
-  if (parseShelfMax(form.shelfText).bad.length > 0) return 'shelf'
+  // A guard turned off: its box is disabled (the ceiling) or hidden (the shelf maximums), so it never blocks the form.
+  if (form.skipAboveCover && !ceilingOk(form.ceilingText)) return 'ceiling'
+  if (form.shelfMaximum && parseShelfMax(form.shelfText).bad.length > 0) return 'shelf'
   return null
 }
 
@@ -286,10 +292,10 @@ export function planBody(form: PushForm): PushPlanBody {
     guards: {
       skipBlocked: form.skipBlocked,
       skipAboveCover: form.skipAboveCover,
-      coverCeilingDays: ceilingOf(form.ceilingText),
+      coverCeilingDays: ceilingOk(form.ceilingText) ? ceilingOf(form.ceilingText) : CEILING_DEFAULT,
       shelfMaximum: form.shelfMaximum,
     },
-    shelfMaximums: parseShelfMax(form.shelfText).items,
+    shelfMaximums: form.shelfMaximum ? parseShelfMax(form.shelfText).items : [],
   }
 }
 

@@ -175,6 +175,17 @@ describe('the form', () => {
     expect(formBlock({ ...lines, ...over } as typeof lines)).toBe(block)
   })
 
+  it('🚩 a guard turned off never blocks the form with a field the planner cannot see', () => {
+    // The ceiling box is disabled with Cover off, the shelf box hidden with Shelf off.
+    const f = { ...lines, skipAboveCover: false, ceilingText: 'abc', shelfMaximum: false, shelfText: 'abc' }
+    expect(formBlock(f)).toBeNull()
+    expect(planBody(f).guards?.coverCeilingDays).toBe(30)
+    expect(planBody(f).shelfMaximums).toEqual([])
+    // On again, the same text blocks.
+    expect(formBlock({ ...f, skipAboveCover: true })).toBe('ceiling')
+    expect(formBlock({ ...f, shelfMaximum: true })).toBe('shelf')
+  })
+
   it('an empty ceiling is the default 30', () => {
     expect(planBody({ ...lines, ceilingText: '' }).guards?.coverCeilingDays).toBe(30)
   })

@@ -552,6 +552,22 @@ export const MENU: ShellMenuItem[] = [
         activePrefix: '/demand-planning/comparison',
         requires: canOpenDemandPlanning,
       },
+      {
+        // Supplier lead times (oms 1022, BackOffice 4718): each supplier's measured lead time, slowest first.
+        labelKey: 'demand-planning-runs:menu.suppliers',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/suppliers',
+        activePrefix: '/demand-planning/suppliers',
+        requires: canOpenDemandPlanning,
+      },
+      {
+        // Inbound (oms 1022, BackOffice 4719): open purchase order lines on their way to a warehouse, overdue first.
+        labelKey: 'demand-planning-runs:menu.inbound',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/inbound',
+        activePrefix: '/demand-planning/inbound',
+        requires: canOpenDemandPlanning,
+      },
     ],
   },
   {

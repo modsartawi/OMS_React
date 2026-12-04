@@ -3,7 +3,9 @@
     "demandPlanning": "Demand planning",
     "runs": "Runs",
     "unmet": "Unmet demand",
-    "comparison": "Comparison"
+    "comparison": "Comparison",
+    "suppliers": "Supplier lead times",
+    "inbound": "Inbound"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -262,5 +264,81 @@
       "reason": "Our reason",
       "sap": "SAP orders"
     }
+  },
+  "supply": {
+    "status": {
+      "waiting": "Waiting",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "never": "Not read yet"
+    },
+    "warehouse": "Warehouse",
+    "noWarehouse": "No warehouse yet",
+    "failedTitle": "Could not be read",
+    "failed": "Try again in a moment.",
+    "jobError": "The last read failed: {{error}} The figures shown are from the last good read.",
+    "built": "Written {{when}}",
+    "empty": "Nothing to show for this warehouse yet."
+  },
+  "suppliers": {
+    "title": "Supplier lead times",
+    "subtitle": "Each supplier's real lead time to a warehouse, slowest first.",
+    "note": "Days from order to first receipt over the last 180 days. The slower end is the 80th percentile. Under 5 receipts, SAP's planned delivery time is used.",
+    "week": "Measured in the week of {{week}}",
+    "source": {
+      "measured": "Measured",
+      "planned": "SAP planned time"
+    },
+    "fallback": {
+      "planned": "Under 5 receipts: SAP's planned time, {{days}} days",
+      "few": "Measured on fewer than 5 receipts"
+    },
+    "col": {
+      "supplier": "Supplier",
+      "name": "Name",
+      "median": "Lead time (days)",
+      "p80": "Slower end (days)",
+      "receipts": "Receipts",
+      "lines": "Lines ordered",
+      "onDate": "On the SAP date (%)",
+      "source": "Based on",
+      "items": "Items"
+    },
+    "toInbound": "What is on its way to {{warehouse}}"
+  },
+  "inbound": {
+    "title": "Inbound",
+    "subtitle": "Open purchase order lines on their way to a warehouse, overdue first.",
+    "note": "Expected: the supplier's confirmation when there is one, else the measured lead time. Overdue: past the expected date by more than the slower end.",
+    "night": "Read on the night of {{night}}",
+    "overdueTitle": "Overdue ({{n}} lines)",
+    "byItem": "By item",
+    "linesOf": "Open lines of item {{item}}",
+    "pickItem": "Pick an item to see its open lines.",
+    "overdueBadge": "Overdue",
+    "source": {
+      "confirmation": "Supplier's confirmation",
+      "measured": "Measured lead time",
+      "warehouse": "Supplier's lead time at this warehouse",
+      "planned": "SAP planned delivery time"
+    },
+    "col": {
+      "item": "Item",
+      "name": "Description",
+      "openQty": "Open qty",
+      "nextExpected": "Next expected",
+      "overdueQty": "Overdue qty",
+      "document": "Purchase order",
+      "supplier": "Supplier",
+      "storageLocation": "Storage location",
+      "sapDate": "SAP date",
+      "confirmedDate": "Confirmed",
+      "expectedDate": "Expected",
+      "rule": "Expected from",
+      "overdueFrom": "Overdue from",
+      "state": "State"
+    },
+    "toSuppliers": "Supplier lead times at {{warehouse}}"
   }
 }

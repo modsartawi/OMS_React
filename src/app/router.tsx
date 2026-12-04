@@ -586,6 +586,16 @@ export const router = createBrowserRouter([
         path: 'demand-planning/comparison',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
       },
+      // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way
+      // to a warehouse. The warehouse picked on one is the other's.
+      {
+        path: 'demand-planning/suppliers',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/SuppliersPage')).default }),
+      },
+      {
+        path: 'demand-planning/inbound',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/InboundPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

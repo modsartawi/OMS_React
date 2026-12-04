@@ -19,12 +19,15 @@ export default function DpGrid<T>({
   rowId,
   height = 'h-[28rem]',
   marker,
+  onRowClicked,
 }: {
   rows: T[]
   columns: ColDef<T>[]
   rowId: (row: T) => string
   height?: string
   marker: Record<string, string>
+  /** A row picked (oms 1022: an inbound item opens its lines). */
+  onRowClicked?: (row: T) => void
 }) {
   return (
     <div className={`${height} w-full`} {...marker}>
@@ -38,6 +41,7 @@ export default function DpGrid<T>({
         tooltipShowDelay={500}
         animateRows={false}
         getRowId={(p: GetRowIdParams<T>) => rowId(p.data)}
+        onRowClicked={onRowClicked ? (e) => e.data && onRowClicked(e.data) : undefined}
       />
     </div>
   )

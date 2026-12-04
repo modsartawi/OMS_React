@@ -571,6 +571,20 @@ export const router = createBrowserRouter([
         path: 'demand-planning/runs/:runId/order',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/OrderPage')).default }),
       },
+      // A run's release, its removed lines and the file (oms 1020, BackOffice 4706 / 4708).
+      {
+        path: 'demand-planning/runs/:runId/release',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ReleasePage')).default }),
+      },
+      // Unmet demand (oms 1020, BackOffice 4710) and the side-by-side with the desktop's orders (4709).
+      {
+        path: 'demand-planning/unmet',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/UnmetPage')).default }),
+      },
+      {
+        path: 'demand-planning/comparison',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

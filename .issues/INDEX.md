@@ -1684,4 +1684,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1018](1018-demand-planning-a-planner-starts-a-run-and-watches-it-finish.md) — Demand planning: a planner starts a run and watches it finish · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4703
 - [1019](1019-demand-planning-a-run-s-order-is-reviewed-by-store-and-exported.md) — Demand planning: a run's order is reviewed by store and exported · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4704
-- [1020](1020-demand-planning-the-release-its-removed-lines-unmet-demand-and-the-side-by-side-comparison.md) — Demand planning: the release, its removed lines, unmet demand and the side-by-side comparison · **open** · blocked by: BackOffice 4706, BackOffice 4709, BackOffice 4710
+- [1020](1020-demand-planning-the-release-its-removed-lines-unmet-demand-and-the-side-by-side-comparison.md) — Demand planning: the release, its removed lines, unmet demand and the side-by-side comparison · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4706, BackOffice 4709, BackOffice 4710

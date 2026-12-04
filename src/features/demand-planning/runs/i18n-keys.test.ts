@@ -5,7 +5,16 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/demand-planning-runs.json'
 import ar from '@/locales/ar/demand-planning-runs.json'
-import { ORDER_KINDS, RUN_STATUSES } from '@/core/models/demand-planning'
+import {
+  COMPARISON_KINDS,
+  ORDER_KINDS,
+  OUTCOMES,
+  REASONS,
+  RELEASE_METHODS,
+  RELEASE_MODES,
+  RUN_STATUSES,
+  SHARING_RULES,
+} from '@/core/models/demand-planning'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]
@@ -41,6 +50,19 @@ describe('demand-planning-runs — the keys the page builds exist', () => {
       ...['item', 'description', 'storageLocation', 'averageSale', 'stock', 'reorderPoint', 'fillUpLevel', 'packageSize', 'quantity'].map(
         (c) => `order.col.${c}`,
       ),
+      // oms 1020: every reason, outcome, mode, method, sharing rule, comparison kind and release block has its plain label.
+      ...REASONS.map((r) => `reason.${r}`),
+      'reason.other',
+      'reason.none',
+      ...OUTCOMES.map((o) => `outcome.${o}`),
+      ...RELEASE_MODES.map((m) => `mode.${m}`),
+      ...RELEASE_METHODS.map((m) => `method.${m}`),
+      ...SHARING_RULES.map((r) => `sharing.${r}`),
+      ...COMPARISON_KINDS.map((k) => `comparison.kind.${k}`),
+      ...['off', 'direct', 'running', 'released', 'wave'].map((b) => `release.block.${b}`),
+      'menu.unmet',
+      'menu.comparison',
+      'order.release',
       'menu.demandPlanning',
       'menu.runs',
       'title',

@@ -114,3 +114,181 @@ export interface StoreListBody {
   name: string
   stores: string[]
 }
+
+// ---- the release (oms 1020, BackOffice 4706 / 4708) ----------------------------------------------------------------------
+
+/** A warehouse's release switch, `DemandPlanning:Release:<warehouse>`: `Off` means no release from the web there. */
+export const RELEASE_MODES = ['Off', 'Shadow', 'On'] as const
+export type ReleaseMode = (typeof RELEASE_MODES)[number]
+
+/** What happened to an order line (`DpOutcomes`). */
+export const OUTCOMES = ['Pending', 'Sent', 'SentDifferentQuantity', 'SentReduced', 'NotSent'] as const
+
+/** Why a line was not sent, or not sent in full (`DpReasons`, in the server's order). */
+export const REASONS = [
+  'NoStockAnywhere',
+  'NoStockAtSupplyingWarehouse',
+  'SharedShortStock',
+  'OnExcludedList',
+  'Blocked',
+  'ZeroedByPercentage',
+  'CountLock',
+  'Unexplained',
+] as const
+
+/** How a warehouse's release removes lines (`DpReleaseMethods`) and shares short stock (`DpSharingRules`). */
+export const RELEASE_METHODS = ['Parity', 'Warehouse'] as const
+export const SHARING_RULES = ['NeedFirst', 'Proportional', 'Off'] as const
+
+/** `GET DemandPlanning/Runs/{runId}/Release`: the warehouse's switch now, and the run's release once there is one. */
+export interface Release {
+  runId: string
+  warehouse: string
+  storageLocation: string
+  mode: ReleaseMode | string
+  method: string
+  sharing: string
+  released: boolean
+  releaseId: string
+  waveCode: string
+  releasedBy: string
+  addedTime: string
+  lines: number
+  sent: number
+  removed: number
+  /** Lines not sent in full, per reason. */
+  reasons: Record<string, number>
+  fileName: string
+}
+
+/** One line of a release: what was asked, what is sent, and why not all of it. */
+export interface ReleaseLine {
+  store: string
+  item: string
+  material: string
+  sentMaterial: string
+  askedQty: number
+  percent: number
+  sentQty: number
+  lineType: string
+  outcome: string
+  reason: string
+  stockAtWarehouse: number
+  share: number
+  otherWarehouse: string
+  stockOtherWarehouse: number
+}
+
+/** `GET DemandPlanning/Runs/{runId}/Release/Lines`. */
+export interface ReleaseLinePage {
+  total: number
+  page: number
+  pageSize: number
+  lines: ReleaseLine[]
+}
+
+/** `POST DemandPlanning/Runs/{runId}/Release/Preview`: the release as it would be, and its first removed lines. */
+export interface ReleasePreview {
+  release: Release
+  removedTotal: number
+  removed: ReleaseLine[]
+}
+
+/** The refusal codes of a release (`DemandPlanningReleaseRefusal`). */
+export const RELEASE_REFUSALS = [
+  'DP-REL-OFF',
+  'DP-REL-NOT-FOUND',
+  'DP-REL-KIND',
+  'DP-REL-RUNNING',
+  'DP-REL-EMPTY',
+  'DP-REL-WAVE',
+  'DP-REL-COUNT-LOCK',
+  'DP-REL-SUPPLY-CHAIN',
+  'DP-REL-SAP',
+  'DP-REL-DONE',
+  'DP-REL-NOT-RELEASED',
+] as const
+
+// ---- the comparison (BackOffice 4709) -----------------------------------------------------------------------------------
+
+export const COMPARISON_KINDS = ['OnlyOurs', 'OnlyTheirs', 'QuantityDifference'] as const
+
+export interface ComparisonLine {
+  store: string
+  item: string
+  kind: string
+  ourQty: number
+  theirQty: number
+  reason: string
+  explained: boolean
+  sapDocuments: string
+}
+
+/** `GET DemandPlanning/Comparison?warehouse=&day=`. */
+export interface Comparison {
+  warehouse: string
+  day: string
+  releaseId: string
+  runId: string
+  mode: string
+  method: string
+  ourLines: number
+  theirLines: number
+  same: number
+  onlyOurs: number
+  onlyTheirs: number
+  quantityDifferences: number
+  unexplained: number
+  lines: ComparisonLine[]
+}
+
+// ---- unmet demand (BackOffice 4710) -------------------------------------------------------------------------------------
+
+export interface UnmetDay {
+  day: string
+  warehouse: string
+  lines: number
+  units: number
+  value: number
+  otherWarehouseHadStock: number
+}
+
+export interface UnmetStoreShare {
+  store: string
+  storeName: string
+  lines: number
+  units: number
+  value: number
+}
+
+export interface UnmetItem {
+  item: string
+  description: string
+  lines: number
+  stores: number
+  units: number
+  value: number
+  topStores: UnmetStoreShare[]
+}
+
+/** `GET DemandPlanning/Unmet?from=&to=&warehouse=&top=`. */
+export interface UnmetSummary {
+  from: string
+  to: string
+  warehouse: string
+  days: UnmetDay[]
+  topItems: UnmetItem[]
+}
+
+/** `GET DemandPlanning/Unmet/OtherWarehouse`: an unmet line another warehouse held the stock for. */
+export interface UnmetLine {
+  day: string
+  store: string
+  item: string
+  description: string
+  qty: number
+  value: number
+  warehouse: string
+  reason: string
+  otherWarehouse: string
+}

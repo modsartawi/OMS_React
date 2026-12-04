@@ -11,3 +11,6 @@ export const canOpenDemandPlanning = (p: Permissions): boolean => p.has('DemandP
 
 /** `DemandPlanning:06` — the start form. */
 export const canRunDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:06')
+
+/** `DemandPlanning:02` — preview, confirm and download a release. */
+export const canReleaseDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:02')

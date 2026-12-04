@@ -535,6 +535,22 @@ export const MENU: ShellMenuItem[] = [
         activePrefix: '/demand-planning/runs',
         requires: canOpenDemandPlanning,
       },
+      {
+        // Unmet demand (oms 1020, BackOffice 4710): the lines calculated and not sent.
+        labelKey: 'demand-planning-runs:menu.unmet',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/unmet',
+        activePrefix: '/demand-planning/unmet',
+        requires: canOpenDemandPlanning,
+      },
+      {
+        // The side-by-side with the desktop's orders (oms 1020, BackOffice 4709).
+        labelKey: 'demand-planning-runs:menu.comparison',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/comparison',
+        activePrefix: '/demand-planning/comparison',
+        requires: canOpenDemandPlanning,
+      },
     ],
   },
   {

@@ -214,3 +214,5 @@ tools/.referrals-shots/
 
 # Insurance invoices drive screenshots (tools/insurance-invoices-drive.mjs, ticket 1012)
 tools/.insurance-invoices-shots/
+# POS transactions drive screenshots (tools/pos-transactions-drive.mjs, ticket 1013)
+tools/.pos-transactions-shots/

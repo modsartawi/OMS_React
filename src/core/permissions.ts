@@ -161,6 +161,10 @@ export const SCREEN_KEYS = [
   // Insurance invoice lookup (BackOffice spec 4649, ticket 4650's seed): `BackOfficeScreen[InsuranceInvoiceLookup, 03]` view
   // only — the search; the screen acts on nothing.
   'InsuranceInvoiceLookup:03',
+  // POS transaction console (BackOffice spec 4695, ticket 4696's seed): `BackOfficeScreen[PosTransactionConsole, 03]` view
+  // (the search, the console), `06` the raw mirror rows.
+  'PosTransactionConsole:03',
+  'PosTransactionConsole:06',
   // Parked returns (BackOffice spec 4212, ticket 4218's seed): `BackOfficeScreen[ParkedReturns, 03]` view, `06` settle.
   'ParkedReturns:03',
   'ParkedReturns:06',

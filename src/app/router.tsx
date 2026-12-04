@@ -10,6 +10,7 @@ import type { ShellRouteHandle } from '@/layout/shell-route'
 import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
+import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
 // routes are chromeless and have no palette.
@@ -1531,6 +1532,8 @@ export const router = createBrowserRouter([
       insuranceRoute,
       // Returns (BackOffice spec 4212, ticket 4224): the whole area at `/returns/*` — its leaves live in `./returns-routes`.
       returnsRoute,
+      // POS (BackOffice spec 4695, oms 1013): the whole area at `/pos/*` — its leaves live in `./pos-routes`.
+      posRoute,
       { path: '*', element: <Navigate to="/" replace /> },
     ]),
   },

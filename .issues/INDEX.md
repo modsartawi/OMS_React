@@ -1728,3 +1728,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1044](1044-command-center-the-supply-room-service-level-by-warehouse-region-and-category.md) — Command center: the supply room, service level by warehouse, region and category · **open** · blocked by: BackOffice 4766, 4767
 - [1045](1045-command-center-the-supply-room-shows-what-is-owed-the-shortages-coming-inbound-and-the-three-cards.md) — Command center: the supply room shows what is owed, the shortages coming, inbound and the three cards · **open** · blocked by: BackOffice 4768, 4769, 4770
+
+## Command center: the price index (BackOffice spec 4773, 2026-12-04)
+
+- [1046](1046-command-center-the-price-index-on-the-category-profile-and-a-category-manager-s-page.md) — Command center: the price index on the category profile, and a category manager's page · **open** · blocked by: BackOffice 4774, 4776

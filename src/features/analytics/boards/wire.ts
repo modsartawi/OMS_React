@@ -36,6 +36,7 @@ import {
   readUntilReached,
   readVariants,
 } from '@/core/models/analytics-calculations'
+import { readMapsAccess } from '@/core/map/maps-access'
 import { saysIn } from '@/core/rules/sentence'
 import { readAudience } from '@/core/analytics-audience/audience'
 import { readSqlPanelAnswer } from './sql-editor'
@@ -104,11 +105,10 @@ export function readModel(raw: Loose): AnalyticsModel {
   }
 }
 
-/** The model's `maps` part, or nothing when it carries no key. */
+/** The model's `maps` part, or nothing when it carries no key (core's one parser, shared with the command center). */
 function readMaps(raw: unknown): { maps?: AnalyticsMaps } {
-  const m = obj(raw)
-  if (typeof m.key !== 'string' || m.key.trim() === '') return {}
-  return { maps: { key: m.key, ...(typeof m.mapId === 'string' && m.mapId !== '' ? { mapId: m.mapId } : {}) } }
+  const maps = readMapsAccess(raw)
+  return maps ? { maps } : {}
 }
 
 /** The model's measure by key, or `undefined` when the model does not hold it (a retired or unknown member). */

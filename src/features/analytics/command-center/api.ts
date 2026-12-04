@@ -3,6 +3,7 @@
  * keep their calls in their own `*-api.ts` files beside this one.
  */
 import { api } from '@/core/api'
+import { readMapsAccess } from '@/core/map/maps-access'
 import type { CcLang, CcMapsAccess, CommandCenterHome } from '@/core/models/command-center'
 
 /** The feature's query keys. Every read is keyed by its language: an answer in one language never stands for the other. */
@@ -14,14 +15,9 @@ export const CC_KEYS = {
   maps: [...CC_KEYS_ALL, 'maps'] as const,
 }
 
-/** The model's `maps` part, or null when it carries no key (ADR 0139). */
-export function mapsOf(model: unknown): CcMapsAccess | null {
-  const maps = model && typeof model === 'object' ? (model as { maps?: unknown }).maps : null
-  if (!maps || typeof maps !== 'object') return null
-  const { key, mapId } = maps as { key?: unknown; mapId?: unknown }
-  if (typeof key !== 'string' || !key.trim()) return null
-  return { key, ...(typeof mapId === 'string' && mapId ? { mapId } : {}) }
-}
+/** The model's `maps` part, or null when it carries no key (ADR 0139) — read by core's one parser, as the map chart reads it. */
+export const mapsOf = (model: unknown): CcMapsAccess | null =>
+  readMapsAccess(model && typeof model === 'object' ? (model as { maps?: unknown }).maps : null)
 
 export const commandCenterApi = {
   /** `GET CommandCenter/Home?language=` — the latest published brief in the asked language, the runs, the regions and the points. */

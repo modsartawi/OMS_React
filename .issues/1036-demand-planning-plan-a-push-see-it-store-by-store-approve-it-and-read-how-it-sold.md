@@ -68,3 +68,22 @@ matrix copy for a rule) is not done. Every Proof box holds against a stub of the
   follow-up adding the warehouse stock to `PushPlanResolution` would let the tile read "of N in C200" as the prototype does.
 - Proof: `pushes.test.ts`, `pushes-api.test.ts`, `core/demand-planning/priority.test.ts`, `i18n-keys.test.ts`,
   `menu-other-orders.test.ts`, `runs/release.test.ts`, the drive, typecheck, lint and the whole suite.
+
+**2026-12-05 — review fixes (branch `t1036-review`, web review of spec 4716, 1035-1038).** Fixed: push refusals that name
+stores/items/lines (`DP-XO-STORE|ITEM|LINE`) show the server's list after the page's words; the guards-off warning sits
+above Approve (and in the attention colours — the `warning-*` classes were not tokens); the priority line on the preview
+and the plan reads the warehouse's own order (`priority: string[]` on Resolve and the plan view, default when absent, no
+page-level default line); the urgent planner's last order reads `Skipped` / an unknown outcome honestly; the urgent admin
+(`DemandPlanningUrgent:06`) reaches the page and its Store users tab (and only that tab without `:03`); the preview's
+stale check compares with the form that was SENT; Order / Release / Delivery read every line (paged to the server's total,
+capped at 20,000 with "first N of M"); units against the warehouse's stock from `warehouseStock` on Resolve (the previous
+"left open" above is now closed, falling back to the units-planned tile when absent); bidi pairs/ranges whole, no `fsi()`
+in a cell renderer; Delivery's count follows the type filter; extra-only grid keyed by item + storage location; a plan's
+measure found past the newest 200 (its warehouse's measures paged); New hidden when Pushes are off; a guard turned off no
+longer blocks the form with its hidden field; numeric columns sort as numbers. Unmet demand's other-warehouse grid shows
+the type once BackOffice adds it to `UnmetLine` (it carries none today: BackOffice follow-up).
+**Left as is (review nits, by decision):** editing an uploaded plan saves it with basis `Lines` (the record of how it was
+made changes; harmless) — review nit 14. Duplication smells (review 16): `stamp()` in `manual.ts` and `urgent.ts`,
+`dayOf` copying `runs/supply.ts`, `useRefusal` in Opening and Pushes, the author check repeated ~7 times beside
+`actionsOf`/`planActions`, per-page `DEFAULT_COL_DEF` instead of `runs/DpGrid`, and the guards-off sentence joined with
+`t('push.detail.and')` — a tidy-up for later, not a behaviour change.

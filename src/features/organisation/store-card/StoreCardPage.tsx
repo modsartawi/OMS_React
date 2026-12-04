@@ -12,6 +12,7 @@ import { useUrlQuery } from '@/core/ui/use-url-query'
 import { STORE_CARD_KEY, storeCardApi, type StoreCardSave } from './api'
 import type { ListKind } from './card-fields'
 import CardForm from './CardForm'
+import ClosuresPanel from './ClosuresPanel'
 import LifecyclePanel from './LifecyclePanel'
 import LocationPin from './LocationPin'
 import { storeCardQueryFromParams, storeCardQueryToParams } from './store-card-url'
@@ -129,6 +130,8 @@ function StoreCards() {
         )}
         {/* Ticket 4688: the store's dated open / close, its own panel and doors. */}
         {query.store != null && card.data && <LifecyclePanel storeCode={card.data.storeCode} canEdit={canEdit} />}
+        {/* Ticket 4690: the store's temporary closures (record only), its own panel and doors. */}
+        {query.store != null && card.data && <ClosuresPanel storeCode={card.data.storeCode} canEdit={canEdit} />}
       </section>
     </div>
   )

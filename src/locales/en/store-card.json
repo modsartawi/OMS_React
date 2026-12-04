@@ -104,5 +104,34 @@
     "loadFailed": "The location could not be loaded.",
     "invalid": "Type both numbers: latitude from -90 to 90, longitude from -180 to 180, not 0 and 0.",
     "none": "This store has no location yet."
+  },
+  "closures": {
+    "title": "Temporary closures",
+    "closedToday": "Temporarily closed today",
+    "openToday": "Not temporarily closed today",
+    "none": "No temporary closure.",
+    "state": {
+      "PAST": "Past",
+      "CURRENT": "Now",
+      "PLANNED": "Planned"
+    },
+    "openEnded": "No end yet",
+    "from": "From",
+    "to": "To (inclusive, empty = no end yet)",
+    "reason": "Reason",
+    "add": "Add closure",
+    "saveChange": "Save change",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "problem": {
+      "endsBeforeStart": "The closure cannot end before it starts.",
+      "overlap": "The closure shares a day with another closure of this store."
+    },
+    "hint": "A closure covering today takes effect on save; a planned one on its first day. It sets the store's temporary-closure flag only; nothing else changes.",
+    "saved": "The closure is saved.",
+    "onSaveFailed": "The closure is saved, but the store tables were not updated now. Tonight's run will update them.",
+    "saveFailed": "The closure could not be saved.",
+    "loadFailed": "The temporary closures could not be loaded."
   }
 }

@@ -11,13 +11,13 @@
  * Every search and every open is AUDITED by the server before it answers (spec 4695 §Audit), so the screen asks only on
  * a person's action: Search, a row opened, Refresh.
  *
- * 1014 adds `raw(transactionId)` (`GET PosTransactionConsole/{transactionId}/Raw`, `:06`) here. The delivery page's
- * back-link (`GET PosTransactionConsole/ByDelivery?deliveryNo=`, 1015) lives in `@/core/pos-transactions/by-delivery`:
- * another feature draws it.
+ * `raw(transactionId)` (ticket 1014) reads `GET PosTransactionConsole/{transactionId}/Raw` (`:06`, audited as `RAW`). The
+ * delivery page's back-link (`GET PosTransactionConsole/ByDelivery?deliveryNo=`, 1015) lives in
+ * `@/core/pos-transactions/by-delivery`: another feature draws it.
  */
 import { api } from '@/core/api'
 import type { SearchQuery } from './filter'
-import { readConsole, readSearchPage, type ConsoleAnswer, type SearchPage } from './wire'
+import { readConsole, readRaw, readSearchPage, type ConsoleAnswer, type RawAnswer, type SearchPage } from './wire'
 
 const TAG = 'PosTransactionConsole'
 
@@ -25,6 +25,8 @@ const TAG = 'PosTransactionConsole'
 export const POS_TRANSACTIONS_KEY = ['pos-transactions'] as const
 export const searchKey = (query: SearchQuery) => [...POS_TRANSACTIONS_KEY, 'search', query] as const
 export const consoleKey = (transactionId: string) => [...POS_TRANSACTIONS_KEY, 'console', transactionId] as const
+/** Under the console's key, so the console's Refresh re-reads Raw too. */
+export const rawKey = (transactionId: string) => [...consoleKey(transactionId), 'raw'] as const
 
 export const posTransactionsApi = {
   /** `GET PosTransactionConsole?q=&store=&from=&to=` — newest first, at most 500 (`truncated` past that), with `matchedAs`. */
@@ -35,5 +37,10 @@ export const posTransactionsApi = {
   /** `GET PosTransactionConsole/{transactionId}` — the header, the lines with their conditions, every condition, the tenders. */
   async open(transactionId: string): Promise<ConsoleAnswer> {
     return readConsole(await api.get<unknown>(`${TAG}/${encodeURIComponent(transactionId)}`))
+  },
+
+  /** `GET PosTransactionConsole/{transactionId}/Raw` — every mirror row, table by table. Needs `:06`; each read is audited. */
+  async raw(transactionId: string): Promise<RawAnswer> {
+    return readRaw(await api.get<unknown>(`${TAG}/${encodeURIComponent(transactionId)}/Raw`))
   },
 }

@@ -6,13 +6,15 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import { consolePath } from './paths'
 import type { ConsoleAnswer } from './wire'
 import { settlementSev } from './words'
+import { outcomeSev } from './IntegrationsTab'
+import { LeftTable } from './ReturnsTab'
 import { TenderIcon } from './TendersTab'
 import { Amount, Card, Empty, Mono, Td, stamp } from './parts'
 
 /**
- * The Overview tab (ticket 1013; the prototype's `OverviewTab`, cut to what the 4696 door serves): the money breakdown, a
- * tenders summary, and the key moments the header carries. 1014 adds the audit's key events, the integrations summary
- * and "what is left to return" as further cards here; 1015 replaces the plain original / exchange links with the
+ * The Overview tab (ticket 1013; the prototype's `OverviewTab`): the money breakdown, a tenders summary, and the key
+ * moments the header carries; ticket 1014 adds the coupons, what is left to refund (a completed sale), and one badge per
+ * integration and operation (red when it never succeeded). 1015 replaces the plain original / exchange links with the
  * connected rail's documents.
  */
 export default function OverviewTab({ c, onTab }: { c: ConsoleAnswer; onTab: (tab: string) => void }) {
@@ -106,8 +108,63 @@ export default function OverviewTab({ c, onTab }: { c: ConsoleAnswer; onTab: (ta
           </p>
         )}
       </Card>
+
+      {c.coupons.length > 0 && (
+        <Card title={t('overview.coupons')}>
+          <ul className="flex flex-col gap-1 text-[0.8125rem]" data-coupons={c.coupons.length}>
+            {c.coupons.map((x) => (
+              <li key={x.couponNumber} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Mono>{x.couponCode}</Mono>
+                  <span className="truncate text-xs text-muted-foreground" title={x.campaignId}>
+                    <bdi>{x.campaignId}</bdi>
+                  </span>
+                  {x.lineNumber !== null && <StatusBadge sev="mute">{t('audit.line', { n: x.lineNumber })}</StatusBadge>}
+                </span>
+                <span className="flex items-center gap-2">
+                  {x.redeemState && <StatusBadge sev={x.redeemState === 'REDEEMED' ? 'ok' : 'warn'}>{x.redeemState}</StatusBadge>}
+                  <Amount v={x.discount} currency={cur} neg />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {!h.isReturn && h.state === 'Invoiced' && c.returns.leftToRefund.length > 0 && (
+        <Card title={t('overview.returnable')} aside={<TabLink onClick={() => onTab('returns')}>{t('tabs.returns')}</TabLink>}>
+          <LeftTable rows={c.returns.leftToRefund} currency={cur} compact />
+        </Card>
+      )}
+
+      {c.integrations.attempts.length > 0 && (
+        <Card title={t('overview.integrations')} aside={<TabLink onClick={() => onTab('integrations')}>{t('tabs.integrations')}</TabLink>}>
+          <ul className="flex flex-wrap gap-1.5" data-integration-summary="">
+            {integrationSummary(c).map((x) => (
+              <li key={x.key}>
+                <StatusBadge sev={x.sev}>
+                  <Ltr>{x.tries > 1 ? `${x.key} ×${x.tries}` : x.key}</Ltr>
+                </StatusBadge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   )
+}
+
+/** One badge per integration and operation: green when it succeeded first time, amber after retries, red when it never did. */
+function integrationSummary(c: ConsoleAnswer) {
+  const groups = new Map<string, string[]>()
+  for (const a of c.integrations.attempts) {
+    const key = `${a.integration} ${a.operation}`
+    groups.set(key, [...(groups.get(key) ?? []), a.outcome])
+  }
+  return [...groups].map(([key, outcomes]) => {
+    const ok = outcomes.includes('SUCCEEDED')
+    return { key, tries: outcomes.length, sev: ok ? (outcomes.length > 1 ? 'warn' : 'ok') : outcomeSev(outcomes[outcomes.length - 1]) } as const
+  })
 }
 
 function TabLink({ onClick, children }: { onClick: () => void; children: string }) {

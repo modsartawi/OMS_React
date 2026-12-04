@@ -94,7 +94,42 @@ export interface ConsoleLine {
   returnReasonCode: string | null
   originalTransactionId: string | null
   originalLineNumber: number | null
+  promotionCouponCode: string | null
+  /** Door 4698: how much of this line came back over every completed return (0 on a return's own lines). */
+  returnedQuantity: number
+  /** The insurance split (door 4698): patient share (deductible), payer share (receivable), uncovered, each with VAT. */
+  approvedQuantity: number | null
+  calculatedDeductible: number
+  deductibleAmount: number
+  deductibleVat: number
+  receivableAmount: number
+  receivableVat: number
+  uncoveredAmount: number
+  uncoveredVat: number
   conditions: ConsoleCondition[]
+  picks: ConsolePick[]
+  ruleUnits: ConsoleRuleUnit[]
+}
+
+/** One `PosTransactionPick` of a line: a serial, a batch or a GS1 scan. */
+export interface ConsolePick {
+  pickIndex: number
+  kind: string
+  gtin: string | null
+  serialNumber: string | null
+  batch: string | null
+  expiry: string | null
+  quantity: number
+  /** The SFDA RSD state of a tracked pack; null when it is not tracked. */
+  rsdState: string | null
+}
+
+/** One `PosTransactionRuleUnit`: a unit of the line in the promotion engine's cart. */
+export interface ConsoleRuleUnit {
+  unitIndex: number
+  ruleId: string
+  role: string
+  discount: number
 }
 
 export interface ConsoleTender {
@@ -162,6 +197,14 @@ export interface ConsoleHeader {
   totalTendered: number
   totalChange: number
   isDeductibleApplicable: boolean
+  /** The insured split of the whole invoice (door 4698). */
+  deductibleAmount: number
+  deductibleVat: number
+  receivableAmount: number
+  receivableVat: number
+  uncoveredAmount: number
+  uncoveredVat: number
+  maxPayerShareTotal: number
   loyaltyMobile: string | null
   loyaltyId: string | null
   loyaltyTier: string | null
@@ -178,12 +221,234 @@ export interface ConsoleHeader {
   reprintCount: number
 }
 
+/** Another transaction, named by a section of this one (its original, a return against it, the exchange's other leg). */
+export interface TrxRef {
+  transactionId: string
+  receiptNumber: string
+  storeId: string
+  completedAt: string | null
+  grandTotal: number
+  kind: string
+  state: string
+}
+
+/** One `PosReturnLineLink`: a return line and the original line it gave back. `description` is the original line's. */
+export interface ReturnLineLink {
+  returnLineNumber: number
+  originalLineNumber: number
+  quantity: number
+  amount: number
+  description: string
+}
+
+/** One `PosReturnTenderLink`, with the return tender's type and settlement state. */
+export interface ReturnTenderLink {
+  returnTenderNumber: number
+  originalTenderNumber: number
+  amount: number
+  tenderType: string
+  settlementState: string
+}
+
+/** A return (or an exchange's return leg) against this sale, with what it gave back. */
+export interface ReturnDoc extends TrxRef {
+  registerId: string
+  operatorId: string
+  operatorName: string
+  lines: ReturnLineLink[]
+  tenders: ReturnTenderLink[]
+}
+
+/** One sale line: what was sold, what came back over every completed return, and what is left to refund. */
+export interface LeftToRefund {
+  lineNumber: number
+  description: string
+  sold: number
+  returned: number
+  left: number
+  amountReturned: number
+}
+
+/** One `PosRefundReservation`. */
+export interface RefundReservation {
+  reservationId: string
+  returnTransactionId: string
+  originalLineNumber: number
+  quantity: number
+  reservedAt: string
+  releasedAt: string | null
+  state: string
+}
+
+/** `returns` (door 4698): on a sale, `returns` + `leftToRefund` + the reservations; on a return, its `original`, its own
+ *  links, and what is left on the original. */
+export interface ConsoleReturns {
+  original: TrxRef | null
+  returns: ReturnDoc[]
+  lineLinks: ReturnLineLink[]
+  tenderLinks: ReturnTenderLink[]
+  leftToRefund: LeftToRefund[]
+  reservations: RefundReservation[]
+}
+
+/** `exchange` (door 4698): the other leg, by `ExchangePairTransactionId` / `ExchangeGroupId`; null when not an exchange. */
+export interface ConsoleExchange {
+  groupId: string
+  pair: TrxRef | null
+}
+
+/** One `PosAuditEvent` (door 4698), in `SequenceNumber` order. Names come from HQ master data; '' when HQ has none. */
+export interface AuditEvent {
+  eventId: string
+  sequenceNumber: number
+  /** Local wall clock, as the till stamped it. */
+  timestamp: string
+  action: string
+  success: boolean
+  operatorId: string
+  operatorName: string
+  registerId: string
+  lineNumber: number | null
+  reasonCode: string | null
+  supervisorId: string | null
+  supervisorName: string
+  beforeValue: string | null
+  afterValue: string | null
+  details: string | null
+  otpMobile: string | null
+}
+
+/** One reprint, rebuilt by the door from the reprint events (`PosReceipt` keeps only the last). */
+export interface Reprint {
+  copyNumber: number
+  at: string
+  operatorId: string
+  operatorName: string
+  reasonCode: string | null
+  details: string | null
+}
+
+/** One `PosTransactionCoupon`. */
+export interface ConsoleCoupon {
+  couponNumber: number
+  couponCode: string
+  campaignId: string
+  lineNumber: number | null
+  discount: number
+  redeemState: string
+}
+
+/** `PosTransactionInsurance` (1:1): the claim. */
+export interface ConsoleInsurance {
+  payerCode: string
+  payerName: string
+  actionType: string
+  insuranceType: string
+  /** The approval number. */
+  referenceNumber: string
+  authorizationId: string
+  patientId: string
+  patientName: string
+  memberCardNumber: string
+  policyNumber: string
+  policyClass: string
+  prescriberLicense: string
+  prescriberName: string
+  facility: string
+  eligibilityReference: string
+  approvedAt: string | null
+}
+
+/** One `PosTransactionDeductibleGroup`: the patient share the rule calculated, and what was applied after the cap. */
+export interface DeductibleGroup {
+  groupCode: string
+  description: string
+  rate: number
+  maxAmount: number
+  calculated: number
+  applied: number
+  vat: number
+}
+
+/** `PosReceipt`, for the receipt preview. Null before a receipt was issued. */
+export interface ConsoleReceipt {
+  invoiceNumber: string
+  sequentialNumber: number | null
+  zatcaQrBase64: string
+  storeName: string
+  storeNameAr: string
+  vatNumber: string
+  operatorName: string
+  printedAt: string
+}
+
+/** `matchedBy` (door 4698): the rule that tied an integration row to this transaction. */
+export const MATCH_RULES = ['transactionId', 'receipt', 'entityId'] as const
+
+/** One `PosIntegrationAttempt`. */
+export interface IntegrationAttempt {
+  attemptId: string
+  transactionReference: string
+  integration: string
+  operation: string
+  attemptNo: number
+  startedAt: string
+  finishedAt: string | null
+  outcome: string
+  httpStatus: number | null
+  errorCode: string | null
+  message: string | null
+  matchedBy: string
+}
+
+/** One `PosRecallRegistry` row. */
+export interface Recall {
+  recallId: string
+  recalledAt: string
+  registerId: string
+  operatorId: string
+  operatorName: string
+  purpose: string
+  matchedBy: string
+}
+
+/** One `PosSyncInbox` row: when an entity of this transaction left the store and reached HQ. */
+export interface SyncArrival {
+  entityType: string
+  version: number
+  stampedAt: string
+  receivedAt: string
+  appliedAt: string | null
+  status: string
+  matchedBy: string
+}
+
+export interface ConsoleIntegrations {
+  attempts: IntegrationAttempt[]
+  recalls: Recall[]
+  syncInbox: SyncArrival[]
+}
+
+/** `GET …/Raw` (`:06`): every mirror row behind the transaction, table by table, as stored. */
+export interface RawAnswer {
+  tables: { table: string; rows: unknown[] }[]
+}
+
 export interface ConsoleAnswer {
   header: ConsoleHeader
   lines: ConsoleLine[]
   /** Every condition, line 0 (the header) included. */
   conditions: ConsoleCondition[]
   tenders: ConsoleTender[]
+  returns: ConsoleReturns
+  exchange: ConsoleExchange | null
+  audit: AuditEvent[]
+  reprints: Reprint[]
+  coupons: ConsoleCoupon[]
+  insurance: ConsoleInsurance | null
+  deductibleGroups: DeductibleGroup[]
+  receipt: ConsoleReceipt | null
+  integrations: ConsoleIntegrations
   /** The connected documents (1015, door 4699); null while the door serves none. */
   connected: ConnectedDocument[] | null
 }
@@ -271,8 +536,39 @@ function readLine(v: unknown): ConsoleLine {
     returnReasonCode: strOrNull(o.returnReasonCode),
     originalTransactionId: strOrNull(o.originalTransactionId),
     originalLineNumber: numOrNull(o.originalLineNumber),
+    promotionCouponCode: strOrNull(o.promotionCouponCode),
+    returnedQuantity: num(o.returnedQuantity),
+    approvedQuantity: numOrNull(o.approvedQuantity),
+    calculatedDeductible: num(o.calculatedDeductible),
+    deductibleAmount: num(o.deductibleAmount),
+    deductibleVat: num(o.deductibleVat),
+    receivableAmount: num(o.receivableAmount),
+    receivableVat: num(o.receivableVat),
+    uncoveredAmount: num(o.uncoveredAmount),
+    uncoveredVat: num(o.uncoveredVat),
     conditions: list(o.conditions, readCondition),
+    picks: list(o.picks, readPick),
+    ruleUnits: list(o.ruleUnits, readRuleUnit),
   }
+}
+
+function readPick(v: unknown): ConsolePick {
+  const o = obj(v)
+  return {
+    pickIndex: num(o.pickIndex),
+    kind: str(o.kind),
+    gtin: strOrNull(o.gtin),
+    serialNumber: strOrNull(o.serialNumber),
+    batch: strOrNull(o.batch),
+    expiry: strOrNull(o.expiry),
+    quantity: num(o.quantity),
+    rsdState: strOrNull(o.rsdState),
+  }
+}
+
+function readRuleUnit(v: unknown): ConsoleRuleUnit {
+  const o = obj(v)
+  return { unitIndex: num(o.unitIndex), ruleId: str(o.ruleId), role: str(o.role), discount: num(o.discount) }
 }
 
 function readTender(v: unknown): ConsoleTender {
@@ -342,6 +638,13 @@ function readHeader(v: unknown): ConsoleHeader {
     totalTendered: num(o.totalTendered),
     totalChange: num(o.totalChange),
     isDeductibleApplicable: bool(o.isDeductibleApplicable),
+    deductibleAmount: num(o.deductibleAmount),
+    deductibleVat: num(o.deductibleVat),
+    receivableAmount: num(o.receivableAmount),
+    receivableVat: num(o.receivableVat),
+    uncoveredAmount: num(o.uncoveredAmount),
+    uncoveredVat: num(o.uncoveredVat),
+    maxPayerShareTotal: num(o.maxPayerShareTotal),
     loyaltyMobile: strOrNull(o.loyaltyMobile),
     loyaltyId: strOrNull(o.loyaltyId),
     loyaltyTier: strOrNull(o.loyaltyTier),
@@ -357,7 +660,270 @@ function readHeader(v: unknown): ConsoleHeader {
   }
 }
 
+function readTrxRef(v: unknown): TrxRef {
+  const o = obj(v)
+  return {
+    transactionId: str(o.transactionId),
+    receiptNumber: str(o.receiptNumber),
+    storeId: str(o.storeId),
+    completedAt: strOrNull(o.completedAt),
+    grandTotal: num(o.grandTotal),
+    kind: str(o.kind),
+    state: str(o.state),
+  }
+}
+const trxRefOrNull = (v: unknown): TrxRef | null => (str(obj(v).transactionId) === '' ? null : readTrxRef(v))
+
+function readReturnLineLink(v: unknown): ReturnLineLink {
+  const o = obj(v)
+  return {
+    returnLineNumber: num(o.returnLineNumber),
+    originalLineNumber: num(o.originalLineNumber),
+    quantity: num(o.quantity),
+    amount: num(o.amount),
+    description: str(o.description),
+  }
+}
+
+function readReturnTenderLink(v: unknown): ReturnTenderLink {
+  const o = obj(v)
+  return {
+    returnTenderNumber: num(o.returnTenderNumber),
+    originalTenderNumber: num(o.originalTenderNumber),
+    amount: num(o.amount),
+    tenderType: str(o.tenderType),
+    settlementState: str(o.settlementState),
+  }
+}
+
+function readReturnDoc(v: unknown): ReturnDoc {
+  const o = obj(v)
+  return {
+    ...readTrxRef(v),
+    registerId: str(o.registerId),
+    operatorId: str(o.operatorId),
+    operatorName: str(o.operatorName),
+    lines: list(o.lines, readReturnLineLink),
+    tenders: list(o.tenders, readReturnTenderLink),
+  }
+}
+
+function readLeft(v: unknown): LeftToRefund {
+  const o = obj(v)
+  return {
+    lineNumber: num(o.lineNumber),
+    description: str(o.description),
+    sold: num(o.sold),
+    returned: num(o.returned),
+    left: num(o.left),
+    amountReturned: num(o.amountReturned),
+  }
+}
+
+function readReservation(v: unknown): RefundReservation {
+  const o = obj(v)
+  return {
+    reservationId: str(o.reservationId),
+    returnTransactionId: str(o.returnTransactionId),
+    originalLineNumber: num(o.originalLineNumber),
+    quantity: num(o.quantity),
+    reservedAt: str(o.reservedAt),
+    releasedAt: strOrNull(o.releasedAt),
+    state: str(o.state),
+  }
+}
+
+function readReturns(v: unknown): ConsoleReturns {
+  const o = obj(v)
+  return {
+    original: trxRefOrNull(o.original),
+    returns: list(o.returns, readReturnDoc),
+    lineLinks: list(o.lineLinks, readReturnLineLink),
+    tenderLinks: list(o.tenderLinks, readReturnTenderLink),
+    leftToRefund: list(o.leftToRefund, readLeft),
+    reservations: list(o.reservations, readReservation),
+  }
+}
+
+function readExchange(v: unknown): ConsoleExchange | null {
+  const o = obj(v)
+  const groupId = str(o.groupId)
+  return groupId === '' ? null : { groupId, pair: trxRefOrNull(o.pair) }
+}
+
+function readAuditEvent(v: unknown): AuditEvent {
+  const o = obj(v)
+  return {
+    eventId: str(o.eventId),
+    sequenceNumber: num(o.sequenceNumber),
+    timestamp: str(o.timestamp),
+    action: str(o.action),
+    success: bool(o.success),
+    operatorId: str(o.operatorId),
+    operatorName: str(o.operatorName),
+    registerId: str(o.registerId),
+    lineNumber: numOrNull(o.lineNumber),
+    reasonCode: strOrNull(o.reasonCode),
+    supervisorId: strOrNull(o.supervisorId),
+    supervisorName: str(o.supervisorName),
+    beforeValue: strOrNull(o.beforeValue),
+    afterValue: strOrNull(o.afterValue),
+    details: strOrNull(o.details),
+    otpMobile: strOrNull(o.otpMobile),
+  }
+}
+
+function readReprint(v: unknown): Reprint {
+  const o = obj(v)
+  return {
+    copyNumber: num(o.copyNumber),
+    at: str(o.at),
+    operatorId: str(o.operatorId),
+    operatorName: str(o.operatorName),
+    reasonCode: strOrNull(o.reasonCode),
+    details: strOrNull(o.details),
+  }
+}
+
+function readCoupon(v: unknown): ConsoleCoupon {
+  const o = obj(v)
+  return {
+    couponNumber: num(o.couponNumber),
+    couponCode: str(o.couponCode),
+    campaignId: str(o.campaignId),
+    lineNumber: numOrNull(o.lineNumber),
+    discount: num(o.discount),
+    redeemState: str(o.redeemState),
+  }
+}
+
+function readInsurance(v: unknown): ConsoleInsurance | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null
+  const o = obj(v)
+  return {
+    payerCode: str(o.payerCode),
+    payerName: str(o.payerName),
+    actionType: str(o.actionType),
+    insuranceType: str(o.insuranceType),
+    referenceNumber: str(o.referenceNumber),
+    authorizationId: str(o.authorizationId),
+    patientId: str(o.patientId),
+    patientName: str(o.patientName),
+    memberCardNumber: str(o.memberCardNumber),
+    policyNumber: str(o.policyNumber),
+    policyClass: str(o.policyClass),
+    prescriberLicense: str(o.prescriberLicense),
+    prescriberName: str(o.prescriberName),
+    facility: str(o.facility),
+    eligibilityReference: str(o.eligibilityReference),
+    approvedAt: strOrNull(o.approvedAt),
+  }
+}
+
+function readDeductibleGroup(v: unknown): DeductibleGroup {
+  const o = obj(v)
+  return {
+    groupCode: str(o.groupCode),
+    description: str(o.description),
+    rate: num(o.rate),
+    maxAmount: num(o.maxAmount),
+    calculated: num(o.calculated),
+    applied: num(o.applied),
+    vat: num(o.vat),
+  }
+}
+
+function readReceipt(v: unknown): ConsoleReceipt | null {
+  const o = obj(v)
+  if (str(o.invoiceNumber) === '') return null
+  return {
+    invoiceNumber: str(o.invoiceNumber),
+    sequentialNumber: numOrNull(o.sequentialNumber),
+    zatcaQrBase64: str(o.zatcaQrBase64),
+    storeName: str(o.storeName),
+    storeNameAr: str(o.storeNameAr),
+    vatNumber: str(o.vatNumber),
+    operatorName: str(o.operatorName),
+    printedAt: str(o.printedAt),
+  }
+}
+
+function readAttempt(v: unknown): IntegrationAttempt {
+  const o = obj(v)
+  return {
+    attemptId: str(o.attemptId),
+    transactionReference: str(o.transactionReference),
+    integration: str(o.integration),
+    operation: str(o.operation),
+    attemptNo: num(o.attemptNo),
+    startedAt: str(o.startedAt),
+    finishedAt: strOrNull(o.finishedAt),
+    outcome: str(o.outcome),
+    httpStatus: numOrNull(o.httpStatus),
+    errorCode: strOrNull(o.errorCode),
+    message: strOrNull(o.message),
+    matchedBy: str(o.matchedBy),
+  }
+}
+
+function readRecall(v: unknown): Recall {
+  const o = obj(v)
+  return {
+    recallId: str(o.recallId),
+    recalledAt: str(o.recalledAt),
+    registerId: str(o.registerId),
+    operatorId: str(o.operatorId),
+    operatorName: str(o.operatorName),
+    purpose: str(o.purpose),
+    matchedBy: str(o.matchedBy),
+  }
+}
+
+function readArrival(v: unknown): SyncArrival {
+  const o = obj(v)
+  return {
+    entityType: str(o.entityType),
+    version: num(o.version),
+    stampedAt: str(o.stampedAt),
+    receivedAt: str(o.receivedAt),
+    appliedAt: strOrNull(o.appliedAt),
+    status: str(o.status),
+    matchedBy: str(o.matchedBy),
+  }
+}
+
+function readIntegrations(v: unknown): ConsoleIntegrations {
+  const o = obj(v)
+  return { attempts: list(o.attempts, readAttempt), recalls: list(o.recalls, readRecall), syncInbox: list(o.syncInbox, readArrival) }
+}
+
+/** The Raw door's answer. The rows are kept as the server sent them: this is the one place the console shows data unread. */
+export function readRaw(v: unknown): RawAnswer {
+  const o = obj(v)
+  return {
+    tables: list(o.tables, (x) => {
+      const t = obj(x)
+      return { table: str(t.table), rows: Array.isArray(t.rows) ? (t.rows as unknown[]) : [] }
+    }),
+  }
+}
+
 export function readConsole(v: unknown): ConsoleAnswer {
   const o = obj(v)
-  return { header: readHeader(o.header), lines: list(o.lines, readLine), conditions: list(o.conditions, readCondition), tenders: list(o.tenders, readTender), connected: readConnected(o.connected) }
+  return {
+    header: readHeader(o.header),
+    lines: list(o.lines, readLine),
+    conditions: list(o.conditions, readCondition),
+    tenders: list(o.tenders, readTender),
+    returns: readReturns(o.returns),
+    exchange: readExchange(o.exchange),
+    audit: list(o.audit, readAuditEvent),
+    reprints: list(o.reprints, readReprint),
+    coupons: list(o.coupons, readCoupon),
+    insurance: readInsurance(o.insurance),
+    deductibleGroups: list(o.deductibleGroups, readDeductibleGroup),
+    receipt: readReceipt(o.receipt),
+    integrations: readIntegrations(o.integrations),
+    connected: readConnected(o.connected),
+  }
 }

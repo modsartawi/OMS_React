@@ -4,12 +4,12 @@
  * each answer read through `./wire`. Built before the doors exist: `api.get` is mocked with the fixture answers.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { consoleAnswer, fixture, searchAnswer } from './__fixtures__/door'
+import { consoleAnswer, fixture, rawAnswer, searchAnswer } from './__fixtures__/door'
 
 const api = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/core/api', async (actual) => ({ ...(await actual<typeof import('@/core/api')>()), api }))
 
-const { posTransactionsApi, consoleKey, searchKey } = await import('./api')
+const { posTransactionsApi, consoleKey, rawKey, searchKey } = await import('./api')
 
 beforeEach(() => api.get.mockReset())
 
@@ -37,5 +37,19 @@ describe('the console', () => {
   it('the keys sit under one prefix, so Refresh can re-read one transaction', () => {
     expect(consoleKey('T1').slice(0, 1)).toEqual(searchKey({ q: 'x', store: '', from: '', to: '' }).slice(0, 1))
     expect(consoleKey('T1')).not.toEqual(consoleKey('T2'))
+  })
+})
+
+describe('the Raw door (ticket 1014)', () => {
+  it('GET PosTransactionConsole/{transactionId}/Raw, read table by table', async () => {
+    const a = fixture('A')
+    api.get.mockResolvedValue(rawAnswer(a))
+    const raw = await posTransactionsApi.raw(a.header.transactionId)
+    expect(api.get).toHaveBeenCalledWith(`PosTransactionConsole/${a.header.transactionId}/Raw`)
+    expect(raw.tables[0].table).toBe('PosTransactionHeader')
+  })
+
+  it('its key sits under the console’s, so the console’s Refresh re-reads it', () => {
+    expect(rawKey('T1').slice(0, consoleKey('T1').length)).toEqual([...consoleKey('T1')])
   })
 })

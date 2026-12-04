@@ -10,10 +10,11 @@ import { OMS_GRID_BASE_COL_DEF } from '@/core/theme/grid-base'
 import { OMS_GRID_HEADER_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
 import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
-import type { ConsoleAnswer, ConsoleLine } from './wire'
+import type { ConsoleAnswer, ConsoleLine, ReturnDoc } from './wire'
 import { formatAmount } from './words'
 import { AddsUp, ConditionTable } from './ConditionTable'
-import { Card, Empty, Facts, Mono } from './parts'
+import { Amount, Card, Empty, Facts, Mono, Td, Th, stamp } from './parts'
+import { TrxLink } from './ReturnsTab'
 
 const ROW_HEIGHT = 46
 
@@ -34,8 +35,8 @@ const LINES_DEFAULT_COL_DEF: ColDef<ConsoleLine> = {
  * two side columns beside it, so no sideways scroll (the material sits under the description, not in its own column).
  *
  * The Lines tab (ticket 1013; the prototype's `LinesTab`): every line in a grid with no sideways scroll, and a clicked line
- * expands under it into how it was priced — its conditions, with the check that they explain its money. 1014 adds the
- * line's picks, returns and insurance split as further cards in `LineDetail`.
+ * expands under it into how it was priced — its conditions, with the check that they explain its money — and (ticket 1014,
+ * door 4698) its insurance split, its picks (serials, batches, GS1), its rule units and what came back of it.
  */
 export default function LinesTab({ c }: { c: ConsoleAnswer }) {
   const { t } = useTranslation('pos-transactions')
@@ -64,7 +65,7 @@ export default function LinesTab({ c }: { c: ConsoleAnswer }) {
           getRowClass={(p) => (p.data?.isVoided ? 'line-through opacity-60' : p.data?.lineNumber === open ? 'bg-primary-050' : '')}
         />
       </div>
-      {line ? <LineDetail line={line} currency={currency} /> : <Empty>{t('lines.pick')}</Empty>}
+      {line ? <LineDetail line={line} currency={currency} isReturn={c.header.isReturn} returns={c.returns.returns} /> : <Empty>{t('lines.pick')}</Empty>}
     </div>
   )
 }
@@ -148,11 +149,13 @@ function buildLineColumns(t: TFunction, currency: string): ColDef<ConsoleLine>[]
   ]
 }
 
-function LineDetail({ line, currency }: { line: ConsoleLine; currency: string }) {
+function LineDetail({ line, currency, isReturn, returns }: { line: ConsoleLine; currency: string; isReturn: boolean; returns: ReturnDoc[] }) {
   const { t } = useTranslation('pos-transactions')
+  const insured = line.deductibleGroup !== null || line.receivableAmount > 0 || line.deductibleAmount > 0
+  const backs = returns.flatMap((r) => r.lines.filter((k) => k.originalLineNumber === line.lineNumber).map((k) => ({ r, k })))
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-line-detail={line.lineNumber}>
-      <Card title={t('lines.detailTitle', { line: line.lineNumber })}>
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3" data-line-detail={line.lineNumber}>
+      <Card title={t('lines.detailTitle', { line: line.lineNumber })} className="col-span-full">
         <Facts
           cols={3}
           rows={[
@@ -164,7 +167,133 @@ function LineDetail({ line, currency }: { line: ConsoleLine; currency: string })
         {line.conditions.length ? <ConditionTable rows={line.conditions} currency={currency} /> : <Empty>{t('conditions.none')}</Empty>}
         <AddsUp line={line} currency={currency} />
       </Card>
-      {/* 1014 · the line's picks (serials, batches, GS1), its returns and its insurance split plug in here. */}
+
+      {insured && (
+        <Card title={t('lines.insuranceSplit')}>
+          <div data-line-insurance={line.lineNumber}>
+            <Facts
+              cols={3}
+              rows={[
+                [t('lines.group'), line.deductibleGroup ? <Mono key="g">{line.deductibleGroup}</Mono> : null],
+                [t('lines.category'), line.insuranceItemCategory],
+                [t('lines.approvedQty'), line.approvedQuantity !== null ? <Ltr key="aq">{line.approvedQuantity}</Ltr> : null],
+                [t('lines.patientShare'), <Amount key="d" v={line.deductibleAmount} currency={currency} strong />],
+                [t('lines.patientVat'), <Amount key="dv" v={line.deductibleVat} currency={currency} />],
+                [t('lines.payerShare'), <Amount key="r" v={line.receivableAmount} currency={currency} strong />],
+                [t('lines.payerVat'), <Amount key="rv" v={line.receivableVat} currency={currency} />],
+                [t('lines.uncovered'), <Amount key="u" v={line.uncoveredAmount + line.uncoveredVat} currency={currency} />],
+              ]}
+            />
+          </div>
+          {line.calculatedDeductible > line.deductibleAmount && (
+            <p className="text-xs text-attention-800">{t('lines.capped', { calculated: formatAmount(line.calculatedDeductible, currency) })}</p>
+          )}
+        </Card>
+      )}
+
+      <Card title={t('lines.picksTitle', { n: line.picks.length })}>
+        {line.picks.length ? (
+          <table className="w-full table-fixed text-[0.8125rem]" data-line-picks={line.picks.length}>
+            <colgroup>
+              <col className="w-14" />
+              <col />
+              <col className="w-20" />
+              <col className="w-10" />
+              <col className="w-24" />
+            </colgroup>
+            <thead>
+              <tr>
+                <Th>{t('lines.pickKind')}</Th>
+                <Th>{t('lines.pickId')}</Th>
+                <Th>{t('lines.expiry')}</Th>
+                <Th end>{t('lines.quantity')}</Th>
+                <Th>{t('lines.rsd')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {line.picks.map((p) => (
+                <tr key={p.pickIndex}>
+                  <Td>
+                    <Mono className="text-xs">{p.kind}</Mono>
+                  </Td>
+                  <Td className="truncate">
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      {p.serialNumber && <Mono className="truncate">{t('lines.serial', { n: p.serialNumber })}</Mono>}
+                      {p.batch && <Mono className="truncate text-xs text-muted-foreground">{t('lines.batch', { n: p.batch })}</Mono>}
+                      {p.gtin && <Mono className="truncate text-xs text-muted-foreground">{t('lines.gtin', { n: p.gtin })}</Mono>}
+                    </span>
+                  </Td>
+                  <Td>
+                    <Ltr>{p.expiry ?? ''}</Ltr>
+                  </Td>
+                  <Td end>
+                    <Ltr>{p.quantity}</Ltr>
+                  </Td>
+                  <Td>{p.rsdState && <StatusBadge sev={p.rsdState === 'DISPENSED' ? 'ok' : 'warn'}>{p.rsdState}</StatusBadge>}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <Empty>{t('lines.noPick')}</Empty>
+        )}
+      </Card>
+
+      <Card title={t('lines.returnsTitle')}>
+        {isReturn ? (
+          <Empty>{t('lines.isReturnLine')}</Empty>
+        ) : (
+          <div className="flex flex-col gap-1 text-[0.8125rem]" data-line-returned={line.returnedQuantity}>
+            <p>{t('lines.returnedOf', { returned: line.returnedQuantity, sold: line.quantity, left: line.quantity - line.returnedQuantity })}</p>
+            {backs.length > 0 && (
+              <ul className="flex flex-col gap-0.5">
+                {backs.map(({ r, k }) => (
+                  <li key={`${r.transactionId}-${k.returnLineNumber}`} className="flex flex-wrap items-center gap-2">
+                    <TrxLink id={r.transactionId}>{r.receiptNumber}</TrxLink>
+                    <Ltr>{stamp(r.completedAt).slice(0, 16)}</Ltr>
+                    <Ltr>{`× ${k.quantity}`}</Ltr>
+                    <Amount v={k.amount} currency={currency} />
+                    {r.kind === 'ExchangeReturn' && <StatusBadge sev="go">{t('lines.exchange')}</StatusBadge>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {line.ruleUnits.length > 0 && (
+        <Card title={t('lines.ruleUnits')}>
+          <table className="w-full text-[0.8125rem]" data-line-rule-units={line.ruleUnits.length}>
+            <thead>
+              <tr>
+                <Th>{t('lines.unit')}</Th>
+                <Th>{t('lines.rule')}</Th>
+                <Th>{t('lines.role')}</Th>
+                <Th end>{t('lines.discount')}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {line.ruleUnits.map((u) => (
+                <tr key={u.unitIndex}>
+                  <Td>
+                    <Ltr>{u.unitIndex}</Ltr>
+                  </Td>
+                  <Td>
+                    <Mono>{u.ruleId}</Mono>
+                  </Td>
+                  <Td>
+                    <StatusBadge sev={u.role === 'REWARD' ? 'ok' : 'mute'}>{u.role}</StatusBadge>
+                  </Td>
+                  <Td end>
+                    <Amount v={u.discount} currency={currency} neg />
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   )
 }

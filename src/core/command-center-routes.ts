@@ -28,7 +28,16 @@ export const CC_ROUTES = {
   home: COMMAND_CENTER_PATH.slice(1),
   storeProfile: `${COMMAND_CENTER_PATH.slice(1)}/store/:storeCode`,
   categoryProfile: `${COMMAND_CENTER_PATH.slice(1)}/category/:level/:code`,
+  /** 1042 (BackOffice spec 4756): the category manager's list of cluster alerts, under the Range menu group. */
+  clusterAlerts: `${COMMAND_CENTER_PATH.slice(1)}/cluster-alerts`,
 } as const
+
+/** The cluster alerts list (1042). */
+export const CLUSTER_ALERTS_PATH = `/${CC_ROUTES.clusterAlerts}`
+
+/** The list's tabs, in the page's order (spec 4756 "Web screens"; the `tab` query key). The first is the default. */
+export const CLUSTER_ALERT_TABS = ['open', 'accepted', 'applied', 'dismissed', 'unowned'] as const
+export type ClusterAlertTab = (typeof CLUSTER_ALERT_TABS)[number]
 
 /** The store profile's pattern (948), the route names the pharmacy. */
 export const STORE_PROFILE_PATTERN = `/${CC_ROUTES.storeProfile}`
@@ -173,3 +182,10 @@ export const targetHref = (target: CcTarget, { lang, store, filter, period, scop
       ? homeHref({ store: target.storeCode, lang, filter })
       : storeProfileHref(target.storeCode, { ...pickPeriod(period), lang })
     : categoryProfileHref({ level: target.level, code: target.code, classB: target.classB, scope: target.scope ?? scope, ...pickPeriod(period), lang })
+
+/**
+ * The cluster alerts list (1042): its tab (the default `open` names nothing), every category (`all=1`, a decide-all
+ * holder's switch; the default "my categories" names nothing) and the page language.
+ */
+export const clusterAlertsHref = ({ tab, all, lang }: { tab?: ClusterAlertTab; all?: boolean; lang?: CcLang } = {}): string =>
+  `${CLUSTER_ALERTS_PATH}${query([['tab', tab === 'open' ? undefined : tab], ['all', all ? '1' : undefined], ['lang', lang]])}`

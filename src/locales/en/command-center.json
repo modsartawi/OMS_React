@@ -2,7 +2,9 @@
   "title": "Command center",
   "subtitle": "Last night's picture of the chain: the morning brief, and the pharmacies and regions behind it.",
   "menu": {
-    "commandCenter": "Command center"
+    "commandCenter": "Command center",
+    "range": "Range",
+    "clusterAlerts": "Cluster alerts"
   },
   "access": {
     "checking": "Checking your access…",
@@ -257,5 +259,75 @@
     "percent": "{{value}}%",
     "points": "{{value}} pts",
     "minutes": "{{value}} min"
+  },
+  "clusterAlerts": {
+    "title": "Cluster alerts",
+    "subtitle": "Stores that sell like another cluster, by category: accept the move or dismiss it.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to cluster alerts",
+      "deniedHint": "Your account does not hold the cluster alerts view grant. Ask an administrator if you need it.",
+      "unreachableTitle": "This screen is unavailable",
+      "unreachableHint": "Your access could not be checked, so the screen stays closed. Try again shortly."
+    },
+    "off": "Cluster alerts are switched off on this server.",
+    "loading": "Loading cluster alerts…",
+    "loadFailed": "The cluster alerts could not be loaded.",
+    "tabs": "Cluster alert lists",
+    "tab": {
+      "open": "Open",
+      "accepted": "Accepted, waiting for the matrix",
+      "applied": "Applied and measured",
+      "dismissed": "Dismissed",
+      "unowned": "No category manager"
+    },
+    "tile": {
+      "open": "Open alerts in my categories",
+      "upWorth": "Worth of the moves up",
+      "downStock": "Stock the moves down free",
+      "accepted": "Accepted, waiting for the matrix",
+      "brokenSteps": "Broken steps"
+    },
+    "perYear": "a year",
+    "overdueCount": "{{n}} overdue",
+    "scope": {
+      "label": "Categories shown",
+      "mine": "My categories",
+      "all": "All categories"
+    },
+    "download": "Download the list",
+    "downloadFailed": "The list of accepted moves could not be downloaded.",
+    "notKnown": "not known",
+    "empty": "No alerts here.",
+    "dismissedNotListed": "The server does not list dismissed alerts yet.",
+    "categoryLabel": "Category {{name}}",
+    "repairFirst": "Repair the ladder first: no store is moved across a broken step.",
+    "direction": {
+      "up": "Move up",
+      "down": "Move down"
+    },
+    "col": {
+      "store": "Store",
+      "cluster": "Cluster from and to",
+      "proposal": "Proposal",
+      "reason": "Reason",
+      "worth": "Worth a year",
+      "effect": "Effect on supply",
+      "weeks": "Weeks",
+      "acceptedBy": "Accepted by",
+      "acceptedAt": "Accepted at",
+      "daysWaiting": "Days waiting",
+      "applied": "Applied",
+      "result": "Measure",
+      "change": "Sales change",
+      "peers": "Stores that stayed"
+    },
+    "overdue": "Overdue: not in the matrix after {{days}} days",
+    "measure": {
+      "waiting": "Waiting until {{day}}",
+      "measured": "Measured {{day}}",
+      "notMeasurable": "Not measurable"
+    },
+    "peerCount": "{{n}} stores"
   }
 }

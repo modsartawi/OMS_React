@@ -66,6 +66,7 @@ describe('the command center routes', () => {
       home: 'analytics/command-center',
       storeProfile: 'analytics/command-center/store/:storeCode',
       categoryProfile: 'analytics/command-center/category/:level/:code',
+      clusterAlerts: 'analytics/command-center/cluster-alerts',
     })
   })
 

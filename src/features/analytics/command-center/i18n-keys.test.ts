@@ -8,6 +8,7 @@ import en from '@/locales/en/command-center.json'
 import ar from '@/locales/ar/command-center.json'
 import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS } from '@/core/models/command-center'
 import { hasLocaleKey } from '@/core/test/locale'
+import { CLUSTER_ALERT_TABS } from '@/core/command-center-routes'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
   typeof node !== 'object' || node === null ? [prefix] : Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
@@ -29,6 +30,16 @@ describe('command-center — en and ar', () => {
       ...CC_AVAILABILITY_CAUSES.map((c) => `availability.cause.${c}`),
       ...['fit', 'under', 'over', 'tooFewDays', 'moveUpWorth'].map((k) => `cluster.count.${k}`),
       ...['category', 'chain', 'region'].map((k) => `availability.subject.${k}`),
+      // 1042: the Range group, the cluster alerts tabs, tiles, directions, columns and gate the page builds from data.
+      'menu.range',
+      'menu.clusterAlerts',
+      ...CLUSTER_ALERT_TABS.map((k) => `clusterAlerts.tab.${k}`),
+      ...['open', 'upWorth', 'downStock', 'accepted', 'brokenSteps'].map((k) => `clusterAlerts.tile.${k}`),
+      ...['up', 'down'].map((k) => `clusterAlerts.direction.${k}`),
+      ...['store', 'cluster', 'proposal', 'reason', 'worth', 'effect', 'weeks', 'acceptedBy', 'acceptedAt', 'daysWaiting', 'applied', 'result', 'change', 'peers'].map(
+        (k) => `clusterAlerts.col.${k}`,
+      ),
+      ...gate.map((g) => `clusterAlerts.access.${g}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

@@ -1,5 +1,5 @@
 /**
- * The scorecard panel's pure half (oms 947; 1014 reads the shipped `CommandCenterScorecard`): a stored measure as the
+ * The scorecard panel's pure half (oms 947; 1017 reads the shipped `CommandCenterScorecard`): a stored measure as the
  * panel draws it. The server stores raw figures and a colour; the page names the measure and formats its figures by
  * what the measure is (a growth or a share as a percent, the basket in SAR, delivery as its two parts). It computes no
  * figure and chooses no colour.

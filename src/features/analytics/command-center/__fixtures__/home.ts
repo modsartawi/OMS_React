@@ -2,7 +2,7 @@
  * Test-only: one home answer per language, in the shape the shipped server sends (`GET CommandCenter/Home?language=`,
  * BackOffice `CommandCenterHome` / `CommandCenterHomeBrief` / `CommandCenterHomeSection` / `CommandCenterHomeLine`;
  * camelCase, raw numbers). The brief's words differ by language because the server writes them. Later tickets' tests
- * (947-950, 1013) reuse it.
+ * (947-950, 1016) reuse it.
  */
 import type { CcHomeLine, CcLang, CcSection, CommandCenterHome } from '@/core/models/command-center'
 

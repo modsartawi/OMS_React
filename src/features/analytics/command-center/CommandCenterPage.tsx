@@ -72,7 +72,7 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
           lang={lang}
           t={t}
           onClose={() => setParams(withStore(params, null))}
-          // 950's "Ask the copilot" for the pharmacy has no question to send: the shipped scorecard carries none (1014).
+          // 950's "Ask the copilot" for the pharmacy has no question to send: the shipped scorecard carries none (1017).
         />
       )}
     </>

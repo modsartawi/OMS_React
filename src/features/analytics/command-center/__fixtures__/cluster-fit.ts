@@ -1,5 +1,5 @@
 /**
- * Test-only (oms 1013): the cluster-fit and availability blocks in the shape BackOffice 4680 sends them (its `## Comments`,
+ * Test-only (oms 1016): the cluster-fit and availability blocks in the shape BackOffice 4680 sends them (its `## Comments`,
  * `Modules/CommandCenter/CommandCenterClusterFit.cs` on BO `t4680`). Figures are raw numbers, words come as `{ en, ar }`.
  * P166 is a pharmacy whose categories mostly fit, two sit below their cluster and one above; C0301 is a pharma (walk-in
  * only) category.
@@ -15,7 +15,7 @@ import type {
   CcStockAsOf,
 } from '@/core/models/command-center'
 
-/** The server's pharma mark, both languages (review of 1013/1014: a label, no longer an English string). */
+/** The server's pharma mark, both languages (review of 1016/1017: a label, no longer an English string). */
 export const WALK_IN_ONLY = {
   en: 'Walk-in sales only; insurance and online not counted.',
   ar: 'مبيعات الحضور فقط؛ لا تُحتسب مبيعات التأمين والمبيعات عبر الإنترنت.',

@@ -1,5 +1,5 @@
 /**
- * The command center home's server calls (oms 946; BO 4176, as shipped — 1014). Through `@/core/api` (`.claude/rules/api-envelope.md`). The scorecard (947) and the profiles (948, 949)
+ * The command center home's server calls (oms 946; BO 4176, as shipped — 1017). Through `@/core/api` (`.claude/rules/api-envelope.md`). The scorecard (947) and the profiles (948, 949)
  * keep their calls in their own `*-api.ts` files beside this one.
  */
 import { api } from '@/core/api'

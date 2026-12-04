@@ -1,5 +1,5 @@
 /**
- * Review of oms 1013/1014 (i18n-zero-literal): the command center's one set of figure helpers — the unit words ("SAR",
+ * Review of oms 1016/1017 (i18n-zero-literal): the command center's one set of figure helpers — the unit words ("SAR",
  * "pts", the percent sign, "min") come from the locale, so the Arabic page says them in Arabic. One helper per unit: the
  * cluster-fit blocks use these too.
  */

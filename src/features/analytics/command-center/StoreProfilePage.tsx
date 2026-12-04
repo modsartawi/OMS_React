@@ -21,7 +21,7 @@ import { storeExportName, storeProfileApi, storeProfileQuery } from './store-pro
  * A pharmacy's store profile (oms 948, BackOffice spec 4165 "The store profile"; BO 4177): one pharmacy for a period —
  * the rolling 4 weeks with the same weeks last year beside them by default, year-to-date, or dates. Opened from the
  * scorecard panel, a scorecard list or a link (`storeProfileHref`). In the command center's frame (`./PageFrame`), in
- * the home's language (`?lang=`, decisions §3). 1014: the shipped answer (`CommandCenterStoreProfile`) carries both
+ * the home's language (`?lang=`, decisions §3). 1017: the shipped answer (`CommandCenterStoreProfile`) carries both
  * languages; the page picks its own and names the period in its own words. The sections are the server's, in its order;
  * the page computes no figure.
  */

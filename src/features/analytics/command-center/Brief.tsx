@@ -8,7 +8,7 @@ import { briefLayout, lineView } from './brief-view'
 import type { CcT } from './lang'
 
 /**
- * The morning brief (oms 946, BackOffice spec 4165 "The morning brief"; 1014 reads the shipped `CommandCenterHomeBrief`):
+ * The morning brief (oms 946, BackOffice spec 4165 "The morning brief"; 1017 reads the shipped `CommandCenterHomeBrief`):
  * the sections the server marks `open` (the headline, what changed overnight, the top risks and the top opportunities)
  * stand open; the four others fold under "More in today's brief", each showing its one-line summary. The headline is the
  * server's paragraph (`brief.headline`: the model's words when kept, else the fixed sentence). Every line is drawn
@@ -131,7 +131,7 @@ function SectionBody({ section, headline, hrefOf, lang, t }: { section: CcSectio
         !headline &&
         !section.notes?.length && <p className="text-sm text-muted-foreground">{t('brief.empty')}</p>
       )}
-      {/* The server's sentences that are not lines (1013: the cluster-fit line in products and stock), as written. */}
+      {/* The server's sentences that are not lines (1016: the cluster-fit line in products and stock), as written. */}
       {section.notes && section.notes.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground" data-cc-notes>
           {section.notes.map((note, i) => (

@@ -1,8 +1,8 @@
 /**
- * The command center's figures as text (oms 1014): the server sends raw numbers (BackOffice `CommandCenter*`), and the
+ * The command center's figures as text (oms 1017): the server sends raw numbers (BackOffice `CommandCenter*`), and the
  * page only formats them — Latin digits, grouped, as figures are drawn across the app. It computes no figure.
  *
- * The ONE set of figure helpers of the feature (review of 1013/1014): the unit words — "SAR", the percent sign, "pts",
+ * The ONE set of figure helpers of the feature (review of 1016/1017): the unit words — "SAR", the percent sign, "pts",
  * "min" — are the locale's (`format.*`, i18n-zero-literal), so each helper takes the page's translator. The result is one
  * machine value: the caller isolates it once (`Ltr` in JSX, `fsi()` inside a `t()` sentence, nothing in a grid cell).
  */

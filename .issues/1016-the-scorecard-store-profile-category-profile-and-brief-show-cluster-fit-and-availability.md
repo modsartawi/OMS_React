@@ -4,7 +4,7 @@ spec: BackOffice 4672
 blocked-by: BO 4680
 ---
 
-# 1013 — The scorecard, store profile, category profile and brief show cluster fit and availability
+# 1016 — The scorecard, store profile, category profile and brief show cluster fit and availability
 
 Spec: BackOffice `E:\Projects\BackOffice\.issues\4672-the-matrix-in-the-command-center-a-nightly-copy-of-clusters-grades-and-item-lists-a-daily-st-spec.md`
 (user stories 1–22, 27, 34). Server side: BackOffice 4680
@@ -66,7 +66,7 @@ BackOffice 4680
 
 **2026-12-04 — done (stubbed; live walk owed).** Built test-first against BO 4680's shapes (branch `t4680`,
 `Modules/CommandCenter/CommandCenterClusterFit.cs` — exact JSON names, raw numbers, `{ en, ar }` labels), appended to
-`core/models/command-center.ts` under a `// 1013` banner (interface merging widens `CcScorecard`, `CcCategoryProfile`,
+`core/models/command-center.ts` under a `// 1016` banner (interface merging widens `CcScorecard`, `CcCategoryProfile`,
 `CcSection`, `CcProfileSection`; the one in-place edit adds `'not-available'` to `CcProfileSection.state`).
 
 - **Scorecard panel:** `ClusterFit.tsx` `ScorecardClusterFit`, under the six measures and the context figures — the counts
@@ -102,11 +102,11 @@ the full `npm test` (1130 files, 14,209 tests) green.
   from this client's proposals: the store profile's sections are `{ key, title {en,ar}, sheet, note, notAvailable,
   columns [{ key, label {en,ar}, unit }], rows [raw values] }` (client: `state`, `tables`, `CcCell` text); the category
   profile is a typed answer (`sales`, `productHealth`, …, `notAvailable[]`) on `GET CommandCenter/Category`; the brief's
-  keys are `products-and-stock` (client `products`) with `lastGoodNight`, `notes`, `lines[].text`. 1013 draws the range
+  keys are `products-and-stock` (client `products`) with `lastGoodNight`, `notes`, `lines[].text`. 1016 draws the range
   section and the brief note through the client's current shapes, so the dev walk cannot pass until an oms ticket
   reconciles 946-949 (column units included). That ticket is not minted.
-  **2026-12-04:** the reconciliation is [1014](1014-the-command-center-pages-read-the-shapes-the-backoffice-server-ships.md)
-  (done; 1013's cases green on the shipped shapes).
+  **2026-12-04:** the reconciliation is [1017](1017-the-command-center-pages-read-the-shapes-the-backoffice-server-ships.md)
+  (done; 1016's cases green on the shipped shapes).
 - `walkInOnly` is an English constant; a `{ en, ar }` label (or a bool) would let the page show the server's own words.
 - The range section's `mark` cell is `"Fit / ملائم"` in both languages at once; it should follow `lang` like the titles.
 - The store profile's `notAvailable` boolean cannot tell "not available this morning" from "not available yet"; the

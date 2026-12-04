@@ -24,7 +24,7 @@ import ScopeFilter from './ScopeFilter'
  * category at the top or the second level, for the chain, a region or one pharmacy, over a period. Opened from a
  * category name in the brief, from a store profile's category mix, or from a top-level profile's list of its
  * second-level categories (the same page one level down). In the command center's frame (`./PageFrame`), in the home's
- * language (`?lang=`, decisions §3). 1014: the shipped answer is typed and carries no words: the page lays its parts out
+ * language (`?lang=`, decisions §3). 1017: the shipped answer is typed and carries no words: the page lays its parts out
  * in the server's section order (`./category-view`) with its own words. The page computes no figure.
  */
 export default function CategoryProfilePage() {
@@ -78,7 +78,7 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
   // both over the period shown, in the page language.
   const hrefOf: HrefOf = (target) => targetHref(target, { lang, store: 'profile', period, scope })
   const second = profile.level === 'second'
-  // 1013: with a cluster-fit night held the server places the cluster and availability sections before "not available
+  // 1016: with a cluster-fit night held the server places the cluster and availability sections before "not available
   // yet" and drops availability from that list; the page follows its order.
   const parts = categoryParts(profile, t)
   return (

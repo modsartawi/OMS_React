@@ -1,5 +1,5 @@
 /**
- * The kingdom map's pure half (oms 947, BackOffice spec 4165 "The kingdom map"; 1014 reads the shipped `CommandCenterHome`):
+ * The kingdom map's pure half (oms 947, BackOffice spec 4165 "The kingdom map"; 1017 reads the shipped `CommandCenterHome`):
  * what the map and the region table show under a filter. Each pharmacy is a point in its stored colour for the filter,
  * each region a shape shaded by its share of flagged pharmacies, each region a row with the server's counts.
  *

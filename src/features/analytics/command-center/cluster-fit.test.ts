@@ -1,8 +1,8 @@
 /**
- * oms 1013 (BackOffice spec 4672, ticket 4680): the command center pages show cluster fit and availability — the
+ * oms 1016 (BackOffice spec 4672, ticket 4680): the command center pages show cluster fit and availability — the
  * scorecard's information block, the store profile's range section, the category profile's cluster and availability
  * sections, and the brief's one more sentence. Static render with the answers seeded in the query cache, in the shapes BO
- * 4680 sends (`__fixtures__/cluster-fit.ts`), on the phase-1 answers as the shipped server sends them (1014).
+ * 4680 sends (`__fixtures__/cluster-fit.ts`), on the phase-1 answers as the shipped server sends them (1017).
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

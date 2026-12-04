@@ -1,5 +1,5 @@
 /**
- * The store profile's pure half (oms 948, BackOffice spec 4165 "The store profile"; BO 4177 as shipped — 1014): the URL ⇄
+ * The store profile's pure half (oms 948, BackOffice spec 4165 "The store profile"; BO 4177 as shipped — 1017): the URL ⇄
  * the request, and the server's query the read and the export share. The route names the pharmacy
  * (`STORE_PROFILE_PATTERN`); the query string names the period and the language, written and read back by
  * `@/core/command-center-routes` (`periodOf`, `withPeriod`), so every link into the page and every period change land on
@@ -24,7 +24,7 @@ export const serverPeriodOf = (option: CcPeriodOption | undefined): string | und
   option?.period === 'ytd' ? 'year-to-date' : option?.period === 'dates' ? `${option.from}..${option.to}` : undefined
 
 /**
- * The server's query (BO 4177), shared by the read and the export. The page language is asked (review of 1013/1014, BO
+ * The server's query (BO 4177), shared by the read and the export. The page language is asked (review of 1016/1017, BO
  * spec 4672 R9): the range section's cells (the mark, the walk-in note) are written in it, for the page and the workbook.
  */
 export function storeProfileParams(request: StoreProfileRequest): Record<string, string> {

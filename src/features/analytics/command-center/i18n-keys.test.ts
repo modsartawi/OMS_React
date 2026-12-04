@@ -25,7 +25,7 @@ describe('command-center — en and ar', () => {
       ...CC_LANGS.map((l) => `lang.${l}`),
       ...gate.map((g) => `access.${g}`),
       'menu.commandCenter',
-      // 1013: the availability causes and the cluster-fit counts the page builds from data.
+      // 1016: the availability causes and the cluster-fit counts the page builds from data.
       ...CC_AVAILABILITY_CAUSES.map((c) => `availability.cause.${c}`),
       ...['fit', 'under', 'over', 'tooFewDays', 'moveUpWorth'].map((k) => `cluster.count.${k}`),
       ...['category', 'chain', 'region'].map((k) => `availability.subject.${k}`),
@@ -37,7 +37,7 @@ describe('command-center — en and ar', () => {
     expect(ar.brief.notAvailable).toMatch(/[؀-ۿ]/)
     expect(ar.brief.more).toMatch(/[؀-ۿ]/)
     expect(ar.title).toMatch(/[؀-ۿ]/)
-    // 1013: the help's terms (ملاءمة العنقود، عنقود الفرع، ملائم، عنقوده أضيق/أعمق من مبيعاته).
+    // 1016: the help's terms (ملاءمة العنقود، عنقود الفرع، ملائم، عنقوده أضيق/أعمق من مبيعاته).
     expect(ar.cluster.title).toBe('ملاءمة العنقود')
     expect(ar.cluster.cluster).toContain('عنقود الفرع')
     expect(ar.cluster.count.fit).toBe('ملائم')

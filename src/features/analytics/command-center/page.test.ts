@@ -2,7 +2,7 @@
  * oms 946 (BackOffice spec 4165): the command center home — the morning brief, the status line and the language switch,
  * behind the analytics view grant and the server's `CommandCenter:Home` switch (read off the one permissions answer as
  * `commandCenterOn`, decisions §2). The page is rendered as static markup with the permissions answer and the home
- * answer seeded in the query cache — the answer in the shape the shipped server sends (1014, `__fixtures__/home.ts`).
+ * answer seeded in the query cache — the answer in the shape the shipped server sends (1017, `__fixtures__/home.ts`).
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

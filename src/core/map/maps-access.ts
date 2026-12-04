@@ -1,6 +1,6 @@
 /**
  * The analytics model's `maps` part (`GET Analytics/Model`, ADR 0139; BackOffice 3986): Google's browser key and the
- * optional map id the map panel draws with. ONE parser for every reader of the model (review of oms 1013/1014): the
+ * optional map id the map panel draws with. ONE parser for every reader of the model (review of oms 1016/1017): the
  * analytics map chart (`features/analytics/boards/wire` `readModel`) and the command center's kingdom map
  * (`features/analytics/command-center/api` `mapsOf`) — two features, so the shared piece lives here.
  */

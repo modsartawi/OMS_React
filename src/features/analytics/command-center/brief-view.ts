@@ -1,5 +1,5 @@
 /**
- * The brief's pure half (oms 946; 1014 reads the shipped shape, BackOffice `CommandCenterHomeBrief`): which sections stand
+ * The brief's pure half (oms 946; 1017 reads the shipped shape, BackOffice `CommandCenterHomeBrief`): which sections stand
  * open and which fold under "More in today's brief" — the server says which (`open`) and in what order — and a server
  * line as the shared finding card draws it. It computes no figure, colour or order.
  */

@@ -22,7 +22,7 @@ import { contextView, measureView, type MeasureView } from './scorecard-view'
  * colour, its own figure and its peer group's, and the way on — the store profile (948). Opened by a point on the map or
  * a pharmacy code in the brief: both put the pharmacy in the URL (`?store=`), so they open the same panel.
  *
- * 1014: the shipped answer (`CommandCenterScorecard`) carries raw figures and stored colours and no words: the panel names
+ * 1017: the shipped answer (`CommandCenterScorecard`) carries raw figures and stored colours and no words: the panel names
  * each measure and formats its figures (`./scorecard-view`); colours and order stay the server's. A pharmacy the night
  * did not score answers `null`, and the panel says so.
  *
@@ -109,7 +109,7 @@ function Scorecard({ card, lang, t, action }: { card: CcScorecard; lang: CcLang;
           ))}
         </dl>
       )}
-      {/* 1013: cluster fit under the measures — information, no colour, no part in the flag. */}
+      {/* 1016: cluster fit under the measures — information, no colour, no part in the flag. */}
       <ScorecardClusterFit block={card.clusterFit} lang={lang} t={t} />
       <div className="flex flex-wrap items-center gap-2" data-cc-scorecard-actions>
         <Link to={storeProfileHref(card.store, { lang })} className={buttonClass('secondary')} data-cc-open-profile>

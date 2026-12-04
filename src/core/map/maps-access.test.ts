@@ -1,5 +1,5 @@
 /**
- * Review of oms 1013/1014 (W4): the analytics model's `maps` part is read by ONE parser in core — the analytics map chart
+ * Review of oms 1016/1017 (W4): the analytics model's `maps` part is read by ONE parser in core — the analytics map chart
  * (`boards/wire` `readModel`) and the command center's kingdom map (`command-center/api` `mapsOf`) both use it.
  */
 import { describe, expect, it } from 'vitest'

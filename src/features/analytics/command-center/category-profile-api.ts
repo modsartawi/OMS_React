@@ -1,5 +1,5 @@
 /**
- * The category profile's server calls (oms 949; BO 4178 as shipped — 1014). Through `@/core/api` (`.claude/rules/api-envelope.md`). The read and the export take the same query, so the
+ * The category profile's server calls (oms 949; BO 4178 as shipped — 1017). Through `@/core/api` (`.claude/rules/api-envelope.md`). The read and the export take the same query, so the
  * workbook holds the figures the page shows; the workbook is the server's `.xlsx` through `api.blob`, never built here.
  */
 import { api, type FileResponse } from '@/core/api'

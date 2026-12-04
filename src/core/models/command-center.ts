@@ -8,10 +8,10 @@
  * 🚩 The server computes every figure, colour and order; these types carry them as the server sent them. The page lays
  * them out, labels and formats them, and computes nothing (spec 4165 "The routes return stored findings as stored").
  *
- * 1014: every answer below is the SHIPPED server's (BackOffice `Modules/CommandCenter/` + `Brief/`,
+ * 1017: every answer below is the SHIPPED server's (BackOffice `Modules/CommandCenter/` + `Brief/`,
  * `Endpoints/CommandCenter/CommandCenterWebEndpoints.cs`): exact JSON names (System.Text.Json web defaults: camelCase
  * properties, dictionary keys as written), raw numbers, `{ en, ar }` labels where the server writes both languages.
- * 946-949 were first built against this client's proposals; 1014 replaced them. The page's own view shapes (a brief
+ * 946-949 were first built against this client's proposals; 1017 replaced them. The page's own view shapes (a brief
  * line in parts, a link's target) are marked as such.
  */
 import type { AnalyticsLabel } from './analytics'
@@ -246,7 +246,7 @@ export interface CcScorecard {
   moneyBasis: string
   measures: CcMeasureLine[]
   context: CcMeasureLine[]
-  /** 1013 (BO 4680): null while no cluster-fit night is held. */
+  /** 1016 (BO 4680): null while no cluster-fit night is held. */
   clusterFit?: CcClusterFitBlock | null
 }
 
@@ -280,7 +280,7 @@ export interface CcProfileSection {
   /** The whole section is not available (`note` says why); it then has no rows. True for both kinds of `state` below. */
   notAvailable: boolean
   /**
-   * Review of 1013/1014 (BO spec 4672 R9): the section's reading, from the server — `available`; `not-available` = "not
+   * Review of 1016/1017 (BO spec 4672 R9): the section's reading, from the server — `available`; `not-available` = "not
    * available this morning" (a stale copy or a run that did not finish; `lastGood` names its last good day, `note` carries
    * the server's sentence); `not-yet` = "not available yet" (a section the warehouse cannot fill yet).
    */
@@ -412,17 +412,17 @@ export interface CcCategoryProfile {
   productHealth: CcCategoryProductHealth
   promotion: CcCategoryPromotion
   selling: { pharmacies: CcSellingLine[]; regions: CcSellingLine[] }
-  /** 1013 (BO 4680): null while no cluster-fit night is held. */
+  /** 1016 (BO 4680): null while no cluster-fit night is held. */
   clusterFit?: CcCategoryClusterFit | null
-  /** 1013 (BO 4680): null while no cluster-fit night is held; the "not available yet" line then stands. */
+  /** 1016 (BO 4680): null while no cluster-fit night is held; the "not available yet" line then stands. */
   availability?: CcCategoryAvailability | null
   notAvailable: CcNotAvailable[]
 }
 
-// ── 1013: cluster fit and availability (BackOffice spec 4672, ticket 4680 — built; shapes from its `## Comments`) ───────
+// ── 1016: cluster fit and availability (BackOffice spec 4672, ticket 4680 — built; shapes from its `## Comments`) ───────
 //
 // BO 4680's JSON names (`Modules/CommandCenter/CommandCenterClusterFit.cs`, branch `t4680`), checked against the code
-// again by 1014. Figures arrive as raw numbers; the page formats them and computes
+// again by 1017. Figures arrive as raw numbers; the page formats them and computes
 // nothing. Every block is `null` while no cluster-fit night is held (switch `CommandCenter:ClusterFit` off), and the
 // pages then render as before.
 

@@ -4,10 +4,10 @@ spec: BackOffice 4165
 blocked-by: —
 ---
 
-# 1014 — The command center pages read the shapes the BackOffice server ships
+# 1017 — The command center pages read the shapes the BackOffice server ships
 
 Spec: BackOffice `E:\Projects\BackOffice\.issues\4165-retail-command-center-phase-1-the-overnight-store-scorecard-product-health-and-morning-brief-spec.md`.
-Raised by [1013](1013-the-scorecard-store-profile-category-profile-and-brief-show-cluster-fit-and-availability.md)'s
+Raised by [1016](1016-the-scorecard-store-profile-category-profile-and-brief-show-cluster-fit-and-availability.md)'s
 `## Comments` ("Phase 1 is not reconciled to the shipped server"). Server side: BackOffice 4176 (home, scorecard),
 4177 (store profile), 4178 (category profile), all built and merged, and 4680 (cluster fit, branch `t4680`).
 
@@ -16,7 +16,7 @@ Raised by [1013](1013-the-scorecard-store-profile-category-profile-and-brief-sho
 946–949 were built against this client's own proposals (`⚠ proposed` in `core/models/command-center.ts`) before the
 server existed. The server is now built and answers differently on almost every page. Read each shape from the server
 code itself (`Sartawi.Retail.Data/Modules/CommandCenter/` + `Brief/`, `Services/SIS.Api/Endpoints/CommandCenter/`,
-BackOffice branch `spec4672`; `CommandCenterClusterFit.cs` on `t4680`) — not from 1013's comment — and make every
+BackOffice branch `spec4672`; `CommandCenterClusterFit.cs` on `t4680`) — not from 1016's comment — and make every
 phase-1 page read it:
 
 - **Home (946):** `GET CommandCenter/Home?language=en|ar` — `night`, `dataAsOf`, `runs[] { agent, status, startedTime,
@@ -43,7 +43,7 @@ phase-1 page read it:
   `availability`, `notAvailable[]`, `sections[]` naming the order). Categories are the warehouse's names, the second
   level is `classB`, the narrowing is `region` or `store`, the period a door token or `from..to`. The page lays the
   typed parts out in the server's section order with its own words.
-- **Cluster fit (1013):** the range section and the brief's note draw from the real shapes above; 1013's tests stay
+- **Cluster fit (1016):** the range section and the brief's note draw from the real shapes above; 1016's tests stay
   green with their fixtures moved to those shapes.
 
 Where the server sends no word the page needs (a run's name, a measure's name, a region's name, a category section's
@@ -71,7 +71,7 @@ Every case reads a fixture copied from the server's own classes (exact JSON name
 - [x] category profile: the request is `CommandCenter/Category?level=&category=&classB=&region=&store=&period=`; the
       typed sections draw in the server's order, the not-available list shows its reasons, a pharmacy opens its store
       profile, and Export asks the same query · vitest
-- [x] 1013's cluster-fit cases stay green on the real range-section and brief shapes · vitest
+- [x] 1016's cluster-fit cases stay green on the real range-section and brief shapes · vitest
 - [x] Help updated (or why not) — not needed: see Comments
 
 ## Boundaries
@@ -91,7 +91,7 @@ languages against the real SIS.Api.
 
 **2026-12-04 — done (fixtures from the shipped server; dev walk owed).** Every shape read from the server code
 (BackOffice `spec4672`: `Modules/CommandCenter/` + `Brief/`, `Endpoints/CommandCenter/`; `CommandCenterClusterFit.cs`
-and `CommandCenterStoreProfileService.RangeAsync` on `t4680`), not from 1013's comment. `core/models/command-center.ts`
+and `CommandCenterStoreProfileService.RangeAsync` on `t4680`), not from 1016's comment. `core/models/command-center.ts`
 now holds the wire types as shipped (camelCase, raw values); the `⚠ proposed` phase-1 types are gone (`CcFigure`,
 `CcCell`, `CcTable`, `CcMeasure`, `CcMapPoint`, `CcRegionFigures`, `CcScopeRegion`, …). The query cache holds the wire
 answer; pure views in the feature adapt it (`brief-view.ts`, `map-view.ts`, `scorecard-view.ts`, `profile-table.ts`,
@@ -116,16 +116,16 @@ answer; pure views in the feature adapt it (`brief-view.ts`, `map-view.ts`, `sco
   `from..to`, and `/Export` with the same query; cached per pharmacy and period. Sections draw from `columns`/`rows` by
   `unit` in the page language (`{ en, ar }` titles, notes, labels; an `xAr` column is the Arabic twin of `x`); `inTop80`
   draws the 80% cut; a `category` cell opens the category profile narrowed to the pharmacy; a `notAvailable` section shows
-  its note ("not available this morning" for 1013's `range`, "not available yet" otherwise). The header names the period
+  its note ("not available this morning" for 1016's `range`, "not available yet" otherwise). The header names the period
   in the page's words from `periodKind`.
 - **Category profile (949):** `GET CommandCenter/Category?level=&category=&classB=&region=&store=&period=` and
   `/Category/Export`; the route stays `/category/:level/:code` (the top-level name) with `?classB=` for the second level.
   The typed parts lay out in `sections[]` order: sales and share (with the categories beside it, each a link), the
   second-level list, product health by class, promotion, pharmacies over/under their peers (each opening its store
-  profile, difference in points) and regions, 1013's cluster and availability where the server places them, then one
+  profile, difference in points) and regions, 1016's cluster and availability where the server places them, then one
   "not available yet" section per `notAvailable[]` entry with the server's reason. The filter offers the store
   dimension's five regions and Bahrain.
-- **Cluster fit (1013):** its eight cases stay green on the real shapes — the range section as `RangeAsync` writes it,
+- **Cluster fit (1016):** its eight cases stay green on the real shapes — the range section as `RangeAsync` writes it,
   the brief note on `products-and-stock`, the category profile's cluster/availability placed by `sections[]`.
 
 Proof: `page.test.ts`, `map-view.test.ts`, `kingdom-map.test.ts`, `store-profile.test.ts`,

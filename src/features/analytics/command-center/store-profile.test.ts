@@ -1,6 +1,6 @@
 /**
  * oms 948 (BackOffice spec 4165): the store profile — one pharmacy for a period, its sections as the server sends them,
- * and its workbook. 1014: the answer is the shipped server's shape (`__fixtures__/store.ts`, from BO 4177's
+ * and its workbook. 1017: the answer is the shipped server's shape (`__fixtures__/store.ts`, from BO 4177's
  * `CommandCenterStoreProfile`), seeded in the query cache (static render) or handed back by the stubbed `@/core/api`.
  */
 import { createElement } from 'react'

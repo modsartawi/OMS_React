@@ -1,5 +1,5 @@
 /**
- * The scorecard panel's server call (oms 947; BO 4167, as shipped — 1014). Through `@/core/api`
+ * The scorecard panel's server call (oms 947; BO 4167, as shipped — 1017). Through `@/core/api`
  * (`.claude/rules/api-envelope.md`).
  */
 import { api } from '@/core/api'

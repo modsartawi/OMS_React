@@ -11,7 +11,7 @@ export const runDot = (status: string): 'green' | 'red' | 'none' =>
 
 /**
  * The status line under the title (oms 946, spec 4165 story 66 "a status line on the home page with each run's time and
- * a green or red dot, so that a failure is seen"; 1014 reads the shipped `CommandCenterRunLine`): the data-as-of day, then
+ * a green or red dot, so that a failure is seen"; 1017 reads the shipped `CommandCenterRunLine`): the data-as-of day, then
  * each overnight run named in the page's words, with its finish time and its dot. The server sends each run's status and
  * no dot: the dot follows the status (`runDot`), and the status is written beside it, so the colour is never the only
  * sign of a failure.

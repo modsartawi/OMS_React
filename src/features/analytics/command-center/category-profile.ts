@@ -1,5 +1,5 @@
 /**
- * The category profile's pure half (oms 949, BackOffice spec 4165 "The category profile"; BO 4178 as shipped — 1014): the
+ * The category profile's pure half (oms 949, BackOffice spec 4165 "The category profile"; BO 4178 as shipped — 1017): the
  * URL ⇄ the request, and the server query the read and the export share. The route names the depth and the top-level
  * category (`CATEGORY_PROFILE_PATTERN`); the query string names the second level (`classB`), the narrowing, the period
  * and the language, written and read back by `@/core/command-center-routes`, so every link into the page and every

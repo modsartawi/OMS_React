@@ -7,7 +7,7 @@ import type { CcT } from './lang'
 import { isFigure, type TableView } from './profile-table'
 
 /**
- * A profile section (oms 949; shared with the store profile, 948; 1014 draws the shipped shapes through `./profile-table`):
+ * A profile section (oms 949; shared with the store profile, 948; 1017 draws the shipped shapes through `./profile-table`):
  * its title and note, then its table — or, for a section the server marks `not-yet`, "Not available yet", and for one it
  * marks `not-available`, the server's "not available this morning" sentence with its last good day — and no figure. Both
  * profiles render every section
@@ -67,7 +67,7 @@ export function NotAvailableYet({ reason, t }: { reason?: string; t: CcT }) {
 }
 
 /**
- * A section that failed THIS MORNING (1013: the store profile's cluster-fit `range` section when the cluster-fit copy was
+ * A section that failed THIS MORNING (1016: the store profile's cluster-fit `range` section when the cluster-fit copy was
  * stale or its run did not finish): the server's sentence, which names its last good day, and no figure. The last good
  * day gets its own line only when the sentence does not say it.
  */

@@ -1,11 +1,11 @@
 /**
- * The category profile's typed answer as tables (oms 949; 1014 reads the shipped BO 4178 `CommandCenterCategoryProfile`).
+ * The category profile's typed answer as tables (oms 949; 1017 reads the shipped BO 4178 `CommandCenterCategoryProfile`).
  * The server sends figures, not tables or words: this lays each part out as a `TableView` (`./profile-table`) in the
  * server's section order, with the page's own words for titles, column labels and class / direction names. It
  * formats; it computes no figure.
  *
  * `selling` is two tables (the pharmacies, then the regions); `not-available` is one section per missing part, each with
- * the server's reason. `cluster-fit` and `availability` are drawn by 1013's own sections (`./ClusterFit`) and are only
+ * the server's reason. `cluster-fit` and `availability` are drawn by 1016's own sections (`./ClusterFit`) and are only
  * placed here.
  */
 import type { CcCategoryLine, CcCategoryProfile, CcSellingLine, CcTarget } from '@/core/models/command-center'
@@ -13,7 +13,7 @@ import { formatRange, fsi } from '@/core/util/bidi'
 import { cellText, type ColumnView, type RowView, type TableView } from './profile-table'
 import type { CcT } from './lang'
 
-/** A section to draw in order: a table, or a 1013 cluster-fit part the page draws itself. */
+/** A section to draw in order: a table, or a 1016 cluster-fit part the page draws itself. */
 export type CategoryPart = { kind: 'table'; table: TableView } | { kind: 'cluster-fit' } | { kind: 'availability' }
 
 type Raw = Record<string, string | number | boolean | null | undefined>

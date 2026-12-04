@@ -1,5 +1,5 @@
 /**
- * The store profile's server calls (oms 948; BO 4177 as shipped — 1014). Through `@/core/api`
+ * The store profile's server calls (oms 948; BO 4177 as shipped — 1017). Through `@/core/api`
  * (`.claude/rules/api-envelope.md`). The read and the export take the same path and query, so the workbook holds the
  * figures the page shows; the workbook is the server's `.xlsx` through `api.blob`, never built here.
  */

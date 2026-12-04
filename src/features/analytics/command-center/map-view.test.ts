@@ -1,7 +1,7 @@
 /**
  * oms 947 (BackOffice spec 4165 "The kingdom map"): what the map and the region table show under a filter — each
  * pharmacy's point in its stored colour, each region's shape shaded by its share, each region's row with the server's
- * counts — off the shipped `CommandCenterHome` (1014). Under a measure filter a point takes the worst of the filter's
+ * counts — off the shipped `CommandCenterHome` (1017). Under a measure filter a point takes the worst of the filter's
  * stored measure colours (red if any is red, as the server's region table counts it); a region's shade is its share in
  * 10-point steps (the server sends the share, not a step).
  */

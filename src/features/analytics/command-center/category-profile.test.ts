@@ -1,6 +1,6 @@
 /**
  * oms 949 (BackOffice spec 4165): the category profile — opened at two depths, narrowed to the chain, a region or one
- * pharmacy, its sections in the server's order, and its workbook. 1014: the answer is the shipped server's typed shape
+ * pharmacy, its sections in the server's order, and its workbook. 1017: the answer is the shipped server's typed shape
  * (`__fixtures__/category.ts`, from BO 4178's `CommandCenterCategoryProfile`), seeded in the query cache (static render)
  * or handed back by the stubbed `@/core/api`.
  */

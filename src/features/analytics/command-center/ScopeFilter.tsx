@@ -15,7 +15,7 @@ const optionOf = (scope: CcScope, pickingStore: boolean): string =>
   pickingStore || scope.kind === 'store' ? 'store' : scope.kind === 'region' ? `region:${scope.region}` : 'chain'
 
 /**
- * The category profile's filter (oms 949): the chain, a region or one pharmacy. The answer offers no region list (1014,
+ * The category profile's filter (oms 949): the chain, a region or one pharmacy. The answer offers no region list (1017,
  * a BackOffice follow-up): the regions are the store dimension's five and Bahrain, named in the page's words; a pharmacy
  * is typed by its code and applied. The page moves
  * the URL to the narrowing (`withScope`), so one request narrows every section together.

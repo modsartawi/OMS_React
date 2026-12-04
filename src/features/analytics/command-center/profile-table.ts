@@ -1,5 +1,5 @@
 /**
- * A profile section as the page draws it (oms 948, 949; 1014 reads the shipped shapes). Both profiles render through one
+ * A profile section as the page draws it (oms 948, 949; 1017 reads the shipped shapes). Both profiles render through one
  * component (`./ProfileSection`) from this view:
  *
  * - the store profile's sections ARE tables on the wire (BO 4177 `CommandCenterStoreProfileSection`: a title and note
@@ -15,7 +15,7 @@ import { saysIn } from '@/core/rules/sentence'
 import { count, fixed, percent, points } from './format'
 import type { CcT } from './lang'
 
-/** A section's reading: filled, never fillable yet (phase 1), or failed this morning (1013's cluster-fit range). */
+/** A section's reading: filled, never fillable yet (phase 1), or failed this morning (1016's cluster-fit range). */
 export type SectionState = 'ok' | 'not-available-yet' | 'not-available'
 
 export interface ColumnView {

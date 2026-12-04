@@ -20,7 +20,7 @@ import { percent, sar } from './format'
 import type { CcT } from './lang'
 
 /**
- * Cluster fit and availability on the command center pages (oms 1013, BackOffice spec 4672, ticket 4680): the scorecard's
+ * Cluster fit and availability on the command center pages (oms 1016, BackOffice spec 4672, ticket 4680): the scorecard's
  * information block, the category profile's cluster and availability sections, and the pieces they share — the state
  * line ("not available this morning" with the server's sentence and its last good day), the data-as-of day, the counts,
  * one line, the pharma rows' "walk-in sales only" mark (the server's sentence), the stock's own day when it is older than

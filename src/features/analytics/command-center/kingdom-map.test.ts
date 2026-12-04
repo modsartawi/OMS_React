@@ -2,7 +2,7 @@
  * oms 947 (BackOffice spec 4165 "The kingdom map", "The scorecard panel"): the home's map half — the filter, the region
  * table, the map's count of pharmacies it cannot place — and the scorecard panel a pharmacy opens. Rendered as static
  * markup with the permissions answer, the home answer and a scorecard seeded in the query cache, each in the shape the
- * shipped server sends (1014: `CommandCenterHome`, `CommandCenterScorecard`).
+ * shipped server sends (1017: `CommandCenterHome`, `CommandCenterScorecard`).
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

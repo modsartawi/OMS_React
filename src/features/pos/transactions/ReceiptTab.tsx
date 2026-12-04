@@ -143,12 +143,15 @@ export default function ReceiptTab({ c }: { c: ConsoleAnswer }) {
               <bdi className="truncate text-xs text-muted-foreground">{r.operatorName}</bdi>
             </li>
             {c.reprints.map((p) => (
-              <li key={`${p.copyNumber}-${p.at}`} className="flex min-w-0 flex-col py-1" data-reprint={p.copyNumber}>
+              <li key={p.eventId || `${p.copyNumber}-${p.at}`} className="flex min-w-0 flex-col py-1" data-reprint={p.copyNumber}>
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-medium">{t('receipt.copyN', { n: p.copyNumber })}</span>
                   <Mono className="text-xs text-muted-foreground">{stamp(p.at)}</Mono>
                 </span>
-                <bdi className="truncate text-xs text-muted-foreground">{p.operatorName || p.operatorId}</bdi>
+                <bdi className="truncate text-xs text-muted-foreground">
+                  {p.operatorName || p.operatorId}
+                  {p.registerId && <Mono className="text-xs">{` · ${p.registerId}`}</Mono>}
+                </bdi>
                 {(p.reasonCode || p.details) && (
                   <span className="text-xs break-words">
                     {p.reasonCode && <Mono className="text-xs">{p.reasonCode}</Mono>} {p.details && <bdi className="text-muted-foreground">{p.details}</bdi>}

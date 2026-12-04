@@ -26,7 +26,7 @@ export default function InsuranceTab({ c }: { c: ConsoleAnswer }) {
           <Facts
             cols={2}
             rows={[
-              [t('insurance.payer'), <bdi key="p">{`${i.payerCode} · ${i.payerName}`}</bdi>],
+              [t('insurance.payer'), <Mono key="p">{i.payerCode}</Mono>],
               [t('insurance.typeAction'), <Mono key="t">{`${i.insuranceType} · ${i.actionType}`}</Mono>],
               [t('insurance.approval'), i.referenceNumber ? <Mono key="a">{i.referenceNumber}</Mono> : null],
               [t('insurance.authorization'), i.authorizationId ? <Mono key="au">{i.authorizationId}</Mono> : null],
@@ -35,9 +35,9 @@ export default function InsuranceTab({ c }: { c: ConsoleAnswer }) {
               [t('insurance.patient'), <bdi key="pn">{i.patientName}</bdi>],
               [t('insurance.patientId'), i.patientId ? <Mono key="pid">{i.patientId}</Mono> : null],
               [t('insurance.memberCard'), i.memberCardNumber ? <Mono key="mc">{i.memberCardNumber}</Mono> : null],
-              [t('insurance.policy'), <Mono key="pol">{`${i.policyNumber} · ${i.policyClass}`}</Mono>],
-              [t('insurance.prescriber'), i.prescriberName ? <bdi key="dr">{`${i.prescriberName} (${i.prescriberLicense})`}</bdi> : null],
-              [t('insurance.facility'), i.facility ? <bdi key="f">{i.facility}</bdi> : null],
+              [t('insurance.policy'), <Mono key="pol">{[i.policyNumber, i.policyClass].filter(Boolean).join(' · ')}</Mono>],
+              [t('insurance.policyName'), i.policyName ? <bdi key="pn2">{i.policyName}</bdi> : null],
+              [t('insurance.diagnosis'), i.diagnosis ? <bdi key="dx">{i.diagnosis}</bdi> : null],
             ]}
           />
         </Card>
@@ -60,7 +60,6 @@ export default function InsuranceTab({ c }: { c: ConsoleAnswer }) {
         {c.deductibleGroups.length ? (
           <table className="w-full table-fixed text-[0.8125rem]" data-deductible-groups={c.deductibleGroups.length}>
             <colgroup>
-              <col className="w-14" />
               <col />
               <col className="w-14" />
               <col className="w-20" />
@@ -71,7 +70,6 @@ export default function InsuranceTab({ c }: { c: ConsoleAnswer }) {
             <thead>
               <tr>
                 <Th>{t('insurance.group')}</Th>
-                <Th>{t('insurance.rule')}</Th>
                 <Th end>{t('insurance.rate')}</Th>
                 <Th end>{t('insurance.cap')}</Th>
                 <Th end>{t('insurance.calculated')}</Th>
@@ -84,9 +82,6 @@ export default function InsuranceTab({ c }: { c: ConsoleAnswer }) {
                 <tr key={g.groupCode} data-group={g.groupCode} data-capped={g.applied < g.calculated ? 'yes' : 'no'}>
                   <Td>
                     <Mono>{g.groupCode}</Mono>
-                  </Td>
-                  <Td className="truncate">
-                    <bdi title={g.description}>{g.description}</bdi>
                   </Td>
                   <Td end>
                     <Ltr>{`${g.rate} %`}</Ltr>

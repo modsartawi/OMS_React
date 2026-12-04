@@ -106,6 +106,20 @@
       "shift": "الوردية",
       "insurance": "التأمين",
       "nphies": "إلغاء الصرف في نفيس"
+    },
+    "state": {
+      "found": "موجود",
+      "notFound": "غير موجود",
+      "deleted": "محذوف",
+      "pending": "قيد الانتظار",
+      "failed": "فشل",
+      "processed": "تمت المعالجة",
+      "OPEN": "مفتوحة",
+      "CLOSED": "مغلقة",
+      "Ready": "جاهز لإلغاء الصرف",
+      "Pending": "إلغاء الصرف قيد الانتظار",
+      "Failed": "فشل إلغاء الصرف",
+      "Done": "تم إلغاء الصرف"
     }
   },
   "tabs": {
@@ -178,7 +192,6 @@
     "noTender": "لا توجد وسيلة دفع مسجلة.",
     "momentOpened": "فُتحت",
     "momentCompleted": "اكتملت",
-    "momentSuspended": "عُلّقت",
     "returnOf": "مرتجع من",
     "exchangePair": "الجانب الآخر من الاستبدال",
     "open": "فتح",
@@ -229,9 +242,10 @@
     "exchange": "استبدال",
     "ruleUnits": "وحدات القواعد (محرك العروض)",
     "unit": "الوحدة",
-    "rule": "القاعدة",
-    "role": "الدور",
-    "discount": "الخصم"
+    "discount": "الخصم",
+    "lot": "التشغيلة {{n}}",
+    "unitNet": "الصافي",
+    "unitPaid": "المدفوع"
   },
   "conditions": {
     "headerGroup": "البند 0: شروط رأس الفاتورة",
@@ -278,7 +292,9 @@
   "matchRule": {
     "transactionId": "حسب معرّف العملية",
     "receipt": "حسب رقم الإيصال",
-    "entityId": "حسب معرّف العملية (صندوق المزامنة)"
+    "entityId": "حسب معرّف العملية (صندوق المزامنة)",
+    "submissionReference": "برقم طلب مركز الاتصال",
+    "entityEvents": "بأحداث التدقيق (صندوق المزامنة)"
   },
   "returns": {
     "originalBanner": "هذا مرتجع من",
@@ -311,7 +327,10 @@
     "reservations": "حجوزات الاسترداد ({{n}})",
     "reservationsNone": "لا حجز استرداد.",
     "reserved": "حُجز",
-    "released": "أُفرج"
+    "notCounted": "لا يُحتسب · {{state}}",
+    "conditions": "شروط \"اشترِ واحصل\" المستردة ({{n}}):",
+    "amountLeft": "المبلغ المتبقي",
+    "reservedBy": "حجزه"
   },
   "insurance": {
     "none": "ليست عملية تأمين.",
@@ -326,8 +345,6 @@
     "patientId": "هوية المريض",
     "memberCard": "بطاقة العضو",
     "policy": "الوثيقة / الفئة",
-    "prescriber": "الطبيب الواصف",
-    "facility": "المنشأة",
     "whoPays": "من يدفع",
     "invoiceTotal": "إجمالي الفاتورة",
     "patientPays": "يدفع المريض عند الصندوق",
@@ -338,7 +355,6 @@
     "groups": "مجموعات التحمّل",
     "noGroups": "لا مجموعة تحمّل.",
     "group": "المجموعة",
-    "rule": "القاعدة",
     "rate": "النسبة",
     "cap": "الحد",
     "noCap": "بلا حد",
@@ -352,7 +368,9 @@
     "payerShare": "الجهة الدافعة",
     "uncoveredShort": "غير مغطى",
     "notCovered": "غير مغطى بالتأمين",
-    "total": "الإجمالي"
+    "total": "الإجمالي",
+    "policyName": "اسم الوثيقة",
+    "diagnosis": "التشخيص"
   },
   "receipt": {
     "none": "لم يصدر إيصال: لا يحمل PosReceipt سجلًا لهذه العملية.",
@@ -391,23 +409,23 @@
   "integrations": {
     "attempts": "محاولات التكامل ({{n}})",
     "noAttempt": "لا محاولة تكامل.",
-    "try": "المحاولة {{n}}",
     "reference": "المرجع",
     "recalls": "سجل الاستدعاء ({{n}})",
     "neverRecalled": "لم تُستدعَ قط.",
     "recalled": "وقت الاستدعاء",
-    "register": "نقطة البيع",
     "operator": "المشغّل",
-    "purpose": "الغرض",
     "arrival": "الوصول إلى المركز الرئيسي",
     "noArrival": "لا وصول مسجّل.",
     "entity": "الكيان",
-    "version": "الإصدار",
     "stamped": "في الفرع",
     "received": "في المركز",
     "lag": "التأخير",
     "lagSeconds": "{{n}} ث",
-    "status": "الحالة"
+    "status": "الحالة",
+    "finished": "انتهى {{at}}",
+    "store": "الفرع",
+    "channel": "القناة",
+    "action": "الإجراء"
   },
   "raw": {
     "intro": "كل سجلات النسخة خلف هذه العملية، جدولًا جدولًا، كما خُزّنت. كل فتح يُسجَّل في التدقيق.",

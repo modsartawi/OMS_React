@@ -16,15 +16,16 @@ const t = i18n.getFixedT('en', 'pos-transactions')
 describe('a line: its picks, rule units and insurance split', () => {
   const a = readConsole(consoleAnswer(fixture('A')))
 
-  it('the Panadol line carries its two serials and its BBY units', () => {
+  it('the Panadol line carries its two serials (their GS1 lot, no SAP batch) and its BBY units (net, discount, paid)', () => {
     const panadol = a.lines[0]
-    expect(panadol.picks.map((p) => [p.kind, p.serialNumber, p.batch, p.rsdState])).toEqual([
-      ['GS1', 'P7K2Q9X14', 'BN4471', 'DISPENSED'],
-      ['GS1', 'P7K2Q9X15', 'BN4471', 'DISPENSED'],
+    expect(panadol.picks.map((p) => [p.kind, p.serialNumber, p.lot, p.batch, p.rsdState])).toEqual([
+      ['GS1', 'P7K2Q9X14', 'BN4471', null, 'DISPENSED'],
+      ['GS1', 'P7K2Q9X15', 'BN4471', null, 'DISPENSED'],
     ])
-    expect(panadol.ruleUnits.map((u) => [u.unitIndex, u.ruleId, u.role, u.discount])).toEqual([
-      [0, 'BBY 4500123', 'TRIGGER', 0],
-      [1, 'BBY 4500123', 'REWARD', 2.7],
+    const unit = panadol.unitPrice
+    expect(panadol.ruleUnits.map((u) => [u.unitIndex, u.net, u.discount, u.paid])).toEqual([
+      [0, unit, 0, unit],
+      [1, unit, 2.7, Math.round((unit - 2.7) * 1000) / 1000],
     ])
     expect(a.lines[3].picks).toEqual([])
   })
@@ -56,7 +57,7 @@ describe('insurance: the claim, deductible groups and coupons', () => {
     const a = readConsole(consoleAnswer(fixture('A')))
     expect(a.insurance).toBeNull()
     expect(a.deductibleGroups).toEqual([])
-    expect(a.coupons).toEqual([{ couponNumber: 1, couponCode: 'DAWAA15', campaignId: 'CMP-2026-118 · Winter skin', lineNumber: 3, discount: 15, redeemState: 'REDEEMED' }])
+    expect(a.coupons).toEqual([{ couponNumber: 1, couponCode: 'DAWAA15', materialNumber: a.lines[2].materialNumber, lineNumber: 3, discount: 15, redeemState: 'REDEEMED' }])
   })
 })
 
@@ -72,23 +73,37 @@ describe('the receipt fields', () => {
 describe('the integrations, each with the rule that matched it', () => {
   it('attempts matched by the receipt number, the recall registry, and the arrival times', () => {
     const a = readConsole(consoleAnswer(fixture('A')))
-    expect(a.integrations.attempts.map((x) => [x.integration, x.operation, x.outcome, x.matchedBy])).toEqual([
-      ['GEIDEA', 'PURCHASE', 'SUCCEEDED', 'receipt'],
-      ['RSD', 'DISPENSE', 'SUCCEEDED', 'receipt'],
-      ['COUPONS', 'REDEEM', 'SUCCEEDED', 'receipt'],
-      ['LOYALTY', 'EARN', 'SUCCEEDED', 'receipt'],
-      ['SMS', 'E_RECEIPT', 'SUCCEEDED', 'receipt'],
-      ['ZATCA', 'REPORT_SIMPLIFIED', 'SUCCEEDED', 'receipt'],
+    expect(a.integrations.attempts.map((x) => [x.integration, x.outcome, x.matchedBy])).toEqual([
+      ['GEIDEA_PURCHASE', 'SUCCEEDED', 'receipt'],
+      ['RSD_DISPENSE', 'SUCCEEDED', 'receipt'],
+      ['COUPONS_REDEEM', 'SUCCEEDED', 'receipt'],
+      ['LOYALTY_EARN', 'SUCCEEDED', 'receipt'],
+      ['SMS_E_RECEIPT', 'SUCCEEDED', 'receipt'],
+      ['ZATCA_REPORT_SIMPLIFIED', 'SUCCEEDED', 'receipt'],
     ])
-    expect(a.integrations.recalls).toEqual([expect.objectContaining({ purpose: 'REPRINT', registerId: '0003', matchedBy: 'transactionId' })])
+    expect(a.integrations.recalls).toEqual([expect.objectContaining({ requestingStore: '1208', channel: 'POS', operatorId: '12084', matchedBy: 'transactionId' })])
     expect(a.integrations.syncInbox.map((r) => r.entityType)).toEqual(['PosTransactionHeader', 'PosTransactionLine', 'PosTransactionCondition', 'PosTransactionTender', 'PosReceipt', 'PosAuditEvent'])
     expect(a.integrations.syncInbox.every((r) => r.matchedBy === 'entityId' && r.receivedAt !== '')).toBe(true)
+  })
+
+  it('the voided call-center pickup: its OMS callbacks come by the submission reference (user story 16)', () => {
+    const f = readConsole(consoleAnswer(fixture('F')))
+    const byRule = (rule: string) => f.integrations.attempts.filter((x) => x.matchedBy === rule)
+    expect(byRule('submissionReference').map((x) => [x.transactionReference, x.integration, x.outcome])).toEqual([
+      ['CCS-20261204-000087', 'OMS_SUBMISSION_CANCEL', 'FAILED'],
+      ['CCS-20261204-000087', 'OMS_SUBMISSION_CANCEL', 'FAILED'],
+      ['CCS-20261204-000087', 'OMS_SUBMISSION_CANCEL', 'FAILED'],
+    ])
+    expect(byRule('receipt')).toHaveLength(4)
+    // The failure reason carries the code and the status the prototype held apart.
+    expect(byRule('submissionReference')[0].message).toMatch(/^OMS-DLV-0412 · HTTP 409 · /)
   })
 
   it('the rule reads as words; an unknown rule raw', () => {
     expect(matchRuleText(t, 'transactionId')).toBe('by TransactionId')
     expect(matchRuleText(t, 'receipt')).toBe('by receipt no.')
-    expect(matchRuleText(t, 'submissionReference')).toBe('submissionReference')
+    expect(matchRuleText(t, 'submissionReference')).toBe('by call-center submission')
+    expect(matchRuleText(t, 'nextRule')).toBe('nextRule')
   })
 })
 

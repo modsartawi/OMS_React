@@ -109,3 +109,42 @@ last box, the walk against the dev SIS.Api, waits for 4696 + 4697.**
   cards in `OverviewTab.tsx`; `raw()` in `api.ts`; the new sections in `wire.ts` `readConsole`.
 - 1015: the connected rail in `ConnectedRail.tsx` (reads `connected[]`); `byDelivery()` in `api.ts` for the delivery
   page's back-link.
+
+**2026-12-04: spec 4695 review, lines panel and the wire**
+
+- **Header-condition copies (H) are priced into the line net** (finding 1). `isPriced` no longer drops
+  `conditionOrigin = 'H'`. It now follows the engine's own rule for what goes into a line net. Evidence:
+  - The engine, `C:\Work\Pricing\SIS.Pricing` @ 4941b56, `src/SIS.Pricing.Core/Pricing/SubtotalCalculator.cs`
+    (~l. 38-51), adds every active (`InactiveReason` empty), non-statistical condition that has a class, except the
+    Tax class and Payment category, to `item.NetValue`. Origin is never tested.
+    `PricingCompleteCalculator.DuplicateHeaderCondition` adds the H copies to the work conditions *before* the items are
+    recalculated, so they are in the net.
+  - OMS dev `ConditionsTransaction`, doc 1000038219: item 0 DFEE rate 12.000, value .000 (M); item 1 DFEE **H** rate
+    12.000, value **12.000**. This is the shape in `.claude/rules/header-condition-money.md`: the H copy carries the
+    money, and the line-0 row is never valued.
+  - Dev mirror (`.\SQLEXPRESS`): `PosTransactionCondition` has no `ConditionOrigin = 'H'` rows and no `LineNumber = 0`
+    rows in either POS_Server or POS_Test. NewPos does not distribute a header fee today, so the dev data does not
+    exercise this case. The engine rule (drop statistical, MWST, inactive and category `P`) matches the stored line
+    `NetValue` on POS_Server 239/262 lines and POS_Test 150,381/152,632. The rows that differ are not H rows.
+  - New fields on `ConsoleCondition` that the rule needs: `conditionCategory`, `inactiveReason`. The fixture fee line is
+    now priced by its H copy alone. `lines.test` has a worked line 26.500 net / 30.475 total, and its mutation check
+    (exclude H again) turns 2 tests red.
+- **Wire reconciled to the doors as built** (Part B). `wire.ts` and `__fixtures__/door.ts` / `connected.ts` now
+  serialise what `PosTransactionConsoleAnswer.Mirror.cs` / `PosConnectedSources.cs` send:
+  - picks: `lot` (GS1 AI 10) apart from `batch` (SAP).
+  - rule units: `{unitIndex, net, discount, paid}`. There is no ruleId or role per unit.
+  - `leftToRefund`: item lines only, plus `amountLeft`.
+  - reservations: only the unreleased ones, `{reservationId, originalTransactionId, amount, reservedBy, reservedAt, state:'HELD'}`.
+  - return docs: `counts` (false for a voided or open return) and `conditions`.
+  - exchange: `matchedBy`, and a pair-only leg is still an exchange.
+  - attempts: `{integration (IntegrationType), outcome, message (FailureReason), storeCode, operatorId, shippedAt}`, now
+    matched by `submissionReference` too.
+  - recalls: `{requestingStore, channel, requestingUser, operatorName}`.
+  - sync inbox: `{inboxId, action, attemptsCount, errorMessage}`, with no version.
+  - coupons: `materialNumber`, replacing campaignId.
+  - insurance: no payerName, prescriber or facility, which the mirror never holds. It gains `policyName` and `diagnosis`.
+  - deductible groups: no description.
+  - header: no `suspendedAt`.
+  - Match rules `submissionReference` / `entityEvents` now have words (en + ar).
+- Proof: vitest 14,341/14,341 (1,153 files), typecheck, lint, build, and the stubbed drive at 242/242.
+  `door-shapes.test.ts` holds each door answer as the door writes it.

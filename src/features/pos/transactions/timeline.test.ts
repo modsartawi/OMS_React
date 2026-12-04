@@ -63,9 +63,9 @@ describe('the 24-hour strip', () => {
 })
 
 describe('the reprint history', () => {
-  it('is rebuilt from the reprint events: when, who, copy number', () => {
+  it('is rebuilt from the reprint events: when, which event, on which register, who, copy number', () => {
     const a = readConsole(consoleAnswer(fixture('A')))
-    expect(a.reprints).toEqual([{ copyNumber: 1, at: '2026-12-04T11:02:14', operatorId: '12084', operatorName: expect.any(String), reasonCode: 'CUSTOMER_REQUEST', details: expect.stringContaining('employer claim') }])
+    expect(a.reprints).toEqual([{ copyNumber: 1, at: '2026-12-04T11:02:14', eventId: expect.stringMatching(/^01M9/), registerId: '0003', operatorId: '12084', operatorName: expect.any(String), reasonCode: 'CUSTOMER_REQUEST', details: expect.stringContaining('employer claim') }])
     expect(readConsole(consoleAnswer(fixture('B'))).reprints).toEqual([])
   })
 })

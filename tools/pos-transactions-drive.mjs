@@ -286,7 +286,8 @@ for (const dir of ['ltr', 'rtl']) {
     await go('B', 'returns')
     await page.locator('[data-left-to-refund]').first().waitFor({ timeout: 5000 })
     const left = await page.locator('[data-left-line]').evaluateAll((rows) => rows.map((r) => `${r.getAttribute('data-left-line')}:${r.getAttribute('data-left')}`))
-    check(`${tag} returns on a sale: left to refund per line`, left.join(' ') === '1:2 2:0 3:0 4:1 5:1', left.join(' '))
+    // The delivery fee (line 5) is a service line: nothing to refund (4698's item-line rule).
+    check(`${tag} returns on a sale: left to refund per item line`, left.join(' ') === '1:2 2:0 3:0 4:1', left.join(' '))
     check(`${tag} returns on a sale: a card per return`, (await page.locator('[data-return-card]').count()) === 2)
     check(`${tag} returns: no sideways scroll`, await panelFits(page))
     await page.screenshot({ path: `${SHOTS}/${dir}-${width}-returns-sale.png`, fullPage: true })
@@ -324,7 +325,8 @@ for (const dir of ['ltr', 'rtl']) {
 
     await go('F', 'integrations')
     const rules = await page.locator('[data-matched-by]').evaluateAll((e) => [...new Set(e.map((x) => x.getAttribute('data-matched-by')))])
-    check(`${tag} integrations: every attempt says its rule`, (await page.locator('[data-attempt]').count()) === 4 && rules.join() === 'receipt', rules.join())
+    // The voided call-center pickup: 4 attempts by its receipt, and its 3 OMS callbacks by the submission reference.
+    check(`${tag} integrations: every attempt says its rule`, (await page.locator('[data-attempt]').count()) === 7 && rules.join() === 'receipt,submissionReference', rules.join())
     check(`${tag} integrations: no sideways scroll`, await panelFits(page))
     await page.screenshot({ path: `${SHOTS}/${dir}-${width}-integrations.png`, fullPage: true })
 

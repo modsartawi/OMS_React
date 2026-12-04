@@ -12,6 +12,7 @@ import { connectedOf } from './__fixtures__/connected'
 import { consoleAnswer, fixture } from './__fixtures__/door'
 import { CONNECTED_KINDS, connectedView, readConnected } from './connected'
 import { readConsole } from './wire'
+import { CONNECTED_STATES } from './words'
 
 const holding = (...screens: string[]) => permissionsOf({ screens })
 const VIEWER = holding('PosTransactionConsole:03')
@@ -79,14 +80,15 @@ describe('each connected kind maps to its route, and Nphies degrades to a toolti
 
   it('a transaction is named by its receipt (the label); every other document by its own number', () => {
     expect(viewOf('D', 'original')).toMatchObject({ primary: 'P001-0091-008812', secondary: '' })
-    expect(viewOf('B', 'delivery')).toMatchObject({ primary: '8007012345', secondary: 'EXPRESS' })
+    expect(viewOf('B', 'delivery')).toMatchObject({ primary: '8007012345' })
+    expect(viewOf('B', 'delivery').secondary).toMatch(/^delivery · EXPRESS · /)
   })
 })
 
 describe('an unavailable document renders greyed', () => {
   it('is kept, greyed, with no link, even for a kind that links and a holder of every grant', () => {
     const v = viewOf('C', 'nphies', WITH_NPHIES, ['nphies'])
-    expect(v).toMatchObject({ unavailable: true, target: null, kind: 'nphies', source: 'InsuranceInvoiceFinish' })
+    expect(v).toMatchObject({ unavailable: true, target: null, kind: 'nphies', source: "NphiesUndispenseRequest (4649's rule)" })
     expect(viewOf('B', 'sap', VIEWER, ['sap'])).toMatchObject({ unavailable: true, target: null })
   })
 
@@ -100,7 +102,13 @@ describe('the rail speaks en and ar', () => {
     ['en', en],
     ['ar', ar],
   ])('%s: every kind, the unavailable note, the Nphies hint and the empty rail', (_lang, locale) => {
-    const keys = [...CONNECTED_KINDS.map((k) => `connected.kind.${k}`), 'connected.none', 'connected.unavailable', 'connected.askNphies']
+    const keys = [
+      ...CONNECTED_KINDS.map((k) => `connected.kind.${k}`),
+      ...CONNECTED_STATES.map((s) => `connected.state.${s}`),
+      'connected.none',
+      'connected.unavailable',
+      'connected.askNphies',
+    ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })
 

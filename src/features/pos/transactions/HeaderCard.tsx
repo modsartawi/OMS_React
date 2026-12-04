@@ -60,7 +60,7 @@ export default function HeaderCard({ c }: { c: ConsoleAnswer }) {
           cols={2}
           rows={[
             [t('header.opened'), <Ltr key="o">{stamp(h.openedAt)}</Ltr>],
-            [ended, h.completedAt || h.suspendedAt ? <Ltr key="c">{stamp(h.status === 'SUSPENDED' ? h.suspendedAt : h.completedAt)}</Ltr> : null],
+            [ended, h.completedAt ? <Ltr key="c">{stamp(h.completedAt)}</Ltr> : null],
             [t('header.operator'), h.operatorId ? <bdi key="op">{person(h.operatorId, h.operatorName)}</bdi> : null],
             [t('header.shift'), h.shiftId ? <Mono key="s">{h.shiftId}</Mono> : null],
             [t('header.transactionId'), <Mono key="id" className="text-[11px]">{h.transactionId}</Mono>],

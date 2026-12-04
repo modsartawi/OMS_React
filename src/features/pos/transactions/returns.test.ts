@@ -3,7 +3,7 @@
  * line has left to refund and every return against it; on a return, the original it names; on an exchange, the other leg.
  * The answers are the prototype's transactions as 4698 is to serve them (`__fixtures__/door`). Expected numbers come from
  * the fixture's story (B sold 2 + 2 + 1 + 1 and a delivery fee; D took back one Pampers and the vitamin D, the exchange the
- * other Pampers), not from the door's arithmetic.
+ * other Pampers), not from the door's arithmetic. The fee is a service line, not merchandise: it has nothing to refund.
  */
 import { describe, expect, it } from 'vitest'
 import { consoleAnswer, fixture } from './__fixtures__/door'
@@ -18,11 +18,13 @@ describe('the returns tab: left to refund per line, original banner on a return,
       [2, 2, 2, 0],
       [3, 1, 1, 0],
       [4, 1, 0, 1],
-      [5, 1, 0, 1],
     ])
-    expect(b.returns.returns.map((r) => [r.receiptNumber, r.kind])).toEqual([
-      ['1208-0003-104381', 'Return'],
-      ['1208-0003-104433', 'ExchangeReturn'],
+    // The money left on a line is its total less what came back.
+    const line2 = b.lines.find((l) => l.lineNumber === 2)!
+    expect(b.returns.leftToRefund[1].amountLeft).toBeCloseTo(Math.max(0, line2.grandTotal - b.returns.leftToRefund[1].amountReturned), 3)
+    expect(b.returns.returns.map((r) => [r.receiptNumber, r.kind, r.counts])).toEqual([
+      ['1208-0003-104381', 'Return', true],
+      ['1208-0003-104433', 'ExchangeReturn', true],
     ])
     const d = b.returns.returns[0]
     expect(d.lines.map((k) => [k.originalLineNumber, k.quantity])).toEqual([
@@ -30,8 +32,8 @@ describe('the returns tab: left to refund per line, original banner on a return,
       [3, 1],
     ])
     expect(d.tenders.map((k) => [k.originalTenderNumber, k.tenderType])).toEqual([[1, 'ONLINE']])
-    // D held three reservations (one released when the opened tube was voided), the exchange one.
-    expect(b.returns.reservations.map((r) => r.state)).toEqual(['CONSUMED', 'CONSUMED', 'RELEASED', 'CONSUMED'])
+    // D's three reservations and the exchange's one were all released when the returns completed: none is open.
+    expect(b.returns.reservations).toEqual([])
     // The line carries its own returned quantity too.
     expect(b.lines.map((l) => l.returnedQuantity)).toEqual([0, 2, 1, 0, 0])
   })
@@ -64,7 +66,7 @@ describe('the returns tab: left to refund per line, original banner on a return,
 
   it('an answer without the 4698 sections reads as empty, never throws', () => {
     const bare = readConsole({ header: { transactionId: 'T1' } })
-    expect(bare.returns).toEqual({ original: null, returns: [], lineLinks: [], tenderLinks: [], leftToRefund: [], reservations: [] })
+    expect(bare.returns).toEqual({ original: null, returns: [], lineLinks: [], tenderLinks: [], conditionLinks: [], leftToRefund: [], reservations: [] })
     expect(bare.exchange).toBeNull()
   })
 })

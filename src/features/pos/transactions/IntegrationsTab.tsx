@@ -14,9 +14,10 @@ const lagSeconds = (stampedAt: string, arrivedAt: string) => Math.round((new Dat
 /**
  * The Integrations tab (ticket 1014; BackOffice spec 4695, door 4698 `integrations`; the prototype's `IntegrationsTab`):
  * the integration attempts (`PosIntegrationAttempt`: RSD, card, loyalty, ZATCA, OMS callbacks …), each with the rule that
- * matched it to this transaction (by TransactionId or by receipt no. — the table has no foreign key); the recall registry;
- * and when each of its entities reached HQ (`PosSyncInbox`), with the lag. Codes (integration, operation, outcome, status)
- * are the till's vocabulary and are shown as sent.
+ * matched it to this transaction (by TransactionId, by receipt no., or by the call-center submission reference — the table
+ * has no foreign key); the tills that recalled it (`PosRecallRegistry`); and when each part of it reached HQ
+ * (`PosSyncInbox`), with the lag. Codes (integration, outcome, channel, action, status) are the till's vocabulary and are
+ * shown as sent.
  *
  * The attempts list is a card list, not a grid: nine columns do not fit the centre column without sideways scroll.
  */
@@ -33,11 +34,9 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
               <li key={a.attemptId} className={'flex min-w-0 flex-col gap-0.5 py-1.5 ' + (a.outcome === 'FAILED' ? 'bg-danger-050/50' : '')} data-attempt={a.outcome}>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Mono className="text-muted-foreground">{stamp(a.startedAt).slice(5)}</Mono>
-                  <Mono className="font-medium">{`${a.integration} · ${a.operation}`}</Mono>
-                  {a.attemptNo > 1 && <StatusBadge sev="mute">{t('integrations.try', { n: a.attemptNo })}</StatusBadge>}
+                  <Mono className="font-medium">{a.integration}</Mono>
                   <StatusBadge sev={outcomeSev(a.outcome)}>{a.outcome}</StatusBadge>
-                  {a.httpStatus !== null && <Mono className="text-xs text-muted-foreground">{`HTTP ${a.httpStatus}`}</Mono>}
-                  {a.errorCode && <Mono className="text-xs text-danger-800">{a.errorCode}</Mono>}
+                  {a.finishedAt && <Mono className="text-xs text-muted-foreground">{t('integrations.finished', { at: stamp(a.finishedAt).slice(11) })}</Mono>}
                 </div>
                 {a.message && (
                   <div className="truncate text-xs text-muted-foreground" title={a.message}>
@@ -46,6 +45,12 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
                 )}
                 <div className="text-[11px] text-muted-foreground">
                   {t('integrations.reference')} <Mono className="text-[11px]">{a.transactionReference}</Mono> · <span data-matched-by={a.matchedBy}>{matchRuleText(t, a.matchedBy)}</span>
+                  {a.operatorId && (
+                    <>
+                      {' · '}
+                      <Ltr>{`${a.storeCode} · ${a.operatorId}`}</Ltr>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
@@ -61,31 +66,31 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
             <colgroup>
               <col className="w-40" />
               <col className="w-20" />
-              <col />
+              <col className="w-20" />
               <col />
             </colgroup>
             <thead>
               <tr>
                 <Th>{t('integrations.recalled')}</Th>
-                <Th>{t('integrations.register')}</Th>
+                <Th>{t('integrations.store')}</Th>
+                <Th>{t('integrations.channel')}</Th>
                 <Th>{t('integrations.operator')}</Th>
-                <Th>{t('integrations.purpose')}</Th>
               </tr>
             </thead>
             <tbody>
               {recalls.map((r) => (
-                <tr key={r.recallId}>
+                <tr key={r.recallId} data-recall={r.recallId}>
                   <Td>
                     <Ltr>{stamp(r.recalledAt)}</Ltr>
                   </Td>
                   <Td>
-                    <Ltr>{r.registerId}</Ltr>
+                    <Ltr>{r.requestingStore}</Ltr>
                   </Td>
                   <Td className="truncate">
-                    <bdi>{r.operatorName || r.operatorId}</bdi>
+                    <Mono>{r.channel}</Mono>
                   </Td>
                   <Td className="truncate">
-                    <Mono>{r.purpose}</Mono>
+                    <bdi title={r.requestingUser}>{r.operatorName || r.requestingUser}</bdi>
                   </Td>
                 </tr>
               ))}
@@ -101,7 +106,7 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
           <table className="w-full table-fixed text-[0.8125rem]" data-arrivals={syncInbox.length}>
             <colgroup>
               <col />
-              <col className="w-10" />
+              <col className="w-20" />
               <col className="w-20" />
               <col className="w-20" />
               <col className="w-16" />
@@ -110,7 +115,7 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
             <thead>
               <tr>
                 <Th>{t('integrations.entity')}</Th>
-                <Th end>{t('integrations.version')}</Th>
+                <Th>{t('integrations.action')}</Th>
                 <Th>{t('integrations.stamped')}</Th>
                 <Th>{t('integrations.received')}</Th>
                 <Th end>{t('integrations.lag')}</Th>
@@ -121,12 +126,14 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
               {syncInbox.map((r) => {
                 const lag = lagSeconds(r.stampedAt, r.appliedAt ?? r.receivedAt)
                 return (
-                  <tr key={`${r.entityType}-${r.version}`}>
+                  <tr key={r.inboxId || `${r.entityType}-${r.entityId}`} data-arrival-matched-by={r.matchedBy}>
                     <Td className="truncate">
-                      <Mono>{r.entityType}</Mono>
+                      <span title={r.entityId}>
+                        <Mono>{r.entityType}</Mono>
+                      </span>
                     </Td>
-                    <Td end>
-                      <Ltr>{r.version}</Ltr>
+                    <Td className="truncate">
+                      <Mono>{r.action}</Mono>
                     </Td>
                     <Td>
                       <Ltr>{stamp(r.stampedAt).slice(11)}</Ltr>
@@ -142,7 +149,9 @@ export default function IntegrationsTab({ c }: { c: ConsoleAnswer }) {
                       </span>
                     </Td>
                     <Td>
-                      <StatusBadge sev={r.status === 'APPLIED' ? 'ok' : r.status === 'ERROR' ? 'bad' : 'warn'}>{r.status}</StatusBadge>
+                      <span title={r.errorMessage ?? undefined}>
+                        <StatusBadge sev={r.status === 'APPLIED' ? 'ok' : r.status === 'ERROR' ? 'bad' : 'warn'}>{r.status}</StatusBadge>
+                      </span>
                     </Td>
                   </tr>
                 )

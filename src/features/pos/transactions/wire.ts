@@ -4,9 +4,9 @@
  * `undefined` on screen, never a throw. The HQ mirror stores "no value" as `''` (its columns are `NOT NULL DEFAULT ''`),
  * so a blank string reads as null wherever null means "absent".
  *
- * Built against the spec's contract before the doors existed: where the spec names a field, that name is read; where it
- * does not, the approved prototype's fixture name is (`__fixtures__/model.ts`, the mirror's columns camelCased). The
- * ticket lists each such choice for the BackOffice side to reconcile.
+ * Built against the spec's contract before the doors existed, then reconciled with the doors as built (BackOffice
+ * 4696-4699, spec 4695 review): every reader below reads the names the door's answer classes serialise
+ * (`Sartawi.Retail.Data/Modules/Pos/TransactionConsole/*Answer*.cs`), and no field the mirror never holds.
  *
  * The codes arrive as strings (the server's `const string`s, not enums): `kind`, `state`, `origin`, `returned`,
  * `matchedAs`. A code outside the lists below is kept raw and shown raw (`./words`).
@@ -60,9 +60,14 @@ export interface ConsoleCondition {
   calculationType: string
   conditionRate: number
   conditionValue: number
-  /** `A` automatic, `M` manual, `H` a header condition's distributed copy. */
+  /** `A` automatic, `M` manual, `B` bonus buy, `H` a header condition's distributed copy (it carries the line's share of
+   *  the header condition's money, and the engine adds it to the line's net). */
   conditionOrigin: string
+  /** `P` is a payment condition (a tender's share), never part of the line's net; `F` a fee. */
+  conditionCategory: string
   isStatistical: boolean
+  /** Set when the engine switched the condition off; an inactive condition adds nothing. */
+  inactiveReason: string | null
   promotionNumber: string | null
   bbyNumber: string | null
   promotionCouponCode: string | null
@@ -117,19 +122,23 @@ export interface ConsolePick {
   kind: string
   gtin: string | null
   serialNumber: string | null
+  /** The GS1 lot the pack carries (AI 10). */
+  lot: string | null
+  /** The SAP batch the unit was booked against. */
   batch: string | null
   expiry: string | null
   quantity: number
-  /** The SFDA RSD state of a tracked pack; null when it is not tracked. */
+  /** The serial / RSD check's result (`SerialCheck`); null when none. */
   rsdState: string | null
 }
 
-/** One `PosTransactionRuleUnit`: a unit of the line in the promotion engine's cart. */
+/** One `PosTransactionRuleUnit`: a unit of the line in the promotion engine's cart, what it cost, the discount it took and
+ *  what was paid for it. The mirror holds no rule id or role per unit. */
 export interface ConsoleRuleUnit {
   unitIndex: number
-  ruleId: string
-  role: string
+  net: number
   discount: number
+  paid: number
 }
 
 export interface ConsoleTender {
@@ -181,7 +190,6 @@ export interface ConsoleHeader {
   currency: string
   openedAt: string
   completedAt: string | null
-  suspendedAt: string | null
   isReturn: boolean
   isTraining: boolean
   originalTransactionId: string | null
@@ -250,13 +258,27 @@ export interface ReturnTenderLink {
   settlementState: string
 }
 
-/** A return (or an exchange's return leg) against this sale, with what it gave back. */
+/** One `PosReturnConditionLink`: a sale condition (a bonus buy's unit) a return refunded. */
+export interface ReturnConditionLink {
+  originalLineNumber: number
+  stepNumber: number
+  conditionCounter: number
+  conditionKey: string
+  returnTransactionId: string
+  returnLineNumber: number
+  refundedAt: string
+}
+
+/** A return (or an exchange's return leg) against this sale, with what it gave back. Every non-training return is listed;
+ *  only a COMPLETED one `counts` toward what came back (a voided or open one is listed, marked). */
 export interface ReturnDoc extends TrxRef {
   registerId: string
   operatorId: string
   operatorName: string
+  counts: boolean
   lines: ReturnLineLink[]
   tenders: ReturnTenderLink[]
+  conditions: ReturnConditionLink[]
 }
 
 /** One sale line: what was sold, what came back over every completed return, and what is left to refund. */
@@ -267,16 +289,18 @@ export interface LeftToRefund {
   returned: number
   left: number
   amountReturned: number
+  /** The sale line's total less what came back. */
+  amountLeft: number
 }
 
-/** One `PosRefundReservation`. */
+/** One OPEN `PosRefundReservation` against the sale (the door serves only the unreleased ones, as `HELD`): money a return
+ *  in progress is holding against the original. */
 export interface RefundReservation {
   reservationId: string
-  returnTransactionId: string
-  originalLineNumber: number
-  quantity: number
+  originalTransactionId: string
+  amount: number
+  reservedBy: string
   reservedAt: string
-  releasedAt: string | null
   state: string
 }
 
@@ -287,14 +311,18 @@ export interface ConsoleReturns {
   returns: ReturnDoc[]
   lineLinks: ReturnLineLink[]
   tenderLinks: ReturnTenderLink[]
+  conditionLinks: ReturnConditionLink[]
   leftToRefund: LeftToRefund[]
   reservations: RefundReservation[]
 }
 
 /** `exchange` (door 4698): the other leg, by `ExchangePairTransactionId` / `ExchangeGroupId`; null when not an exchange. */
 export interface ConsoleExchange {
+  /** '' when the legs are tied only by `ExchangePairTransactionId`. */
   groupId: string
   pair: TrxRef | null
+  /** `pair` (by `ExchangePairTransactionId`) or `group` (by `ExchangeGroupId`); '' when the other leg is not on the mirror. */
+  matchedBy: string
 }
 
 /** One `PosAuditEvent` (door 4698), in `SequenceNumber` order. Names come from HQ master data; '' when HQ has none. */
@@ -322,6 +350,10 @@ export interface AuditEvent {
 export interface Reprint {
   copyNumber: number
   at: string
+  /** The `RECEIPT_REPRINT` audit event's id; '' when absent. */
+  eventId: string
+  /** The register the copy was printed on; '' when absent. */
+  registerId: string
   operatorId: string
   operatorName: string
   reasonCode: string | null
@@ -332,16 +364,17 @@ export interface Reprint {
 export interface ConsoleCoupon {
   couponNumber: number
   couponCode: string
-  campaignId: string
+  /** The coupon's own material (a coupon article), '' when none. */
+  materialNumber: string
   lineNumber: number | null
   discount: number
   redeemState: string
 }
 
-/** `PosTransactionInsurance` (1:1): the claim. */
+/** `PosTransactionInsurance` (1:1): the claim. The mirror holds the payer's code only (no name), and no prescriber or
+ *  facility. */
 export interface ConsoleInsurance {
   payerCode: string
-  payerName: string
   actionType: string
   insuranceType: string
   /** The approval number. */
@@ -351,10 +384,9 @@ export interface ConsoleInsurance {
   patientName: string
   memberCardNumber: string
   policyNumber: string
+  policyName: string
   policyClass: string
-  prescriberLicense: string
-  prescriberName: string
-  facility: string
+  diagnosis: string
   eligibilityReference: string
   approvedAt: string | null
 }
@@ -362,7 +394,6 @@ export interface ConsoleInsurance {
 /** One `PosTransactionDeductibleGroup`: the patient share the rule calculated, and what was applied after the cap. */
 export interface DeductibleGroup {
   groupCode: string
-  description: string
   rate: number
   maxAmount: number
   calculated: number
@@ -382,44 +413,52 @@ export interface ConsoleReceipt {
   printedAt: string
 }
 
-/** `matchedBy` (door 4698): the rule that tied an integration row to this transaction. */
-export const MATCH_RULES = ['transactionId', 'receipt', 'entityId'] as const
+/** `matchedBy` (door 4698): the rule that tied an integration row to this transaction. `submissionReference`: the OMS
+ *  call-center callbacks, keyed by the header's `SubmissionReference`; `entityEvents`: a sync batch of its audit events
+ *  (`EntityId` = `TransactionId:from-to`). */
+export const MATCH_RULES = ['transactionId', 'receipt', 'submissionReference', 'entityId', 'entityEvents'] as const
 
-/** One `PosIntegrationAttempt`. */
+/** One `PosIntegrationAttempt` (`IntegrationType`, `Status`, `FailureReason`). */
 export interface IntegrationAttempt {
   attemptId: string
   transactionReference: string
   integration: string
-  operation: string
-  attemptNo: number
+  storeCode: string
+  operatorId: string
   startedAt: string
   finishedAt: string | null
   outcome: string
-  httpStatus: number | null
-  errorCode: string | null
   message: string | null
+  /** When the store shipped the attempt row to HQ. */
+  shippedAt: string | null
   matchedBy: string
 }
 
-/** One `PosRecallRegistry` row. */
+/** One `PosRecallRegistry` row: a till that recalled the transaction (to return or reprint it). */
 export interface Recall {
   recallId: string
   recalledAt: string
-  registerId: string
+  requestingStore: string
+  channel: string
+  requestingUser: string
   operatorId: string
   operatorName: string
-  purpose: string
   matchedBy: string
 }
 
-/** One `PosSyncInbox` row: when an entity of this transaction left the store and reached HQ. */
+/** One `PosSyncInbox` row: when a part of this transaction left the store and reached HQ. */
 export interface SyncArrival {
+  inboxId: string
   entityType: string
-  version: number
+  entityId: string
+  action: string
   stampedAt: string
   receivedAt: string
   appliedAt: string | null
+  /** `APPLIED`, `ERROR` or `PENDING`. */
   status: string
+  attemptsCount: number
+  errorMessage: string | null
   matchedBy: string
 }
 
@@ -502,7 +541,9 @@ function readCondition(v: unknown): ConsoleCondition {
     conditionRate: num(o.conditionRate),
     conditionValue: num(o.conditionValue),
     conditionOrigin: str(o.conditionOrigin),
+    conditionCategory: str(o.conditionCategory),
     isStatistical: bool(o.isStatistical),
+    inactiveReason: strOrNull(o.inactiveReason),
     promotionNumber: strOrNull(o.promotionNumber),
     bbyNumber: strOrNull(o.bbyNumber),
     promotionCouponCode: strOrNull(o.promotionCouponCode),
@@ -559,6 +600,7 @@ function readPick(v: unknown): ConsolePick {
     kind: str(o.kind),
     gtin: strOrNull(o.gtin),
     serialNumber: strOrNull(o.serialNumber),
+    lot: strOrNull(o.lot),
     batch: strOrNull(o.batch),
     expiry: strOrNull(o.expiry),
     quantity: num(o.quantity),
@@ -568,7 +610,7 @@ function readPick(v: unknown): ConsolePick {
 
 function readRuleUnit(v: unknown): ConsoleRuleUnit {
   const o = obj(v)
-  return { unitIndex: num(o.unitIndex), ruleId: str(o.ruleId), role: str(o.role), discount: num(o.discount) }
+  return { unitIndex: num(o.unitIndex), net: num(o.net), discount: num(o.discount), paid: num(o.paid) }
 }
 
 function readTender(v: unknown): ConsoleTender {
@@ -622,7 +664,6 @@ function readHeader(v: unknown): ConsoleHeader {
     currency: str(o.currency),
     openedAt: str(o.openedAt),
     completedAt: strOrNull(o.completedAt),
-    suspendedAt: strOrNull(o.suspendedAt),
     isReturn: bool(o.isReturn),
     isTraining: bool(o.isTraining),
     originalTransactionId: strOrNull(o.originalTransactionId),
@@ -696,6 +737,19 @@ function readReturnTenderLink(v: unknown): ReturnTenderLink {
   }
 }
 
+function readReturnConditionLink(v: unknown): ReturnConditionLink {
+  const o = obj(v)
+  return {
+    originalLineNumber: num(o.originalLineNumber),
+    stepNumber: num(o.stepNumber),
+    conditionCounter: num(o.conditionCounter),
+    conditionKey: str(o.conditionKey),
+    returnTransactionId: str(o.returnTransactionId),
+    returnLineNumber: num(o.returnLineNumber),
+    refundedAt: str(o.refundedAt),
+  }
+}
+
 function readReturnDoc(v: unknown): ReturnDoc {
   const o = obj(v)
   return {
@@ -703,8 +757,11 @@ function readReturnDoc(v: unknown): ReturnDoc {
     registerId: str(o.registerId),
     operatorId: str(o.operatorId),
     operatorName: str(o.operatorName),
+    // A door that leaves it out lists only what counts.
+    counts: o.counts === undefined ? true : bool(o.counts),
     lines: list(o.lines, readReturnLineLink),
     tenders: list(o.tenders, readReturnTenderLink),
+    conditions: list(o.conditions, readReturnConditionLink),
   }
 }
 
@@ -717,6 +774,7 @@ function readLeft(v: unknown): LeftToRefund {
     returned: num(o.returned),
     left: num(o.left),
     amountReturned: num(o.amountReturned),
+    amountLeft: num(o.amountLeft),
   }
 }
 
@@ -724,11 +782,10 @@ function readReservation(v: unknown): RefundReservation {
   const o = obj(v)
   return {
     reservationId: str(o.reservationId),
-    returnTransactionId: str(o.returnTransactionId),
-    originalLineNumber: num(o.originalLineNumber),
-    quantity: num(o.quantity),
+    originalTransactionId: str(o.originalTransactionId),
+    amount: num(o.amount),
+    reservedBy: str(o.reservedBy),
     reservedAt: str(o.reservedAt),
-    releasedAt: strOrNull(o.releasedAt),
     state: str(o.state),
   }
 }
@@ -740,15 +797,19 @@ function readReturns(v: unknown): ConsoleReturns {
     returns: list(o.returns, readReturnDoc),
     lineLinks: list(o.lineLinks, readReturnLineLink),
     tenderLinks: list(o.tenderLinks, readReturnTenderLink),
+    conditionLinks: list(o.conditionLinks, readReturnConditionLink),
     leftToRefund: list(o.leftToRefund, readLeft),
     reservations: list(o.reservations, readReservation),
   }
 }
 
+/** Null only when the door sent no exchange (not an exchange leg). A leg tied by `ExchangePairTransactionId` alone comes
+ *  with `groupId: ''` and its pair, and is still an exchange. */
 function readExchange(v: unknown): ConsoleExchange | null {
   const o = obj(v)
-  const groupId = str(o.groupId)
-  return groupId === '' ? null : { groupId, pair: trxRefOrNull(o.pair) }
+  const groupId = str(o.groupId).trim()
+  const pair = trxRefOrNull(o.pair)
+  return groupId === '' && pair === null ? null : { groupId, pair, matchedBy: str(o.matchedBy) }
 }
 
 function readAuditEvent(v: unknown): AuditEvent {
@@ -778,6 +839,8 @@ function readReprint(v: unknown): Reprint {
   return {
     copyNumber: num(o.copyNumber),
     at: str(o.at),
+    eventId: str(o.eventId),
+    registerId: str(o.registerId),
     operatorId: str(o.operatorId),
     operatorName: str(o.operatorName),
     reasonCode: strOrNull(o.reasonCode),
@@ -790,7 +853,7 @@ function readCoupon(v: unknown): ConsoleCoupon {
   return {
     couponNumber: num(o.couponNumber),
     couponCode: str(o.couponCode),
-    campaignId: str(o.campaignId),
+    materialNumber: str(o.materialNumber),
     lineNumber: numOrNull(o.lineNumber),
     discount: num(o.discount),
     redeemState: str(o.redeemState),
@@ -802,7 +865,6 @@ function readInsurance(v: unknown): ConsoleInsurance | null {
   const o = obj(v)
   return {
     payerCode: str(o.payerCode),
-    payerName: str(o.payerName),
     actionType: str(o.actionType),
     insuranceType: str(o.insuranceType),
     referenceNumber: str(o.referenceNumber),
@@ -811,10 +873,9 @@ function readInsurance(v: unknown): ConsoleInsurance | null {
     patientName: str(o.patientName),
     memberCardNumber: str(o.memberCardNumber),
     policyNumber: str(o.policyNumber),
+    policyName: str(o.policyName),
     policyClass: str(o.policyClass),
-    prescriberLicense: str(o.prescriberLicense),
-    prescriberName: str(o.prescriberName),
-    facility: str(o.facility),
+    diagnosis: str(o.diagnosis),
     eligibilityReference: str(o.eligibilityReference),
     approvedAt: strOrNull(o.approvedAt),
   }
@@ -824,7 +885,6 @@ function readDeductibleGroup(v: unknown): DeductibleGroup {
   const o = obj(v)
   return {
     groupCode: str(o.groupCode),
-    description: str(o.description),
     rate: num(o.rate),
     maxAmount: num(o.maxAmount),
     calculated: num(o.calculated),
@@ -854,14 +914,13 @@ function readAttempt(v: unknown): IntegrationAttempt {
     attemptId: str(o.attemptId),
     transactionReference: str(o.transactionReference),
     integration: str(o.integration),
-    operation: str(o.operation),
-    attemptNo: num(o.attemptNo),
+    storeCode: str(o.storeCode),
+    operatorId: str(o.operatorId),
     startedAt: str(o.startedAt),
     finishedAt: strOrNull(o.finishedAt),
     outcome: str(o.outcome),
-    httpStatus: numOrNull(o.httpStatus),
-    errorCode: strOrNull(o.errorCode),
     message: strOrNull(o.message),
+    shippedAt: strOrNull(o.shippedAt),
     matchedBy: str(o.matchedBy),
   }
 }
@@ -871,10 +930,11 @@ function readRecall(v: unknown): Recall {
   return {
     recallId: str(o.recallId),
     recalledAt: str(o.recalledAt),
-    registerId: str(o.registerId),
+    requestingStore: str(o.requestingStore),
+    channel: str(o.channel),
+    requestingUser: str(o.requestingUser),
     operatorId: str(o.operatorId),
     operatorName: str(o.operatorName),
-    purpose: str(o.purpose),
     matchedBy: str(o.matchedBy),
   }
 }
@@ -882,12 +942,16 @@ function readRecall(v: unknown): Recall {
 function readArrival(v: unknown): SyncArrival {
   const o = obj(v)
   return {
+    inboxId: str(o.inboxId),
     entityType: str(o.entityType),
-    version: num(o.version),
+    entityId: str(o.entityId),
+    action: str(o.action),
     stampedAt: str(o.stampedAt),
     receivedAt: str(o.receivedAt),
     appliedAt: strOrNull(o.appliedAt),
     status: str(o.status),
+    attemptsCount: num(o.attemptsCount),
+    errorMessage: strOrNull(o.errorMessage),
     matchedBy: str(o.matchedBy),
   }
 }

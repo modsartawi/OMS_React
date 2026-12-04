@@ -34,7 +34,8 @@ export default function OverviewTab({ c, onTab }: { c: ConsoleAnswer; onTab: (ta
   ]
   const moments: [string, string | null][] = [
     ['momentOpened', h.openedAt],
-    [h.status === 'SUSPENDED' ? 'momentSuspended' : 'momentCompleted', h.status === 'SUSPENDED' ? h.suspendedAt : h.completedAt],
+    // The mirror keeps no suspended stamp: a suspended basket has only its opening.
+    ['momentCompleted', h.status === 'SUSPENDED' ? null : h.completedAt],
   ]
   return (
     <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3">
@@ -116,9 +117,11 @@ export default function OverviewTab({ c, onTab }: { c: ConsoleAnswer; onTab: (ta
               <li key={x.couponNumber} className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Mono>{x.couponCode}</Mono>
-                  <span className="truncate text-xs text-muted-foreground" title={x.campaignId}>
-                    <bdi>{x.campaignId}</bdi>
-                  </span>
+                  {x.materialNumber && (
+                    <span className="truncate text-xs text-muted-foreground">
+                      <Ltr>{x.materialNumber}</Ltr>
+                    </span>
+                  )}
                   {x.lineNumber !== null && <StatusBadge sev="mute">{t('audit.line', { n: x.lineNumber })}</StatusBadge>}
                 </span>
                 <span className="flex items-center gap-2">
@@ -154,11 +157,11 @@ export default function OverviewTab({ c, onTab }: { c: ConsoleAnswer; onTab: (ta
   )
 }
 
-/** One badge per integration and operation: green when it succeeded first time, amber after retries, red when it never did. */
+/** One badge per integration: green when it succeeded first time, amber after retries, red when it never did. */
 function integrationSummary(c: ConsoleAnswer) {
   const groups = new Map<string, string[]>()
-  for (const a of c.integrations.attempts) {
-    const key = `${a.integration} ${a.operation}`
+  for (const a of [...c.integrations.attempts].sort((x, y) => x.startedAt.localeCompare(y.startedAt))) {
+    const key = a.integration
     groups.set(key, [...(groups.get(key) ?? []), a.outcome])
   }
   return [...groups].map(([key, outcomes]) => {

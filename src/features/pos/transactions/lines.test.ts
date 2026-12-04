@@ -1,6 +1,7 @@
 /**
  * Ticket 1013 (BackOffice spec 4695) — the line conditions panel sums to the line net: a line's priced conditions (not the
- * statistical ones, not VAT, not a header condition's H copy) add up to its net, and with VAT to its grand total. On the
+ * statistical ones, not VAT, not a payment, not an inactive one; a header condition's H copy IS priced, as the engine's
+ * SubtotalCalculator adds it) add up to its net, and with VAT to its grand total. On the
  * prototype's transactions as the door serves them, and on a hand-made line whose figures are worked out here.
  * The Conditions tab groups them by line, the header's line 0 first.
  */
@@ -11,7 +12,7 @@ import { readConsole, type ConsoleCondition, type ConsoleLine } from './wire'
 
 const cond = (c: Partial<ConsoleCondition>): ConsoleCondition => ({
   lineNumber: 1, stepNumber: 10, conditionCounter: 1, conditionType: 'PR00', conditionName: '', calculationType: 'C', conditionRate: 0, conditionValue: 0,
-  conditionOrigin: 'A', isStatistical: false, promotionNumber: null, bbyNumber: null, promotionCouponCode: null, ...c,
+  conditionOrigin: 'A', conditionCategory: '', isStatistical: false, inactiveReason: null, promotionNumber: null, bbyNumber: null, promotionCouponCode: null, ...c,
 })
 
 describe('the line conditions panel sums to the line net', () => {
@@ -22,22 +23,27 @@ describe('the line conditions panel sums to the line net', () => {
     }
   })
 
-  it('a worked line: 2 × 12.500 = 25.000, less 2.500 promotion and 1.000 coupon = 21.500 net, + 3.225 VAT = 24.725', () => {
+  it('a worked line: 2 × 12.500 = 25.000, less 2.500 promotion and 1.000 coupon, plus its 5.000 share of a header fee = 26.500 net, + 3.975 VAT = 30.475', () => {
     const line = {
-      netValue: 21.5,
-      grandTotal: 24.725,
+      netValue: 26.5,
+      grandTotal: 30.475,
       conditions: [
         cond({ stepNumber: 10, conditionType: 'PR00', conditionRate: 12.5, conditionValue: 25 }),
         cond({ stepNumber: 120, conditionType: 'ZPRM', conditionValue: -2.5, promotionNumber: 'P1' }),
         cond({ stepNumber: 130, conditionType: 'ZCOU', conditionValue: -1, promotionCouponCode: 'C1' }),
-        cond({ stepNumber: 140, conditionType: 'FBBD', conditionValue: 15, conditionOrigin: 'H' }),
-        cond({ stepNumber: 900, conditionType: 'MWST', conditionRate: 15, conditionValue: 3.225 }),
+        // The header fee's copy on this line: priced (the engine adds it to the net). The header's own line-0 row is not here.
+        cond({ stepNumber: 140, conditionType: 'FBBD', conditionCategory: 'F', conditionRate: 15, conditionValue: 5, conditionOrigin: 'H' }),
+        // Switched off by the engine: adds nothing.
+        cond({ stepNumber: 150, conditionType: 'ZMAN', conditionValue: -4, inactiveReason: 'X' }),
+        // A tender's share of the line (payment category): not net.
+        cond({ stepNumber: 800, conditionType: 'PTHP', conditionCategory: 'P', conditionValue: 30.475, conditionOrigin: 'H' }),
+        cond({ stepNumber: 900, conditionType: 'MWST', conditionRate: 15, conditionValue: 3.975 }),
         cond({ stepNumber: 950, conditionType: 'ZPAT', conditionValue: 4.3, isStatistical: true }),
       ],
     } as Pick<ConsoleLine, 'netValue' | 'grandTotal' | 'conditions'>
-    expect(conditionsAddUp(line)).toEqual({ net: 21.5, vat: 3.225, total: 24.725, matches: true })
-    expect(conditionsAddUp({ ...line, netValue: 21.4 }).matches).toBe(false)
-    expect(conditionsAddUp({ ...line, grandTotal: 24.72 }).matches).toBe(false)
+    expect(conditionsAddUp(line)).toEqual({ net: 26.5, vat: 3.975, total: 30.475, matches: true })
+    expect(conditionsAddUp({ ...line, netValue: 21.5 }).matches).toBe(false)
+    expect(conditionsAddUp({ ...line, grandTotal: 30.47 }).matches).toBe(false)
   })
 })
 

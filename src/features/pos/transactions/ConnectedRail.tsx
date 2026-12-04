@@ -18,11 +18,11 @@ import {
 import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
-import type { Severity } from '@/core/ui/severity'
 import { fsi } from '@/core/util/bidi'
 import { connectedView, type ConnectedView } from './connected'
 import { Mono } from './parts'
 import type { ConsoleAnswer } from './wire'
+import { connectedStateSev, connectedStateText } from './words'
 
 const ICON: Record<string, LucideIcon> = {
   original: CornerUpLeft,
@@ -37,9 +37,6 @@ const ICON: Record<string, LucideIcon> = {
   insurance: ShieldCheck,
   nphies: Undo2,
 }
-
-/** A few source codes read at a glance; every other state is shown raw, neutral. */
-const STATE_SEV: Record<string, Severity> = { '53': 'ok', '51': 'bad', READY_TO_UNDISPENSE: 'warn', Voided: 'bad', OPEN: 'go', OpenAtStore: 'go' }
 
 /**
  * Layout B's start column: the transaction's connected documents (ticket 1015; BackOffice spec 4695, door 4699; glossary
@@ -84,9 +81,9 @@ function ConnectedCard({ v }: { v: ConnectedView }) {
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
           <span className="min-w-0 text-[11px] break-words text-muted-foreground" data-connected-word="">{t(`connected.kind.${v.kind}`, { defaultValue: v.kind })}</span>
           {v.state && (
-            <span className="shrink-0" data-connected-state="">
-              <StatusBadge sev={STATE_SEV[v.state] ?? 'mute'}>
-                <Ltr>{v.state}</Ltr>
+            <span className="shrink-0" data-connected-state={v.state}>
+              <StatusBadge sev={connectedStateSev(v.state)}>
+                <bdi>{connectedStateText(t, v.state)}</bdi>
               </StatusBadge>
             </span>
           )}

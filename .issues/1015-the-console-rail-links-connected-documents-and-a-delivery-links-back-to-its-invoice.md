@@ -88,3 +88,19 @@ reconcile on the BackOffice side or here):
   the invoice rather than an empty toolbar.
 - OverviewTab's original / exchange links were **left** (they duplicate the rail; removing them is a one-hunk follow-up,
   kept out to keep the 1014 merge small).
+
+**2026-12-04: spec 4695 review.** The rail's state is now a word with a tone (`connectedStateText` /
+`connectedStateSev` in `words.ts`, en + ar):
+- `found` ok, `notFound` mute, `deleted` bad.
+- IDoc / billing `pending` warn, `failed` bad, `processed` ok.
+- Shift `OPEN` go, `CLOSED` ok.
+- 4649's undispense `Ready` / `Pending` warn, `Failed` bad, `Done` ok.
+- A transaction's state uses the console's own state word.
+- Anything else is shown raw.
+
+The fixture now uses the door's labels, keys and links:
+- the shadow and SAP are keyed by receipt;
+- the order link is the OMS document number;
+- the billing label reads `billing document X · delivery Y`;
+- Nphies is linked only while Ready / Pending / Failed;
+- an original that cannot be found is `notFound` with no link.

@@ -152,7 +152,8 @@ function buildLineColumns(t: TFunction, currency: string): ColDef<ConsoleLine>[]
 function LineDetail({ line, currency, isReturn, returns }: { line: ConsoleLine; currency: string; isReturn: boolean; returns: ReturnDoc[] }) {
   const { t } = useTranslation('pos-transactions')
   const insured = line.deductibleGroup !== null || line.receivableAmount > 0 || line.deductibleAmount > 0
-  const backs = returns.flatMap((r) => r.lines.filter((k) => k.originalLineNumber === line.lineNumber).map((k) => ({ r, k })))
+  // Only what counts came back (a voided or open return gave nothing back).
+  const backs = returns.filter((r) => r.counts).flatMap((r) => r.lines.filter((k) => k.originalLineNumber === line.lineNumber).map((k) => ({ r, k })))
   return (
     <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3" data-line-detail={line.lineNumber}>
       <Card title={t('lines.detailTitle', { line: line.lineNumber })} className="col-span-full">
@@ -220,6 +221,7 @@ function LineDetail({ line, currency, isReturn, returns }: { line: ConsoleLine; 
                     <span className="flex min-w-0 flex-col leading-tight">
                       {p.serialNumber && <Mono className="truncate">{t('lines.serial', { n: p.serialNumber })}</Mono>}
                       {p.batch && <Mono className="truncate text-xs text-muted-foreground">{t('lines.batch', { n: p.batch })}</Mono>}
+                      {p.lot && p.lot !== p.batch && <Mono className="truncate text-xs text-muted-foreground">{t('lines.lot', { n: p.lot })}</Mono>}
                       {p.gtin && <Mono className="truncate text-xs text-muted-foreground">{t('lines.gtin', { n: p.gtin })}</Mono>}
                     </span>
                   </Td>
@@ -229,7 +231,7 @@ function LineDetail({ line, currency, isReturn, returns }: { line: ConsoleLine; 
                   <Td end>
                     <Ltr>{p.quantity}</Ltr>
                   </Td>
-                  <Td>{p.rsdState && <StatusBadge sev={p.rsdState === 'DISPENSED' ? 'ok' : 'warn'}>{p.rsdState}</StatusBadge>}</Td>
+                  <Td>{p.rsdState && <StatusBadge sev={p.rsdState === 'DISPENSED' || p.rsdState === 'CHECKED' ? 'ok' : 'warn'}>{p.rsdState}</StatusBadge>}</Td>
                 </tr>
               ))}
             </tbody>
@@ -268,25 +270,23 @@ function LineDetail({ line, currency, isReturn, returns }: { line: ConsoleLine; 
             <thead>
               <tr>
                 <Th>{t('lines.unit')}</Th>
-                <Th>{t('lines.rule')}</Th>
-                <Th>{t('lines.role')}</Th>
+                <Th end>{t('lines.unitNet')}</Th>
                 <Th end>{t('lines.discount')}</Th>
+                <Th end>{t('lines.unitPaid')}</Th>
               </tr>
             </thead>
             <tbody>
               {line.ruleUnits.map((u) => (
-                <tr key={u.unitIndex}>
+                <tr key={u.unitIndex} data-rule-unit-discounted={u.discount ? 'yes' : 'no'}>
                   <Td>
                     <Ltr>{u.unitIndex}</Ltr>
                   </Td>
-                  <Td>
-                    <Mono>{u.ruleId}</Mono>
-                  </Td>
-                  <Td>
-                    <StatusBadge sev={u.role === 'REWARD' ? 'ok' : 'mute'}>{u.role}</StatusBadge>
-                  </Td>
                   <Td end>
-                    <Amount v={u.discount} currency={currency} neg />
+                    <Amount v={u.net} currency={currency} />
+                  </Td>
+                  <Td end>{u.discount ? <Amount v={u.discount} currency={currency} neg /> : ''}</Td>
+                  <Td end>
+                    <Amount v={u.paid} currency={currency} strong />
                   </Td>
                 </tr>
               ))}

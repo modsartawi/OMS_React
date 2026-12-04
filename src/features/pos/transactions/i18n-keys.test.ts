@@ -78,13 +78,13 @@ describe('pos-transactions — the keys the screen builds exist', () => {
     ...group('audit', ['empty', 'failed', 'filterLabel', 'hour', 'hourFailed', 'hourSupervisor', 'later', 'line', 'none', 'otp', 'register', 'strip', 'succeeded', 'supervisor']),
     ...group('returns', [
       'amount', 'exchangeTitle', 'item', 'left', 'leftOnOriginal', 'leftTitle', 'line', 'lineOf', 'linesTitle', 'meta', 'noLines', 'noTenders', 'none',
-      'openOriginal', 'originalBanner', 'originalLine', 'originalTender', 'pairMissing', 'qty', 'refunded', 'released', 'reservations', 'reservationsNone',
-      'reserved', 'returnLine', 'returnTender', 'returned', 'sold', 'state', 'tendersTitle', 'thisLeg',
+      'openOriginal', 'originalBanner', 'originalLine', 'originalTender', 'pairMissing', 'qty', 'refunded', 'reservations', 'reservationsNone',
+      'reserved', 'returnLine', 'returnTender', 'returned', 'sold', 'state', 'tendersTitle', 'thisLeg', 'notCounted', 'conditions', 'amountLeft', 'reservedBy',
     ]),
     ...group('insurance', [
-      'applied', 'approval', 'approvedAt', 'authorization', 'calculated', 'cap', 'claim', 'deductible', 'eligibility', 'facility', 'group', 'groups',
+      'applied', 'approval', 'approvedAt', 'authorization', 'calculated', 'cap', 'claim', 'deductible', 'diagnosis', 'eligibility', 'group', 'groups',
       'invoiceTotal', 'item', 'maxPayer', 'memberCard', 'net', 'noCap', 'noGroups', 'none', 'notCovered', 'patient', 'patientId', 'patientPays',
-      'patientShare', 'payer', 'payerShare', 'perLine', 'policy', 'prescriber', 'rate', 'receivable', 'rule', 'total', 'typeAction', 'uncovered',
+      'patientShare', 'payer', 'payerShare', 'perLine', 'policy', 'policyName', 'rate', 'receivable', 'total', 'typeAction', 'uncovered',
       'uncoveredShort', 'vat', 'whoPays',
     ]),
     ...group('receipt', [
@@ -92,14 +92,14 @@ describe('pos-transactions — the keys the screen builds exist', () => {
       'invoice', 'none', 'original', 'patientPays', 'qr', 'receipt', 'refund', 'taxInvoice', 'total', 'totalExVat', 'vat', 'vatNo', ...['seller', 'vatNumber', 'timestamp', 'total', 'vatTotal'].map((k) => `qrField.${k}`),
     ]),
     ...group('integrations', [
-      'arrival', 'attempts', 'entity', 'lag', 'lagSeconds', 'neverRecalled', 'noArrival', 'noAttempt', 'operator', 'purpose', 'recalled', 'recalls',
-      'received', 'reference', 'register', 'stamped', 'status', 'try', 'version',
+      'action', 'arrival', 'attempts', 'channel', 'entity', 'finished', 'lag', 'lagSeconds', 'neverRecalled', 'noArrival', 'noAttempt', 'operator',
+      'recalled', 'recalls', 'received', 'reference', 'stamped', 'status', 'store',
     ]),
     ...group('raw', ['copy', 'copyAll', 'copied', 'copyFailed', 'failed', 'intro', 'noRow', 'reading']),
     ...group('lines', [
-      'approvedQty', 'batch', 'capped', 'category', 'discount', 'exchange', 'expiry', 'group', 'gtin', 'insuranceSplit', 'isReturnLine', 'noPick',
-      'patientShare', 'patientVat', 'payerShare', 'payerVat', 'pickId', 'pickKind', 'picksTitle', 'returnedOf', 'returnsTitle', 'role', 'rsd', 'rule',
-      'ruleUnits', 'serial', 'uncovered', 'unit',
+      'approvedQty', 'batch', 'capped', 'category', 'discount', 'exchange', 'expiry', 'group', 'gtin', 'insuranceSplit', 'isReturnLine', 'lot', 'noPick',
+      'patientShare', 'patientVat', 'payerShare', 'payerVat', 'pickId', 'pickKind', 'picksTitle', 'returnedOf', 'returnsTitle', 'rsd',
+      'ruleUnits', 'serial', 'uncovered', 'unit', 'unitNet', 'unitPaid',
     ]),
     ...group('overview', ['coupons', 'integrations', 'returnable']),
   ]

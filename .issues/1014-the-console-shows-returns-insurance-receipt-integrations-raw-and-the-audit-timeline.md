@@ -99,3 +99,15 @@ vitest boxes are ticked. **Status stays `open`: the walk against the dev SIS.Api
 **Also in this slice:** the Overview gains Coupons, Left to refund (a completed sale) and an integrations summary; the tab
 strip wraps instead of scrolling sideways (nine tabs plus Audit do not fit the centre column at 1024 px); one hand-styled
 control (the hour-strip cell) is allowlisted in `tools/control-baseline.txt`.
+
+**2026-12-04: spec 4695 review.** The tabs now read the doors' real sections (see 1013's comment of the same day):
+- Returns: Reservations are when / by whom / amount / HELD. A return that does not count is badged "not counted ·
+  {state}", and its refunded bonus-buy conditions are listed. Left to refund gains a "Left amount" column. The
+  delivery-fee service line is no longer a refundable line.
+- Lines: a pick shows its lot when it differs from the batch; `CHECKED` reads green. Rule units are unit / net /
+  discount / paid.
+- Integrations: each attempt reads IntegrationType · outcome · done-time · failure reason · store · operator. Recalls
+  are store / channel / operator. Arrivals show the action in place of the version.
+- Insurance: the payer shows its code only, with policy name and diagnosis added. Deductible groups drop the rule
+  column.
+- Overview: the integration summary is keyed by IntegrationType, and a coupon shows its material number.

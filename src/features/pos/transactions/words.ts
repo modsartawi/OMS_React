@@ -20,6 +20,40 @@ export const returnedText = word(RETURNED_STATES, 'returned')
 /** The rule that tied an integration row to the transaction (door 4698 `matchedBy`); an unknown rule raw. */
 export const matchRuleText = word(MATCH_RULES, 'matchRule')
 
+/**
+ * A connected document's state (door 4699): the door's own words where a source has none (`found`, `notFound`, `deleted`,
+ * `pending`, `failed`, `processed`), the shift's status, and 4649's undispense states (`Ready`, `Pending`, `Failed`,
+ * `Done`). A transaction's state reads as the console's state word. Anything else is shown raw.
+ */
+export const CONNECTED_STATES = ['found', 'notFound', 'deleted', 'pending', 'failed', 'processed', 'OPEN', 'CLOSED', 'Ready', 'Pending', 'Failed', 'Done'] as const
+
+export function connectedStateText(t: T, state: string): string {
+  if (known(STATES, state)) return stateText(t, state)
+  return known(CONNECTED_STATES, state) ? t(`connected.state.${state}`) : state
+}
+
+export function connectedStateSev(state: string): Severity {
+  switch (state) {
+    case 'found':
+    case 'processed':
+    case 'Done':
+    case 'CLOSED':
+      return 'ok'
+    case 'OPEN':
+      return 'go'
+    case 'pending':
+    case 'Pending':
+    case 'Ready':
+      return 'warn'
+    case 'failed':
+    case 'Failed':
+    case 'deleted':
+      return 'bad'
+    default:
+      return known(STATES, state) ? stateSev(state) : 'mute'
+  }
+}
+
 /** A return, or an exchange's return leg. */
 export const isReturnKind = (kind: string) => kind === 'Return' || kind === 'ExchangeReturn'
 

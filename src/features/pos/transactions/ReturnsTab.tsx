@@ -10,10 +10,11 @@ import { Amount, Card, Empty, Mono, Td, Th, stamp } from './parts'
 
 /**
  * The Returns tab (ticket 1014; BackOffice spec 4695, door 4698 `returns` + `exchange`; the prototype's `ReturnsTab`).
- * - On a **sale**: what each line has left to refund, each return against it as a card (receipt, store, date, amount,
- *   the lines and tenders it gave back), and the refund reservations those returns held.
+ * - On a **sale**: what each item line has left to refund (quantity and money), each return against it as a card (receipt,
+ *   store, date, amount, the lines, tenders and bonus-buy conditions it gave back; a voided or open one is marked as not
+ *   counting), and the refund reservations still open against it.
  * - On a **return**: a banner, "This is a return of …", that opens the original; its own lines and tenders against the
- *   original's, its reservations, and what is left on the original.
+ *   original's, the reservations open on the original, and what is left on the original.
  * - On an **exchange** leg: both legs, each opening the other.
  * Read-only: nothing here refunds.
  */
@@ -33,7 +34,7 @@ export default function ReturnsTab({ c }: { c: ConsoleAnswer }) {
           <Card title={t('returns.tendersTitle')}>
             <TenderLinks rows={r.tenderLinks} currency={cur} />
           </Card>
-          <Reservations rows={r.reservations} />
+          <Reservations rows={r.reservations} currency={cur} />
           {r.leftToRefund.length > 0 && (
             <Card title={t('returns.leftOnOriginal', { receipt: r.original.receiptNumber })}>
               <LeftTable rows={r.leftToRefund} currency={cur} />
@@ -50,10 +51,15 @@ export default function ReturnsTab({ c }: { c: ConsoleAnswer }) {
             <Card
               key={x.transactionId}
               title={
-                <span className="flex items-center gap-1.5">
+                <span className="flex flex-wrap items-center gap-1.5">
                   <Undo2 className="h-3.5 w-3.5" aria-hidden />
                   {kindText(t, x.kind)}
                   <TrxLink id={x.transactionId}>{x.receiptNumber}</TrxLink>
+                  {!x.counts && (
+                    <span data-return-not-counted="">
+                      <StatusBadge sev={stateSev(x.state)}>{t('returns.notCounted', { state: stateText(t, x.state) })}</StatusBadge>
+                    </span>
+                  )}
                 </span>
               }
               aside={<Amount v={x.grandTotal} currency={cur} strong />}
@@ -79,10 +85,16 @@ export default function ReturnsTab({ c }: { c: ConsoleAnswer }) {
                     </StatusBadge>
                   ))}
                 </div>
+                {x.conditions.length > 0 && (
+                  <p className="text-xs text-muted-foreground" data-return-conditions={x.conditions.length}>
+                    {t('returns.conditions', { n: x.conditions.length })}{' '}
+                    <Ltr>{x.conditions.map((k) => `${k.originalLineNumber}/${k.conditionKey}`).join(', ')}</Ltr>
+                  </p>
+                )}
               </div>
             </Card>
           ))}
-          <Reservations rows={r.reservations} />
+          <Reservations rows={r.reservations} currency={cur} />
         </>
       )}
     </div>
@@ -145,7 +157,8 @@ function ExchangeLegs({ c }: { c: ConsoleAnswer }) {
   )
 }
 
-/** What is left to refund, line by line. `compact` drops the money column (the Overview card). */
+/** What is left to refund, item line by item line: quantity, and the money given back and left. `compact` drops the money
+ *  columns (the Overview card). */
 export function LeftTable({ rows, currency, compact }: { rows: LeftToRefund[]; currency: string; compact?: boolean }) {
   const { t } = useTranslation('pos-transactions')
   if (rows.length === 0) return <Empty>{t('returns.noLines')}</Empty>
@@ -158,6 +171,7 @@ export function LeftTable({ rows, currency, compact }: { rows: LeftToRefund[]; c
         <col className="w-20" />
         <col className="w-14" />
         {!compact && <col className="w-24" />}
+        {!compact && <col className="w-24" />}
       </colgroup>
       <thead>
         <tr>
@@ -167,6 +181,7 @@ export function LeftTable({ rows, currency, compact }: { rows: LeftToRefund[]; c
           <Th end>{t('returns.returned')}</Th>
           <Th end>{t('returns.left')}</Th>
           {!compact && <Th end>{t('returns.refunded')}</Th>}
+          {!compact && <Th end>{t('returns.amountLeft')}</Th>}
         </tr>
       </thead>
       <tbody>
@@ -190,6 +205,11 @@ export function LeftTable({ rows, currency, compact }: { rows: LeftToRefund[]; c
               </span>
             </Td>
             {!compact && <Td end>{r.amountReturned ? <Amount v={r.amountReturned} currency={currency} /> : ''}</Td>}
+            {!compact && (
+              <Td end>
+                <Amount v={r.amountLeft} currency={currency} />
+              </Td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -276,45 +296,42 @@ function TenderLinks({ rows, currency }: { rows: ReturnTenderLink[]; currency: s
   )
 }
 
-function Reservations({ rows }: { rows: RefundReservation[] }) {
+/** The refund reservations still open against the sale (the door serves only the unreleased ones, as `HELD`): when, by
+ *  whom, and how much money each holds. */
+function Reservations({ rows, currency }: { rows: RefundReservation[]; currency: string }) {
   const { t } = useTranslation('pos-transactions')
   return (
     <Card title={t('returns.reservations', { n: rows.length })}>
       {rows.length ? (
         <table className="w-full table-fixed text-[0.8125rem]" data-reservations={rows.length}>
           <colgroup>
+            <col />
+            <col />
+            <col className="w-24" />
             <col className="w-20" />
-            <col className="w-12" />
-            <col />
-            <col />
-            <col className="w-28" />
           </colgroup>
           <thead>
             <tr>
-              <Th>{t('returns.originalLine')}</Th>
-              <Th end>{t('returns.qty')}</Th>
               <Th>{t('returns.reserved')}</Th>
-              <Th>{t('returns.released')}</Th>
+              <Th>{t('returns.reservedBy')}</Th>
+              <Th end>{t('returns.amount')}</Th>
               <Th>{t('returns.state')}</Th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.reservationId} title={r.reservationId}>
-                <Td>
-                  <Ltr>{r.originalLineNumber}</Ltr>
-                </Td>
-                <Td end>
-                  <Ltr>{r.quantity}</Ltr>
-                </Td>
+              <tr key={r.reservationId} title={r.reservationId} data-reservation={r.reservationId}>
                 <Td className="truncate">
                   <Ltr>{stamp(r.reservedAt)}</Ltr>
                 </Td>
                 <Td className="truncate">
-                  <Ltr>{stamp(r.releasedAt)}</Ltr>
+                  <Ltr>{r.reservedBy}</Ltr>
+                </Td>
+                <Td end>
+                  <Amount v={r.amount} currency={currency} />
                 </Td>
                 <Td>
-                  <StatusBadge sev={r.state === 'CONSUMED' ? 'ok' : r.state === 'HELD' ? 'warn' : 'mute'}>{r.state}</StatusBadge>
+                  <StatusBadge sev={r.state === 'HELD' ? 'warn' : 'mute'}>{r.state}</StatusBadge>
                 </Td>
               </tr>
             ))}

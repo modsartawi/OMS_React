@@ -102,6 +102,20 @@
       "shift": "Shift",
       "insurance": "Insurance",
       "nphies": "Nphies undispense"
+    },
+    "state": {
+      "found": "Found",
+      "notFound": "Not found",
+      "deleted": "Deleted",
+      "pending": "Pending",
+      "failed": "Failed",
+      "processed": "Processed",
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "Ready": "Ready to undispense",
+      "Pending": "Undispense pending",
+      "Failed": "Undispense failed",
+      "Done": "Undispensed"
     }
   },
   "tabs": {
@@ -170,7 +184,6 @@
     "noTender": "No tender recorded.",
     "momentOpened": "Opened",
     "momentCompleted": "Completed",
-    "momentSuspended": "Suspended",
     "returnOf": "A return of",
     "exchangePair": "The other leg of the exchange",
     "open": "Open",
@@ -221,9 +234,10 @@
     "exchange": "exchange",
     "ruleUnits": "Rule units (promotion engine)",
     "unit": "Unit",
-    "rule": "Rule",
-    "role": "Role",
-    "discount": "Discount"
+    "discount": "Discount",
+    "lot": "Lot {{n}}",
+    "unitNet": "Net",
+    "unitPaid": "Paid"
   },
   "conditions": {
     "headerGroup": "Line 0: header conditions",
@@ -270,7 +284,9 @@
   "matchRule": {
     "transactionId": "by TransactionId",
     "receipt": "by receipt no.",
-    "entityId": "by TransactionId (sync inbox)"
+    "entityId": "by TransactionId (sync inbox)",
+    "submissionReference": "by call-center submission",
+    "entityEvents": "by its audit events (sync inbox)"
   },
   "returns": {
     "originalBanner": "This is a return of",
@@ -303,7 +319,10 @@
     "reservations": "Refund reservations ({{n}})",
     "reservationsNone": "No refund reservation.",
     "reserved": "Reserved",
-    "released": "Released"
+    "notCounted": "not counted · {{state}}",
+    "conditions": "Bonus-buy conditions refunded ({{n}}):",
+    "amountLeft": "Left amount",
+    "reservedBy": "Reserved by"
   },
   "insurance": {
     "none": "Not an insurance transaction.",
@@ -318,8 +337,6 @@
     "patientId": "Patient id",
     "memberCard": "Member card",
     "policy": "Policy / class",
-    "prescriber": "Prescriber",
-    "facility": "Facility",
     "whoPays": "Who pays",
     "invoiceTotal": "Invoice total",
     "patientPays": "Patient pays at the till",
@@ -330,7 +347,6 @@
     "groups": "Deductible groups",
     "noGroups": "No deductible group.",
     "group": "Group",
-    "rule": "Rule",
     "rate": "Rate",
     "cap": "Cap",
     "noCap": "none",
@@ -344,7 +360,9 @@
     "payerShare": "Payer",
     "uncoveredShort": "Uncovered",
     "notCovered": "not covered",
-    "total": "Total"
+    "total": "Total",
+    "policyName": "Policy name",
+    "diagnosis": "Diagnosis"
   },
   "receipt": {
     "none": "No receipt was issued: PosReceipt holds no row for this transaction.",
@@ -383,23 +401,23 @@
   "integrations": {
     "attempts": "Integration attempts ({{n}})",
     "noAttempt": "No integration attempt.",
-    "try": "try {{n}}",
     "reference": "Reference",
     "recalls": "Recall registry ({{n}})",
     "neverRecalled": "Never recalled.",
     "recalled": "Recalled",
-    "register": "Register",
     "operator": "Operator",
-    "purpose": "Purpose",
     "arrival": "Arrival at HQ",
     "noArrival": "No arrival recorded.",
     "entity": "Entity",
-    "version": "Ver.",
     "stamped": "At the store",
     "received": "At HQ",
     "lag": "Lag",
     "lagSeconds": "{{n}} s",
-    "status": "Status"
+    "status": "Status",
+    "finished": "done {{at}}",
+    "store": "Store",
+    "channel": "Channel",
+    "action": "Action"
   },
   "raw": {
     "intro": "Every mirror row behind this transaction, table by table, as stored. Each opening is audited.",

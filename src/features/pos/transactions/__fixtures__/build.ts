@@ -253,7 +253,10 @@ export function price(
       isFreeGoods: false,
     })
 
-    conditions.push(cond({ lineNumber: n, stepNumber: 10, conditionType: 'PR00', conditionName: 'Price', calculationType: 'C', conditionRate: s.unit, conditionValue: gross }))
+    // A fee line priced by a header fee's distributed copy (origin H) carries its price in that copy, and the engine adds
+    // it to the line's net: no PR00 beside it (BackOffice rule `header-condition-money`).
+    if (!s.feeCopy)
+      conditions.push(cond({ lineNumber: n, stepNumber: 10, conditionType: 'PR00', conditionName: 'Price', calculationType: 'C', conditionRate: s.unit, conditionValue: gross }))
     if (salesDisc)
       conditions.push(cond({ lineNumber: n, stepNumber: 100, conditionType: 'ZDIS', conditionName: s.salesDiscReason ?? 'Sales discount (manual)', conditionRate: -r2((salesDisc / gross) * 100), conditionValue: -salesDisc, conditionOrigin: 'M' }))
     if (s.bby)

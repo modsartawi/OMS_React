@@ -1723,3 +1723,8 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1042](1042-command-center-cluster-alerts-the-category-manager-s-list.md) — Command center: cluster alerts, the category manager's list · **open** · blocked by: BackOffice 4757, 4759, 4760, 4761, 4762
 - [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **open** · blocked by: BackOffice 4758, 4759, 4762, 4763
+
+## Command center: the supply room (BackOffice spec 4765, 2026-12-04)
+
+- [1044](1044-command-center-the-supply-room-service-level-by-warehouse-region-and-category.md) — Command center: the supply room, service level by warehouse, region and category · **open** · blocked by: BackOffice 4766, 4767
+- [1045](1045-command-center-the-supply-room-shows-what-is-owed-the-shortages-coming-inbound-and-the-three-cards.md) — Command center: the supply room shows what is owed, the shortages coming, inbound and the three cards · **open** · blocked by: BackOffice 4768, 4769, 4770

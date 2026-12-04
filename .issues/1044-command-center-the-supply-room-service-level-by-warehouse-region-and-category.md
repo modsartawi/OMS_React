@@ -21,7 +21,7 @@ A new page 'Supply' in the command center. One tile per warehouse: service level
 - [x] A restricted reader sees the band 'your N stores' and no warehouse tiles
 - [x] Arabic and English, right to left
 - [x] No hard-coded text; both locale files carry every label
-- [ ] The analytics help entry for the page exists in both languages (BackOffice 4771's: the help article is written on the BackOffice side, in progress; page title "Supply room" / "غرفة التوريد", menu leaf the same)
+- [x] The analytics help entry for the page exists in both languages: BackOffice 4771's `Services/SIS.Api/Help/analytics/{en,ar}/16-supply-room.md` (slug `supply-room`), quoting the final labels - page title and menu leaf "Supply" / "التوريد" (renamed by 1045)
 
 ## Done when
 

@@ -7,7 +7,7 @@ import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanningPages } from './access'
 import { count, fixed, percent, sar } from './format'
 import type { CcT } from './lang'
-import { cardFigureKind, categoryName, dpHref, regionName, type SupplyCardView } from './supply-view'
+import { cardFigureKind, dpHref, expectedShareText, nameOf, type SupplyCardView, type SupplyFigureText } from './supply-view'
 
 /**
  * The supply room's sections below service level (oms 1045, BackOffice spec 4765; routes 4768, 4769, 4770): what is owed,
@@ -74,6 +74,20 @@ function Num({ children }: { children: ReactNode }) {
   )
 }
 
+/** A figure isolated by its kind (bidi.md): a number as a machine value, the page's words in their own direction. */
+export function FigureValue({ value }: { value: SupplyFigureText }) {
+  return value.kind === 'number' ? <Ltr>{value.text}</Ltr> : <bdi>{value.text}</bdi>
+}
+
+/** A figure cell whose value may be words in place of a number. */
+function FigureCell({ value }: { value: SupplyFigureText }) {
+  return (
+    <td className="py-1 text-end tabular-nums">
+      <FigureValue value={value} />
+    </td>
+  )
+}
+
 /** A cell of words around an isolated value (the value isolated inside the sentence with `fsi`). */
 function Words({ children }: { children: ReactNode }) {
   return <td className="py-1 text-end tabular-nums">{children}</td>
@@ -94,9 +108,6 @@ function ItemCell({ item, name }: { item: string; name: string }) {
 }
 
 // ── What is owed ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-const expectedShareText = (owed: CcSupplyOwed, figure: CcSupplyOwedFigure, t: CcT): string =>
-  !owed.expectedAvailable ? t('supply.owed.expectedOff') : typeof figure.expectedShare === 'number' ? percent(figure.expectedShare, t) : t('supply.owed.nothingOwed')
 
 /**
  * What is owed (4768): units and value over the last days, the share with an expected date, by warehouse (head office
@@ -126,7 +137,7 @@ export function OwedSection({ owed, t }: { owed: CcSupplyOwed; t: CcT }) {
               </DpLink>
             </OwedTotal>
             <OwedTotal label={t('supply.owed.expectedShare')} attr="expected">
-              <Ltr>{expectedShareText(owed, owed.total, t)}</Ltr>
+              <FigureValue value={expectedShareText(owed, owed.total, t)} />
             </OwedTotal>
           </dl>
           {!owed.expectedAvailable && <p className="text-xs text-muted-foreground">{t('supply.owed.expectedOffNote')}</p>}
@@ -152,8 +163,7 @@ function OwedTotal({ label, attr, children }: { label: string; attr: string; chi
 }
 
 function OwedTable({ by, owed, figures, t }: { by: 'warehouse' | 'region' | 'category'; owed: CcSupplyOwed; figures: readonly CcSupplyOwedFigure[]; t: CcT }) {
-  const nameOf = (key: string): ReactNode =>
-    by === 'warehouse' ? <Ltr>{key}</Ltr> : <bdi>{by === 'region' ? regionName(key, t) : categoryName(key, t)}</bdi>
+  const name = (key: string): ReactNode => (by === 'warehouse' ? <Ltr>{key}</Ltr> : <bdi>{nameOf(by, key, t)}</bdi>)
   return (
     <div className="flex flex-col gap-1" data-cc-supply-owed-by={by}>
       <h3 className="text-sm font-semibold text-foreground">{t(`supply.owed.by.${by}`)}</h3>
@@ -171,11 +181,11 @@ function OwedTable({ by, owed, figures, t }: { by: 'warehouse' | 'region' | 'cat
           {figures.map((f) => (
             <tr key={f.key} className="border-b border-border/40" data-cc-supply-owed-row={f.key}>
               <th scope="row" className="py-1 text-start font-normal">
-                {nameOf(f.key)}
+                {name(f.key)}
               </th>
               <Num>{count(f.units)}</Num>
               <Num>{sar(f.value, t)}</Num>
-              <Num>{expectedShareText(owed, f, t)}</Num>
+              <FigureCell value={expectedShareText(owed, f, t)} />
             </tr>
           ))}
         </tbody>

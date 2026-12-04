@@ -8,17 +8,18 @@ import Field from '@/core/ui/Field'
 import Ltr from '@/core/ui/Ltr'
 import Select from '@/core/ui/Select'
 import { fsi } from '@/core/util/bidi'
-import { count, percent } from './format'
+import { count } from './format'
 import type { CcT } from './lang'
 import PageFrame from './PageFrame'
 import QueryState from './QueryState'
 import { CcBand } from './reach'
 import { supplyRoomQuery, supplySeriesQuery, supplyStoresQuery } from './supply-api'
 import SupplyLine from './SupplyLine'
-import { InboundSection, OwedSection, ShortagesSection, SupplyCards } from './SupplySections'
+import { FigureValue, InboundSection, OwedSection, ShortagesSection, SupplyCards } from './SupplySections'
 import {
+  asNumber,
   cardsToDraw,
-  categoryName,
+  isRestricted,
   isSwitchedOff,
   lineFromValue,
   lineOf,
@@ -26,10 +27,12 @@ import {
   lineRows,
   lineValue,
   openOf,
+  nameOf,
   reasonRows,
-  regionName,
   sectionsOf,
+  shareText,
   subjectName,
+  type SupplyFigureText,
   withLine,
   withOpen,
 } from './supply-view'
@@ -86,7 +89,7 @@ function Room({ lang, t }: { lang: CcLang; t: CcT }) {
 }
 
 function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT }) {
-  const restricted = !!room.band
+  const restricted = isRestricted(room)
   const sections = sectionsOf(room)
   return (
     <div className="flex flex-col gap-6" data-cc-supply>
@@ -123,20 +126,17 @@ function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT 
   )
 }
 
-/** One figure of a tile: its words, its value. */
-function Figure({ label, value, attr }: { label: string; value: string; attr: string }) {
+/** One figure of a tile: its words, its value isolated by kind. */
+function Figure({ label, value, attr }: { label: string; value: SupplyFigureText; attr: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2" data-cc-supply-figure={attr}>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular-nums text-foreground">
-        <Ltr>{value}</Ltr>
+        <FigureValue value={value} />
       </dd>
     </div>
   )
 }
-
-/** A share, or "nothing judged" when the server sends none (never 0%). */
-const share = (value: number | null | undefined, t: CcT): string => (typeof value === 'number' ? percent(value, t) : t('supply.notJudged'))
 
 /**
  * A warehouse's (or the chain's) tile: lines sent in full and units sent with their 28-day figures beside them, the
@@ -149,17 +149,17 @@ function Tile({ title, machine = false, level, kind, t }: { title: string; machi
       <h3 className="mb-2 font-semibold text-foreground">{machine ? <Ltr>{title}</Ltr> : title}</h3>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
         <span className="text-2xl font-semibold tabular-nums text-foreground" data-cc-supply-share>
-          <Ltr>{share(level.linesShare, t)}</Ltr>
+          <FigureValue value={shareText(level.linesShare, t)} />
         </span>
         <span className="text-xs text-muted-foreground">{t('supply.tile.linesShare')}</span>
       </div>
       <dl className="flex flex-col gap-1">
-        <Figure attr="units" label={t('supply.tile.unitsShare')} value={share(level.unitsShare, t)} />
-        <Figure attr="lines28" label={t('supply.tile.lines28')} value={share(d28?.linesShare, t)} />
-        <Figure attr="units28" label={t('supply.tile.units28')} value={share(d28?.unitsShare, t)} />
-        <Figure attr="asked" label={t('supply.tile.asked')} value={count(level.asked)} />
-        <Figure attr="notSent" label={t('supply.tile.notSent')} value={count(level.notSent)} />
-        <Figure attr="pending" label={t('supply.tile.pending')} value={count(level.pending)} />
+        <Figure attr="units" label={t('supply.tile.unitsShare')} value={shareText(level.unitsShare, t)} />
+        <Figure attr="lines28" label={t('supply.tile.lines28')} value={shareText(d28?.linesShare, t)} />
+        <Figure attr="units28" label={t('supply.tile.units28')} value={shareText(d28?.unitsShare, t)} />
+        <Figure attr="asked" label={t('supply.tile.asked')} value={asNumber(count(level.asked))} />
+        <Figure attr="notSent" label={t('supply.tile.notSent')} value={asNumber(count(level.notSent))} />
+        <Figure attr="pending" label={t('supply.tile.pending')} value={asNumber(count(level.pending))} />
       </dl>
     </article>
   )
@@ -199,7 +199,7 @@ function Reasons({ level, t }: { level: CcSupplyLevel; t: CcT }) {
 /** The 13-week line and its switch: the chain, a warehouse (head office only), a region or a category. */
 function SeriesSection({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT }) {
   const [params, setParams] = useSearchParams()
-  const choice = lineOf(params, !!room.band)
+  const choice = lineOf(params, isRestricted(room))
   const series = useQuery(supplySeriesQuery(choice.by, choice.key))
   const rows = lineRows(series.data)
   const gaps = rows.filter((r) => r.state !== 'ran').length
@@ -244,12 +244,18 @@ function SeriesSection({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t:
 
 /** The columns every service-level table shares, after its name column. */
 function LevelCells({ level, t }: { level: CcSupplyLevel; t: CcT }) {
-  const cells = [share(level.linesShare, t), share(level.unitsShare, t), count(level.asked), count(level.notSent), count(level.pending)]
+  const cells = [
+    shareText(level.linesShare, t),
+    shareText(level.unitsShare, t),
+    asNumber(count(level.asked)),
+    asNumber(count(level.notSent)),
+    asNumber(count(level.pending)),
+  ]
   return (
     <>
       {cells.map((value, i) => (
         <td key={i} className="py-1 text-end tabular-nums">
-          <Ltr>{value}</Ltr>
+          <FigureValue value={value} />
         </td>
       ))}
     </>
@@ -279,7 +285,7 @@ function LevelHeads({ first, t }: { first: string; t: CcT }) {
 function GroupTable({ by, levels, lang, t }: { by: CcSupplyStoresBy; levels: readonly CcSupplyLevel[]; lang: CcLang; t: CcT }) {
   const [params, setParams] = useSearchParams()
   const open = openOf(params)
-  const nameOf = (key: string) => (by === 'region' ? regionName(key, t) : categoryName(key, t))
+  const name = (key: string) => nameOf(by, key, t)
   return (
     <section className="flex flex-col gap-2" data-cc-supply-table={by}>
       <h2 className="text-base font-semibold text-foreground">{t(`supply.table.title.${by}`)}</h2>
@@ -301,11 +307,11 @@ function GroupTable({ by, levels, lang, t }: { by: CcSupplyStoresBy; levels: rea
                       <Button
                         variant="ghost"
                         aria-expanded={isOpen}
-                        aria-label={t(isOpen ? 'supply.table.close' : 'supply.table.open', { name: fsi(nameOf(level.key)) })}
+                        aria-label={t(isOpen ? 'supply.table.close' : 'supply.table.open', { name: fsi(name(level.key)) })}
                         onClick={() => setParams(withOpen(params, { by, key: level.key }), { replace: true })}
                         data-cc-supply-open={level.key}
                       >
-                        <bdi>{nameOf(level.key)}</bdi>
+                        <bdi>{name(level.key)}</bdi>
                       </Button>
                     </th>
                     <LevelCells level={level} t={t} />

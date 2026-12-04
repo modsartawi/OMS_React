@@ -12,12 +12,18 @@ import {
   type CcSupplyBy,
   type CcSupplyCardKey,
   type CcSupplyLevel,
+  type CcSupplyOwed,
+  type CcSupplyOwedFigure,
   type CcSupplyReason,
   type CcSupplyRoom,
   type CcSupplySeries,
   type CcSupplyStoresBy,
 } from '@/core/models/command-center'
+import { percent } from './format'
 import type { CcT } from './lang'
+
+/** A reader restricted to their stores: the server sends the "your N stores" band. Such a reader gets no warehouse figure. */
+export const isRestricted = (room: Pick<CcSupplyRoom, 'band'>): boolean => !!room.band
 
 // ── The switch ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +77,7 @@ export function lineFromValue(value: string): SupplyLineChoice {
 export function lineOptions(room: CcSupplyRoom): { by: Exclude<CcSupplyBy, 'chain'>; keys: string[] }[] {
   const keysOf = (levels: readonly CcSupplyLevel[]) => levels.map((l) => l.key)
   return [
-    { by: 'warehouse' as const, keys: room.band ? [] : keysOf(room.warehouses) },
+    { by: 'warehouse' as const, keys: isRestricted(room) ? [] : keysOf(room.warehouses) },
     { by: 'region' as const, keys: keysOf(room.regions) },
     { by: 'category' as const, keys: keysOf(room.categories) },
   ].filter((group) => group.keys.length > 0)
@@ -131,15 +137,38 @@ export const regionName = (key: string, t: CcT): string =>
 /** A category as the warehouse names it; "unclassified" in the page's words. */
 export const categoryName = (key: string, t: CcT): string => (key === CC_SUPPLY_NO_CATEGORY ? t('supply.noCategory') : key)
 
+/** A subject in the page's words: the chain, a region or a category by name, a warehouse by its code. */
+export const nameOf = (by: CcSupplyBy, key: string, t: CcT): string =>
+  by === 'chain' ? t('supply.line.chain') : by === 'region' ? regionName(key, t) : by === 'category' ? categoryName(key, t) : key
+
 /** A subject of the line in the page's words. */
-export const subjectName = (choice: SupplyLineChoice, t: CcT): string =>
-  choice.by === 'chain'
-    ? t('supply.line.chain')
-    : choice.by === 'region'
-      ? regionName(choice.key, t)
-      : choice.by === 'category'
-        ? categoryName(choice.key, t)
-        : choice.key
+export const subjectName = (choice: SupplyLineChoice, t: CcT): string => nameOf(choice.by, choice.key, t)
+
+// ── A figure's kind ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A figure as the page writes it, with its kind (bidi.md "isolate by kind"): a `number` is a machine value, isolated
+ * left to right; `words` are the page's own sentence in place of a figure ("nothing judged"), isolated in their own
+ * direction. A share the server did not send is never drawn as a number.
+ */
+export interface SupplyFigureText {
+  kind: 'number' | 'words'
+  text: string
+}
+
+export const asNumber = (text: string): SupplyFigureText => ({ kind: 'number', text })
+
+/** A share, or "nothing judged" when the server sends none (never 0%). */
+export const shareText = (value: number | null | undefined, t: CcT): SupplyFigureText =>
+  typeof value === 'number' ? asNumber(percent(value, t)) : { kind: 'words', text: t('supply.notJudged') }
+
+/** The share of the owed units with an expected date; words when the promise is off or nothing is owed. */
+export const expectedShareText = (owed: CcSupplyOwed, figure: CcSupplyOwedFigure, t: CcT): SupplyFigureText =>
+  !owed.expectedAvailable
+    ? { kind: 'words', text: t('supply.owed.expectedOff') }
+    : typeof figure.expectedShare === 'number'
+      ? asNumber(percent(figure.expectedShare, t))
+      : { kind: 'words', text: t('supply.owed.nothingOwed') }
 
 // ── The stores behind a row ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -200,7 +229,7 @@ export interface SupplyCardView {
  * and so is a card with none of its known figures. A restricted reader gets none (spec 4765: owed only).
  */
 export function cardsToDraw(room: Pick<CcSupplyRoom, 'cards' | 'band'>): SupplyCardView[] {
-  if (room.band) return []
+  if (isRestricted(room)) return []
   const byKey = new Map((room.cards ?? []).map((c) => [c.key, c]))
   return CC_SUPPLY_CARDS.flatMap((key) => {
     const card = byKey.get(key)
@@ -218,7 +247,7 @@ export const cardFigureKind = (name: string): 'money' | 'share' | 'count' =>
 
 /** The sections a reader gets beyond service level: a restricted reader gets what is owed only (spec 4765). */
 export function sectionsOf(room: CcSupplyRoom): { owed: boolean; shortages: boolean; inbound: boolean } {
-  const restricted = !!room.band
+  const restricted = isRestricted(room)
   return {
     owed: !!room.owed,
     shortages: !restricted && !!room.shortages,

@@ -265,7 +265,7 @@
     "dataAsOf": "Data as of {{date}}",
     "loading": "Loading the supply room…",
     "loadFailed": "The supply room could not be loaded.",
-    "switchedOff": "The supply room is switched off. Ask an administrator to switch it on.",
+    "switchedOff": "Supply is switched off. Ask an administrator to switch it on.",
     "notAvailable": "Service level is not available for this day: no order line was judged.",
     "notJudged": "Not judged",
     "pendingNote": "Pending lines are not judged yet: they are counted as asked and left out of both shares.",

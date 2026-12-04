@@ -185,6 +185,32 @@ describe('the supply page: owed, shortages coming, inbound and the cards', () =>
     expect(draw({ room: { ...room, shortages: null, inbound: null, cards: [] } })).not.toMatch(/data-cc-supply-section="(shortages|inbound)"/)
   })
 
+  it('words standing in for a figure are isolated as words, never as a left-to-right number (bidi.md)', () => {
+    const room = fullRoomFixture()
+    const unjudged = { ...room.chain!, linesShare: null, unitsShare: null, last28Days: null }
+    room.chain = unjudged
+    room.regions = [{ ...unjudged, key: 'Center' }]
+    const owed = room.owed!
+    owed.regions = [...owed.regions, { key: 'East', lines: 0, units: 0, value: 0, expectedLines: 0, expectedUnits: 0, expectedShare: null }]
+    for (const url of [SUPPLY_PATH, `${SUPPLY_PATH}?lang=ar`]) {
+      const words = url.endsWith('ar') ? ar : en
+      const html = draw({ room, url })
+      // The tile, its figures and the region table: "nothing judged" in its own direction.
+      expect(html).toContain(`<bdi>${words.supply.notJudged}</bdi>`)
+      expect(html).not.toContain(`<bdi dir="ltr">${words.supply.notJudged}</bdi>`)
+      // A figure with nothing owed: the words, as words; the numbers beside it stay machine values.
+      expect(sectionOf(html, 'owed')).toContain(`<bdi>${words.supply.owed.nothingOwed}</bdi>`)
+      expect(html).not.toContain(`<bdi dir="ltr">${words.supply.owed.nothingOwed}</bdi>`)
+      if (words === en) expect(sectionOf(html, 'owed')).toMatch(/<bdi dir="ltr">\d[\d.,]*%<\/bdi>/)
+    }
+    // Expected dates switched off: the words, isolated as words, in the total and every row.
+    const off = fullRoomFixture()
+    off.owed = { ...off.owed!, expectedAvailable: false }
+    const html = draw({ room: off })
+    expect(sectionOf(html, 'owed')).toContain(`<bdi>${en.supply.owed.expectedOff}</bdi>`)
+    expect(html).not.toContain(`<bdi dir="ltr">${en.supply.owed.expectedOff}</bdi>`)
+  })
+
   it('Arabic and English, right to left', () => {
     const html = draw({ url: `${SUPPLY_PATH}?lang=ar` })
     expect(html).toMatch(/^<div dir="rtl" lang="ar"/)

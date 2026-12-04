@@ -86,10 +86,13 @@ describe('the supply room', () => {
     expect(offersLeaf(['Analytics:03'], false)).toBe(false)
   })
 
-  it('with the supply room switch off the page says so', () => {
+  it('with the Supply switch off the page says so, by its name', () => {
     const html = draw({ room: notFound(), series: null })
     expect(html).toContain('data-cc-supply-off')
     expect(html).toContain(en.supply.switchedOff)
+    // The page is called Supply, not "the supply room" (spec 4765).
+    expect(en.supply.switchedOff).toMatch(/^Supply is switched off\./)
+    expect(ar.supply.switchedOff).toMatch(/^التوريد متوقف\./)
     expect(html).not.toContain('data-cc-supply-tile')
     const arabic = draw({ room: notFound(), series: null, url: `${SUPPLY_PATH}?lang=ar` })
     expect(arabic).toContain(ar.supply.switchedOff)

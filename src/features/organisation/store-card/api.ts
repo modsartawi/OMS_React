@@ -3,6 +3,7 @@
  * gated `StoreCard:03` on the server, the save `StoreCard:02` (a bare 403 otherwise).
  */
 import { api } from '@/core/api'
+import type { ListKind, ListValue } from './card-fields'
 
 /** One store as the card shows it: its card, or - before its first save (`hasCard: false`) - OMS's `StoreArea` values. */
 export interface StoreCardView {
@@ -11,12 +12,51 @@ export interface StoreCardView {
   closed: boolean
   hasCard: boolean
   regionAreaName: string
+  // Ticket 4686: the rest of the card (OMS `StoreArea`'s store-card columns with a reader) and the Store fields it owns.
+  region: string
+  ksaRegion: string
+  city: string
+  storeAddress: string
+  country: string
+  networkID: string
+  storeType: string
+  storeSubType: string
+  storeClinicType: string
+  wasfatyRefill: boolean
+  salesOrganization: string
+  documentCurrency: string
+  bmStore: string
+  address1: string
+  address2: string
+  phone1: string
+  phone2: string
 }
 
-/** A save: each field is the whole new value. Later tickets (4686…) add the rest of the card's fields here. */
+/**
+ * A save: each field sent is the whole new value; a field left out is left as it is (ticket 4686), so a save carries only
+ * what changed. `name` is the store's name (`Store.Description`).
+ */
 export interface StoreCardSave {
   storeCode: string
-  regionAreaName: string
+  regionAreaName?: string
+  name?: string
+  address1?: string
+  address2?: string
+  phone1?: string
+  phone2?: string
+  region?: string
+  ksaRegion?: string
+  city?: string
+  storeAddress?: string
+  country?: string
+  networkID?: string
+  storeType?: string
+  storeSubType?: string
+  storeClinicType?: string
+  wasfatyRefill?: boolean
+  salesOrganization?: string
+  documentCurrency?: string
+  bmStore?: string
 }
 
 export interface StoreCardSaveResult {
@@ -36,6 +76,14 @@ export const storeCardApi = {
   },
   save(body: StoreCardSave): Promise<StoreCardSaveResult> {
     return api.post<StoreCardSaveResult>('StoreCardWeb/Card', body)
+  },
+  /** Ticket 4686: every managed-list value, retired ones flagged (`StoreCard:03`). */
+  lists(): Promise<ListValue[]> {
+    return api.get<ListValue[]>('StoreCardWeb/Lists')
+  },
+  /** Ticket 4686: adds a value to a list - or makes a retired one active again (`StoreCard:02`). */
+  addListValue(kind: ListKind, value: string): Promise<ListValue> {
+    return api.post<ListValue>('StoreCardWeb/ListValue', { kind, value })
   },
 }
 

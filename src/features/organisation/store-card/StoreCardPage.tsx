@@ -10,12 +10,13 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { STORE_CARD_KEY, storeCardApi, type StoreCardSave } from './api'
+import type { ListKind } from './card-fields'
 import CardForm from './CardForm'
 import { storeCardQueryFromParams, storeCardQueryToParams } from './store-card-url'
 
 /**
- * The store card (BackOffice spec 4682; ticket 4685 the tracer): the store list with search, and one store's card - its
- * region area this slice. Behind `canViewStoreCard` (`StoreCard:03`, every organisation role and the card editor) on the
+ * The store card (BackOffice spec 4682; ticket 4685 the tracer, 4686 every field): the store list with search, and one
+ * store's card - its own fields, its place and its type, the list fields picked from the managed lists. Behind `canViewStoreCard` (`StoreCard:03`, every organisation role and the card editor) on the
  * one permissions answer, failing closed; the save needs `StoreCard:02` (`STORE_CARD_EDITOR`), otherwise the card is
  * read-only. Saved, the card reaches OMS's `StoreArea` through the server's compatibility writer.
  */
@@ -44,6 +45,21 @@ function StoreCards() {
     queryKey: [...STORE_CARD_KEY, 'card', query.store],
     queryFn: () => storeCardApi.card(query.store ?? ''),
     enabled: query.store != null,
+  })
+  // Ticket 4686: the managed lists (region, KSA region, city, network, store type), and adding a value to one.
+  const lists = useQuery({
+    queryKey: [...STORE_CARD_KEY, 'lists'],
+    queryFn: () => storeCardApi.lists(),
+  })
+  const addListValue = useMutation({
+    mutationFn: ({ kind, value }: { kind: ListKind; value: string; picked: (value: string) => void }) =>
+      storeCardApi.addListValue(kind, value),
+    onSuccess: (added, { picked }) => {
+      void client.invalidateQueries({ queryKey: [...STORE_CARD_KEY, 'lists'] })
+      picked(added.value)
+      toast.success(t('card.valueAdded', { value: added.value }))
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, t('card.addValueFailed'))),
   })
   const save = useMutation({
     mutationFn: (body: StoreCardSave) => storeCardApi.save(body),
@@ -91,10 +107,13 @@ function StoreCards() {
       <section className="min-w-0">
         {query.store == null && <p className="text-sm text-muted-foreground">{t('card.pick')}</p>}
         {card.isError && <ErrorBanner title={t('card.loadFailed')} message={apiErrorMessage(card.error, '')} />}
+        {lists.isError && <ErrorBanner title={t('card.listsFailed')} message={apiErrorMessage(lists.error, '')} />}
         {card.data && (
           <CardForm
-            key={`${card.data.storeCode}|${card.data.regionAreaName}|${card.data.hasCard}`}
+            key={JSON.stringify(card.data)}
             card={card.data}
+            lists={lists.data ?? []}
+            onAddListValue={(kind, value, picked) => addListValue.mutate({ kind, value, picked })}
             canEdit={canEdit}
             saving={save.isPending}
             onSave={(body) => save.mutate(body)}

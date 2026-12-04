@@ -21,7 +21,6 @@
   "card": {
     "pick": "Pick a store to see its card.",
     "loadFailed": "The card could not be loaded.",
-    "regionAreaName": "Region area",
     "unsaved": "No card has been saved for this store yet: these are OMS's current values. Saving creates its card.",
     "viewer": "You can read this card. Only a store card editor can change it.",
     "save": "Save",
@@ -29,6 +28,43 @@
     "saved": "The card is saved.",
     "unchanged": "Nothing changed.",
     "onSaveFailed": "The card is saved, but OMS was not updated now. Tonight's run will update it.",
-    "saveFailed": "The card could not be saved."
+    "saveFailed": "The card could not be saved.",
+    "group": {
+      "store": "The store",
+      "place": "Where it is",
+      "type": "What it is"
+    },
+    "field": {
+      "name": "Name",
+      "address1": "Address",
+      "address2": "Address (second line)",
+      "phone1": "Phone",
+      "phone2": "Second phone",
+      "region": "Region",
+      "ksaRegion": "KSA region",
+      "city": "City",
+      "regionAreaName": "Region area",
+      "storeAddress": "Street address (OMS)",
+      "country": "Country",
+      "networkID": "Network",
+      "storeType": "Store type",
+      "storeSubType": "Subtype",
+      "storeClinicType": "Clinic type",
+      "wasfatyRefill": "Wasfaty refill",
+      "salesOrganization": "Sales organisation",
+      "documentCurrency": "Currency",
+      "bmStore": "Legacy store key"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "none": "(none)",
+    "retired": "retired",
+    "unlisted": "not in the list",
+    "newValue": "New value",
+    "addValue": "Add",
+    "addValueTo": "Add a value to the {{list}} list",
+    "valueAdded": "{{value}} is added to the list.",
+    "addValueFailed": "The value could not be added.",
+    "listsFailed": "The lists could not be loaded."
   }
 }

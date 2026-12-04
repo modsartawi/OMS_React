@@ -141,6 +141,8 @@ export interface TransferTripDay {
   region: string;
   /** The case asked for; '' = every case. */
   case?: string;
+  /** BackOffice 4753: the dead-stock case is switched on (`DemandPlanning:Transfers:DeadStock`). Absent from an older server. */
+  deadStock?: boolean;
   nightStatus: string;
   nightError: string;
   count: number;
@@ -148,4 +150,64 @@ export interface TransferTripDay {
   proposed: number;
   value: number;
   trips: TransferTrip[];
+}
+
+/** BackOffice 4753: how a transfer's quantity sold at the receiver within eight weeks of its receipt reads. */
+export const MEASURE_READINGS = ["sold", "onshelf", "notreceived"] as const;
+
+/** One item of a measured trip. `soldQty` is the receiver's whole sales of the item in the window; it may exceed `receivedQty`. */
+export interface MeasuredLine {
+  item: string;
+  receivedQty: number;
+  soldQty: number;
+  /** 0..1 (sold / received, capped). */
+  share: number;
+  reading: string;
+}
+
+/** One measured trip (BackOffice 4753). `soldQty` is the units of the transfer sold, capped per line. */
+export interface MeasuredTrip {
+  tripId: string;
+  day: string;
+  case: string;
+  giver: string;
+  receiver: string;
+  region: string;
+  receivedAt: string | null;
+  receiptDocument: string;
+  windowFrom: string | null;
+  windowTo: string | null;
+  measuredAt: string | null;
+  receivedQty: number;
+  soldQty: number;
+  share: number;
+  reading: string;
+  lines: MeasuredLine[];
+}
+
+/** A case's measured totals. */
+export interface MeasuredTotal {
+  case: string;
+  trips: number;
+  lines: number;
+  receivedQty: number;
+  soldQty: number;
+  share: number;
+  sold: number;
+  onShelf: number;
+  notReceived: number;
+}
+
+/** `GET DemandPlanning/Transfers/Measured?from=&to=&store=&case=` (BackOffice 4753). `from`/`to` = the days measured. */
+export interface TransferMeasured {
+  from: string;
+  to: string;
+  store: string;
+  case: string;
+  /** The newest measure week's: waiting, running, done, failed. */
+  status: string;
+  error: string;
+  count: number;
+  totals: MeasuredTotal[];
+  trips: MeasuredTrip[];
 }

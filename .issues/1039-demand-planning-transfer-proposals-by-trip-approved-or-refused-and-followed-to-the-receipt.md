@@ -78,3 +78,18 @@ stub** until BackOffice 4753 lands.
   `fsi` in toasts and the dialog title). Not seen rendered live, so the box stays open for the live walk.
 - Help: BackOffice branch `w1039-help` (from `spec4717`): `14-demand-planning.md#proposals` and `99-whats-new.md`,
   both languages.
+
+**2026-12-05, second pass (branch `w1039b`): the measured tab and the dead-stock switch** (BackOffice 4753 merged)
+- **Measured after 8 weeks** is wired to `GET DemandPlanning/Transfers/Measured?from=&to=&store=` (`MeasuredTab.tsx`, pure
+  `measured.ts`, `transfersApi.measured`, wire types `TransferMeasured` / `MeasuredTrip` / `MeasuredLine` / `MeasuredTotal`). It shows
+  the days measured (empty = the server's 12 weeks), the newest measure week's problem (failed, or waiting with an error), totals by
+  case (share sold, units, trips sold / on the shelf / not received), and a card per trip: received when and the receipt, the sales
+  window, the share and its reading, and per item received, sold in 8 weeks, share and reading. A sold figure above the received
+  quantity is marked (the receiver's whole sales; the share counts the line in full). The page's store narrows it; a 404 says
+  switched off.
+- **Dead stock switched off**: the trips day view's `deadStock` is read (`deadStockOff`): `false` or a 404 says "switched off" on
+  the tab and in its body; an older server that does not send it is taken as on. The empty text is now plainly "No dead-stock
+  trips this day." The open point above is closed.
+- Proof: `runs/measured.test.ts` (the switch, the share as a percentage, the week's problem, sold beyond received);
+  `proposals-i18n.test.ts` now covers the measured keys. Typecheck, lint and the full vitest green. Help: BackOffice `w1039b-help`.
+- Still left: the live walk (the page and the measured tab not seen rendered; Arabic RTL box open).

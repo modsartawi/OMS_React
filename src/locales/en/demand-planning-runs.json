@@ -571,11 +571,10 @@
       "measured": "Measured after 8 weeks"
     },
     "deadstockOff": "Dead-stock proposals are switched off on this server.",
-    "measuredSoon": "Not yet available: the share of each transfer the receiving store sold within eight weeks comes with a later release.",
     "loading": "Reading the trips…",
     "empty": {
       "shortage": "No shortage trips this day.",
-      "deadstock": "No dead-stock trips this day. None are made while the dead-stock switch is off.",
+      "deadstock": "No dead-stock trips this day.",
       "approved": "No approved trips this day."
     },
     "failedTitle": "The trips could not be read",
@@ -666,6 +665,41 @@
       "minimum": "A trip must be worth more than its trip cost and the region's minimum; a trip below it is shown for information only.",
       "excluded": "Excluded material groups are left out.",
       "deadstock": "Shortages are served first; dead stock is moved only to a store that sells the item."
+    },
+    "measured": {
+      "from": "Measured from",
+      "to": "Measured to",
+      "note": "Each received transfer is measured once, eight weeks after its receipt: the share of its quantity the receiving store sold. Empty days: the last 12 weeks.",
+      "off": "Store transfers are switched off on this server.",
+      "failedTitle": "The measured transfers could not be read",
+      "week": {
+        "failed": "The last measure week failed:",
+        "waiting": "The last measure week is waiting:"
+      },
+      "empty": "No transfer was measured in these days.",
+      "case": {
+        "shortage": "Shortage",
+        "deadstock": "Dead stock"
+      },
+      "totalShare": "<p>{{share}}</p>% sold: <s>{{sold}}</s> of <r>{{received}}</r> units received",
+      "totalTrips": "<t>{{trips}}</t> trips: <s>{{sold}}</s> sold, <o>{{onShelf}}</o> still on the shelf, <n>{{notReceived}}</n> not received",
+      "title": "Store <g>{{giver}}</g> gave to store <r>{{receiver}}</r>",
+      "received": "received <a>{{at}}</a> (receipt <d>{{doc}}</d>)",
+      "window": "sales from <f>{{from}}</f> to <t>{{to}}</t>",
+      "share": "<p>{{share}}</p>% sold (<s>{{sold}}</s> of <r>{{received}}</r>)",
+      "percent": "<p>{{share}}</p>%",
+      "reading": {
+        "sold": "Sold",
+        "onshelf": "Still on the shelf",
+        "notreceived": "Not received"
+      },
+      "col": {
+        "received": "Received",
+        "sold": "Sold in 8 weeks",
+        "share": "Share sold",
+        "reading": "Reading"
+      },
+      "soldBeyond": "A sold figure above the quantity received is the store's whole sales of the item in the eight weeks; the share counts the transfer as sold in full."
     }
   }
 }

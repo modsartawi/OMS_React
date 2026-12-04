@@ -8,6 +8,7 @@
 import { api } from "@/core/api";
 import type {
   TransferDay,
+  TransferMeasured,
   TransferTrip,
   TransferTripDay,
 } from "@/core/models/demand-planning-transfers";
@@ -66,5 +67,20 @@ export const transfersApi = {
         reason: reason.trim(),
       }),
     );
+  },
+
+  /**
+   * oms 1039 — `GET DemandPlanning/Transfers/Measured?from=&to=&store=&case=` (BackOffice 4753): the trips measured in
+   * the days asked (default: the 12 weeks to today), newest first, with their lines and the totals by case.
+   */
+  async measured(
+    query: { from?: string; to?: string; store?: string; case?: "shortage" | "deadstock" } = {},
+  ): Promise<TransferMeasured> {
+    const answer = await api.get<TransferMeasured>("DemandPlanning/Transfers/Measured", query);
+    return {
+      ...answer,
+      totals: answer?.totals ?? [],
+      trips: (answer?.trips ?? []).map((t) => ({ ...t, lines: t.lines ?? [] })),
+    };
   },
 };

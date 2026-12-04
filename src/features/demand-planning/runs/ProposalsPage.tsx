@@ -29,6 +29,8 @@ import type { Severity } from "@/core/ui/severity";
 import { fsi } from "@/core/util/bidi";
 import { expectedOf } from "./delivery";
 import { daysOfCover } from "./transfers";
+import MeasuredTab from "./MeasuredTab";
+import { deadStockOff } from "./measured";
 import { num } from "./DpGrid";
 import {
   PROPOSAL_TABS,
@@ -72,7 +74,7 @@ const timeOf = (value: string | null | undefined): string =>
  * Demand planning — transfer proposals (oms 1039, BackOffice spec 4717): the night's trips from a giving store to a
  * receiving store, by case (shortage; dead stock, behind its own switch), approved or refused with a reason, and followed
  * through DRS to the receipt. Routes: BackOffice 4749 (trips), 4752 (`case=`), 4750 (approve, refuse, one trip). The
- * measured tab waits for BackOffice 4753.
+ * measured tab is BackOffice 4753's (`MeasuredTab`).
  *
  * Behind `DemandPlanningTransfers:01`; Approve and Refuse with `:02`. Every route is absent (404) while the transfers
  * switch is off.
@@ -135,7 +137,7 @@ function Proposals() {
     !tabChosen && opened.data ? tabOfTrip(opened.data) : target.tab;
 
   const switchedOff = transfersAbsent(shortage.error);
-  const deadOff = transfersAbsent(deadstock.error);
+  const deadOff = deadStockOff(deadstock.data, deadstock.error);
   const shortageTrips = shortage.data?.trips ?? [];
   const deadTrips = deadstock.data?.trips ?? [];
   const trips = tabTrips(tab, shortageTrips, deadTrips);
@@ -298,9 +300,7 @@ function Proposals() {
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[3_1_34rem] flex-col gap-4">
           {tab === "measured" ? (
-            <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground" data-dp-proposals-measured="">
-              {t("proposals.measuredSoon")}
-            </p>
+            <MeasuredTab store={filter.store} />
           ) : tab === "deadstock" && deadOff ? (
             <p className="text-sm text-muted-foreground" data-dp-proposals-dead-off="">
               {t("proposals.deadstockOff")}

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import en from "@/locales/en/demand-planning-runs.json";
 import ar from "@/locales/ar/demand-planning-runs.json";
-import { TRIP_STATES } from "@/core/models/demand-planning-transfers";
+import { MEASURE_READINGS, TRIP_STATES } from "@/core/models/demand-planning-transfers";
 import { PROPOSAL_TABS } from "./proposals";
 
 const get = (locale: unknown, key: string) =>
@@ -28,6 +28,14 @@ const KEYS = [
   ...["none", "waiting", "running", "done", "failed"].map((s) => `proposals.nightStatus.${s}`),
   ...["one", "two", "three", "four"].map((s) => `proposals.onApproval.${s}`),
   ...["keeps", "cover", "pairs", "minimum", "excluded", "deadstock"].map((r) => `proposals.rules.${r}`),
+  // BackOffice 4753: the measured tab.
+  ...MEASURE_READINGS.map((r) => `proposals.measured.reading.${r}`),
+  ...["shortage", "deadstock"].map((c) => `proposals.measured.case.${c}`),
+  ...["failed", "waiting"].map((w) => `proposals.measured.week.${w}`),
+  ...["received", "sold", "share", "reading"].map((c) => `proposals.measured.col.${c}`),
+  ...["from", "to", "note", "off", "failedTitle", "empty", "totalShare", "totalTrips", "title", "received", "window", "share", "soldBeyond"].map(
+    (k) => `proposals.measured.${k}`,
+  ),
   "menu.transfers",
   "menu.proposals",
 ];

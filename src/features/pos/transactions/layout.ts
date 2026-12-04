@@ -3,8 +3,8 @@
  * three-column workbench — the connected rail at the start, the header card and tabs in the centre, the till's audit
  * timeline pinned at the end. Below 1280 px the end column folds into an **Audit** tab. Pure; the page measures.
  *
- * 1014 adds its tabs (Returns, Insurance, Receipt, Integrations, Raw behind `canSeeRaw`) to `CONSOLE_TABS` and to
- * `consoleTabs`, before Audit; this slice's four are the ones the 4696 door already serves.
+ * Ticket 1014 adds Returns, Insurance (only when insured), Receipt, Integrations and Raw (only with `canSeeRaw`), before
+ * Audit.
  */
 
 /** The width at which the timeline column is shown beside the centre; narrower, it is a tab. */
@@ -17,12 +17,25 @@ export interface ConsoleLayout {
 
 export const consoleLayout = (width: number): ConsoleLayout => ({ timeline: width >= FOLD_BELOW_PX ? 'column' : 'tab' })
 
-export const CONSOLE_TABS = ['overview', 'lines', 'conditions', 'tenders', 'audit'] as const
+export const CONSOLE_TABS = ['overview', 'lines', 'conditions', 'tenders', 'returns', 'insurance', 'receipt', 'integrations', 'raw', 'audit'] as const
 export type ConsoleTab = (typeof CONSOLE_TABS)[number]
 
+/** What the tab strip depends on besides the width (ticket 1014). */
+export interface TabOptions {
+  /** The transaction carries an insurance claim: the Insurance tab is shown only then. */
+  insured: boolean
+  /** `PosTransactionConsole:06` (`./access` `canSeeRaw`): the Raw tab is shown only then. The door refuses regardless. */
+  canSeeRaw: boolean
+}
+
 /** The tabs this screen offers, in order. */
-export function consoleTabs(layout: ConsoleLayout): ConsoleTab[] {
-  return CONSOLE_TABS.filter((tab) => (tab === 'audit' ? layout.timeline === 'tab' : true))
+export function consoleTabs(layout: ConsoleLayout, options: TabOptions): ConsoleTab[] {
+  return CONSOLE_TABS.filter((tab) => {
+    if (tab === 'audit') return layout.timeline === 'tab'
+    if (tab === 'insurance') return options.insured
+    if (tab === 'raw') return options.canSeeRaw
+    return true
+  })
 }
 
 /** The address's tab when the screen offers it; otherwise the first. */

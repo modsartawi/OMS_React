@@ -7,19 +7,22 @@ import Chip from '@/core/ui/Chip'
 import { consoleKey } from './api'
 import AuditTimeline from './AuditTimeline'
 import ConditionsTab from './ConditionsTab'
+import InsuranceTab from './InsuranceTab'
+import IntegrationsTab from './IntegrationsTab'
 import { resolveTab, type ConsoleTab } from './layout'
 import LinesTab from './LinesTab'
 import OverviewTab from './OverviewTab'
+import RawTab from './RawTab'
+import ReceiptTab from './ReceiptTab'
+import ReturnsTab from './ReturnsTab'
 import TendersTab from './TendersTab'
 import type { ConsoleAnswer } from './wire'
 
 /**
  * The console's tabs (ticket 1013), the sync console's `StoreTabs` shape: `?tab=` is the open tab (an unknown or withheld
  * one falls back to Overview), switching REPLACES the history entry, and only the open tab's panel is mounted. **Refresh**
- * sits at the strip's end and re-reads the transaction (one door serves every tab of this slice).
- *
- * 🔌 1014 adds Returns, Insurance, Receipt, Integrations and Raw (`canSeeRaw`) here: its tab ids in `./layout`, its words in
- * `tabs.*`, and one branch each below.
+ * sits at the strip's end and re-reads the transaction: the console door serves every tab but Raw, whose own door
+ * (`…/Raw`, ticket 1014) is read only while its tab is open, under the console's key, so Refresh re-reads it too.
  */
 export default function ConsoleTabs({ c, tabs }: { c: ConsoleAnswer; tabs: readonly ConsoleTab[] }) {
   const { t } = useTranslation('pos-transactions')
@@ -37,12 +40,19 @@ export default function ConsoleTabs({ c, tabs }: { c: ConsoleAnswer; tabs: reado
     setSearchParams(next, { replace: true, state: location.state })
   }
 
-  const count: Partial<Record<ConsoleTab, number>> = { lines: c.lines.length, conditions: c.conditions.length, tenders: c.tenders.length }
+  const count: Partial<Record<ConsoleTab, number>> = {
+    lines: c.lines.length,
+    conditions: c.conditions.length,
+    tenders: c.tenders.length,
+    returns: c.returns.returns.length || undefined,
+    integrations: c.integrations.attempts.length,
+    audit: c.audit.length,
+  }
 
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card" data-pos-tabs={tabs.join(' ')}>
       <div className="flex items-center gap-2 border-b border-border/60 pe-3">
-        <div role="tablist" aria-label={t('tabs.label')} className="flex min-w-0 flex-1 gap-1 overflow-x-auto px-3 py-1.5">
+        <div role="tablist" aria-label={t('tabs.label')} className="flex min-w-0 flex-1 flex-wrap gap-1 px-3 py-1.5">
           {tabs.map((tab) => (
             <Chip key={tab} variant="tab" on={open === tab} id={`pos-trx-tab-${tab}`} aria-controls={TAB_PANEL_ID} onClick={() => select(tab)} data-tab={tab}>
               {t(`tabs.${tab}`)}
@@ -64,6 +74,16 @@ export default function ConsoleTabs({ c, tabs }: { c: ConsoleAnswer; tabs: reado
           <ConditionsTab c={c} />
         ) : open === 'tenders' ? (
           <TendersTab c={c} />
+        ) : open === 'returns' ? (
+          <ReturnsTab c={c} />
+        ) : open === 'insurance' ? (
+          <InsuranceTab c={c} />
+        ) : open === 'receipt' ? (
+          <ReceiptTab c={c} />
+        ) : open === 'integrations' ? (
+          <IntegrationsTab c={c} />
+        ) : open === 'raw' ? (
+          <RawTab transactionId={c.header.transactionId} />
         ) : (
           <AuditTimeline c={c} />
         )}

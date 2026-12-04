@@ -215,6 +215,9 @@ hungerstation/promotions 0
 hungerstation/stores 1
   src/features/hungerstation/stores/SyncLogsDrawer.tsx button: grid-cell action (a sync log row's Open lines), restyled in place
 
+pos/transactions 1
+  src/features/pos/transactions/AuditTimeline.tsx button: hour-strip cell picker (aria-pressed, scrolls the timeline to its hour; the sync console's HourStrip look, spec 4695 ticket 1014)
+
 stock/hybris-materials 0
 
 stock/hybris-pushes 0

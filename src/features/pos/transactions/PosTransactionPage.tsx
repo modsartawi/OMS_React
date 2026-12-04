@@ -4,8 +4,9 @@ import { Link, useLocation, useParams } from 'react-router'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { apiErrorMessage, ApiError } from '@/core/api'
 import ErrorBanner from '@/core/ui/ErrorBanner'
+import { usePermissions } from '@/core/permissions'
 import ScreenGate from '@/core/ui/ScreenGate'
-import { canViewPosTransactions } from './access'
+import { canSeeRaw, canViewPosTransactions } from './access'
 import { consoleKey, posTransactionsApi } from './api'
 import AuditTimeline from './AuditTimeline'
 import ConnectedRail from './ConnectedRail'
@@ -19,7 +20,8 @@ import type { ConsoleAnswer } from './wire'
 /**
  * **One POS transaction** (ticket 1013; BackOffice spec 4695, door 4696 `GET PosTransactionConsole/{transactionId}`), in
  * the owner's **layout B**: the connected rail at the start (1015), the header card and the tabs in the centre, the till's
- * audit timeline pinned at the end (1014) — folded into an Audit tab below 1280 px (`./layout`).
+ * audit timeline pinned at the end — folded into an Audit tab below 1280 px (`./layout`). The Insurance tab shows only on
+ * an insured transaction, Raw only with `canSeeRaw` (ticket 1014).
  *
  * Every open is audited by the server, so the door is asked once per visit and on Refresh, never behind the person's
  * back. Read-only. The View grant (`canViewPosTransactions`): the gate hides; the door refuses.
@@ -71,7 +73,8 @@ function ConsoleBody() {
 function Workbench({ c }: { c: ConsoleAnswer }) {
   const { t } = useTranslation('pos-transactions')
   const layout = consoleLayout(useViewportWidth())
-  const tabs = consoleTabs(layout)
+  const permissions = usePermissions()
+  const tabs = consoleTabs(layout, { insured: c.insurance !== null, canSeeRaw: canSeeRaw(permissions) })
   const pinned = layout.timeline === 'column'
   return (
     <div
@@ -87,7 +90,7 @@ function Workbench({ c }: { c: ConsoleAnswer }) {
         <ConsoleTabs key={c.header.transactionId} c={c} tabs={tabs} />
       </div>
       {pinned && (
-        <aside className="sticky top-3 flex max-h-[calc(100vh-8rem)] min-w-0 flex-col gap-2 self-start overflow-y-auto rounded-lg border border-border/60 bg-card p-3" data-pos-timeline="">
+        <aside className="sticky top-3 flex max-h-[calc(100vh-8rem)] min-w-0 flex-col gap-2 self-start overflow-hidden rounded-lg border border-border/60 bg-card p-3" data-pos-timeline="">
           <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t('console.auditTitle')}</h2>
           <AuditTimeline c={c} pinned />
         </aside>

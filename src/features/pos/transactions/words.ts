@@ -5,7 +5,7 @@
 import type { TFunction } from 'i18next'
 import type { Severity } from '@/core/ui/severity'
 import { formatMoney, formatMoney3 } from '@/core/util/number-format'
-import { KINDS, MATCHED_AS, ORIGINS, RETURNED_STATES, STATES, type ConsoleAnswer } from './wire'
+import { KINDS, MATCH_RULES, MATCHED_AS, ORIGINS, RETURNED_STATES, STATES, type ConsoleAnswer } from './wire'
 
 type T = TFunction
 
@@ -16,6 +16,9 @@ export const kindText = word(KINDS, 'kind')
 export const stateText = word(STATES, 'state')
 export const originText = word(ORIGINS, 'origin')
 export const returnedText = word(RETURNED_STATES, 'returned')
+
+/** The rule that tied an integration row to the transaction (door 4698 `matchedBy`); an unknown rule raw. */
+export const matchRuleText = word(MATCH_RULES, 'matchRule')
 
 /** A return, or an exchange's return leg. */
 export const isReturnKind = (kind: string) => kind === 'Return' || kind === 'ExchangeReturn'

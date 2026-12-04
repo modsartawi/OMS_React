@@ -4,7 +4,10 @@
 // (`src/features/pos/transactions/__fixtures__/door.ts`, bundled to a temp file with rolldown) in the spec's contract:
 //   GET Auth/Permissions                    → the screen keys the drive grants (`permissions-stub.mjs`)
 //   GET PosTransactionConsole?q=&store=…    → { matchedAs[], truncated, rows[] }
-//   GET PosTransactionConsole/{id}          → { header, lines[ {…, conditions[]} ], conditions[], tenders[] }
+//   GET PosTransactionConsole/{id}          → { header, lines[ {…, conditions[], picks[], ruleUnits[]} ], conditions[], tenders[],
+//                                              returns, exchange, audit[], reprints[], coupons[], insurance, deductibleGroups[],
+//                                              receipt, integrations }   (1014: the 4698 sections)
+//   GET PosTransactionConsole/{id}/Raw      → { tables[] }   (1014, :06)
 // In LTR and RTL, at 1440 and 1024 wide, it asserts:
 //   1. without the grant: no POS leaf, the denied card, no search call;
 //   2. with it: an empty box does not search; a search writes ?q=&store= and asks the door; the Matched as chip; the
@@ -12,6 +15,11 @@
 //   3. a row opens the console (layout B): the header card, the timeline pinned at 1440, folded into an Audit tab at 1024;
 //      the Lines, Conditions and Tenders tabs open by ?tab=, every line's conditions add up, the lines grid has no
 //      sideways scroll; Back returns to the same search; no page errors.
+//   4. (1014) Returns on a partly returned sale (left to refund, a card per return), on its return (the original banner)
+//      and on an exchange leg (both legs); Insurance only on the insured sale; the Receipt preview and its print history;
+//      Integrations with the rule that matched each attempt; Raw only with :06, calling …/Raw when opened; the audit
+//      timeline (pinned at 1440, the Audit tab at 1024) filtering by kind and scrolling to an hour; no sideways scroll in
+//      any tab.
 // It saves a screenshot of each state to `tools/.pos-transactions-shots/`.
 //
 //   1. run the app:  npx vite --port 5216 --strictPort
@@ -32,7 +40,7 @@ mkdirSync(SHOTS, { recursive: true })
 
 const out = join(mkdtempSync(join(tmpdir(), 'pos-trx-drive-')), 'door.mjs')
 execFileSync(process.execPath, ['node_modules/rolldown/bin/cli.mjs', 'src/features/pos/transactions/__fixtures__/door.ts', '--format', 'esm', '--file', out], { stdio: 'inherit' })
-const { TRANSACTIONS, consoleAnswer, fixture, searchAnswer } = await import(pathToFileURL(out).href)
+const { TRANSACTIONS, consoleAnswer, fixture, rawAnswer, searchAnswer } = await import(pathToFileURL(out).href)
 
 const results = []
 const check = (name, pass, detail = '') => {
@@ -63,7 +71,9 @@ async function open(dir, keys, width) {
     if (p === 'Auth/Permissions') return route.fulfill(permissions(['DocumentList:03', ...keys]))
     if (p === 'PosTransactionConsole') return route.fulfill(envelope(searchAnswer(MOBILE_ROWS, ['mobile'], url.searchParams.get('q') === '0551234567')))
     if (p.startsWith('PosTransactionConsole/')) {
-      const t = TRANSACTIONS.find((x) => x.header.transactionId === p.slice('PosTransactionConsole/'.length))
+      const [id, rest] = p.slice('PosTransactionConsole/'.length).split('/')
+      const t = TRANSACTIONS.find((x) => x.header.transactionId === id)
+      if (t && rest === 'Raw') return route.fulfill(envelope(rawAnswer(t)))
       return t ? route.fulfill(envelope(consoleAnswer(t))) : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ statusCode: 404, success: false, message: 'No such transaction.', errors: [] }) })
     }
     return route.fulfill(envelope([]))
@@ -164,6 +174,107 @@ for (const dir of ['ltr', 'rtl']) {
     check(`${dir}@${width} 3 Back returns to the same search`, back.pathname === '/pos/transactions' && back.searchParams.get('q') === '0551234567', back.search)
     check(`${dir}@${width} no page errors`, errors.length === 0, errors.join(' | '))
     await context.close()
+  }
+}
+
+// 4. ticket 1014: the new tabs and the timeline, opened by address.
+const panelFits = (page) =>
+  page.evaluate(() => {
+    const p = document.querySelector('[data-tab-panel]')
+    const over = [...p.querySelectorAll('table, [data-receipt], ol, details')].filter((e) => e.getBoundingClientRect().right > p.getBoundingClientRect().right + 1 || e.getBoundingClientRect().left < p.getBoundingClientRect().left - 1)
+    return p.scrollWidth <= p.clientWidth + 1 && over.length === 0
+  })
+const ID = (k) => fixture(k).header.transactionId
+for (const dir of ['ltr', 'rtl']) {
+  for (const width of [1440, 1024]) {
+    const tag = `${dir}@${width} 4`
+    const { context, page, errors, calls } = await open(dir, ['PosTransactionConsole:03', 'PosTransactionConsole:06'], width)
+    const go = async (k, tab) => {
+      await page.goto(`${BASE}/pos/transactions/${ID(k)}?tab=${tab}`)
+      await page.locator(`[data-tab-panel="${tab}"]`).waitFor({ timeout: 10000 })
+    }
+
+    await go('B', 'returns')
+    await page.locator('[data-left-to-refund]').first().waitFor({ timeout: 5000 })
+    const left = await page.locator('[data-left-line]').evaluateAll((rows) => rows.map((r) => `${r.getAttribute('data-left-line')}:${r.getAttribute('data-left')}`))
+    check(`${tag} returns on a sale: left to refund per line`, left.join(' ') === '1:2 2:0 3:0 4:1 5:1', left.join(' '))
+    check(`${tag} returns on a sale: a card per return`, (await page.locator('[data-return-card]').count()) === 2)
+    check(`${tag} returns: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-returns-sale.png`, fullPage: true })
+
+    await go('D', 'returns')
+    check(`${tag} returns on a return: the original banner`, (await page.locator(`[data-original-banner="${ID('B')}"]`).count()) === 1)
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-returns-return.png`, fullPage: true })
+    await page.locator(`[data-original-banner] a`).first().click()
+    await page.waitForURL((u) => u.pathname.endsWith(ID('B')), { timeout: 5000 })
+    check(`${tag} the banner opens the original`, new URL(page.url()).pathname.endsWith(ID('B')))
+
+    await go('EXR', 'returns')
+    const legs = await page.locator('[data-exchange-leg]').evaluateAll((e) => e.map((x) => x.getAttribute('data-exchange-leg')))
+    check(`${tag} an exchange shows both legs`, legs.join(' ') === 'ExchangeReturn ExchangeSale', legs.join(' '))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-returns-exchange.png`, fullPage: true })
+
+    await go('A', 'overview')
+    check(`${tag} no Insurance tab on an uninsured sale`, (await page.locator('[data-tab="insurance"]').count()) === 0)
+    check(`${tag} the Raw tab shows with :06`, (await page.locator('[data-tab="raw"]').count()) === 1)
+    await go('C', 'insurance')
+    check(`${tag} insurance: the medicines group is capped`, (await page.locator('[data-group="MED"][data-capped="yes"]').count()) === 1)
+    check(`${tag} insurance: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-insurance.png`, fullPage: true })
+
+    await go('C', 'lines')
+    await page.locator('[data-line-detail]').waitFor({ timeout: 5000 })
+    check(`${tag} lines: the open line's picks and insurance split`, (await page.locator('[data-line-picks="3"]').count()) === 1 && (await page.locator('[data-line-insurance]').count()) === 1)
+    check(`${tag} lines: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-lines-insured.png`, fullPage: true })
+
+    await go('A', 'receipt')
+    check(`${tag} receipt: the preview and the print history (original + 1 copy)`, (await page.locator('[data-receipt]').count()) === 1 && (await page.locator('[data-print-history="2"]').count()) === 1)
+    check(`${tag} receipt: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-receipt.png`, fullPage: true })
+
+    await go('F', 'integrations')
+    const rules = await page.locator('[data-matched-by]').evaluateAll((e) => [...new Set(e.map((x) => x.getAttribute('data-matched-by')))])
+    check(`${tag} integrations: every attempt says its rule`, (await page.locator('[data-attempt]').count()) === 4 && rules.join() === 'receipt', rules.join())
+    check(`${tag} integrations: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-integrations.png`, fullPage: true })
+
+    const before = calls.filter((c) => c.p.endsWith('/Raw')).length
+    await go('A', 'raw')
+    await page.locator('[data-raw-tables]').waitFor({ timeout: 5000 })
+    check(`${tag} raw: opening it calls …/Raw once`, calls.filter((c) => c.p.endsWith('/Raw')).length === before + 1)
+    check(`${tag} raw: table by table`, (await page.locator('[data-raw-table]').count()) === 18)
+    check(`${tag} raw: no sideways scroll`, await panelFits(page))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-raw.png`, fullPage: true })
+
+    // The timeline: pinned at 1440, the Audit tab at 1024.
+    if (width >= 1280) {
+      await go('F', 'overview')
+    } else {
+      await go('F', 'audit')
+    }
+    const audit = page.locator('[data-audit]').first()
+    await audit.waitFor({ timeout: 5000 })
+    check(`${tag} the timeline is ${width >= 1280 ? 'pinned' : 'the Audit tab'}`, (await audit.getAttribute('data-audit')) === (width >= 1280 ? 'pinned' : 'tab'))
+    check(`${tag} timeline: sixteen events`, (await page.locator('[data-audit-events]').getAttribute('data-audit-events')) === '16')
+    await page.locator('[data-audit-filter="supervisor"]').click()
+    check(`${tag} timeline: the supervisor chip keeps five`, (await page.locator('[data-audit-events]').getAttribute('data-audit-events')) === '5')
+    await page.locator('[data-audit-filter="money"]').click()
+    check(`${tag} timeline: the money chip keeps three`, (await page.locator('[data-audit-events]').getAttribute('data-audit-events')) === '3')
+    await page.locator('[data-hour="9"]').click()
+    check(`${tag} timeline: an hour is marked and its first event carries it`, (await page.locator('[data-hour="9"][aria-pressed="true"]').count()) === 1 && (await page.locator('[data-audit-hour="9"]').count()) === 1)
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-timeline.png`, fullPage: true })
+    check(`${tag} no page errors`, errors.length === 0, errors.join(' | '))
+    await context.close()
+
+    // Without :06 there is no Raw tab, and ?tab=raw falls back to Overview without calling the door.
+    {
+      const { context, page, calls } = await open(dir, ['PosTransactionConsole:03'], width)
+      await page.goto(`${BASE}/pos/transactions/${ID('A')}?tab=raw`)
+      await page.locator('[data-tab-panel="overview"]').waitFor({ timeout: 10000 })
+      check(`${tag} without :06: no Raw tab, no …/Raw call`, (await page.locator('[data-tab="raw"]').count()) === 0 && !calls.some((c) => c.p.endsWith('/Raw')))
+      await context.close()
+    }
   }
 }
 

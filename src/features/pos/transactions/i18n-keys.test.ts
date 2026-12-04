@@ -11,7 +11,8 @@ import ar from '@/locales/ar/pos-transactions.json'
 import { hasLocaleKey, localeAt } from '@/core/test/locale'
 import { COLUMN_IDS } from './columns'
 import { CONSOLE_TABS } from './layout'
-import { KINDS, MATCHED_AS, ORIGINS, RETURNED_STATES, STATES } from './wire'
+import { AUDIT_FILTERS } from './timeline'
+import { KINDS, MATCH_RULES, MATCHED_AS, ORIGINS, RETURNED_STATES, STATES } from './wire'
 
 const EN_PLURAL = ['_one', '_other']
 const AR_PLURAL = ['_zero', '_one', '_two', '_few', '_many', '_other']
@@ -72,6 +73,36 @@ describe('pos-transactions — the keys the screen builds exist', () => {
   const ACCESS = ['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint']
   const MONEY = ['gross', 'salesDiscount', 'promotionDiscount', 'couponDiscount', 'net', 'vat', 'grandTotal', 'refundTotal', 'tendered', 'refunded', 'change']
   const FLAGS = ['training', 'offlineRuleMode', 'promotionsSuppressed', 'loyaltyUnverified', 'tenderOverride']
+  const group = (prefix: string, keys: string[]) => keys.map((k) => `${prefix}.${k}`)
+  const TICKET_1014_KEYS = [
+    ...group('audit', ['empty', 'failed', 'filterLabel', 'hour', 'hourFailed', 'hourSupervisor', 'later', 'line', 'none', 'otp', 'register', 'strip', 'succeeded', 'supervisor']),
+    ...group('returns', [
+      'amount', 'exchangeTitle', 'item', 'left', 'leftOnOriginal', 'leftTitle', 'line', 'lineOf', 'linesTitle', 'meta', 'noLines', 'noTenders', 'none',
+      'openOriginal', 'originalBanner', 'originalLine', 'originalTender', 'pairMissing', 'qty', 'refunded', 'released', 'reservations', 'reservationsNone',
+      'reserved', 'returnLine', 'returnTender', 'returned', 'sold', 'state', 'tendersTitle', 'thisLeg',
+    ]),
+    ...group('insurance', [
+      'applied', 'approval', 'approvedAt', 'authorization', 'calculated', 'cap', 'claim', 'deductible', 'eligibility', 'facility', 'group', 'groups',
+      'invoiceTotal', 'item', 'maxPayer', 'memberCard', 'net', 'noCap', 'noGroups', 'none', 'notCovered', 'patient', 'patientId', 'patientPays',
+      'patientShare', 'payer', 'payerShare', 'perLine', 'policy', 'prescriber', 'rate', 'receivable', 'rule', 'total', 'typeAction', 'uncovered',
+      'uncoveredShort', 'vat', 'whoPays',
+    ]),
+    ...group('receipt', [
+      'base64', 'cashier', 'change', 'copyN', 'copyStamp', 'coupon', 'creditNote', 'date', 'discount', 'history', 'historyNote', 'icv', 'insurance',
+      'invoice', 'none', 'original', 'patientPays', 'qr', 'receipt', 'refund', 'taxInvoice', 'total', 'totalExVat', 'vat', 'vatNo', ...['seller', 'vatNumber', 'timestamp', 'total', 'vatTotal'].map((k) => `qrField.${k}`),
+    ]),
+    ...group('integrations', [
+      'arrival', 'attempts', 'entity', 'lag', 'lagSeconds', 'neverRecalled', 'noArrival', 'noAttempt', 'operator', 'purpose', 'recalled', 'recalls',
+      'received', 'reference', 'register', 'stamped', 'status', 'try', 'version',
+    ]),
+    ...group('raw', ['copy', 'copyAll', 'copied', 'copyFailed', 'failed', 'intro', 'noRow', 'reading']),
+    ...group('lines', [
+      'approvedQty', 'batch', 'capped', 'category', 'discount', 'exchange', 'expiry', 'group', 'gtin', 'insuranceSplit', 'isReturnLine', 'noPick',
+      'patientShare', 'patientVat', 'payerShare', 'payerVat', 'pickId', 'pickKind', 'picksTitle', 'returnedOf', 'returnsTitle', 'role', 'rsd', 'rule',
+      'ruleUnits', 'serial', 'uncovered', 'unit',
+    ]),
+    ...group('overview', ['coupons', 'integrations', 'returnable']),
+  ]
 
   it.each([
     ['en', en],
@@ -98,11 +129,16 @@ describe('pos-transactions — the keys the screen builds exist', () => {
       ...MONEY.map((m) => `money.${m}`),
       ...FLAGS.map((f) => `flag.${f}`),
       ...['prompt', 'empty', 'failed', 'reading', 'truncated', 'openHint'].map((k) => `list.${k}`),
-      ...['back', 'reading', 'failed', 'notFound', 'connectedTitle', 'connectedPending', 'auditTitle', 'auditPending'].map((k) => `console.${k}`),
+      ...['back', 'reading', 'failed', 'notFound', 'connectedTitle', 'connectedPending', 'auditTitle'].map((k) => `console.${k}`),
+      // Ticket 1014: the timeline, the match rules and the new tabs' words.
+      ...AUDIT_FILTERS.map((f) => `audit.filter.${f}`),
+      ...MATCH_RULES.map((r) => `matchRule.${r}`),
+      ...TICKET_1014_KEYS,
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
     expect(hasLocaleKey(locale, 'list.count_other')).toBe(true)
     expect(hasLocaleKey(locale, 'flag.reprinted_other')).toBe(true)
+    expect(hasLocaleKey(locale, 'raw.rows_other')).toBe(true)
   })
 
   it('the box and the hint say what the ticket says, in English', () => {

@@ -1,0 +1,80 @@
+{
+  "menu": {
+    "demandPlanning": "تخطيط الطلب",
+    "runs": "التشغيلات"
+  },
+  "title": "تشغيلات تخطيط الطلب",
+  "subtitle": "ابدأ الطلب الآلي لمستودع وفروعه على الخادم، وتابع انتهاء كل فرع.",
+  "access": {
+    "checking": "جارٍ التحقق من صلاحيتك…",
+    "deniedTitle": "لا تملك صلاحية تخطيط الطلب",
+    "deniedHint": "اطلب الدور DEMAND_PLANNING_VIEWER.",
+    "unreachableTitle": "تعذّر التحقق من صلاحيتك",
+    "unreachableHint": "حاول مرة أخرى بعد قليل."
+  },
+  "kind": {
+    "regular": "عادي (من المستودع)",
+    "direct": "مباشر من المورّد"
+  },
+  "status": {
+    "waiting": "بالانتظار",
+    "running": "قيد التشغيل",
+    "done": "منتهٍ",
+    "failed": "فشل"
+  },
+  "start": {
+    "title": "بدء تشغيل",
+    "orderKind": "الطلب",
+    "warehouse": "المستودع",
+    "storageLocation": "موقع التخزين",
+    "choose": "اختر…",
+    "notForDirect": "لا ينطبق على الطلب المباشر",
+    "stores": "الفروع",
+    "storesPlaceholder": "الصق أرقام الفروع، رقمًا في كل سطر أو مفصولة بفواصل",
+    "storesHint": "{{n}} فرع",
+    "tooMany": "يأخذ التشغيل {{max}} فرع على الأكثر.",
+    "go": "ابدأ",
+    "started": "بدأ التشغيل",
+    "startedDetail": "الطلب {{order}}، {{stores}} فرع.",
+    "refused": "لم يبدأ التشغيل",
+    "failed": "تعذّر بدء التشغيل.",
+    "warehousesFailed": "تعذّرت قراءة المستودعات.",
+    "block": {
+      "warehouse": "اختر مستودعًا.",
+      "storageLocation": "اختر موقع تخزين.",
+      "stores": "الصق فرعًا واحدًا على الأقل.",
+      "tooMany": "عدد الفروع أكبر من المسموح لتشغيل واحد."
+    }
+  },
+  "runs": {
+    "day": "اليوم",
+    "refresh": "تحديث",
+    "none": "لم يبدأ أي تشغيل في هذا اليوم.",
+    "failedTitle": "تعذّرت قراءة التشغيلات",
+    "failed": "حاول مرة أخرى بعد قليل.",
+    "failedStores": "{{n}} فشل",
+    "col": {
+      "started": "البدء",
+      "kind": "الطلب",
+      "warehouse": "المستودع",
+      "order": "رقم الطلب",
+      "by": "بدأه",
+      "progress": "الفروع",
+      "status": "الحالة",
+      "lines": "البنود"
+    }
+  },
+  "stores": {
+    "title": "فروع الطلب {{order}}",
+    "loading": "جارٍ قراءة الفروع…",
+    "failedTitle": "تعذّرت قراءة الفروع",
+    "failed": "حاول مرة أخرى بعد قليل.",
+    "col": {
+      "store": "الفرع",
+      "status": "الحالة",
+      "lines": "البنود",
+      "attempts": "المحاولات",
+      "error": "سبب الفشل"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse, CalendarRange } from 'lucide-react'
 import type { Permissions, ScreenKey } from '@/core/permissions'
 // oms 914 (BackOffice spec 4002): every leaf reads the ONE permissions answer. Each predicate below is named beside its
 // area (its feature's or core's `access`/`api` module) so the leaf and that screen's `ScreenGate` read the same one;
@@ -28,6 +28,7 @@ import { canOpenSourcingPlanner, canOpenWeightSets, canRunSourcingAdvisor, canVi
 import { SIMULATOR_PATH } from '@/core/sourcing-advisor/simulator-path'
 import { canOpenStockHealth } from '@/features/stock/stock-health/access'
 import { canOpenStockConsole } from '@/features/stock/stock-console/access'
+import { canOpenDemandPlanning } from '@/features/demand-planning/runs/access'
 import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
@@ -516,6 +517,23 @@ export const MENU: ShellMenuItem[] = [
         routerLink: '/stock/hybris/pushes',
         activePrefix: '/stock/hybris/pushes',
         requires: canViewHybrisStock,
+      },
+    ],
+  },
+  {
+    // Demand planning (BackOffice spec 4700): the auto order calculated on the server, released from the web, and every
+    // line accounted for. `/demand-planning/*` is the area's URL prefix and `features/demand-planning/` its folder. One
+    // grant for the area, `BackOfficeScreen[DemandPlanning, 03|06|02]` (view, run, release).
+    labelKey: 'demand-planning-runs:menu.demandPlanning',
+    icon: CalendarRange,
+    items: [
+      {
+        // Runs (oms 1018, BackOffice 4703): start a run, watch each store finish.
+        labelKey: 'demand-planning-runs:menu.runs',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/runs',
+        activePrefix: '/demand-planning/runs',
+        requires: canOpenDemandPlanning,
       },
     ],
   },

@@ -106,6 +106,10 @@ export const SCREEN_KEYS = [
   // Waive a failing fleet gate on a move to Blocking (BackOffice 4261, ADR 0145): `BackOfficeScreen[StoreBlockEarly, 02]`.
   'StoreBlockEarly:02',
   'StockHealth:03',
+  // Demand planning (BackOffice spec 4700): view, run, release
+  'DemandPlanning:03',
+  'DemandPlanning:06',
+  'DemandPlanning:02',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

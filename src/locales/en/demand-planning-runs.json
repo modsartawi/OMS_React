@@ -1,0 +1,80 @@
+{
+  "menu": {
+    "demandPlanning": "Demand planning",
+    "runs": "Runs"
+  },
+  "title": "Demand planning runs",
+  "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to demand planning",
+    "deniedHint": "Ask for the role DEMAND_PLANNING_VIEWER.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Try again in a moment."
+  },
+  "kind": {
+    "regular": "Regular (warehouse)",
+    "direct": "Vendor direct"
+  },
+  "status": {
+    "waiting": "Waiting",
+    "running": "Running",
+    "done": "Done",
+    "failed": "Failed"
+  },
+  "start": {
+    "title": "Start a run",
+    "orderKind": "Order",
+    "warehouse": "Warehouse",
+    "storageLocation": "Storage location",
+    "choose": "Choose…",
+    "notForDirect": "Not for a direct order",
+    "stores": "Stores",
+    "storesPlaceholder": "Paste store codes, one per line or separated by commas",
+    "storesHint": "{{n}} stores",
+    "tooMany": "A run takes at most {{max}} stores.",
+    "go": "Start",
+    "started": "Run started",
+    "startedDetail": "Order {{order}}, {{stores}} stores.",
+    "refused": "The run was not started",
+    "failed": "The run could not be started.",
+    "warehousesFailed": "The warehouses could not be read.",
+    "block": {
+      "warehouse": "Choose a warehouse.",
+      "storageLocation": "Choose a storage location.",
+      "stores": "Paste at least one store.",
+      "tooMany": "Too many stores for one run."
+    }
+  },
+  "runs": {
+    "day": "Day",
+    "refresh": "Refresh",
+    "none": "No run was started on this day.",
+    "failedTitle": "The runs could not be read",
+    "failed": "Try again in a moment.",
+    "failedStores": "{{n}} failed",
+    "col": {
+      "started": "Started",
+      "kind": "Order",
+      "warehouse": "Warehouse",
+      "order": "Order number",
+      "by": "Started by",
+      "progress": "Stores",
+      "status": "Status",
+      "lines": "Lines"
+    }
+  },
+  "stores": {
+    "title": "Stores of order {{order}}",
+    "loading": "Reading the stores…",
+    "failedTitle": "The stores could not be read",
+    "failed": "Try again in a moment.",
+    "col": {
+      "store": "Store",
+      "status": "Status",
+      "lines": "Lines",
+      "attempts": "Attempts",
+      "error": "Why it failed"
+    }
+  }
+}

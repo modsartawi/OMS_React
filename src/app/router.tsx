@@ -560,6 +560,12 @@ export const router = createBrowserRouter([
         path: 'mini-pos/scorecard',
         lazy: async () => ({ Component: (await import('@/features/mini-pos/scorecard/MiniPosScorecardPage')).default }),
       },
+      // Demand planning - Runs (oms 1018, BackOffice spec 4700 / ticket 4703): start the auto order on the server and watch
+      // each store finish. Behind `DemandPlanning:03` (the start form `:06`).
+      {
+        path: 'demand-planning/runs',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/RunsPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

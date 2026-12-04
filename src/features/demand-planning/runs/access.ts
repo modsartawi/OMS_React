@@ -1,0 +1,13 @@
+/**
+ * Demand planning's grants (BackOffice spec 4700), read off the one permissions answer (oms 914):
+ * `BackOfficeScreen[DemandPlanning, 03]` to see, `06` to start a run, `02` to release (roles `DEMAND_PLANNING_VIEWER`,
+ * `_PLANNER`, `_RELEASER`; BackOffice `Seed-DemandPlanning-Screen-Authorization.sql`). Apart from `./api` so the menu leaf,
+ * imported eagerly, costs the main bundle only this. Every door checks its grant again.
+ */
+import type { Permissions } from '@/core/permissions'
+
+/** `DemandPlanning:03` — the menu leaf and the page's gate. */
+export const canOpenDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:03')
+
+/** `DemandPlanning:06` — the start form. */
+export const canRunDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:06')

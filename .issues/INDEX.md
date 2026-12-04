@@ -1696,3 +1696,12 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1026](1026-supply-ahead-an-item-s-projected-stock-and-the-shortage-list.md) — Supply ahead: an item's projected stock and the shortage list · **wontfix** (duplicate of 1023) · blocked by: —
 - [1027](1027-supply-ahead-what-happened-to-a-sent-line-and-when-an-unmet-line-is-expected.md) — Supply ahead: what happened to a sent line, and when an unmet line is expected · **wontfix** (duplicate of 1021) · blocked by: —
 - [1028](1028-supply-ahead-a-run-s-order-shows-what-is-already-on-the-way.md) — Supply ahead: a run's order shows what is already on the way · **wontfix** (duplicate of 1024) · blocked by: —
+
+## Demand planning: masters on the web (BackOffice spec 4715, 2026-12-04)
+
+- [1029](1029-demand-planning-the-menu-is-grouped-and-today-is-its-first-page.md) — Demand planning: the menu is grouped, and Today is its first page · **open** · blocked by: BackOffice 4735
+- [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · blocked by: BackOffice 4726
+- [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · blocked by: BackOffice 4727, 4728, 4730
+- [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · blocked by: BackOffice 4729, 4726, 4730
+- [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · blocked by: BackOffice 4730, 4731, 4734
+- [1034](1034-demand-planning-a-run-on-the-new-masters-beside-the-old-by-warehouse.md) — Demand planning: a run on the new masters beside the old, by warehouse · **open** · blocked by: BackOffice 4732, 4733

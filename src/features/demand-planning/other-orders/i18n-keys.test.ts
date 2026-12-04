@@ -1,0 +1,53 @@
+/**
+ * oms 1035 — the `demand-planning-other-orders` namespace ships English and Arabic together, the Arabic file mirroring the
+ * English keys and interpolations exactly, and every key the pages build from data (an order type, a state, a Send block,
+ * where a line is) exists in both. 1036-1038 add their words here and extend the lists below.
+ */
+import { describe, expect, it } from 'vitest'
+import en from '@/locales/en/demand-planning-other-orders.json'
+import ar from '@/locales/ar/demand-planning-other-orders.json'
+import { EXTRA_ORDER_STATES, ORDER_TYPES } from '@/core/models/demand-planning-other-orders'
+
+function leaves(node: unknown, prefix = ''): string[] {
+  if (typeof node !== 'object' || node === null) return [prefix]
+  return Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
+}
+
+const get = (locale: unknown, key: string) =>
+  key.split('.').reduce<unknown>((n, part) => (n as Record<string, unknown> | undefined)?.[part], locale)
+
+describe('demand-planning-other-orders — en and ar mirror each other', () => {
+  it('the same keys', () => {
+    expect(leaves(ar).sort()).toEqual(leaves(en).sort())
+  })
+
+  it('the same interpolations in every sentence, and no empty sentence', () => {
+    const vars = (text: string) => [...text.matchAll(/{{(\w+)}}/g)].map((m) => m[1]).sort()
+    for (const key of leaves(en)) {
+      expect([key, vars(String(get(ar, key)))]).toEqual([key, vars(String(get(en, key)))])
+      expect([key, String(get(ar, key)).trim() !== '']).toEqual([key, true])
+    }
+  })
+})
+
+describe('demand-planning-other-orders — the keys the pages build exist', () => {
+  it.each([
+    ['en', en],
+    ['ar', ar],
+  ])('%s', (_, locale) => {
+    const keys = [
+      'title',
+      'subtitle',
+      'menu.group',
+      'menu.manual',
+      ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((k) => `access.${k}`),
+      ...ORDER_TYPES.map((t) => `type.${t}`),
+      ...EXTRA_ORDER_STATES.map((s) => `state.${s}`),
+      ...['warehouse', 'reason', 'reasonTooLong', 'lines', 'bad', 'duplicate', 'tooMany'].map((b) => `editor.block.${b}`),
+      ...['drawn', 'waiting', 'draft', 'cancelled'].map((w) => `where.${w}`),
+      ...['type', 'regularQty', 'extraQty'].map((c) => `typeCol.${c}`),
+      ...['label', 'all'].map((k) => `typeFilter.${k}`),
+    ]
+    for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
+  })
+})

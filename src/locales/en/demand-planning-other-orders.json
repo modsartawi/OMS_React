@@ -1,0 +1,128 @@
+{
+  "title": "Manual orders",
+  "subtitle": "Lines a planner enters with a reason. Once another planner approves them, each line goes into its store's next release.",
+  "menu": {
+    "group": "Other orders",
+    "manual": "Manual orders"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to other orders",
+    "deniedHint": "Ask for the role DEMAND_PLANNING_ORDER_ENTRY or DEMAND_PLANNING_ORDER_APPROVER.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Try again in a moment."
+  },
+  "type": {
+    "Regular": "Regular",
+    "Manual": "Manual",
+    "Push": "Push",
+    "Opening": "Opening",
+    "Urgent": "Urgent"
+  },
+  "typeFilter": {
+    "label": "Order type",
+    "all": "All types",
+    "extraOnly": "Lines of other orders the run did not calculate: {{n}}"
+  },
+  "typeCol": {
+    "type": "Order type",
+    "regularQty": "Regular qty",
+    "extraQty": "Extra qty"
+  },
+  "state": {
+    "Draft": "Waiting for approval",
+    "Approved": "Approved",
+    "Drawn": "Drawn",
+    "Cancelled": "Cancelled"
+  },
+  "list": {
+    "state": "State",
+    "allStates": "All states",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All",
+    "new": "New manual order",
+    "count": "{{n}} orders",
+    "more": "The first {{shown}} of {{total}} orders.",
+    "empty": "No manual order yet.",
+    "off": "Other orders are not switched on on this server.",
+    "failedTitle": "The orders could not be read",
+    "failed": "Try again in a moment.",
+    "pick": "Pick an order to see its lines.",
+    "col": {
+      "added": "Entered",
+      "warehouse": "Warehouse",
+      "state": "State",
+      "author": "Entered by",
+      "approvedBy": "Approved by",
+      "lines": "Lines",
+      "units": "Units",
+      "drawn": "Lines drawn",
+      "reason": "Reason"
+    }
+  },
+  "editor": {
+    "newTitle": "New manual order",
+    "editTitle": "Change the order",
+    "warehouse": "Supplying warehouse",
+    "storageLocation": "Storage location",
+    "storageLocationHint": "Empty: the storage location of the run it goes into.",
+    "reason": "Reason",
+    "reasonHint": "Why these lines are ordered. Needed before the order can be sent for approval.",
+    "lines": "Lines",
+    "linesHint": "One line per row: store, item, quantity. Paste from a sheet as it is.",
+    "count": "{{lines}} lines, {{units}} units",
+    "badRows": "Rows to correct: {{rows}}",
+    "duplicateRows": "The same store and item again on rows: {{rows}}",
+    "block": {
+      "warehouse": "Give the supplying warehouse.",
+      "reason": "Give a reason: an order cannot be sent for approval without one.",
+      "reasonTooLong": "The reason is longer than 400 characters.",
+      "lines": "Enter at least one line.",
+      "bad": "Correct the rows named below.",
+      "duplicate": "A store and item may be on the order once.",
+      "tooMany": "An order takes at most 5000 lines."
+    },
+    "send": "Send for approval",
+    "save": "Save changes",
+    "close": "Close",
+    "sent": "Sent for approval. Another planner approves it.",
+    "saved": "The order is changed.",
+    "refusedTitle": "The order was not saved"
+  },
+  "detail": {
+    "heading": "Order {{id}}",
+    "by": "Entered by {{author}} on {{at}}",
+    "approvedBy": "Approved by {{by}} on {{at}}",
+    "cancelledBy": "Cancelled by {{by}} on {{at}}",
+    "storageLocationAny": "any storage location",
+    "own": "You entered this order: another planner approves it.",
+    "approve": "Approve",
+    "edit": "Change",
+    "cancel": "Cancel the order",
+    "cancelAsk": "Cancel this order? Lines already drawn stay drawn.",
+    "yes": "Yes, cancel it",
+    "no": "No",
+    "approved": "Approved. Each line goes into its store's next release.",
+    "cancelled": "The order is cancelled.",
+    "refusedTitle": "Not done",
+    "failed": "Try again in a moment.",
+    "loading": "Loading…",
+    "col": {
+      "line": "#",
+      "store": "Store",
+      "item": "Item",
+      "description": "Description",
+      "qty": "Quantity",
+      "where": "Where it is",
+      "outcome": "Outcome",
+      "sentQty": "Sent",
+      "reason": "Why"
+    }
+  },
+  "where": {
+    "drawn": "Drawn into run {{run}} on {{when}}",
+    "waiting": "Waiting for the store's next release",
+    "draft": "Waiting for approval",
+    "cancelled": "Not sent: the order was cancelled"
+  }
+}

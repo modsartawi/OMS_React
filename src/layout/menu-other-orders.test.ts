@@ -1,0 +1,35 @@
+/**
+ * oms 1035 (BackOffice spec 4716) — the Demand planning menu gains a group, Other orders, declared in its own module so
+ * spec 4715's regrouping of the same menu does not collide with it; 1036-1038 add Pushes, Opening orders and Urgent
+ * requests to it. Its Manual orders leaf reads `DemandPlanningOtherOrders:03` and fails closed.
+ */
+import { describe, expect, it } from 'vitest'
+import { permissionsOf } from '@/core/permissions'
+import { isActive, markedLeaf, MENU, type ShellMenuItem } from './menu-model'
+import { OTHER_ORDERS_MENU } from './menu-other-orders'
+import { isGated, resolveMenu } from './useVisibleMenu'
+
+const visible = (item: ShellMenuItem, ...screens: string[]) => resolveMenu([item], permissionsOf({ screens })).items
+
+describe('the Other orders group (oms 1035)', () => {
+  const demandPlanning = MENU.find((g) => g.labelKey === 'demand-planning-runs:menu.demandPlanning')!
+
+  it('is a group inside Demand planning, once', () => {
+    expect((demandPlanning.items ?? []).filter((i) => i === OTHER_ORDERS_MENU)).toHaveLength(1)
+    expect(OTHER_ORDERS_MENU.labelKey).toBe('demand-planning-other-orders:menu.group')
+  })
+
+  it('holds Manual orders, gated and lit on its page', () => {
+    const manual = (OTHER_ORDERS_MENU.items ?? []).find((i) => i.labelKey === 'demand-planning-other-orders:menu.manual')!
+    expect(manual.routerLink).toBe('/demand-planning/other-orders/manual')
+    expect(isGated(manual)).toBe(true)
+    expect(isActive(manual, '/demand-planning/other-orders/manual')).toBe(true)
+    expect(markedLeaf(MENU, '/demand-planning/other-orders/manual')?.labelKey).toBe('demand-planning-other-orders:menu.manual')
+  })
+
+  it('🚩 hidden without the view grant: the demand planning keys or the enter key alone do not show it', () => {
+    expect(visible(OTHER_ORDERS_MENU, 'DemandPlanningOtherOrders:03')).toHaveLength(1)
+    expect(visible(OTHER_ORDERS_MENU, 'DemandPlanning:03', 'DemandPlanning:02', 'DemandPlanningOtherOrders:01')).toHaveLength(0)
+    expect(visible(OTHER_ORDERS_MENU)).toHaveLength(0)
+  })
+})

@@ -29,6 +29,7 @@ import { SIMULATOR_PATH } from '@/core/sourcing-advisor/simulator-path'
 import { canOpenStockHealth } from '@/features/stock/stock-health/access'
 import { canOpenStockConsole } from '@/features/stock/stock-console/access'
 import { canOpenDemandPlanning } from '@/features/demand-planning/runs/access'
+import { OTHER_ORDERS_MENU } from './menu-other-orders'
 import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
@@ -577,6 +578,8 @@ export const MENU: ShellMenuItem[] = [
         activePrefix: ['/demand-planning/shortages', '/demand-planning/projection'],
         requires: canOpenDemandPlanning,
       },
+      // Other orders (oms 1035, BackOffice spec 4716): manual orders, then pushes, opening orders and urgent requests.
+      OTHER_ORDERS_MENU,
     ],
   },
   {

@@ -3,6 +3,8 @@
  * (camelCase of `DemandPlanningRuns` / `RunView` / `RunStoreView` / `RunWarehouseView`, ticket 4703).
  */
 
+import type { TypedLine } from './demand-planning-other-orders'
+
 /** The two orders MRP Process calculates. */
 export const ORDER_KINDS = ['regular', 'direct'] as const
 export type OrderKind = (typeof ORDER_KINDS)[number]
@@ -177,7 +179,7 @@ export interface Release {
 }
 
 /** One line of a release: what was asked, what is sent, and why not all of it. */
-export interface ReleaseLine {
+export interface ReleaseLine extends TypedLine {
   store: string
   item: string
   material: string

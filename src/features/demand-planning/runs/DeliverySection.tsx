@@ -15,6 +15,8 @@ import { DELIVERY_KEY, deliveryApi } from './delivery-api'
 import { deliveryRow, expectedOf, type DeliveryRow } from './delivery'
 import DpGrid, { num } from './DpGrid'
 import { daysBefore, percent } from './runs'
+import { typeView } from './order-types'
+import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
 
 const NS = 'demand-planning-runs'
 
@@ -106,6 +108,11 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
     return [sent, unmet]
   }, [t])
 
+  // oms 1035 (BackOffice 4738): while a line of an extra order is in view, its type and its regular and extra parts show,
+  // and the order-type filter kept between the pages narrows the lines read; with none, the list is as before.
+  const [kept, setKept] = useOrderTypeFilter()
+  const typed = useMemo(() => typeView(lines.data?.lines ?? [], kept), [lines.data, kept])
+
   const lineColumns = useMemo<ColDef<OutcomeLine>[]>(
     () => [
       {
@@ -126,6 +133,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
         headerName: t('delivery.col.warehouse'),
         width: 90,
       },
+      ...(typed.show ? orderTypeColumns<OutcomeLine>(t, (l) => l) : []),
       {
         field: 'qty',
         headerName: t('delivery.col.qty'),
@@ -202,7 +210,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
         valueFormatter: (p) => num(p.value),
       },
     ],
-    [t],
+    [t, typed.show],
   )
 
   const page = lines.data
@@ -271,6 +279,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
             <option value="">{t('delivery.filter.all')}</option>
           </Select>
         </Field>
+        {typed.show && <OrderTypeFilter value={typed.filter} onChange={setKept} />}
       </div>
       {linesOff ? (
         <p className="text-xs text-muted-foreground" data-dp-delivery-lines-off="">
@@ -290,7 +299,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
             </p>
           )}
           <DpGrid
-            rows={page?.lines ?? []}
+            rows={typed.rows}
             columns={lineColumns}
             rowId={(l) => `${l.day}|${l.warehouse}|${l.store}|${l.item}`}
             height="h-[24rem]"

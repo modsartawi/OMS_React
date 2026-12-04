@@ -48,6 +48,16 @@ export const demandPlanningRoute: RouteObject = {
       path: 'why',
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/WhyPage')).default }),
     },
+    // Masters (oms 1032, BackOffice 4729, 4726, 4730): a store's or a cluster's item list with its exceptions, and the cover
+    // settings of a store and item. Every change is a change request.
+    {
+      path: 'item-lists',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ItemListsPage')).default }),
+    },
+    {
+      path: 'cover',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/CoverPage')).default }),
+    },
     // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): `?tab=&kind=&page=&store=&item=`, and the form that
     // proposes a new one as a change request.
     {

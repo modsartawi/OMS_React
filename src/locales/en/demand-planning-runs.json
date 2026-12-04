@@ -12,6 +12,8 @@
     "supply": "Supply",
     "why": "Why this quantity",
     "masters": "Masters",
+    "itemLists": "Item lists",
+    "cover": "Cover settings",
     "blocks": "Blocks and uplifts"
   },
   "title": "Demand planning runs",
@@ -716,6 +718,147 @@
       "document": "SAP document {{document}}",
       "delivery": "Delivery",
       "notCarried": "The quantities issued and received, what is still owed and its expected date are not on the server yet."
+    }
+  },
+  "masterChange": {
+    "submit": "Open a change request",
+    "opened": "Change request {{id}} opened. It waits for approval by {{approver}} and reaches {{count}} stores; nothing changes until it is approved.",
+    "approver": {
+      "lead": "the planning lead",
+      "category": "the category manager"
+    },
+    "off": "Change requests are not switched on on this server.",
+    "failedTitle": "The change request was not opened",
+    "failed": "The server did not open the change request.",
+    "noGrant": "You can read the masters; proposing a change needs the propose grant."
+  },
+  "itemLists": {
+    "title": "Item lists",
+    "subtitle": "A store's list is the matrix plus the items added and less the items removed.",
+    "scope": "List of",
+    "scopes": {
+      "store": "A store",
+      "cluster": "A cluster"
+    },
+    "key": {
+      "store": "Store",
+      "cluster": "Cluster"
+    },
+    "day": "On",
+    "show": "Show",
+    "ask": "Pick a store or a cluster.",
+    "loading": "Reading the list…",
+    "off": "The masters are not switched on on this server.",
+    "failedTitle": "The list could not be read",
+    "failed": "The server did not answer with the list.",
+    "clusterNote": "A cluster's list depends on each store's category, so a cluster shows its exceptions only.",
+    "inList": "In the list: {{count}}",
+    "all": "All {{count}}",
+    "count": {
+      "matrix": "Matrix {{count}}",
+      "added": "Added {{count}}",
+      "removed": "Removed {{count}}"
+    },
+    "source": {
+      "matrix": "Matrix",
+      "added": "Added",
+      "removed": "Removed"
+    },
+    "search": "Find an item",
+    "col": {
+      "item": "Item",
+      "category": "Category",
+      "grade": "Grade",
+      "cluster": "Cluster",
+      "source": "From",
+      "rule": "Rule",
+      "state": "State"
+    },
+    "state": {
+      "inForce": "In force",
+      "later": "Starts later"
+    },
+    "always": "since always",
+    "from": "from {{day}}",
+    "noEnd": "no end",
+    "request": "request {{id}}",
+    "imported": "imported",
+    "exceptions": {
+      "store": "Exceptions of store {{key}}",
+      "cluster": "Exceptions of cluster {{key}}",
+      "none": "No exceptions."
+    },
+    "change": {
+      "title": {
+        "store": "Add or remove an item for store {{key}}",
+        "cluster": "Add or remove an item for cluster {{key}}"
+      },
+      "action": "Change",
+      "add": "Add an item",
+      "remove": "Remove an item",
+      "item": "Item",
+      "from": "From",
+      "to": "To",
+      "toHint": "Empty: no end",
+      "reason": "Reason",
+      "refusal": {
+        "place": "Pick a store or a cluster first.",
+        "item": "Give the item.",
+        "from": "Give the first day.",
+        "period": "The last day is before the first.",
+        "reason": "Give a reason.",
+        "alreadyIn": "This item is already in the list: nothing to add.",
+        "notIn": "This item is not in the list: nothing to remove."
+      }
+    },
+    "end": {
+      "button": "End",
+      "title": "End the exception for item {{item}}",
+      "close": "Close",
+      "day": "Last day in force",
+      "refusal": {
+        "day": "Give the last day.",
+        "reason": "Give a reason."
+      }
+    }
+  },
+  "cover": {
+    "title": "Cover settings",
+    "subtitle": "The cover days, minimum cover, lead time, safety days, pack and rounding in force for a store and item, and the rule that set each.",
+    "store": "Store",
+    "item": "Item",
+    "day": "On",
+    "show": "Show",
+    "onlyOne": "Shown for one store and item: a list of the rules by store, cluster, category or item waits on the server.",
+    "ask": "Give a store and an item.",
+    "loading": "Reading the settings…",
+    "off": "The masters are not switched on on this server.",
+    "failedTitle": "The settings could not be read",
+    "failed": "The server did not answer with the settings.",
+    "col": {
+      "setting": "Setting",
+      "value": "Value",
+      "setBy": "Set for",
+      "rank": "Rank",
+      "since": "Since",
+      "request": "Change request"
+    },
+    "change": {
+      "button": "Change",
+      "title": "Change: {{setting}}",
+      "storeScope": "For the stores",
+      "itemScope": "For the items",
+      "value": "New value",
+      "rank": "This place's rank: {{rank}}.",
+      "wins": "It will be the value in force for this store and item once approved.",
+      "loses": "A more specific rule (rank {{rank}}) stays in force for this store and item.",
+      "refusal": {
+        "value": "Give a value of zero or more (for rounding, one of the list).",
+        "from": "Give the first day.",
+        "period": "The last day is before the first.",
+        "reason": "Give a reason.",
+        "sameValue": "This is already the value at this place: nothing to change."
+      }
     }
   },
   "blocks": {

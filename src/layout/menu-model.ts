@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse, CalendarRange, Sun } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse, CalendarRange, Sun, SlidersHorizontal, BookOpen } from 'lucide-react'
 import type { Permissions, ScreenKey } from '@/core/permissions'
 // oms 914 (BackOffice spec 4002): every leaf reads the ONE permissions answer. Each predicate below is named beside its
 // area (its feature's or core's `access`/`api` module) so the leaf and that screen's `ScreenGate` read the same one;
@@ -528,8 +528,8 @@ export const MENU: ShellMenuItem[] = [
     // grant for the area, `BackOfficeScreen[DemandPlanning, 03|06|02]` (view, run, release).
     //
     // oms 1029 (BackOffice spec 4715): grouped — Today; Order; Supply. A page not built is not drawn at all (no greyed
-    // place): Why this quantity joined Order with oms 1030; the Masters group (change requests, blocks and uplifts, item
-    // lists, cover settings) appears with oms 1031-1033. Each sub-group's header opens its first page.
+    // place): Why this quantity joined Order with oms 1030; the Masters group opened with oms 1032 (item lists, cover
+    // settings), the rest of it (blocks and uplifts, change requests) comes with oms 1031 and 1033. Each sub-group's header opens its first page.
     labelKey: 'demand-planning-runs:menu.demandPlanning',
     icon: CalendarRange,
     items: [
@@ -614,11 +614,27 @@ export const MENU: ShellMenuItem[] = [
         ],
       },
       {
-        // Masters (BackOffice spec 4715): the rules the run reads, each changed by a change request another person approves.
+        // Masters (oms 1032, BackOffice spec 4715): what the order is calculated from, each change a change request.
         labelKey: 'demand-planning-runs:menu.masters',
-        icon: ListTree,
-        routerLink: '/demand-planning/blocks',
+        icon: BookOpen,
+        routerLink: '/demand-planning/item-lists',
         items: [
+          {
+            // Item lists (oms 1032, BackOffice 4729): a store's list, the matrix plus the exceptions added and removed.
+            labelKey: 'demand-planning-runs:menu.itemLists',
+            icon: ListChecks,
+            routerLink: '/demand-planning/item-lists',
+            activePrefix: '/demand-planning/item-lists',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Cover settings (oms 1032, BackOffice 4726): the rules in force for a store and item, with scope and rank.
+            labelKey: 'demand-planning-runs:menu.cover',
+            icon: SlidersHorizontal,
+            routerLink: '/demand-planning/cover',
+            activePrefix: '/demand-planning/cover',
+            requires: canOpenDemandPlanning,
+          },
           {
             // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): each with a place, a period and a reason.
             labelKey: 'demand-planning-runs:menu.blocks',

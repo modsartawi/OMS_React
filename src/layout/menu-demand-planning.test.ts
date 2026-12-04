@@ -22,23 +22,22 @@ describe('demand planning menu — grouped', () => {
       `${NS}:menu.today`,
       { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
-      { [`${NS}:menu.masters`]: [`${NS}:menu.blocks`] },
+      { [`${NS}:menu.masters`]: [`${NS}:menu.itemLists`, `${NS}:menu.cover`, `${NS}:menu.blocks`] },
     ])
   })
 
-  // oms 1030 shows Why this quantity under Order; oms 1031 opens the Masters group with Blocks and uplifts. The rest of
-  // Masters (change requests, item lists, cover settings) waits for oms 1032-1033.
+  // oms 1030 shows Why this quantity under Order; oms 1032 opens the Masters group with Item lists and Cover settings.
+  // oms 1031 adds Blocks and uplifts. Change requests (1033) are not drawn until built.
   it('shows nothing not built', () => {
     const labels = JSON.stringify(shape(group.items!))
-    for (const hidden of ['menu.changeRequests', 'menu.itemLists', 'menu.cover'])
-      expect(labels).not.toContain(hidden)
+    for (const hidden of ['menu.changeRequests', 'menu.rules']) expect(labels).not.toContain(hidden)
   })
 
   it('each sub-group header opens its first page (the rail draws a sub-group only with a link)', () => {
     const [, order, supply, masters] = group.items!
     expect(order.routerLink).toBe('/demand-planning/runs')
     expect(supply.routerLink).toBe('/demand-planning/shortages')
-    expect(masters.routerLink).toBe('/demand-planning/blocks')
+    expect(masters.routerLink).toBe('/demand-planning/item-lists')
   })
 
   it('every leaf is on the view grant: without it the whole group is hidden', () => {
@@ -59,6 +58,8 @@ describe('demand planning menu — grouped', () => {
     ['/demand-planning/inbound', 'inbound'],
     ['/demand-planning/suppliers', 'suppliers'],
     ['/demand-planning/why', 'why'],
+    ['/demand-planning/item-lists', 'itemLists'],
+    ['/demand-planning/cover', 'cover'],
     ['/demand-planning/blocks', 'blocks'],
   ])('%s lights its own leaf', (path, leaf) => {
     expect(markedLeaf(MENU, path)?.labelKey).toBe(`${NS}:menu.${leaf}`)
@@ -67,6 +68,7 @@ describe('demand planning menu — grouped', () => {
   it('the crumb names the sub-group between the area and the page', () => {
     expect(deriveCrumb(MENU, '/demand-planning/inbound').trail).toEqual([`${NS}:menu.demandPlanning`, `${NS}:menu.supply`, `${NS}:menu.inbound`])
     expect(deriveCrumb(MENU, '/demand-planning/runs').trail).toEqual([`${NS}:menu.demandPlanning`, `${NS}:menu.order`, `${NS}:menu.runs`])
+    expect(deriveCrumb(MENU, '/demand-planning/cover').trail).toEqual([`${NS}:menu.demandPlanning`, `${NS}:menu.masters`, `${NS}:menu.cover`])
     expect(deriveCrumb(MENU, '/demand-planning/today').trail).toEqual([`${NS}:menu.demandPlanning`, `${NS}:menu.today`])
   })
 })

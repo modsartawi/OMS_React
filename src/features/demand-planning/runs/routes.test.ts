@@ -37,6 +37,11 @@ describe('demand planning routes', () => {
     expect(typeof leaf('/demand-planning/why')?.route.lazy).toBe('function')
   })
 
+  it.each(['item-lists', 'cover'])('the masters page %s answers under /demand-planning (oms 1032)', (path) => {
+    expect(leaf(`/demand-planning/${path}`)?.route.path).toBe(path)
+    expect(typeof leaf(`/demand-planning/${path}`)?.route.lazy).toBe('function')
+  })
+
   it('Blocks and uplifts answers at /demand-planning/blocks (oms 1031)', () => {
     expect(leaf('/demand-planning/blocks')?.route.path).toBe('blocks')
     expect(typeof leaf('/demand-planning/blocks')?.route.lazy).toBe('function')

@@ -36,8 +36,8 @@ Built 2026-12-04 (branch t1031), test-first. Not yet walked against a local SIS.
 - **Page**: `/demand-planning/blocks?tab=&kind=&page=&store=&item=` (`features/demand-planning/runs/BlocksPage.tsx`, `blocks-api.ts`,
   pure rules in `blocks.ts`, wire types `core/models/demand-planning-blocks.ts`). Behind `DemandPlanning:03` (ScreenGate + the
   menu leaf). A 404 says "not switched on" (`DemandPlanning:Masters` off).
-- **Menu**: the Masters group is now shown with one leaf, "Blocks and uplifts"; its header opens it. Change requests, item lists
-  and cover settings are still not drawn (1032, 1033). Proven by `layout/menu-demand-planning.test.ts`, `runs/routes.test.ts`.
+- **Menu**: "Blocks and uplifts" is the Masters group's third leaf, after 1032's Item lists and Cover settings (merged from
+  spec4715; the group header opens Item lists). Change requests are not drawn until 1033. Proven by `layout/menu-demand-planning.test.ts`, `runs/routes.test.ts`.
 - **Tabs**: In force (Blocks | Uplifts), Ending this week, To review.
   - Blocks in force: `GET Masters/Blocks` (paged by the server, 200 a page, with a store and item filter on the rule's keys).
   - Uplifts in force: `GET Masters/Uplifts?top=5000` (the server does not page it; the page says when the cap is reached).

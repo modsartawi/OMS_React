@@ -386,9 +386,9 @@ function Answer({ row, listKey, onClose }: { row: UrgentPlannerRow; listKey: rea
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-border p-3" data-dp-urgent-picked={r.urgentRequestId} data-dp-urgent-state={r.state}>
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-sm font-semibold">{t('urgent.answer.heading', { id: fsi(`${r.store} · ${r.item}`) })}</h3>
+        <h3 className="text-sm font-semibold">{t('urgent.answer.heading', { id: fsi(formatPair(r.store, r.item)) })}</h3>
         <span data-dp-urgent-answer={a.kind}>
-          <StatusBadge sev={answerSeverity(a.kind)}>{t(`urgentAnswer.${a.kind}`, { qty: a.qty })}</StatusBadge>
+          <StatusBadge sev={answerSeverity(a.kind)}>{t(`urgentAnswer.${a.kind}`, { qty: fsi(String(a.qty)) })}</StatusBadge>
         </span>
         {a.expectedOn && <span className="text-xs">{t('urgentAnswer.expected', { date: fsi(a.expectedOn) })}</span>}
         <Button variant="ghost" className="ms-auto" onClick={onClose} disabled={pending}>

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
 import type { ColDef, GetRowIdParams } from 'ag-grid-community'
 // Side-effect import: registers AG Grid Community modules within this chunk.
@@ -24,7 +24,7 @@ import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import type { Severity } from '@/core/ui/severity'
 import Textarea from '@/core/ui/Textarea'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { canApproveOtherOrders, canEnterOtherOrders, canViewOtherOrders } from './access'
 import { OTHER_ORDERS_KEY, otherOrdersApi } from './api'
 import { actionsOf, draftBlock, lineWhere, linesText, parseLines, REASON_MAX, stamp } from './manual'
@@ -117,7 +117,7 @@ function ManualOrders() {
         field: 'warehouse',
         headerName: t('list.col.warehouse'),
         width: 120,
-        valueFormatter: (p) => (p.data?.storageLocation ? `${p.data.warehouse} / ${p.data.storageLocation}` : String(p.value ?? '')),
+        valueFormatter: (p) => (p.data ? formatPair(p.data.warehouse, p.data.storageLocation) : String(p.value ?? '')),
       },
       {
         field: 'state',
@@ -394,7 +394,8 @@ function Detail({ orderId, onEdit }: { orderId: string; onEdit: (order: ExtraOrd
               className="text-primary hover:underline"
               data-dp-line-where="drawn"
             >
-              {t('where.drawn', { run: fsi(w.runId), when: fsi(w.when) })}
+              {/* A cell's text carries no fsi() (it reaches Ctrl+C): the run and the day are isolated by <Trans> slots. */}
+              <Trans t={t} i18nKey="where.drawnSlots" values={{ run: w.runId, when: w.when }} components={{ r: <Ltr />, w: <Ltr /> }} />
             </Link>
           )
         },
@@ -436,7 +437,13 @@ function Detail({ orderId, onEdit }: { orderId: string; onEdit: (order: ExtraOrd
         <h3 className="text-sm font-semibold">{t('detail.heading', { id: fsi(o.extraOrderId) })}</h3>
         <StatusBadge sev={stateSeverity(o.state)}>{t(`state.${o.state}`, { defaultValue: o.state })}</StatusBadge>
         <span className="text-xs text-muted-foreground">
-          <Ltr>{o.warehouse}</Ltr> · {o.storageLocation ? <Ltr>{o.storageLocation}</Ltr> : t('detail.storageLocationAny')}
+          {o.storageLocation ? (
+            <Ltr>{formatPair(o.warehouse, o.storageLocation)}</Ltr>
+          ) : (
+            <>
+              <Ltr>{o.warehouse}</Ltr> · {t('detail.storageLocationAny')}
+            </>
+          )}
         </span>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {can.edit && (

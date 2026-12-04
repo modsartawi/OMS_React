@@ -20,7 +20,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import { URGENT_KEY, urgentApi } from './urgent-api'
 import { canRaiseUrgent } from './urgent-access'
@@ -137,7 +137,7 @@ function UrgentStore() {
             <option value="">{t('urgentStore.form.block.store')}</option>
             {stores.map((s) => (
               <option key={s.store} value={s.store}>
-                {fsi(s.storeName ? `${s.store} · ${s.storeName}` : s.store)}
+                {fsi(formatPair(s.store, s.storeName))}
               </option>
             ))}
           </Select>
@@ -218,7 +218,7 @@ function RaiseForm({
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-sm font-semibold">{t('urgentStore.form.title')}</h3>
         <span className="text-sm" data-dp-urgent-for={week.store}>
-          <Ltr>{week.storeName ? `${week.store} · ${week.storeName}` : week.store}</Ltr>
+          <Ltr>{formatPair(week.store, week.storeName)}</Ltr>
         </span>
         <span data-dp-urgent-week={`${w.left}/${w.limit}`}>
           <StatusBadge sev={w.open ? 'go' : 'warn'}>{t('urgentStore.week', { left: fsi(String(w.left)), limit: fsi(String(w.limit)) })}</StatusBadge>

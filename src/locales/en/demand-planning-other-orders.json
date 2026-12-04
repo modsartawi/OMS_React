@@ -123,6 +123,7 @@
   },
   "where": {
     "drawn": "Drawn into run {{run}} on {{when}}",
+    "drawnSlots": "Drawn into run <r>{{run}}</r> on <w>{{when}}</w>",
     "waiting": "Waiting for the store's next release",
     "draft": "Waiting for approval",
     "cancelled": "Not sent: the order was cancelled"

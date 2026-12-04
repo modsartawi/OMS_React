@@ -207,12 +207,12 @@ for (const dir of ['ltr', 'rtl']) {
     await context.close()
   }
 
-  // 4a. without the view grant
+  // 4a. without the view or the admin grant
   {
-    const { context, page, calls } = await open(dir, ['DemandPlanningUrgent:02', 'DemandPlanningUrgent:06', 'DemandPlanningOtherOrders:03'])
+    const { context, page, calls } = await open(dir, ['DemandPlanningUrgent:02', 'DemandPlanningUrgent:01', 'DemandPlanningOtherOrders:03'])
     await page.goto(PLANNER)
     await page.waitForTimeout(1200)
-    check(`${dir}: 🚩 the planner's page is hidden without the view grant (no leaf, denied, not read)`,
+    check(`${dir}: 🚩 the planner's page is hidden without :03 or :06 (no leaf, denied, not read)`,
       (await page.locator(`${RAIL} a[href="/demand-planning/other-orders/urgent"]`).count()) === 0 && (await page.locator('[data-dp-urgent]').count()) === 0 && calls.day === 0)
     await context.close()
   }
@@ -276,6 +276,24 @@ for (const dir of ['ltr', 'rtl']) {
         (await page.locator('[data-dp-urgent-picked="P1"] [data-dp-urgent-answer="approved"]').count()) === 1 && (await page.locator('[data-dp-urgent-rows="toAnswer"] .ag-row').count()) === 2)
     await page.screenshot({ path: `${SHOTS}/${dir}-meanwhile.png`, fullPage: true })
     check(`${dir}: no page errors (meanwhile)`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+
+  // 6a. review: the urgent admin alone (:06, no :03) reaches the page, sees the Store users tab only, and reads no day list
+  {
+    const { context, page, errors, calls } = await open(dir, ['DemandPlanningUrgent:06'])
+    await page.goto(PLANNER)
+    await page.locator('[data-dp-urgent-users-grid] .ag-row').first().waitFor()
+    // The rail opens the group on a click: Demand planning, then Other orders.
+    await page.locator(RAIL).getByText(dir === 'rtl' ? /تخطيط الطلب|Demand planning/i : /Demand planning/i).first().click()
+    const sub = page.locator(RAIL).getByText(/Other orders|طلبات أخرى/)
+    if ((await page.locator(`${RAIL} a[href="/demand-planning/other-orders/urgent"]`).count()) === 0 && (await sub.count()) > 0) await sub.first().click()
+    check(`${dir}: 🚩 the admin with :06 alone reaches the Store users tab (leaf lit, tab open, no day list read)`,
+      (await page.locator(`${RAIL} a[href="/demand-planning/other-orders/urgent"]`).count()) === 1
+        && (await page.locator('[data-dp-urgent-tab="toAnswer"]').count()) === 0 && (await page.locator('[data-dp-urgent-tab="storeUsers"]').count()) === 1
+        && calls.users >= 1 && calls.day === 0, `users ${calls.users}, day ${calls.day}, links ${JSON.stringify(await navLinks(page))}, tabs ${await page.locator('[data-dp-urgent-tab]').count()}`)
+    await page.screenshot({ path: `${SHOTS}/${dir}-admin-only.png`, fullPage: true })
+    check(`${dir}: no page errors (admin only)`, errors.length === 0, errors.join(' | '))
     await context.close()
   }
 

@@ -64,6 +64,9 @@ describe('the Other orders group (oms 1035)', () => {
     const planner = (...screens: string[]) =>
       resolveMenu([OTHER_ORDERS_MENU], permissionsOf({ screens })).items.flatMap((g) => g.items ?? []).map((i) => i.routerLink)
     expect(planner('DemandPlanningUrgent:06')).toEqual(['/demand-planning/other-orders/urgent'])
+    const shown = resolveMenu(MENU, permissionsOf({ screens: ['DemandPlanningUrgent:06'] })).items
+    const leaves = (items: ShellMenuItem[]): string[] => items.flatMap((i) => (i.items ? leaves(i.items) : i.routerLink ? [i.routerLink] : []))
+    expect(leaves(shown.find((g) => g.labelKey === 'demand-planning-runs:menu.demandPlanning')?.items ?? [])).toEqual(['/demand-planning/other-orders/urgent'])
   })
 })
 

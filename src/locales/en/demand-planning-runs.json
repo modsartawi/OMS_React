@@ -9,7 +9,8 @@
     "shortages": "Shortages",
     "today": "Today",
     "order": "Order",
-    "supply": "Supply"
+    "supply": "Supply",
+    "why": "Why this quantity"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -134,7 +135,8 @@
       "desktopQuantity": "Without open orders",
       "reducedQuantity": "Less open orders",
       "quantityShadow": "Ordered (in the file)",
-      "quantityOn": "Ordered, open orders less (in the file)"
+      "quantityOn": "Ordered, open orders less (in the file)",
+      "why": "Why"
     },
     "release": "Release"
   },
@@ -599,6 +601,119 @@
         "nextDelivery": "Next delivery expected",
         "stores": "Stores"
       }
+    }
+  },
+  "why": {
+    "title": "Why this quantity",
+    "subtitle": "One store and one item: every figure behind the order, the rule that set each setting, and how far the line got.",
+    "store": "Store",
+    "item": "Item",
+    "day": "Run of",
+    "explain": "Explain",
+    "ask": "Type a store and an item, or open a line from a run's order.",
+    "loading": "Reading the line…",
+    "off": "Why this quantity is not switched on on this server.",
+    "failedTitle": "The line could not be read",
+    "failed": "The server did not answer.",
+    "place": {
+      "category": "Category",
+      "supplier": "Supplier",
+      "cluster": "Cluster",
+      "warehouses": "Ordered from",
+      "unknown": "not known"
+    },
+    "line": {
+      "none": "No line was ever calculated for this store and item: no run ordered it. The settings in force are below.",
+      "thisRun": "The line of order {{order}}, calculated {{day}}.",
+      "otherRun": "This run did not write the store's last line for this item. The last line, below, is order {{order}} of {{day}}.",
+      "last": "The last line calculated: order {{order}} of {{day}}."
+    },
+    "steps": {
+      "title": "The calculation",
+      "sold": "{{sold}} sold over {{days}} days",
+      "field": "The server does not send {{field}} yet."
+    },
+    "step": {
+      "averageSale": "Average sale a day",
+      "uplift": "Uplift",
+      "coverDays": "Cover days",
+      "leadTime": "Lead time, days",
+      "safetyDays": "Safety days",
+      "minCover": "Minimum cover days",
+      "reorderPoint": "Reorder point",
+      "fillUpLevel": "Fill-up level",
+      "stock": "Stock in the store",
+      "openOrderQty": "Ordered, not yet issued",
+      "need": "Need",
+      "packSize": "Pack",
+      "rounding": "Rounding to packs",
+      "desktopQty": "Without the open orders",
+      "reducedQty": "With the open orders subtracted",
+      "quantity": "Ordered"
+    },
+    "gap": {
+      "notCarried": "not on the server yet",
+      "desktopLine": "the desktop calculated this line",
+      "notCounted": "not counted"
+    },
+    "rounding": {
+      "None": "None",
+      "Regular": "To the nearest pack",
+      "Up": "Up",
+      "Down": "Down",
+      "Custom60": "Up from 60%",
+      "Custom80": "Up from 80%",
+      "ZeroUp": "Up when out of stock"
+    },
+    "settings": {
+      "title": "Rules in force for this store and item",
+      "order": "The most specific rule wins: the store before its cluster, its warehouse and all stores; then the item before its category, its supplier and all items.",
+      "none": "No rule sets it",
+      "always": "always",
+      "until": "until {{day}}",
+      "changeRequest": "A rule's change request is linked once change requests are on the server.",
+      "col": {
+        "setting": "Setting",
+        "value": "Value",
+        "setBy": "Set by",
+        "rank": "Rank",
+        "since": "Since"
+      }
+    },
+    "kind": {
+      "CoverDays": "Cover days",
+      "MinCover": "Minimum cover days",
+      "LeadTime": "Lead time, days",
+      "SafetyDays": "Safety days",
+      "PackSize": "Pack",
+      "Rounding": "Rounding to packs",
+      "ZeroStockRounding": "Rounding when out of stock",
+      "HistoryDays": "Days of sales averaged",
+      "HistoryDaysLastYear": "Days of last year's sales"
+    },
+    "storeScope": {
+      "store": "Store {{key}}",
+      "cluster": "Cluster {{key}}",
+      "warehouse": "Warehouse {{key}}'s stores",
+      "all": "All stores"
+    },
+    "itemScope": {
+      "item": "item {{key}}",
+      "category": "category {{key}}",
+      "supplier": "supplier {{key}}",
+      "all": "all items"
+    },
+    "origin": {
+      "imported": "imported from the desktop"
+    },
+    "progress": {
+      "title": "How far the line got",
+      "calculated": "Calculated",
+      "notJudged": "Waiting for the night to judge it",
+      "units": "{{qty}} units",
+      "document": "SAP document {{document}}",
+      "delivery": "Delivery",
+      "notCarried": "The quantities issued and received, what is still owed and its expected date are not on the server yet."
     }
   }
 }

@@ -1,8 +1,8 @@
 /**
  * oms 1029 (BackOffice spec 4715): the Demand planning menu is grouped — Today; Order (Runs, Comparison, Unmet demand);
- * Supply (Shortages, Inbound, Supplier lead times). A group or entry whose pages are not built is not shown (Why this
- * quantity, and the whole Masters group, wait for oms 1030-1033). Every leaf sits on the view grant, and every address the
- * area had still lights its own leaf.
+ * Supply (Shortages, Inbound, Supplier lead times). A group or entry whose pages are not built is not shown (the whole
+ * Masters group waits for oms 1031-1033; Why this quantity joined Order with oms 1030). Every leaf sits on the view
+ * grant, and every address the area had still lights its own leaf.
  */
 import { describe, expect, it } from 'vitest'
 import { permissionsOf } from '@/core/permissions'
@@ -20,14 +20,15 @@ describe('demand planning menu — grouped', () => {
   it('Today first, then Order and Supply, each with its built pages in order', () => {
     expect(shape(group.items!)).toEqual([
       `${NS}:menu.today`,
-      { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`] },
+      { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
     ])
   })
 
-  it('shows nothing not built: no Why this quantity, no Masters group', () => {
+  // oms 1030 shows Why this quantity under Order; the Masters group still waits for oms 1031-1033.
+  it('shows nothing not built: no Masters group', () => {
     const labels = JSON.stringify(shape(group.items!))
-    for (const hidden of ['menu.why', 'menu.masters', 'menu.changeRequests', 'menu.rules', 'menu.itemLists', 'menu.cover'])
+    for (const hidden of ['menu.masters', 'menu.changeRequests', 'menu.rules', 'menu.itemLists', 'menu.cover'])
       expect(labels).not.toContain(hidden)
   })
 
@@ -54,6 +55,7 @@ describe('demand planning menu — grouped', () => {
     ['/demand-planning/projection', 'shortages'],
     ['/demand-planning/inbound', 'inbound'],
     ['/demand-planning/suppliers', 'suppliers'],
+    ['/demand-planning/why', 'why'],
   ])('%s lights its own leaf', (path, leaf) => {
     expect(markedLeaf(MENU, path)?.labelKey).toBe(`${NS}:menu.${leaf}`)
   })

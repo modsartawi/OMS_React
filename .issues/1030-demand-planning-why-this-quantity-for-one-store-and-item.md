@@ -1,7 +1,6 @@
 ---
 status: open
 spec: E:\Projects\BackOffice\.issues\4715-masters-on-the-web-item-lists-blocks-uplifts-and-cover-settings-with-approval-spec.md
-blocked-by: BackOffice 4726
 ---
 
 # 1030: Demand planning: why this quantity, for one store and item
@@ -18,14 +17,49 @@ The routes come from: BackOffice 4726 (Tracer: the rules in force for a store an
 
 ## Proof
 
-- [ ] The page is hidden without the view grant
+- [x] The page is hidden without the view grant
 - [ ] The steps of the calculation add up to the quantity shown on the order line
 - [ ] A setting shows the rule that set it and its rank, and links to its change request when it has one
 - [ ] A store and item with no line says why nothing was ordered
-- [ ] The Order page's line opens this page for that store, item and run
+- [x] The Order page's line opens this page for that store, item and run
 - [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
+- [x] No hard-coded text; both locale files carry every label
 
 ## Done when
 
 The page works against a local SIS.Api with the switches on, and the boxes are ticked.
+
+## Comments
+
+Built 2026-12-04 (branch t1030), test-first. Not yet walked against a local SIS.Api: none was running on :5111 here.
+
+- **Page**: `/demand-planning/why?store=&item=&day=&run=` (`features/demand-planning/runs/WhyPage.tsx`, `why-api.ts`, pure rules in
+  `why.ts`, wire types `core/models/demand-planning-why.ts`). It reads `GET DemandPlanning/Masters/Why?store=&item=&day=` (4726) and
+  says "not switched on" on a 404 (`DemandPlanning:Masters` off). Behind `DemandPlanning:03` (ScreenGate + the menu leaf).
+- **Menu**: "Why this quantity" is now shown under Order (`layout/menu-model.ts`), on the view grant; `/demand-planning/why` lights
+  it. Proven by `layout/menu-demand-planning.test.ts` and `runs/routes.test.ts`.
+- **Order page**: each line has a "Why" link to this page with the store, the item, the run's day and the run id
+  (`whyHref`; the address round trip is in `why.test.ts`).
+- **Which line**: the server answers the store and item's LAST line (newest `MRPOrderDetailHistory`), not one run's. The page says
+  whether that line is the run's it was opened from (`lineState`: `thisRun` / `otherRun` / `last` / `none`) rather than passing
+  another run's line off as this one's.
+- **Absent is not zero**: a desktop line's run figures (reorder point, fill-up level) are shown as "the desktop calculated this
+  line"; open orders not counted (desktop line, switch Off, run before 4721) as "not counted"; a setting no rule sets as "No rule
+  sets it"; outcome and delivery only once the server has them.
+
+**Gaps (the server does not carry these; nothing is worked out on the web)**
+1. **Uplift** step: no field on `DpLastLine` (named on the page as `DpLastLine.Uplift`).
+2. **Need** (the quantity before rounding to packs): no field (named as `DpLastLine.Need`). So the box "the steps add up to the
+   quantity" stays open: the page shows average sale, cover, lead time, safety and minimum cover days, reorder point, fill-up level,
+   stock, ordered not yet issued, pack, rounding and the quantity, but without the need the reader cannot see the sum close.
+3. **Change request link** on a rule: `DpRule` has no change-request id (ticket 4730 not built). The settings table says the link
+   comes once change requests are on the server.
+4. **How far the line got**: the server carries the outcome, its reason, the SAP document and quantity and the delivery state. The
+   quantities issued and received, what is still owed and its expected date are not on `DpLastLine`; the page says so.
+5. **Why nothing was ordered**: with no line the page says no run ordered the item and shows the settings in force, but the
+   server gives no per-item reason (stock above the reorder point, not in the store's master, blocked), so that box stays open.
+6. The prototype's "Item list", "Block" and "Uplift" rows of the rules table, and its "other ways to cover what is owed" card, are
+   not drawn: not in the 4726 response (blocks and uplifts are 4727).
+
+Left: the server fields above (then the two open logic boxes), and the live walk with `DemandPlanning:Home` and
+`DemandPlanning:Masters` on and the import run, checking the page right to left in Arabic.

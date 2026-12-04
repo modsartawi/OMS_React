@@ -1700,7 +1700,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Demand planning: masters on the web (BackOffice spec 4715, 2026-12-04)
 
 - [1029](1029-demand-planning-the-menu-is-grouped-and-today-is-its-first-page.md) — Demand planning: the menu is grouped, and Today is its first page · **open** · built 2026-12-04; live walk left (no local SIS.Api)
-- [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · blocked by: BackOffice 4726
+- [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · built 2026-12-04; uplift, need, change request and delivery quantities wait on the server; live walk left
 - [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · blocked by: BackOffice 4727, 4728, 4730
 - [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · blocked by: BackOffice 4729, 4726, 4730
 - [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · blocked by: BackOffice 4730, 4731, 4734

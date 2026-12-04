@@ -32,6 +32,11 @@ describe('demand planning routes', () => {
     expect(leaf('/demand-planning')?.route.index).toBe(true)
   })
 
+  it('Why this quantity answers at /demand-planning/why (oms 1030)', () => {
+    expect(leaf('/demand-planning/why')?.route.path).toBe('why')
+    expect(typeof leaf('/demand-planning/why')?.route.lazy).toBe('function')
+  })
+
   it('a run id is read back whole', () => {
     expect(leaf('/demand-planning/runs/01JABC/order')?.params.runId).toBe('01JABC')
   })

@@ -74,6 +74,7 @@ import { Ban, CalendarX, ClipboardX, FileDiff, Gauge, Layers, ListTree, PackageM
 import { UsersRound } from 'lucide-react'
 import { ScrollText } from 'lucide-react'
 import { Undo2 } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { FileCog } from 'lucide-react'
 import { Workflow } from 'lucide-react'
 import { Radio } from 'lucide-react'
@@ -527,7 +528,7 @@ export const MENU: ShellMenuItem[] = [
     // grant for the area, `BackOfficeScreen[DemandPlanning, 03|06|02]` (view, run, release).
     //
     // oms 1029 (BackOffice spec 4715): grouped — Today; Order; Supply. A page not built is not drawn at all (no greyed
-    // place): Why this quantity joins Order with oms 1030, and the Masters group (change requests, blocks and uplifts, item
+    // place): Why this quantity joined Order with oms 1030; the Masters group (change requests, blocks and uplifts, item
     // lists, cover settings) appears with oms 1031-1033. Each sub-group's header opens its first page.
     labelKey: 'demand-planning-runs:menu.demandPlanning',
     icon: CalendarRange,
@@ -567,6 +568,15 @@ export const MENU: ShellMenuItem[] = [
             icon: CalendarRange,
             routerLink: '/demand-planning/unmet',
             activePrefix: '/demand-planning/unmet',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Why this quantity (oms 1030, BackOffice 4726): one store and item, every figure behind the line, the rule that
+            // set each setting, and how far the line got. An Order page line opens it for its store, item and run.
+            labelKey: 'demand-planning-runs:menu.why',
+            icon: CircleHelp,
+            routerLink: '/demand-planning/why',
+            activePrefix: '/demand-planning/why',
             requires: canOpenDemandPlanning,
           },
         ],

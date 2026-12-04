@@ -43,6 +43,11 @@ export const demandPlanningRoute: RouteObject = {
       path: 'comparison',
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
     },
+    // Why this quantity (oms 1030, BackOffice 4726): `?store=&item=&day=&run=`, opened from an Order page line.
+    {
+      path: 'why',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/WhyPage')).default }),
+    },
     // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way to a
     // warehouse. The warehouse picked on one is the other's.
     {

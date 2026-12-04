@@ -27,6 +27,7 @@ import { exportName, isOpen, showsRelease, units } from './runs'
 import { countsOpenOrders, linesShown, openOrderColumns, openOrderModeOf } from './open-orders'
 import OpenOrdersList from './OpenOrdersList'
 import { oldOpenOrderReason } from './today'
+import { whyHref } from './why'
 
 const NS = 'demand-planning-runs'
 
@@ -168,13 +169,13 @@ function Order() {
             </li>
           ))}
         </ul>
-        <div className="min-w-0 flex-1">{chosen ? <StoreLines key={chosen} runId={runId} store={chosen} mode={openOrderModeOf(stores.data, chosen)} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
+        <div className="min-w-0 flex-1">{chosen ? <StoreLines key={chosen} runId={runId} day={r.day} store={chosen} mode={openOrderModeOf(stores.data, chosen)} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
       </div>
     </div>
   )
 }
 
-function StoreLines({ runId, store, mode }: { runId: string; store: string; mode: string }) {
+function StoreLines({ runId, day, store, mode }: { runId: string; day: string; store: string; mode: string }) {
   const { t } = useTranslation(NS)
   // oms 1024: with the warehouse's open-order switch Off (or a run before 4721) nothing below changes the page.
   const counts = countsOpenOrders(mode)
@@ -183,6 +184,23 @@ function StoreLines({ runId, store, mode }: { runId: string; store: string; mode
   const columns = useMemo<ColDef<RunOrderLine>[]>(
     () => [
       { field: 'item', headerName: t('order.col.item'), width: 110 },
+      {
+        // oms 1030: the line opens Why this quantity for this store, item and run.
+        colId: 'why',
+        headerName: t('order.col.why'),
+        width: 80,
+        sortable: false,
+        cellRenderer: (p: { data?: RunOrderLine }) =>
+          p.data ? (
+            <Link
+              to={whyHref({ store, item: p.data.item, day, run: runId })}
+              className="text-xs font-medium text-primary hover:underline"
+              data-dp-why-link={p.data.item}
+            >
+              {t('order.col.why')}
+            </Link>
+          ) : null,
+      },
       { field: 'description', headerName: t('order.col.description'), flex: 1, minWidth: 160, tooltipField: 'description' },
       { field: 'storageLocation', headerName: t('order.col.storageLocation'), width: 130 },
       { field: 'averageSale', headerName: t('order.col.averageSale'), width: 140, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
@@ -209,7 +227,7 @@ function StoreLines({ runId, store, mode }: { runId: string; store: string; mode
         }),
       ),
     ],
-    [t, mode, counts],
+    [t, mode, counts, store, day, runId],
   )
   const shown = useMemo(() => linesShown(lines.data ?? [], counts && changedOnly), [lines.data, counts, changedOnly])
   if (lines.isError) return <ErrorBanner className="p-2.5" title={t('order.failedTitle')} message={apiErrorMessage(lines.error, t('order.failed'))} />

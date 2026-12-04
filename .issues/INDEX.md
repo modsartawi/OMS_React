@@ -1715,5 +1715,5 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Demand planning: store transfers (BackOffice spec 4717, 2026-12-04)
 
-- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **open** · blocked by: BackOffice 4749, 4750, 4752, 4753
+- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **proving** (built 2026-12-05; live walk left; measured tab waits for BackOffice 4753) · blocked by: BackOffice 4749, 4750, 4752, 4753
 - [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **proving** (built 2026-12-04; live walk left; the order-line part waits for BackOffice 4751; Proposals route `/demand-planning/transfers/proposals?trip=`) · blocked by: BackOffice 4747, 4754

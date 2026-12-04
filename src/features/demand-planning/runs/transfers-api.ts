@@ -6,9 +6,19 @@
  * Through `@/core/api` (`api-envelope`): the envelope, the error taxonomy and 401 are its.
  */
 import { api } from "@/core/api";
-import type { TransferDay } from "@/core/models/demand-planning-transfers";
+import type {
+  TransferDay,
+  TransferTrip,
+  TransferTripDay,
+} from "@/core/models/demand-planning-transfers";
 
 export const TRANSFERS_KEY = ["demand-planning", "transfers"] as const;
+
+/** A trip as the server answers it, its lines never null. */
+const tripOf = (trip: TransferTrip): TransferTrip => ({
+  ...trip,
+  lines: trip?.lines ?? [],
+});
 
 export const transfersApi = {
   /** `GET DemandPlanning/Transfers?day=&by=receiver|giver&store=` → the day's proposals grouped by store (day absent = today). */
@@ -26,5 +36,35 @@ export const transfersApi = {
         lines: s.lines ?? [],
       })),
     };
+  },
+
+  /**
+   * oms 1039 — `GET DemandPlanning/Transfers/Trips?day=&store=&region=&case=shortage|deadstock` (BackOffice 4749 / 4752):
+   * the day's trips of one case, in rank order, each with its lines (most valuable first).
+   */
+  async trips(
+    query: { day?: string; store?: string; region?: string; case: "shortage" | "deadstock" },
+  ): Promise<TransferTripDay> {
+    const answer = await api.get<TransferTripDay>("DemandPlanning/Transfers/Trips", query);
+    return { ...answer, trips: (answer?.trips ?? []).map(tripOf) };
+  },
+
+  /** oms 1039 — `GET DemandPlanning/Transfers/Trips/{tripId}` (BackOffice 4750): one trip, its decision and DRS's state. */
+  async trip(tripId: string): Promise<TransferTrip> {
+    return tripOf(await api.get<TransferTrip>(`DemandPlanning/Transfers/Trips/${encodeURIComponent(tripId)}`));
+  },
+
+  /** oms 1039 — `POST .../Trips/{tripId}/Approve` (grant 02, no body): the trip in state `approved`, queued for DRS. */
+  async approve(tripId: string): Promise<TransferTrip> {
+    return tripOf(await api.post<TransferTrip>(`DemandPlanning/Transfers/Trips/${encodeURIComponent(tripId)}/Approve`, undefined));
+  },
+
+  /** oms 1039 — `POST .../Trips/{tripId}/Refuse` with `{ reason }` (required, at most 200): the trip in state `refused`. */
+  async refuse(tripId: string, reason: string): Promise<TransferTrip> {
+    return tripOf(
+      await api.post<TransferTrip>(`DemandPlanning/Transfers/Trips/${encodeURIComponent(tripId)}/Refuse`, {
+        reason: reason.trim(),
+      }),
+    );
   },
 };

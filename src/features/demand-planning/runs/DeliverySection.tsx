@@ -1,0 +1,286 @@
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import type { ColDef } from 'ag-grid-community'
+import { ApiError, apiErrorMessage } from '@/core/api'
+import { LINE_FILTERS, type OutcomeLine } from '@/core/models/demand-planning-delivery'
+import ErrorBanner from '@/core/ui/ErrorBanner'
+import Field from '@/core/ui/Field'
+import Input from '@/core/ui/Input'
+import Select from '@/core/ui/Select'
+import { fsi } from '@/core/util/bidi'
+import { DELIVERY_KEY, deliveryApi } from './delivery-api'
+import { deliveryRow, expectedOf, type DeliveryRow } from './delivery'
+import DpGrid, { num } from './DpGrid'
+import { daysBefore, percent } from './runs'
+
+const NS = 'demand-planning-runs'
+
+/**
+ * Unmet demand — the delivery side (oms 1021, BackOffice 4720 / 4723). For one day, per warehouse: the lines sent and where
+ * they got to (awaiting, issued, received, issued short, never delivered, not followed yet), the never-delivered share, and
+ * unmet demand as the server counts it (never sent + never delivered + the short part of the issued short). Below, the
+ * day's lines in a state, each unsent or undelivered one with its EXPECTED date (a forecast) and the purchase order it
+ * relies on. `warehouse` is the page's filter; a click on a warehouse row narrows the lines to it.
+ */
+export default function DeliverySection({ warehouse }: { warehouse: string }) {
+  const { t } = useTranslation(NS)
+  const [day, setDay] = useState(() => daysBefore(2))
+  const [state, setState] = useState<string>('Unmet')
+  const [picked, setPicked] = useState('')
+  const lineWarehouse = warehouse || picked
+  const pick = (r: { warehouse: string }) => setPicked((p) => (p === r.warehouse ? '' : r.warehouse))
+
+  const totals = useQuery({
+    queryKey: [...DELIVERY_KEY, 'day', day],
+    queryFn: () => deliveryApi.day(day),
+    retry: false,
+  })
+  const lines = useQuery({
+    queryKey: [...DELIVERY_KEY, 'lines', day, lineWarehouse, state],
+    queryFn: () => deliveryApi.lines({ day, warehouse: lineWarehouse, state }),
+    retry: false,
+  })
+  const linesOff = lines.error instanceof ApiError && lines.error.statusCode === 404
+
+  const rows = useMemo(
+    () => (totals.data?.warehouses ?? []).filter((w) => !warehouse || w.warehouse === warehouse).map(deliveryRow),
+    [totals.data, warehouse],
+  )
+
+  const [sentColumns, unmetColumns] = useMemo<[ColDef<DeliveryRow>[], ColDef<DeliveryRow>[]]>(() => {
+    const n = (field: keyof DeliveryRow, width = 100, digits = 0): ColDef<DeliveryRow> => ({
+      field,
+      headerName: t(`delivery.col.${field}`),
+      headerTooltip: t(`delivery.col.${field}`),
+      width,
+      type: 'numericColumn',
+      valueFormatter: (p) => num(p.value, digits),
+    })
+    const warehouseColumn: ColDef<DeliveryRow> = {
+      field: 'warehouse',
+      headerName: t('delivery.col.warehouse'),
+      width: 110,
+    }
+    const sent: ColDef<DeliveryRow>[] = [
+      warehouseColumn,
+      n('sent', 90),
+      n('awaiting'),
+      n('issued', 90),
+      n('received', 100),
+      n('issuedShort', 110),
+      n('notDelivered', 130),
+      n('notFollowed', 130),
+      {
+        field: 'undeliveredShare',
+        headerName: t('delivery.col.undeliveredShare'),
+        headerTooltip: t('delivery.col.undeliveredShare'),
+        width: 190,
+        type: 'numericColumn',
+        valueFormatter: (p) => `${percent(Number(p.value ?? 0))}%`,
+      },
+    ]
+    // Unmet demand as the server counts it: the never-delivered lines and the short part beside the never-sent ones.
+    const unmet: ColDef<DeliveryRow>[] = [
+      warehouseColumn,
+      n('unmetLines', 110),
+      n('notSent', 110),
+      n('notDelivered', 130),
+      n('issuedShort', 110),
+      n('unmetUnits', 110),
+      n('notSentUnits', 140),
+      n('notDeliveredUnits', 160),
+      n('shortUnits', 110),
+    ]
+    return [sent, unmet]
+  }, [t])
+
+  const lineColumns = useMemo<ColDef<OutcomeLine>[]>(
+    () => [
+      {
+        field: 'store',
+        headerName: t('delivery.col.store'),
+        width: 80,
+        tooltipField: 'storeName',
+      },
+      { field: 'item', headerName: t('delivery.col.item'), width: 90 },
+      {
+        field: 'description',
+        headerName: t('delivery.col.description'),
+        width: 170,
+        tooltipField: 'description',
+      },
+      {
+        field: 'warehouse',
+        headerName: t('delivery.col.warehouse'),
+        width: 90,
+      },
+      {
+        field: 'qty',
+        headerName: t('delivery.col.qty'),
+        width: 100,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value),
+      },
+      {
+        field: 'outcome',
+        headerName: t('delivery.col.outcome'),
+        width: 120,
+        valueFormatter: (p) => t(`outcome.${String(p.value || 'Pending')}`),
+      },
+      {
+        field: 'sapQty',
+        headerName: t('delivery.col.sapQty'),
+        width: 110,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value),
+      },
+      {
+        field: 'deliveryState',
+        headerName: t('delivery.col.deliveryState'),
+        width: 130,
+        valueFormatter: (p) =>
+          p.data && (p.data.outcome === 'NotSent' || p.data.outcome === '') ? '' : t(`delivery.state.${String(p.value || 'none')}`),
+      },
+      {
+        field: 'expectedQty',
+        headerName: t('delivery.col.expectedQty'),
+        width: 90,
+        type: 'numericColumn',
+        valueFormatter: (p) => (p.value ? num(p.value) : ''),
+      },
+      {
+        colId: 'expected',
+        headerName: t('delivery.col.expected'),
+        flex: 1,
+        minWidth: 260,
+        cellRenderer: (p: { data?: OutcomeLine }) => {
+          if (!p.data) return null
+          const e = expectedOf(p.data)
+          if (!e.kind) return null
+          const text =
+            e.kind === 'on'
+              ? e.po
+                ? t('delivery.expected.onPo', {
+                    date: fsi(e.date),
+                    po: fsi(e.po),
+                  })
+                : t('delivery.expected.on', { date: fsi(e.date) })
+              : t(e.kind === 'none' ? 'delivery.expected.none' : 'delivery.expected.notCovered')
+          return (
+            <span data-dp-expected={e.kind} title={text}>
+              {text}
+              {p.data.isExpectedClosed && <span className="text-muted-foreground"> · {t('delivery.expected.closed')}</span>}
+            </span>
+          )
+        },
+      },
+      {
+        field: 'issuedQty',
+        headerName: t('delivery.col.issuedQty'),
+        width: 90,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value),
+      },
+      {
+        field: 'receivedQty',
+        headerName: t('delivery.col.receivedQty'),
+        width: 100,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value),
+      },
+    ],
+    [t],
+  )
+
+  const page = lines.data
+  return (
+    <section className="flex flex-col gap-1.5" data-dp-delivery="">
+      <h3 className="text-sm font-semibold">{t('delivery.title')}</h3>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label={t('delivery.day')}>
+          <Input
+            type="date"
+            value={day}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+            className="w-fit"
+            data-dp-delivery-day=""
+          />
+        </Field>
+        {totals.data?.nightStatus ? (
+          <p className="text-xs text-muted-foreground" data-dp-delivery-night="">
+            {t('delivery.night', { status: totals.data.nightStatus })}
+          </p>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">{t('delivery.note')}</p>
+      {totals.error && (
+        <ErrorBanner className="p-2.5" title={t('delivery.failedTitle')} message={apiErrorMessage(totals.error, t('delivery.failed'))} />
+      )}
+      <DpGrid
+        rows={rows}
+        columns={sentColumns}
+        rowId={(r) => r.warehouse}
+        height="h-[10rem]"
+        marker={{ 'data-dp-delivery-totals': '' }}
+        onRowClicked={pick}
+      />
+      <h3 className="mt-2 text-sm font-semibold">{t('delivery.unmetTitle')}</h3>
+      <p className="text-xs text-muted-foreground" data-dp-delivery-unmet-note="">
+        {t('delivery.unmetNote')}
+      </p>
+      <DpGrid
+        rows={rows}
+        columns={unmetColumns}
+        rowId={(r) => r.warehouse}
+        height="h-[10rem]"
+        marker={{ 'data-dp-delivery-unmet': '' }}
+        onRowClicked={pick}
+      />
+      {!warehouse && <p className="text-xs text-muted-foreground">{t('delivery.pickWarehouse')}</p>}
+
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <h3 className="text-sm font-semibold" data-dp-delivery-lines-title="">
+          {t('delivery.lines', { n: fsi(String(page?.total ?? 0)) })}
+          {lineWarehouse ? ` · ${lineWarehouse}` : ''}
+        </h3>
+        <Field label={t('delivery.show')}>
+          <Select value={state} onChange={(e) => setState(e.target.value)} data-dp-delivery-state="">
+            {LINE_FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`delivery.filter.${f}`)}
+              </option>
+            ))}
+            <option value="">{t('delivery.filter.all')}</option>
+          </Select>
+        </Field>
+      </div>
+      {linesOff ? (
+        <p className="text-xs text-muted-foreground" data-dp-delivery-lines-off="">
+          {t('delivery.linesOff')}
+        </p>
+      ) : (
+        <>
+          {lines.error && (
+            <ErrorBanner className="p-2.5" title={t('delivery.failedTitle')} message={apiErrorMessage(lines.error, t('delivery.failed'))} />
+          )}
+          {page && page.total > page.lines.length && (
+            <p className="text-xs text-muted-foreground">
+              {t('delivery.more', {
+                shown: fsi(String(page.lines.length)),
+                total: fsi(String(page.total)),
+              })}
+            </p>
+          )}
+          <DpGrid
+            rows={page?.lines ?? []}
+            columns={lineColumns}
+            rowId={(l) => `${l.day}|${l.warehouse}|${l.store}|${l.item}`}
+            height="h-[24rem]"
+            marker={{ 'data-dp-delivery-lines': '' }}
+          />
+        </>
+      )}
+    </section>
+  )
+}

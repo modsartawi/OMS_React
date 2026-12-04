@@ -199,7 +199,12 @@
     "trail": "Where you are",
     "beside": "compared with",
     "export": "Export",
-    "exportFailed": "The workbook could not be downloaded."
+    "exportFailed": "The workbook could not be downloaded.",
+    "expected": {
+      "Expected": "Expected",
+      "NoDeliveryExpected": "No delivery expected",
+      "NotCovered": "Not within 4 weeks"
+    }
   },
   "period": {
     "label": "Period",

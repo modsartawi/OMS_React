@@ -1688,7 +1688,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Demand planning: supply ahead (BackOffice spec 4714, 2026-12-04)
 
-- [1021](1021-demand-planning-unmet-demand-shows-where-a-sent-line-stopped-and-when-it-is-expected.md) — Demand planning: unmet demand shows where a sent line stopped, and when it is expected · **open** · blocked by: BackOffice 4720, 4723
+- [1021](1021-demand-planning-unmet-demand-shows-where-a-sent-line-stopped-and-when-it-is-expected.md) — Demand planning: unmet demand shows where a sent line stopped, and when it is expected · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4720, 4723
 - [1022](1022-demand-planning-each-supplier-s-real-lead-time-and-what-is-on-its-way-to-a-warehouse.md) — Demand planning: each supplier's real lead time, and what is on its way to a warehouse · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4718, 4719
 - [1023](1023-demand-planning-a-warehouse-s-projected-stock-and-the-shortage-list.md) — Demand planning: a warehouse's projected stock, and the shortage list · **open** · blocked by: BackOffice 4722, 4724
 - [1024](1024-demand-planning-an-order-line-shows-the-quantity-already-ordered-and-not-yet-issued.md) — Demand planning: an order line shows the quantity already ordered and not yet issued · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4721

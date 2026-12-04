@@ -257,5 +257,31 @@
     "percent": "{{value}}%",
     "points": "{{value}} pts",
     "minutes": "{{value}} min"
+  },
+  "transfers": {
+    "storeTitle": "Transfers proposed today",
+    "storeNone": "Nothing is proposed to or from this pharmacy today.",
+    "gives": "It gives",
+    "receives": "It receives",
+    "to": "To",
+    "from": "From",
+    "sameCity": "same city",
+    "sameRegion": "same region",
+    "deadStock": "dead stock",
+    "trips": "trips",
+    "lines": "lines",
+    "heldBack": "held back below the minimum",
+    "openProposals": "Open the proposals",
+    "failed": "The transfer proposals could not be loaded.",
+    "roomTitle": "Forecast & Supply: transfer proposals",
+    "roomNote": "Today's proposals to meet a store's need from another store's excess, valued at the giving store's cost.",
+    "roomNoteRestricted": "Today's proposals your pharmacies give or receive, valued at the giving store's cost.",
+    "roomNone": "No transfer is proposed today.",
+    "byRegion": "Proposals by region",
+    "region": "Region",
+    "tripsCol": "Trips",
+    "valueCol": "Value",
+    "heldBackCol": "Held back",
+    "noRegion": "No region"
   }
 }

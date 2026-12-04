@@ -14,48 +14,57 @@
  * 946-949 were first built against this client's proposals; 1017 replaced them. The page's own view shapes (a brief
  * line in parts, a link's target) are marked as such.
  */
-import type { AnalyticsLabel } from './analytics'
+import type { AnalyticsLabel } from "./analytics";
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** The page's language (`?lang=`). The home is asked for its brief in it (`language`); the profiles answer both. */
-export const CC_LANGS = ['en', 'ar'] as const
-export type CcLang = (typeof CC_LANGS)[number]
+export const CC_LANGS = ["en", "ar"] as const;
+export type CcLang = (typeof CC_LANGS)[number];
 
 /** A stored colour. The page maps it to a tone token; it never decides one. */
-export type CcColour = 'green' | 'amber' | 'red'
+export type CcColour = "green" | "amber" | "red";
 
 /** The map filter (spec 4165): all issues, sales (measures 1-3), stock (measure 4), delivery (measure 6). */
-export const CC_FILTERS = ['all', 'sales', 'stock', 'delivery'] as const
-export type CcFilter = (typeof CC_FILTERS)[number]
+export const CC_FILTERS = ["all", "sales", "stock", "delivery"] as const;
+export type CcFilter = (typeof CC_FILTERS)[number];
 
 /** A KSA region as the store dimension spells it (`Center`, `East`, `North`, `South`, `West`), or `Bahrain`. */
-export type CcRegionKey = string
+export type CcRegionKey = string;
 
 /** What "Ask" sends the copilot: the server's written question and its finding's id (950). */
 export interface CcAsk {
-  question: string
-  findingId: string
+  question: string;
+  findingId: string;
 }
 
 /** Where a profile narrows to (949). */
-export type CcScope = { kind: 'chain' } | { kind: 'region'; region: CcRegionKey } | { kind: 'store'; storeCode: string }
+export type CcScope =
+  | { kind: "chain" }
+  | { kind: "region"; region: CcRegionKey }
+  | { kind: "store"; storeCode: string };
 
-export const CC_CATEGORY_LEVELS = ['top', 'second'] as const
-export type CcCategoryLevel = (typeof CC_CATEGORY_LEVELS)[number]
+export const CC_CATEGORY_LEVELS = ["top", "second"] as const;
+export type CcCategoryLevel = (typeof CC_CATEGORY_LEVELS)[number];
 
 /**
  * Where a link goes — page view, not wire. The client builds the href (`@/core/command-center-routes`). A category is
  * the warehouse's top-level category name (`code`) and, one level down, its second-level name (`classB`).
  */
 export type CcTarget =
-  | { kind: 'store'; storeCode: string }
-  | { kind: 'category'; level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope }
+  | { kind: "store"; storeCode: string }
+  | {
+      kind: "category";
+      level: CcCategoryLevel;
+      code: string;
+      classB?: string;
+      scope?: CcScope;
+    };
 
 /** A sentence in parts, so a pharmacy code or a category name can be a link — page view, not wire. */
 export interface CcPart {
-  text: string
-  target?: CcTarget
+  text: string;
+  target?: CcTarget;
 }
 
 /**
@@ -63,360 +72,401 @@ export interface CcPart {
  * the server's line (`CcHomeLine`) by `lineView` in the command center feature.
  */
 export interface CcLine {
-  findingId: string
-  parts: CcPart[]
+  findingId: string;
+  parts: CcPart[];
   /** The SAR figure as text ("SAR 1,240,000"). */
-  money: string
+  money: string;
   /** A stored colour, drawn as a dot. The brief's lines carry none. */
-  tone?: CcColour
-  ask?: CcAsk
+  tone?: CcColour;
+  ask?: CcAsk;
 }
 
 /** The period kinds the page offers (the URL's `period`): the rolling 4 weeks, year-to-date, or two dates. */
-export const CC_PERIOD_KINDS = ['rolling4', 'ytd', 'dates'] as const
-export type CcPeriodKind = (typeof CC_PERIOD_KINDS)[number]
+export const CC_PERIOD_KINDS = ["rolling4", "ytd", "dates"] as const;
+export type CcPeriodKind = (typeof CC_PERIOD_KINDS)[number];
 
 // ── 946/947: the home (`GET CommandCenter/Home?language=en|ar`, BO 4166/4176/4555) ────────────────────────────────
 
 /** The overnight agents (`CommandCenterAgents`), one run each per night. */
-export const CC_RUN_AGENTS = ['brief', 'cluster-fit', 'early-warnings', 'explainer', 'product-health', 'scorecard'] as const
+export const CC_RUN_AGENTS = [
+  "brief",
+  "cluster-fit",
+  "early-warnings",
+  "explainer",
+  "product-health",
+  "scorecard",
+] as const;
 
 /** A run's status (`CommandCenterRunStatuses`). */
-export const CC_RUN_STATES = ['waiting', 'running', 'done', 'failed', 'missed'] as const
-export type CcRunState = (typeof CC_RUN_STATES)[number]
+export const CC_RUN_STATES = [
+  "waiting",
+  "running",
+  "done",
+  "failed",
+  "missed",
+] as const;
+export type CcRunState = (typeof CC_RUN_STATES)[number];
 
 /** One run on the status line (`CommandCenterRunLine`). */
 export interface CcRun {
-  agent: string
-  status: CcRunState | string
+  agent: string;
+  status: CcRunState | string;
   /** Local stamps without a zone; null while not started / not finished. */
-  startedTime: string | null
-  finishedTime: string | null
-  dataAsOf: string
+  startedTime: string | null;
+  finishedTime: string | null;
+  dataAsOf: string;
 }
 
 /** The brief's eight sections, in their order (`CommandCenterBriefSections`). */
 export const CC_SECTION_KEYS = [
-  'headline',
-  'what-changed',
-  'top-risks',
-  'top-opportunities',
-  'slipped-and-improved',
-  'products-and-stock',
-  'categories',
-  'omni-channel',
-] as const
-export type CcSectionKey = (typeof CC_SECTION_KEYS)[number]
+  "headline",
+  "what-changed",
+  "top-risks",
+  "top-opportunities",
+  "slipped-and-improved",
+  "products-and-stock",
+  "categories",
+  "omni-channel",
+] as const;
+export type CcSectionKey = (typeof CC_SECTION_KEYS)[number];
 
 /** What a brief line links to: a pharmacy (its scorecard) or a top-level category (its profile). */
 export interface CcHomeLink {
-  type: 'pharmacy' | 'category' | string
-  key: string
+  type: "pharmacy" | "category" | string;
+  key: string;
 }
 
 /** One brief line (`CommandCenterHomeLine`): one sentence, its SAR figure, its link and the server's written question. */
 export interface CcHomeLine {
-  findingId: string
-  kind: string
-  subjectType: string
-  subjectKey: string
-  moneySar: number
-  text: string
-  link: CcHomeLink | null
-  question: string
+  findingId: string;
+  kind: string;
+  subjectType: string;
+  subjectKey: string;
+  moneySar: number;
+  text: string;
+  link: CcHomeLink | null;
+  question: string;
 }
 
 /** One brief section (`CommandCenterHomeSection`), in the brief's language. */
 export interface CcSection {
-  key: CcSectionKey | string
-  title: string
+  key: CcSectionKey | string;
+  title: string;
   /** The first four are open; the other four fold under "More in today's brief". */
-  open: boolean
+  open: boolean;
   /** `ok`, or `not-available` (ticket 4174): no line, no note, the summary says why. */
-  state: 'ok' | 'not-available' | string
+  state: "ok" | "not-available" | string;
   /** Not available: the last earlier night the section published ok; null otherwise. */
-  lastGoodNight: string | null
-  dataAsOf: string
+  lastGoodNight: string | null;
+  dataAsOf: string;
   /** The headline's fixed sentence, a folded section's one-line summary, or (not available) why. */
-  summary: string
-  lines: CcHomeLine[]
+  summary: string;
+  lines: CcHomeLine[];
   /** Sentences that are not lines (counts, standing notes; 4680's cluster-fit sentence in products-and-stock). */
-  notes: string[]
+  notes: string[];
 }
 
 /** The latest published brief in one language (`CommandCenterHomeBrief`). */
 export interface CcBrief {
-  night: string
+  night: string;
   /** Tonight's is not published yet: this is an earlier night's, marked with its day (`night`). */
-  isEarlierNight: boolean
-  language: CcLang | string
+  isEarlierNight: boolean;
+  language: CcLang | string;
   /** The model's paragraph when `modelWordsKept`, else the fixed sentence. */
-  headline: string
-  modelWordsKept: boolean
-  dataAsOf: string
-  publishedTime: string
-  sections: CcSection[]
+  headline: string;
+  modelWordsKept: boolean;
+  dataAsOf: string;
+  publishedTime: string;
+  sections: CcSection[];
 }
 
 /** A region's counts under one filter (`CommandCenterRegionCount`); `share` a fraction, four decimals. */
 export interface CcRegionCount {
-  scored: number
-  flagged: number
-  share: number
+  scored: number;
+  flagged: number;
+  share: number;
 }
 
 /** One row of the region table (`CommandCenterRegionRow`): a KSA region, then Bahrain. */
 export interface CcRegionRow {
-  region: CcRegionKey
-  filters: Partial<Record<CcFilter, CcRegionCount>>
+  region: CcRegionKey;
+  filters: Partial<Record<CcFilter, CcRegionCount>>;
 }
 
 /** One pharmacy on the map (`CommandCenterPharmacyPoint`): code, region, coordinates, stored colours — nothing else. */
 export interface CcPharmacyPoint {
-  store: string
-  region: CcRegionKey
+  store: string;
+  region: CcRegionKey;
   /** Null when the store dimension holds none: counted under the map, never drawn. */
-  latitude: number | null
-  longitude: number | null
+  latitude: number | null;
+  longitude: number | null;
   /** All issues: green, amber or red (flagged). */
-  colour: CcColour | string
+  colour: CcColour | string;
   /** sales | stock | delivery → measure → its stored colour; a measure not scored is left out. */
-  colours: Partial<Record<CcFilter, Record<string, CcColour | string>>>
+  colours: Partial<Record<CcFilter, Record<string, CcColour | string>>>;
 }
 
 /** `GET CommandCenter/Home?language=` (`CommandCenterHome`). */
 export interface CommandCenterHome {
   /** The latest night any run is held for; null before the first. */
-  night: string | null
+  night: string | null;
   /** The status line's data-as-of day. */
-  dataAsOf: string
-  runs: CcRun[]
+  dataAsOf: string;
+  runs: CcRun[];
   /** Null before the first brief, and for a reader restricted to their stores (`briefHidden`). */
-  brief: CcBrief | null
+  brief: CcBrief | null;
   /** Spec 4457 (4555): the brief is hidden from a reader restricted to their stores. */
-  briefHidden: boolean
+  briefHidden: boolean;
   /** 4555: "Showing your 2 stores (Patch 7)", EN and AR; null for head office. */
-  band: AnalyticsLabel | null
+  band: AnalyticsLabel | null;
   /** The map's night; null before the first. */
-  mapNight: string | null
-  pharmacies: CcPharmacyPoint[]
-  regions: CcRegionRow[]
+  mapNight: string | null;
+  pharmacies: CcPharmacyPoint[];
+  regions: CcRegionRow[];
 }
 
 /** The analytics model's `maps` part (`GET Analytics/Model`, ADR 0139): the browser key the map draws with. */
 export interface CcMapsAccess {
-  key: string
-  mapId?: string
+  key: string;
+  mapId?: string;
 }
 
 // ── 947: the scorecard (`GET CommandCenter/Scorecard/{store}`, BO 4167) ─────────────────────────────────────────────
 
 /** The six measures, in the scorecard's order (`CommandCenterMeasures.Six`). */
-export const CC_MEASURE_KEYS = ['sales-growth', 'receipts-growth', 'basket', 'dead-stock-share', 'loyalty-capture', 'delivery'] as const
+export const CC_MEASURE_KEYS = [
+  "sales-growth",
+  "receipts-growth",
+  "basket",
+  "dead-stock-share",
+  "loyalty-capture",
+  "delivery",
+] as const;
 /** The delivery measure's two parts and the context figures the card stores beside the measures. */
-export const CC_MEASURE_PARTS = ['delivery-delivered-share', 'delivery-minutes'] as const
-export const CC_CONTEXT_KEYS = ['insurance-share', 'online-sales-share', 'delivery-sales-share', 'orders-by-channel', 'days-of-cover'] as const
+export const CC_MEASURE_PARTS = [
+  "delivery-delivered-share",
+  "delivery-minutes",
+] as const;
+export const CC_CONTEXT_KEYS = [
+  "insurance-share",
+  "online-sales-share",
+  "delivery-sales-share",
+  "orders-by-channel",
+  "days-of-cover",
+] as const;
 
 /** One stored measure (`CommandCenterMeasureLine`): colour (empty = not scored; `new`), own figure, peer median. */
 export interface CcMeasureLine {
-  measure: string
-  colour: CcColour | 'new' | ''
-  value: number
-  peerValue: number
+  measure: string;
+  colour: CcColour | "new" | "";
+  value: number;
+  peerValue: number;
   /** The figures behind it, as the stored JSON text. */
-  evidence: string
+  evidence: string;
   /** Delivery's two parts; empty otherwise. */
-  parts: CcMeasureLine[]
+  parts: CcMeasureLine[];
 }
 
 /** `GET CommandCenter/Scorecard/{store}` (`CommandCenterScorecard`); the route answers `data: null` for a pharmacy not
  *  scored that night. */
 export interface CcScorecard {
-  night: string
-  store: string
-  peerGroup: string
-  region: string
-  mapColour: CcColour | string
-  redCount: number
+  night: string;
+  store: string;
+  peerGroup: string;
+  region: string;
+  mapColour: CcColour | string;
+  redCount: number;
   /** Three or more red measures. */
-  isFlagged: boolean
+  isFlagged: boolean;
   /** No comparable 4 weeks last year: the growth measures read `new`. */
-  isNew: boolean
-  dataAsOf: string
-  moneyBasis: string
-  measures: CcMeasureLine[]
-  context: CcMeasureLine[]
+  isNew: boolean;
+  dataAsOf: string;
+  moneyBasis: string;
+  measures: CcMeasureLine[];
+  context: CcMeasureLine[];
   /** 1016 (BO 4680): null while no cluster-fit night is held. */
-  clusterFit?: CcClusterFitBlock | null
+  clusterFit?: CcClusterFitBlock | null;
 }
 
 // ── 948: the store profile (`GET CommandCenter/StoreProfile/{store}?period=`, `/Export`, BO 4177) ───────────────────
 
 /** A column's unit (`CommandCenterStoreProfileUnits`): it picks the format. */
-export const CC_UNITS = ['text', 'count', 'number', 'sar', 'sar-ex-vat', 'share', 'flag'] as const
-export type CcUnit = (typeof CC_UNITS)[number]
+export const CC_UNITS = [
+  "text",
+  "count",
+  "number",
+  "sar",
+  "sar-ex-vat",
+  "share",
+  "flag",
+] as const;
+export type CcUnit = (typeof CC_UNITS)[number];
 
 export interface CcProfileColumn {
-  key: string
-  label: AnalyticsLabel
-  unit: CcUnit | string
+  key: string;
+  label: AnalyticsLabel;
+  unit: CcUnit | string;
 }
 
 /** A raw cell: a number, a text, a flag, or null for no figure. */
-export type CcCellValue = number | string | boolean | null
+export type CcCellValue = number | string | boolean | null;
 
 /** A store-profile section's reading, as the server names it. */
-export const CC_PROFILE_SECTION_STATES = ['available', 'not-available', 'not-yet'] as const
-export type CcProfileSectionState = (typeof CC_PROFILE_SECTION_STATES)[number]
+export const CC_PROFILE_SECTION_STATES = [
+  "available",
+  "not-available",
+  "not-yet",
+] as const;
+export type CcProfileSectionState = (typeof CC_PROFILE_SECTION_STATES)[number];
 
 /** One store-profile section (`CommandCenterStoreProfileSection`). */
 export interface CcProfileSection {
-  key: string
-  title: AnalyticsLabel
+  key: string;
+  title: AnalyticsLabel;
   /** The workbook's sheet name (English). */
-  sheet: string
+  sheet: string;
   /** What the section is read on, or why it is not available; null when there is nothing to say. */
-  note: AnalyticsLabel | null
+  note: AnalyticsLabel | null;
   /** The whole section is not available (`note` says why); it then has no rows. True for both kinds of `state` below. */
-  notAvailable: boolean
+  notAvailable: boolean;
   /**
    * Review of 1016/1017 (BO spec 4672 R9): the section's reading, from the server — `available`; `not-available` = "not
    * available this morning" (a stale copy or a run that did not finish; `lastGood` names its last good day, `note` carries
    * the server's sentence); `not-yet` = "not available yet" (a section the warehouse cannot fill yet).
    */
-  state: CcProfileSectionState
+  state: CcProfileSectionState;
   /** `not-available`: the last good day; `''` when there is none. */
-  lastGood: string
-  columns: CcProfileColumn[]
-  rows: Record<string, CcCellValue>[]
+  lastGood: string;
+  columns: CcProfileColumn[];
+  rows: Record<string, CcCellValue>[];
 }
 
 /** The period kinds the server names (`CommandCenterStoreProfilePeriods`). */
-export type CcStorePeriodKind = 'rolling-4-weeks' | 'year-to-date' | 'dates'
+export type CcStorePeriodKind = "rolling-4-weeks" | "year-to-date" | "dates";
 
 /** `GET CommandCenter/StoreProfile/{store}` (`CommandCenterStoreProfile`). No staff section, no person's name or id. */
 export interface CcStoreProfile {
-  store: string
-  peerGroup: string
-  peers: number
-  periodKind: CcStorePeriodKind | string
-  from: string
-  to: string
-  lastYearFrom: string
-  lastYearTo: string
+  store: string;
+  peerGroup: string;
+  peers: number;
+  periodKind: CcStorePeriodKind | string;
+  from: string;
+  to: string;
+  lastYearFrom: string;
+  lastYearTo: string;
   /** The stored night whose colours and observations are shown; null before the first. */
-  night: string | null
-  moneyBasis: string
+  night: string | null;
+  moneyBasis: string;
   /** Spec 4457 (4555): a restricted reader's band; null for head office. */
-  band: AnalyticsLabel | null
-  sections: CcProfileSection[]
+  band: AnalyticsLabel | null;
+  sections: CcProfileSection[];
 }
 
 // ── 949: the category profile (`GET CommandCenter/Category`, `/Category/Export`, BO 4178) ─────────────────────────────
 
 /** The sections the server names, in its order (`CommandCenterCategoryProfileSections`). */
 export const CC_CATEGORY_SECTIONS = [
-  'sales',
-  'second-level',
-  'product-health',
-  'promotion',
-  'selling',
-  'cluster-fit',
-  'availability',
-  'not-available',
-] as const
+  "sales",
+  "second-level",
+  "product-health",
+  "promotion",
+  "selling",
+  "cluster-fit",
+  "availability",
+  "not-available",
+] as const;
 
 /** A category beside the profiled one, or one of its second-level categories (`CommandCenterCategoryLine`). */
 export interface CcCategoryLine {
-  category: string
-  classB: string
-  isThis: boolean
-  salesValue: number
-  units: number
-  share: number | null
-  growth: number | null
+  category: string;
+  classB: string;
+  isThis: boolean;
+  salesValue: number;
+  units: number;
+  share: number | null;
+  growth: number | null;
 }
 
 export interface CcCategorySales {
-  salesValue: number
-  units: number
-  share: number | null
-  growth: number | null
-  sales90: number
-  salesPrevious90: number
-  growthFrom: string
-  growthTo: string
-  growthPreviousFrom: string
-  growthPreviousTo: string
-  beside: CcCategoryLine[]
+  salesValue: number;
+  units: number;
+  share: number | null;
+  growth: number | null;
+  sales90: number;
+  salesPrevious90: number;
+  growthFrom: string;
+  growthTo: string;
+  growthPreviousFrom: string;
+  growthPreviousTo: string;
+  beside: CcCategoryLine[];
 }
 
 export interface CcCategoryClassLine {
-  class: 'star' | 'stale' | 'dead' | string
-  pharmacyProducts: number
-  stockValue: number
+  class: "star" | "stale" | "dead" | string;
+  pharmacyProducts: number;
+  stockValue: number;
 }
 
 export interface CcCategoryProductHealth {
-  available: boolean
+  available: boolean;
   /** Why not, in English (the server writes no Arabic here). */
-  reason: string
-  snapshot: string
-  classes: CcCategoryClassLine[]
-  storedDeadStockValue: number | null
+  reason: string;
+  snapshot: string;
+  classes: CcCategoryClassLine[];
+  storedDeadStockValue: number | null;
 }
 
 export interface CcCategoryPromotion {
-  promotedSalesValue: number
-  promotedShare: number | null
-  discountValue: number
-  promotionDiscountValue: number
+  promotedSalesValue: number;
+  promotedShare: number | null;
+  discountValue: number;
+  promotionDiscountValue: number;
 }
 
 /** A pharmacy's (or a region's) share in the category against its peers' median (`CommandCenterSellingLine`). */
 export interface CcSellingLine {
-  key: string
-  peerGroup: string
-  region: string
-  categorySales: number
-  totalSales: number
-  share: number
-  peerMedian: number
-  difference: number
-  direction: 'over' | 'under' | 'level' | string
-  rank: number
+  key: string;
+  peerGroup: string;
+  region: string;
+  categorySales: number;
+  totalSales: number;
+  share: number;
+  peerMedian: number;
+  difference: number;
+  direction: "over" | "under" | "level" | string;
+  rank: number;
 }
 
 export interface CcNotAvailable {
-  section: string
+  section: string;
   /** In English (the server writes no Arabic here). */
-  reason: string
+  reason: string;
 }
 
 /** `GET CommandCenter/Category?level=&category=&classB=&region=&store=&period=` (`CommandCenterCategoryProfile`). */
 export interface CcCategoryProfile {
-  level: CcCategoryLevel
-  category: string
+  level: CcCategoryLevel;
+  category: string;
   /** Empty on a top-level profile. */
-  classB: string
-  isUnclassified: boolean
-  filter: 'chain' | 'region' | 'pharmacy'
-  filterKey: string
-  from: string
-  to: string
-  moneyBasis: string
+  classB: string;
+  isUnclassified: boolean;
+  filter: "chain" | "region" | "pharmacy";
+  filterKey: string;
+  from: string;
+  to: string;
+  moneyBasis: string;
   /** The sections to show, in order. */
-  sections: string[]
-  sales: CcCategorySales
-  secondLevel: CcCategoryLine[]
-  productHealth: CcCategoryProductHealth
-  promotion: CcCategoryPromotion
-  selling: { pharmacies: CcSellingLine[]; regions: CcSellingLine[] }
+  sections: string[];
+  sales: CcCategorySales;
+  secondLevel: CcCategoryLine[];
+  productHealth: CcCategoryProductHealth;
+  promotion: CcCategoryPromotion;
+  selling: { pharmacies: CcSellingLine[]; regions: CcSellingLine[] };
   /** 1016 (BO 4680): null while no cluster-fit night is held. */
-  clusterFit?: CcCategoryClusterFit | null
+  clusterFit?: CcCategoryClusterFit | null;
   /** 1016 (BO 4680): null while no cluster-fit night is held; the "not available yet" line then stands. */
-  availability?: CcCategoryAvailability | null
-  notAvailable: CcNotAvailable[]
+  availability?: CcCategoryAvailability | null;
+  notAvailable: CcNotAvailable[];
 }
 
 // ── 1016: cluster fit and availability (BackOffice spec 4672, ticket 4680 — built; shapes from its `## Comments`) ───────
@@ -427,67 +477,67 @@ export interface CcCategoryProfile {
 // pages then render as before.
 
 /** A cluster-fit section's state: the latest night stored it, "not available this morning", or no night held. */
-export const CC_RANGE_STATES = ['available', 'not-available', 'none'] as const
-export type CcRangeStateKey = (typeof CC_RANGE_STATES)[number]
+export const CC_RANGE_STATES = ["available", "not-available", "none"] as const;
+export type CcRangeStateKey = (typeof CC_RANGE_STATES)[number];
 
 /** What a section reading the cluster-fit night says about itself. */
 export interface CcRangeState {
-  state: CcRangeStateKey
+  state: CcRangeStateKey;
   /** The cluster-fit night read (`yyyy-MM-dd`); empty when none. */
-  night: string
+  night: string;
   /** The figures' own day (the cluster-fit window's last day; the supply chain's day for availability). */
-  dataAsOf: string
+  dataAsOf: string;
   /** Not available: the last good copy's day or the last good night; empty when there is none. */
-  lastGood: string
+  lastGood: string;
   /** Not available: why, in the run's own words (not shown; `message` is the sentence). */
-  reason: string
+  reason: string;
   /** Not available: the server's "not available this morning" sentence (or, for a restricted reader, why chain-wide
    *  figures are withheld), in both languages. Null when available. */
-  message: AnalyticsLabel | null
+  message: AnalyticsLabel | null;
 }
 
 /** A subject's stored cluster-fit counts. `moveUpWorthSar`: walk-in sales incl. VAT, 13 weeks. */
 export interface CcClusterFitCounts {
-  places: number
-  judged: number
-  fit: number
-  under: number
-  over: number
-  tooFewDays: number
-  moveUpWorthSar: number
+  places: number;
+  judged: number;
+  fit: number;
+  under: number;
+  over: number;
+  tooFewDays: number;
+  moveUpWorthSar: number;
 }
 
 /** `under` = the cluster is narrower than the sales (worth moving up); `over` = deeper than the sales; `too_few_days` = not
  *  judged (the category profile's `tooFewDays` list); `fit` = the store profile's range rows only. */
-export type CcClusterFitMark = 'fit' | 'under' | 'over' | 'too_few_days'
+export type CcClusterFitMark = "fit" | "under" | "over" | "too_few_days";
 
 /** One stored cluster-fit place: a pharmacy in a matrix category. */
 export interface CcClusterFitLine {
-  findingId: string
-  rank: number
-  store: string
-  storeName: string
-  region: string
-  category: string
-  categoryName: string
-  division: string
+  findingId: string;
+  rank: number;
+  store: string;
+  storeName: string;
+  region: string;
+  category: string;
+  categoryName: string;
+  division: string;
   /** عنقود الفرع: the pharmacy's cluster in this category. */
-  cluster: number
-  mark: CcClusterFitMark | string
-  markLabel: AnalyticsLabel
-  moveWorthSar: number
-  moveUpWorthSar: number
-  salesSar: number
-  deepestGradeSalesSar: number
-  deepestGradeStockSar: number
-  rangedLines: number
-  rangedLinesNoStock: number
+  cluster: number;
+  mark: CcClusterFitMark | string;
+  markLabel: AnalyticsLabel;
+  moveWorthSar: number;
+  moveUpWorthSar: number;
+  salesSar: number;
+  deepestGradeSalesSar: number;
+  deepestGradeStockSar: number;
+  rangedLines: number;
+  rangedLinesNoStock: number;
   /** Stock figures are at cost (the server's column words), not incl. VAT. */
-  stockInRangeSar: number
-  stockDeeperSar: number
-  stockNotRangedSar: number
+  stockInRangeSar: number;
+  stockDeeperSar: number;
+  stockNotRangedSar: number;
   /** Pharma rows: the server's "walk-in sales only" sentence in both languages; null otherwise. */
-  walkInOnly: AnalyticsLabel | null
+  walkInOnly: AnalyticsLabel | null;
 }
 
 /**
@@ -495,86 +545,162 @@ export interface CcClusterFitLine {
  * night's. When it is not (`current: false`), `message` is the server's sentence naming the stock's own day.
  */
 export interface CcStockAsOf {
-  asOf: string
-  current: boolean
-  message: AnalyticsLabel | null
+  asOf: string;
+  current: boolean;
+  message: AnalyticsLabel | null;
 }
 
 /** The scorecard's cluster-fit block: information only — `colour` is always `""` and `inFlag` always false. */
 export interface CcClusterFitBlock {
-  status: CcRangeState
-  colour: ''
-  inFlag: false
-  counts: CcClusterFitCounts | null
-  pharma: CcClusterFitCounts | null
-  salesBasis: string
-  note: AnalyticsLabel
+  status: CcRangeState;
+  colour: "";
+  inFlag: false;
+  counts: CcClusterFitCounts | null;
+  pharma: CcClusterFitCounts | null;
+  salesBasis: string;
+  note: AnalyticsLabel;
   /** At most 20, largest money first. */
-  lines: CcClusterFitLine[]
+  lines: CcClusterFitLine[];
   /** The stock's own day beside the figures; absent from an older server. */
-  stock?: CcStockAsOf | null
+  stock?: CcStockAsOf | null;
 }
 
 /** One stored availability figure: available master lines over master lines, and the causes of the rest. */
 export interface CcAvailabilityFigure {
-  subjectType: string
-  key: string
+  subjectType: string;
+  key: string;
   /** A fraction. */
-  share: number
-  lines: number
-  available: number
-  outOfStock: number
-  supplierService: number
-  neverImplemented: number
-  recentlyReceived: number
-  replenishmentUnderWay: number
-  warehouseOutOfStock: number
-  otherCause: number
-  dataAsOf: string
+  share: number;
+  lines: number;
+  available: number;
+  outOfStock: number;
+  supplierService: number;
+  neverImplemented: number;
+  recentlyReceived: number;
+  replenishmentUnderWay: number;
+  warehouseOutOfStock: number;
+  otherCause: number;
+  dataAsOf: string;
 }
 
 /** The five causes the availability section names, in the server's order. */
-export const CC_AVAILABILITY_CAUSES = ['supplierService', 'neverImplemented', 'recentlyReceived', 'replenishmentUnderWay', 'warehouseOutOfStock'] as const
-export type CcAvailabilityCause = (typeof CC_AVAILABILITY_CAUSES)[number]
+export const CC_AVAILABILITY_CAUSES = [
+  "supplierService",
+  "neverImplemented",
+  "recentlyReceived",
+  "replenishmentUnderWay",
+  "warehouseOutOfStock",
+] as const;
+export type CcAvailabilityCause = (typeof CC_AVAILABILITY_CAUSES)[number];
 
 /** One broken step of a matrix category's ladder (the deeper grade sells less than the one below it). */
 export interface CcBrokenStep {
-  category: string
-  categoryName: string
-  stepFrom: number
-  stepTo: number
-  lowerMedianSar: number
-  upperMedianSar: number
-  walkInOnly: AnalyticsLabel | null
+  category: string;
+  categoryName: string;
+  stepFrom: number;
+  stepTo: number;
+  lowerMedianSar: number;
+  upperMedianSar: number;
+  walkInOnly: AnalyticsLabel | null;
 }
 
 /** A matrix category's stored counts. */
 export interface CcMatrixCategoryCounts {
-  category: string
-  categoryName: string
-  counts: CcClusterFitCounts
-  walkInOnly: AnalyticsLabel | null
+  category: string;
+  categoryName: string;
+  counts: CcClusterFitCounts;
+  walkInOnly: AnalyticsLabel | null;
 }
 
 /** The category profile's cluster section. `counts` is null for a reader restricted to their stores. */
 export interface CcCategoryClusterFit {
-  status: CcRangeState
-  counts: CcClusterFitCounts | null
-  categories: CcMatrixCategoryCounts[]
-  brokenSteps: CcBrokenStep[]
-  lines: CcClusterFitLine[]
+  status: CcRangeState;
+  counts: CcClusterFitCounts | null;
+  categories: CcMatrixCategoryCounts[];
+  brokenSteps: CcBrokenStep[];
+  lines: CcClusterFitLine[];
   /** The places that sold the category on too few days to be judged, listed apart (story 8); `mark: "too_few_days"`. */
-  tooFewDays: CcClusterFitLine[]
-  salesBasis: string
-  note: AnalyticsLabel
+  tooFewDays: CcClusterFitLine[];
+  salesBasis: string;
+  note: AnalyticsLabel;
   /** The stock's own day beside the figures; absent from an older server. */
-  stock?: CcStockAsOf | null
+  stock?: CcStockAsOf | null;
 }
 
 /** The category profile's availability section. `category`/`chain` are null for a restricted reader. */
 export interface CcCategoryAvailability {
-  status: CcRangeState
-  category: CcAvailabilityFigure | null
-  chain: CcAvailabilityFigure | null
-  region: CcAvailabilityFigure | null
+  status: CcRangeState;
+  category: CcAvailabilityFigure | null;
+  chain: CcAvailabilityFigure | null;
+  region: CcAvailabilityFigure | null;
+}
+
+// ── Store transfers (oms 1040, BackOffice spec 4717 ticket 4754) ─────────────────────────────────────────────────
+// Both routes are absent (404) unless `CommandCenter:Home` and `DemandPlanning:Transfers` are `X`. A proposal is a trip
+// that may be approved (the trips route's own `canApprove`); a trip below its region's minimum is counted apart, held back.
+
+/** Proposals and the trips held back (`CommandCenterTransferTotals`). Value at the giving pharmacy's cost. */
+export interface CcTransferTotals {
+  trips: number;
+  lines: number;
+  qty: number;
+  value: number;
+  heldBack: number;
+  heldBackValue: number;
+}
+
+/** One proposal line of a trip (`CommandCenterTransferItem`). */
+export interface CcTransferItem {
+  item: string;
+  itemName: string;
+  qty: number;
+  unitCost: number;
+  value: number;
+  isCostMissing: boolean;
+}
+
+/** One proposed trip of a pharmacy (`CommandCenterStoreTransferTrip`); `store` is the OTHER pharmacy. */
+export interface CcStoreTransferTrip {
+  tripId: string;
+  rank: number;
+  case: string;
+  store: string;
+  city: string;
+  region: string;
+  /** `city` | `region`. */
+  pairedBy: string;
+  lines: number;
+  qty: number;
+  value: number;
+  hasCostMissing: boolean;
+  items: CcTransferItem[];
+}
+
+export interface CcStoreTransferSide extends CcTransferTotals {
+  proposals: CcStoreTransferTrip[];
+}
+
+/** `GET CommandCenter/StoreProfile/{store}/Transfers?day=` (`CommandCenterStoreTransfers`). */
+export interface CcStoreTransfers {
+  day: string;
+  store: string;
+  nightStatus: string;
+  nightError: string;
+  gives: CcStoreTransferSide;
+  receives: CcStoreTransferSide;
+}
+
+/** One region of the room's card (`CommandCenterTransferRegion`): the receiver's region. */
+export interface CcTransferRegion extends CcTransferTotals {
+  region: string;
+}
+
+/** `GET CommandCenter/Supply/Transfers?day=` (`CommandCenterTransferRoom`): the day's proposals in total and by region. */
+export interface CcTransferRoom extends CcTransferTotals {
+  day: string;
+  /** A reader restricted to their stores: only the trips their pharmacies give or receive are counted. */
+  restricted: boolean;
+  nightStatus: string;
+  nightError: string;
+  regions: CcTransferRegion[];
 }

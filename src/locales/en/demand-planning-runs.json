@@ -524,5 +524,16 @@
       "rule": "Expected by",
       "state": "State"
     }
+  },
+  "transfers": {
+    "col": {
+      "givingStore": "A store can give it",
+      "givingStoreHint": "The nearest store that can give this owed line tonight: its stock and how many days that stock lasts it. The store opens the transfer proposal."
+    },
+    "holds": "holds <n>{{stock}}</n>, <d>{{days}}</d> days of cover",
+    "holdsNoSale": "holds <n>{{stock}}</n>, sells none of it",
+    "sameCity": "same city",
+    "sameRegion": "same region",
+    "failed": "The stores that can give these lines could not be read."
   }
 }

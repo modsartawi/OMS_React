@@ -205,6 +205,11 @@
       "courierChanged": "Courier changed"
     }
   },
+  "posInvoice": {
+    "invoice": "Invoice",
+    "return": "Return",
+    "title": "Open the POS transaction {{receipt}} ({{store}}) in the console"
+  },
   "whyThisStore": "Why this store?",
   "load": {
     "loading": "Loading document…",

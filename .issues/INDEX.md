@@ -1672,9 +1672,9 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1010](1010-walk-wasfaty-and-nphies-orders-on-production.md) — Walk Wasfaty and Nphies orders on production · **open** · HITL · blocked by: 1009
 - [1011](1011-hq-reads-the-deliveries-tab-on-the-dispatch-scorecard-and-exports-it.md) — HQ reads the Deliveries tab on the dispatch scorecard and exports it · **done** (dev walk left) · blocked by: BackOffice 4638
 - [1012](1012-the-insurance-team-searches-newpos-invoices-by-approval-authorization-or-patient.md) — The insurance team searches NewPos invoices by approval, authorization or patient · **open** (built + review-fixed, merged 2026-12-04; dev SIS.Api walk owed) · blocked by: BackOffice 4651
-- [1013](1013-hq-searches-newpos-transactions-and-opens-one-in-the-console.md) — HQ searches NewPos transactions and opens one in the console (layout B shell) · **open** · blocked by: BackOffice 4696, BackOffice 4697
-- [1014](1014-the-console-shows-returns-insurance-receipt-integrations-raw-and-the-audit-timeline.md) — The console shows returns, insurance, receipt, integrations, raw rows and the pinned audit timeline · **open** · blocked by: 1013, BackOffice 4698
-- [1015](1015-the-console-rail-links-connected-documents-and-a-delivery-links-back-to-its-invoice.md) — The console's rail links its connected documents, and a delivery links back to its invoice · **open** · blocked by: 1013, BackOffice 4699
+- [1013](1013-hq-searches-newpos-transactions-and-opens-one-in-the-console.md) — HQ searches NewPos transactions and opens one in the console (layout B shell) · **open** (built on stubs + reconciled to BO spec4695; dev SIS.Api walk owed) · blocked by: BackOffice 4696, BackOffice 4697
+- [1014](1014-the-console-shows-returns-insurance-receipt-integrations-raw-and-the-audit-timeline.md) — The console shows returns, insurance, receipt, integrations, raw rows and the pinned audit timeline · **open** (built on stubs + reconciled to BO spec4695; dev SIS.Api walk owed) · blocked by: 1013, BackOffice 4698
+- [1015](1015-the-console-rail-links-connected-documents-and-a-delivery-links-back-to-its-invoice.md) — The console's rail links its connected documents, and a delivery links back to its invoice · **open** (built on stubs + reconciled to BO spec4695; dev SIS.Api walk owed) · blocked by: 1013, BackOffice 4699
 
 ## The matrix in the command center (BackOffice spec 4672, filed 2026-12-04)
 
@@ -1685,3 +1685,10 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1018](1018-demand-planning-a-planner-starts-a-run-and-watches-it-finish.md) — Demand planning: a planner starts a run and watches it finish · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4703
 - [1019](1019-demand-planning-a-run-s-order-is-reviewed-by-store-and-exported.md) — Demand planning: a run's order is reviewed by store and exported · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4704
 - [1020](1020-demand-planning-the-release-its-removed-lines-unmet-demand-and-the-side-by-side-comparison.md) — Demand planning: the release, its removed lines, unmet demand and the side-by-side comparison · **open** (built 2026-12-04; live walk left) · blocked by: BackOffice 4706, BackOffice 4709, BackOffice 4710
+
+## Demand planning: supply ahead (BackOffice spec 4714, 2026-12-04)
+
+- [1021](1021-demand-planning-unmet-demand-shows-where-a-sent-line-stopped-and-when-it-is-expected.md) — Demand planning: unmet demand shows where a sent line stopped, and when it is expected · **open** · blocked by: BackOffice 4720, 4723
+- [1022](1022-demand-planning-each-supplier-s-real-lead-time-and-what-is-on-its-way-to-a-warehouse.md) — Demand planning: each supplier's real lead time, and what is on its way to a warehouse · **open** · blocked by: BackOffice 4718, 4719
+- [1023](1023-demand-planning-a-warehouse-s-projected-stock-and-the-shortage-list.md) — Demand planning: a warehouse's projected stock, and the shortage list · **open** · blocked by: BackOffice 4722, 4724
+- [1024](1024-demand-planning-an-order-line-shows-the-quantity-already-ordered-and-not-yet-issued.md) — Demand planning: an order line shows the quantity already ordered and not yet issued · **open** · blocked by: BackOffice 4721

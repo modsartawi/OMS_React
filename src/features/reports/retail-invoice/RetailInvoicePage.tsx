@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { AgGridReact } from 'ag-grid-react'
 import { FileSearch, PackageSearch, TriangleAlert } from 'lucide-react'
 
@@ -29,6 +30,7 @@ import {
 } from './invoice-columns'
 import {
   buildInvoiceSearchParams,
+  criteriaFromLink,
   landingCriteria,
   sameQuery,
   type InvoiceCriteria,
@@ -111,8 +113,11 @@ export default function RetailInvoicePage() {
   // Search promotes one to the other, so a half-typed transaction number never
   // fires a request. `null` is "nothing has been searched yet" — the landing
   // state, which is why it is not `{}`.
-  const [criteria, setCriteria] = useState<InvoiceCriteria>(landingCriteria)
-  const [appliedParams, setAppliedParams] = useState<InvoiceSearchQuery | null>(null)
+  // A link that names a number (the POS console's shadow-trx card, 1015) opens on it, already searched.
+  const [linkParams] = useSearchParams()
+  const [linked] = useState(() => criteriaFromLink(linkParams))
+  const [criteria, setCriteria] = useState<InvoiceCriteria>(() => linked ?? landingCriteria())
+  const [appliedParams, setAppliedParams] = useState<InvoiceSearchQuery | null>(() => (linked ? buildInvoiceSearchParams(linked) : null))
   // The LOCAL required-field refusal (`invoice-criteria` cannot build params for
   // a blank number), which is why the server's `400 TRX_NUMBER_REQUIRED` stays a
   // defence this client cannot reach.

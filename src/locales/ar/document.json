@@ -5,6 +5,11 @@
     "holdingStore": "محفوظة في <v>{{store}}</v>",
     "afterClose": "بعد الإغلاق"
   },
+  "posInvoice": {
+    "invoice": "الفاتورة",
+    "return": "المرتجع",
+    "title": "افتح حركة نقطة البيع {{receipt}} ({{store}}) في لوحة الحركات"
+  },
   "whyThisStore": "لماذا هذا الفرع؟",
   "callout": {
     "loadFailed": "تعذّر تحميل عرض التوصيل على المتاجر.",

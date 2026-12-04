@@ -15,6 +15,8 @@ import {
   parsePastedStores,
   pasteReady,
   storeEditReady,
+  STORE_EDIT_FIELDS,
+  cleanStoreEdit,
   wizardStart,
 } from './onboard-helpers'
 
@@ -241,9 +243,14 @@ describe('locationEditReady', () => {
 
 describe('storeEditReady', () => {
   const edit = { description: 'Olaya', city: 'Riyadh', area: 'Olaya', address: 'Olaya St', phone: '011', cr: '1010' }
-  it('needs every field filled', () => {
+  it('needs every field it writes filled', () => {
     expect(storeEditReady(edit)).toBe(true)
-    expect(storeEditReady({ ...edit, phone: ' ' })).toBe(false)
+    expect(storeEditReady({ ...edit, city: ' ' })).toBe(false)
+  })
+  it('leaves the name, address and phone to the store card (spec 4682 review R3)', () => {
+    expect(STORE_EDIT_FIELDS).toEqual(['city', 'area', 'cr'])
+    expect(storeEditReady({ ...edit, description: '', address: '', phone: '' })).toBe(true)
+    expect(cleanStoreEdit(edit)).toEqual({ city: 'Riyadh', area: 'Olaya', cr: '1010' })
   })
 })
 

@@ -609,6 +609,11 @@ export const router = createBrowserRouter([
         path: 'organisation/store-duty',
         lazy: async () => ({ Component: (await import('@/features/organisation/store-duty/StoreDutyPage')).default }),
       },
+      // Store card (BackOffice spec 4682, ticket 4685): behind `StoreCard:03`; the open card and the search in the URL.
+      {
+        path: 'organisation/store-card',
+        lazy: async () => ({ Component: (await import('@/features/organisation/store-card/StoreCardPage')).default }),
+      },
       // The Dispatch board (ticket 541, BackOffice spec 2952) — HQ watches competed deliveries on callout
       // and releases a locked one, behind `canOpenDispatchBoard` on the one permissions answer. Filters
       // `?channel=&city=&store=` live in the URL.

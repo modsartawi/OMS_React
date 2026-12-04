@@ -1712,3 +1712,8 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1036](1036-demand-planning-plan-a-push-see-it-store-by-store-approve-it-and-read-how-it-sold.md) — Demand planning: plan a push, see it store by store, approve it, and read how it sold · **open** · blocked by: BackOffice 4740, 4741, 4744
 - [1037](1037-demand-planning-a-new-store-s-opening-order-reviewed-and-released-in-parts.md) — Demand planning: a new store's opening order, reviewed and released in parts · **open** · blocked by: BackOffice 4742
 - [1038](1038-demand-planning-a-store-s-urgent-request-and-the-planner-s-list-of-them.md) — Demand planning: a store's urgent request, and the planner's list of them · **open** · blocked by: BackOffice 4743
+
+## Demand planning: store transfers (BackOffice spec 4717, 2026-12-04)
+
+- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **open** · blocked by: BackOffice 4749, 4750, 4752, 4753
+- [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **open** · blocked by: BackOffice 4747, 4754

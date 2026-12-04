@@ -4,7 +4,7 @@
  * no extra order in view the pages are exactly as before (no column, no filter, every line).
  */
 import { describe, expect, it } from 'vitest'
-import { hasExtra, matchesType, orderTypeRows, readTypeFilter, typeParts, typeView, writeTypeFilter, TYPE_FILTER_KEY } from './order-types'
+import { extraOnlyKey, hasExtra, matchesType, orderTypeRows, readTypeFilter, typeParts, typeView, writeTypeFilter, TYPE_FILTER_KEY } from './order-types'
 
 const regular = { orderType: 'Regular', regularQty: 4, extraQty: 0, extraType: '' }
 const merged = { orderType: 'Regular', regularQty: 4, extraQty: 6, extraType: 'Manual' }
@@ -113,5 +113,22 @@ describe('order types — the Order page: a store’s run lines beside its relea
     expect(orderTypeRows(run, []).rows.map((r) => r.typed)).toEqual([undefined, undefined])
     expect(orderTypeRows(run, []).extraOnly).toEqual([])
     expect(hasExtra(orderTypeRows(run, [released[0]]).rows.map((r) => r.typed ?? {}))).toBe(false)
+  })
+
+  it('🚩 the same item from two storage locations: each matched to its own run line, keyed apart in the extra-only list', () => {
+    const runs = [{ item: '100', storageLocation: 'A01' }]
+    const lines = [
+      { store: 'S1', item: '100', storageLocation: 'A01', orderType: 'Regular', regularQty: 4, extraQty: 2, extraType: 'Push' },
+      { store: 'S1', item: '100', storageLocation: 'B02', orderType: 'Push', regularQty: 0, extraQty: 3, extraType: 'Push' },
+      { store: 'S1', item: '400', storageLocation: 'B02', orderType: 'Push', regularQty: 0, extraQty: 1, extraType: 'Push' },
+    ]
+    const { rows, extraOnly } = orderTypeRows(runs, lines)
+    expect(rows[0].typed?.storageLocation).toBe('A01')
+    expect(extraOnly.map((l) => `${l.item}|${l.storageLocation}`)).toEqual(['100|B02', '400|B02'])
+    expect(new Set(extraOnly.map(extraOnlyKey)).size).toBe(2)
+  })
+
+  it('a line with no storage location (the release lines today) is keyed by item, as before', () => {
+    expect(extraOnlyKey({ item: '300' })).toBe('300|')
   })
 })

@@ -22,6 +22,7 @@ import type {
   UnmetLine,
   UnmetSummary,
 } from '@/core/models/demand-planning'
+import { READ_CAP, readAll } from './paging'
 
 export const RUNS_KEY = ['demand-planning', 'runs'] as const
 export const LISTS_KEY = ['demand-planning', 'store-lists'] as const
@@ -118,6 +119,15 @@ export const runsApi = {
   ): Promise<ReleaseLinePage> {
     const answer = await api.get<ReleaseLinePage>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release/Lines`, query)
     return { ...answer, lines: answer?.lines ?? [] }
+  },
+
+  /**
+   * Every line of a released run (oms 1035 review), read page by page up to `READ_CAP`: the order types and the extra-only
+   * lines need all of them, not the first page. `total` is the server's, so a page can say "first N of M" at the cap.
+   */
+  async allReleaseLines(runId: string, query: { removed?: boolean; reason?: string; store?: string }): Promise<ReleaseLinePage> {
+    const read = await readAll((page, pageSize) => runsApi.releaseLines(runId, { ...query, page, pageSize }), ORDER_PAGE, READ_CAP)
+    return { total: read.total, page: 1, pageSize: read.lines.length, lines: read.lines }
   },
 
   /** `POST DemandPlanning/Runs/{runId}/Release/Preview` → the release as it would be now; nothing is kept. */

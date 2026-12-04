@@ -281,11 +281,9 @@ function Released({
   const lines = useQuery({
     queryKey: [...RUNS_KEY, 'release-lines', runId, removedOnly, reason],
     queryFn: () =>
-      runsApi.releaseLines(runId, {
+      runsApi.allReleaseLines(runId, {
         removed: removedOnly,
         reason,
-        page: 1,
-        pageSize: 1000,
       }),
     retry: false,
   })

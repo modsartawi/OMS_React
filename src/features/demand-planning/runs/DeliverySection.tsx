@@ -12,7 +12,7 @@ import Select from '@/core/ui/Select'
 import { fsi } from '@/core/util/bidi'
 import { useDebounced } from '@/core/util/use-debounced'
 import { DELIVERY_KEY, deliveryApi } from './delivery-api'
-import { deliveryRow, expectedOf, type DeliveryRow } from './delivery'
+import { deliveryRow, expectedOf, lineCount, type DeliveryRow } from './delivery'
 import DpGrid, { num } from './DpGrid'
 import { daysBefore, percent } from './runs'
 import { typeView } from './order-types'
@@ -214,6 +214,8 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
   )
 
   const page = lines.data
+  // oms 1035 review: the heading counts what the grid shows — the lines of the type kept, else the server's total.
+  const count = lineCount({ total: page?.total ?? 0, read: page?.lines.length ?? 0 }, typed.rows.length, typed.filter)
   return (
     <section className="flex flex-col gap-1.5" data-dp-delivery="">
       <h3 className="text-sm font-semibold">{t('delivery.title')}</h3>
@@ -261,7 +263,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
 
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <h3 className="text-sm font-semibold" data-dp-delivery-lines-title="">
-          {t('delivery.lines', { n: fsi(String(page?.total ?? 0)) })}
+          {t('delivery.lines', { n: fsi(String(count.n)) })}
           {lineWarehouse && (
             <>
               {' · '}
@@ -290,11 +292,11 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
           {lines.error && (
             <ErrorBanner className="p-2.5" title={t('delivery.failedTitle')} message={apiErrorMessage(lines.error, t('delivery.failed'))} />
           )}
-          {page && page.total > page.lines.length && (
-            <p className="text-xs text-muted-foreground">
+          {count.more && (
+            <p className="text-xs text-muted-foreground" data-dp-delivery-more="">
               {t('delivery.more', {
-                shown: fsi(String(page.lines.length)),
-                total: fsi(String(page.total)),
+                shown: fsi(String(count.more.shown)),
+                total: fsi(String(count.more.total)),
               })}
             </p>
           )}

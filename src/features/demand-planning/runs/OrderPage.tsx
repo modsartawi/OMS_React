@@ -27,7 +27,7 @@ import { exportName, isOpen, showsRelease, units } from './runs'
 import { countsOpenOrders, linesShown, openOrderColumns, openOrderModeOf } from './open-orders'
 import OpenOrdersList from './OpenOrdersList'
 import DpGrid from './DpGrid'
-import { hasExtra, matchesType, orderTypeRows } from './order-types'
+import { extraOnlyKey, hasExtra, matchesType, orderTypeRows } from './order-types'
 import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
 
 const NS = 'demand-planning-runs'
@@ -180,7 +180,7 @@ function StoreLines({ runId, store, mode, released }: { runId: string; store: st
   // the page is exactly as before.
   const releaseLines = useQuery({
     queryKey: [...RUNS_KEY, 'release-lines', runId, 'store', store],
-    queryFn: () => runsApi.releaseLines(runId, { removed: false, store, page: 1, pageSize: 1000 }),
+    queryFn: () => runsApi.allReleaseLines(runId, { removed: false, store }),
     retry: false,
     enabled: released,
   })
@@ -252,6 +252,11 @@ function StoreLines({ runId, store, mode, released }: { runId: string; store: st
       {extra && (
         <div className="flex flex-wrap items-end gap-3" data-dp-order-typed="">
           <OrderTypeFilter value={kept} onChange={setKept} />
+          {releaseLines.data && releaseLines.data.total > typedLines.length && (
+            <span className="text-xs text-muted-foreground" data-dp-order-typed-first="">
+              {t('release.removedFirst', { shown: fsi(String(typedLines.length)), total: fsi(String(releaseLines.data.total)) })}
+            </span>
+          )}
         </div>
       )}
       {counts && (
@@ -279,7 +284,7 @@ function StoreLines({ runId, store, mode, released }: { runId: string; store: st
       {extraOnly.length > 0 && (
         <section className="flex flex-col gap-1.5">
           <h3 className="text-sm font-semibold">{t('demand-planning-other-orders:typeFilter.extraOnly', { n: fsi(String(extraOnly.length)) })}</h3>
-          <DpGrid rows={extraOnly} columns={extraColumns} rowId={(l) => l.item} height="h-[12rem]" marker={{ 'data-dp-order-extra-only': store }} />
+          <DpGrid rows={extraOnly} columns={extraColumns} rowId={extraOnlyKey} height="h-[12rem]" marker={{ 'data-dp-order-extra-only': store }} />
         </section>
       )}
       {counts && <OpenOrdersList runId={runId} store={store} />}

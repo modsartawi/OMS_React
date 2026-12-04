@@ -309,7 +309,8 @@ export interface UnmetSummary {
 }
 
 /** `GET DemandPlanning/Unmet/OtherWarehouse`: an unmet line another warehouse held the stock for. */
-export interface UnmetLine {
+/** An unmet line; its order type (`TypedLine`) once the server sends it (BackOffice follow-up of oms 1035's review). */
+export interface UnmetLine extends TypedLine {
   day: string
   store: string
   item: string

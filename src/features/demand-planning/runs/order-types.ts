@@ -59,23 +59,31 @@ export function typeView<T extends TypedLine>(lines: T[], kept: string): { show:
 
 const itemKey = (item: string): string => item.replace(/^0+(?=.)/, '')
 
+/** A release line's storage location, when it carries one (the release lines of today do not: one per run). */
+const slocOf = (l: object): string => ('storageLocation' in l ? String((l as { storageLocation?: string }).storageLocation ?? '') : '')
+
+/** The extra-only grid's row id: item and storage location (leading zeros ignored), so the same item from two never clash. */
+export const extraOnlyKey = (l: { item: string; storageLocation?: string }): string => `${itemKey(l.item)}|${slocOf(l)}`
+
 /**
  * The Order page (oms 1035): a store's run lines, each with the type of its line in the run's release (extra orders join at
  * the release, never the run), and the release lines of items the run did not order, listed apart. Before a release (no
- * release lines) every run line is as it was. Items are matched with their leading zeros ignored.
+ * release lines) every run line is as it was. Items are matched with their leading zeros ignored, and by storage location
+ * where the release line carries one.
  */
-export function orderTypeRows<R extends { item: string }, L extends TypedLine & { item: string }>(
+export function orderTypeRows<R extends { item: string; storageLocation?: string }, L extends TypedLine & { item: string; storageLocation?: string }>(
   runLines: readonly R[],
   releaseLines: readonly L[],
 ): { rows: (R & { typed?: L })[]; extraOnly: L[] } {
-  const byItem = new Map(releaseLines.map((l) => [itemKey(l.item), l]))
-  const ordered = new Set<string>()
+  const byKey = new Map<string, L>()
+  for (const l of releaseLines) if (!byKey.has(extraOnlyKey(l))) byKey.set(extraOnlyKey(l), l)
+  const matched = new Set<L>()
   const rows = runLines.map((r) => {
-    const key = itemKey(r.item)
-    ordered.add(key)
-    const typed = byItem.get(key)
-    return typed ? { ...r, typed } : { ...r }
+    const typed = byKey.get(`${itemKey(r.item)}|${r.storageLocation ?? ''}`) ?? byKey.get(`${itemKey(r.item)}|`)
+    if (!typed) return { ...r }
+    matched.add(typed)
+    return { ...r, typed }
   })
-  const extraOnly = releaseLines.filter((l) => !ordered.has(itemKey(l.item)))
+  const extraOnly = releaseLines.filter((l) => !matched.has(l) && !runLines.some((r) => itemKey(r.item) === itemKey(l.item) && slocOf(l) === ''))
   return { rows, extraOnly }
 }

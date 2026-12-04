@@ -21,7 +21,7 @@ import Input from '@/core/ui/Input'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import { URGENT_KEY, urgentApi } from './urgent-api'
 import { canAnswerUrgent, canOpenUrgentPlanner, urgentTabs, type UrgentTab } from './urgent-access'
@@ -104,7 +104,8 @@ function UrgentRequests() {
       const said = t(`urgent.last.${step.kind}`, { qty: step.qty, on: step.on })
       return step.reason ? `${said} · ${t(`demand-planning-runs:reason.${step.reason}`, { defaultValue: step.reason })}` : said
     }
-    const stock = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v))
+    // A number (null when SAP could not be read), never text: the numeric columns sort 9, 10, 100.
+    const stock = (v: number | null | undefined): number | null => (v === null || v === undefined ? null : v)
     return [
       {
         colId: 'raised',
@@ -180,7 +181,7 @@ function UrgentRequests() {
                 const r = p.data
                 if (!r) return ''
                 const qty = stock(r.warehouseStock)
-                return r.request.warehouse && qty ? `${r.request.warehouse} · ${qty}` : r.request.warehouse || qty
+                return formatPair(r.request.warehouse, qty)
               },
             },
             {

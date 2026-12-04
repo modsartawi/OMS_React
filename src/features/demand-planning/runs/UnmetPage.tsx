@@ -14,6 +14,8 @@ import { RUNS_KEY, runsApi } from './api'
 import DeliverySection from './DeliverySection'
 import DpGrid, { num } from './DpGrid'
 import { daysBefore, reasonKey } from './runs'
+import { typeView } from './order-types'
+import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
 
 const NS = 'demand-planning-runs'
 
@@ -125,6 +127,10 @@ function Unmet() {
     ],
     [t],
   )
+  // oms 1035 review: the type of every line, and the filter kept between the pages, once the server sends the type (the
+  // lines carry none yet); with none in view the grid is as before.
+  const [kept, setKept] = useOrderTypeFilter()
+  const typedOther = useMemo(() => typeView(other.data ?? [], kept), [other.data, kept])
   const otherColumns = useMemo<ColDef<UnmetLine>[]>(
     () => [
       { field: 'day', headerName: t('unmet.col.day'), width: 120 },
@@ -137,6 +143,7 @@ function Unmet() {
         minWidth: 200,
         tooltipField: 'description',
       },
+      ...(typedOther.show ? orderTypeColumns<UnmetLine>(t, (l) => l) : []),
       {
         field: 'qty',
         headerName: t('unmet.col.units'),
@@ -157,7 +164,7 @@ function Unmet() {
         valueFormatter: (p) => (p.value ? t(reasonKey(String(p.value))) : ''),
       },
     ],
-    [t],
+    [t, typedOther.show],
   )
 
   const error = summary.error ?? other.error
@@ -210,9 +217,10 @@ function Unmet() {
         />
       </section>
       <section className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold">{t('unmet.otherHad', { n: fsi(String(other.data?.length ?? 0)) })}</h3>
+        <h3 className="text-sm font-semibold">{t('unmet.otherHad', { n: fsi(String(typedOther.rows.length)) })}</h3>
+        {typedOther.show && <OrderTypeFilter value={typedOther.filter} onChange={setKept} />}
         <DpGrid
-          rows={other.data ?? []}
+          rows={typedOther.rows}
           columns={otherColumns}
           rowId={(l) => `${l.day}|${l.store}|${l.item}`}
           height="h-[20rem]"

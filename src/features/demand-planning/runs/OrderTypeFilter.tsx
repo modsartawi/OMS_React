@@ -53,11 +53,12 @@ export function orderTypeColumns<T>(t: (key: string) => string, get: (row: T) =>
     const line = row ? get(row) : undefined
     return line ? typeParts(line).map((p) => t(`${NS}:type.${p}`)).join(' + ') : ''
   }
-  const qty = (row: T | undefined, part: 'regularQty' | 'extraQty') => {
+  // A number (or null for not known), never text: a numeric column sorts 9, 10, 100, not 10, 100, 9.
+  const qty = (row: T | undefined, part: 'regularQty' | 'extraQty'): number | null => {
     const line = row ? get(row) : undefined
-    if (!line) return ''
+    if (!line) return null
     const value = part === 'extraQty' ? (line.extraQty ?? 0) : (line.regularQty ?? (line.extraQty ? 0 : undefined))
-    return value === undefined ? '' : String(value)
+    return value === undefined ? null : value
   }
   return [
     {

@@ -7,6 +7,10 @@
  */
 import { api, type FileResponse } from '@/core/api'
 import type {
+  Comparison,
+  Release,
+  ReleaseLinePage,
+  ReleasePreview,
   Run,
   RunOrderLine,
   RunOrderPage,
@@ -15,6 +19,8 @@ import type {
   StartRunBody,
   StoreList,
   StoreListBody,
+  UnmetLine,
+  UnmetSummary,
 } from '@/core/models/demand-planning'
 
 export const RUNS_KEY = ['demand-planning', 'runs'] as const
@@ -89,5 +95,84 @@ export const runsApi = {
 
   deleteList(listId: string): Promise<boolean> {
     return api.del<boolean>(`DemandPlanning/StoreLists/${encodeURIComponent(listId)}`)
+  },
+
+  // ---- the release (oms 1020, BackOffice 4706 / 4708) ----
+
+  /** `GET DemandPlanning/Runs/{runId}/Release` → the warehouse's switch now and the run's release, if there is one. */
+  async release(runId: string): Promise<Release> {
+    const answer = await api.get<Release>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release`)
+    return { ...answer, reasons: answer?.reasons ?? {} }
+  },
+
+  /** `GET DemandPlanning/Runs/{runId}/Release/Lines` → a page of a released run's lines (`removed` = not sent in full). */
+  async releaseLines(
+    runId: string,
+    query: {
+      removed?: boolean
+      reason?: string
+      store?: string
+      page?: number
+      pageSize?: number
+    },
+  ): Promise<ReleaseLinePage> {
+    const answer = await api.get<ReleaseLinePage>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release/Lines`, query)
+    return { ...answer, lines: answer?.lines ?? [] }
+  },
+
+  /** `POST DemandPlanning/Runs/{runId}/Release/Preview` → the release as it would be now; nothing is kept. */
+  async preview(runId: string, waveCode: string): Promise<ReleasePreview> {
+    const answer = await api.post<ReleasePreview>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release/Preview`, { waveCode })
+    return {
+      ...answer,
+      release: { ...answer.release, reasons: answer.release?.reasons ?? {} },
+      removed: answer?.removed ?? [],
+    }
+  },
+
+  /** `POST DemandPlanning/Runs/{runId}/Release` → the kept release. A run is released once (`DP-REL-DONE`). */
+  async confirm(runId: string, waveCode: string): Promise<Release> {
+    const answer = await api.post<Release>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release`, { waveCode })
+    return { ...answer, reasons: answer?.reasons ?? {} }
+  },
+
+  /** `GET DemandPlanning/Runs/{runId}/Release/File` → the upload file as kept, under the desktop's name. */
+  releaseFile(runId: string): Promise<FileResponse> {
+    return api.blob(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release/File`)
+  },
+
+  // ---- the comparison (BackOffice 4709) and unmet demand (4710) ----
+
+  /** `GET DemandPlanning/Comparison` → a day's release beside SAP's transport orders from the warehouse. */
+  async comparison(warehouse: string, day: string): Promise<Comparison> {
+    const answer = await api.get<Comparison>('DemandPlanning/Comparison', {
+      warehouse,
+      day,
+    })
+    return { ...answer, lines: answer?.lines ?? [] }
+  },
+
+  /** `GET DemandPlanning/Unmet` → unmet demand by warehouse and day, and the top items with their stores. */
+  async unmet(query: { from: string; to: string; warehouse?: string; top?: number }): Promise<UnmetSummary> {
+    const answer = await api.get<UnmetSummary>('DemandPlanning/Unmet', query)
+    return {
+      ...answer,
+      days: answer?.days ?? [],
+      topItems: (answer?.topItems ?? []).map((i) => ({
+        ...i,
+        topStores: i.topStores ?? [],
+      })),
+    }
+  },
+
+  /** `GET DemandPlanning/Unmet/OtherWarehouse` → the unmet lines another warehouse held the stock for, largest first. */
+  async unmetOtherWarehouse(query: {
+    from: string
+    to: string
+    warehouse?: string
+    page?: number
+    pageSize?: number
+  }): Promise<UnmetLine[]> {
+    return (await api.get<UnmetLine[]>('DemandPlanning/Unmet/OtherWarehouse', query)) ?? []
   },
 }

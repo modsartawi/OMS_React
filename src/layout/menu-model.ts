@@ -33,6 +33,7 @@ import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
 import { RETURNS_MENU } from './menu-returns'
+import { POS_MENU } from './menu-pos'
 import { canAuthorRules, canReadAuthoring, canSupportRules, canSwitchEngine } from '@/core/rules/access'
 import { canViewPrescriptionSessions } from '@/features/oms/prescription-sessions/access'
 // Analytics (spec 766, ticket 767): declared in `./menu-analytics`, where 770–780 add their leaves.
@@ -535,6 +536,22 @@ export const MENU: ShellMenuItem[] = [
         activePrefix: '/demand-planning/runs',
         requires: canOpenDemandPlanning,
       },
+      {
+        // Unmet demand (oms 1020, BackOffice 4710): the lines calculated and not sent.
+        labelKey: 'demand-planning-runs:menu.unmet',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/unmet',
+        activePrefix: '/demand-planning/unmet',
+        requires: canOpenDemandPlanning,
+      },
+      {
+        // The side-by-side with the desktop's orders (oms 1020, BackOffice 4709).
+        labelKey: 'demand-planning-runs:menu.comparison',
+        icon: CalendarRange,
+        routerLink: '/demand-planning/comparison',
+        activePrefix: '/demand-planning/comparison',
+        requires: canOpenDemandPlanning,
+      },
     ],
   },
   {
@@ -581,6 +598,9 @@ export const MENU: ShellMenuItem[] = [
   // the channel and insurance groups' tests pin the tail by position. Declared in `./menu-returns`, where the parked rule
   // returns page adds its leaf without touching this file.
   RETURNS_MENU,
+  // POS (BackOffice spec 4695, oms 1013): `/pos/*`, right after Returns (and so after Mini POS), before Organisation.
+  // Declared in `./menu-pos`, where later POS screens add their leaves without touching this file.
+  POS_MENU,
   {
     // Organisation (BackOffice spec 4456; oms 1001-1005): `/organisation/*`, a new URL prefix and nav group, after Returns
     // and before Administration. The group label lives in the first feature's namespace (`hierarchy-board`). The board

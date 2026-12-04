@@ -10,6 +10,7 @@ import type { ShellRouteHandle } from '@/layout/shell-route'
 import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
+import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
 // routes are chromeless and have no palette.
@@ -570,6 +571,20 @@ export const router = createBrowserRouter([
       {
         path: 'demand-planning/runs/:runId/order',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/OrderPage')).default }),
+      },
+      // A run's release, its removed lines and the file (oms 1020, BackOffice 4706 / 4708).
+      {
+        path: 'demand-planning/runs/:runId/release',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ReleasePage')).default }),
+      },
+      // Unmet demand (oms 1020, BackOffice 4710) and the side-by-side with the desktop's orders (4709).
+      {
+        path: 'demand-planning/unmet',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/UnmetPage')).default }),
+      },
+      {
+        path: 'demand-planning/comparison',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
       },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
@@ -1542,6 +1557,8 @@ export const router = createBrowserRouter([
       insuranceRoute,
       // Returns (BackOffice spec 4212, ticket 4224): the whole area at `/returns/*` — its leaves live in `./returns-routes`.
       returnsRoute,
+      // POS (BackOffice spec 4695, oms 1013): the whole area at `/pos/*` — its leaves live in `./pos-routes`.
+      posRoute,
       { path: '*', element: <Navigate to="/" replace /> },
     ]),
   },

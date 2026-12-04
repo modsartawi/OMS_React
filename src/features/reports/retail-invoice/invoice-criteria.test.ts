@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildInvoiceSearchParams,
+  criteriaFromLink,
   landingCriteria,
   sameQuery,
   type InvoiceCriteria,
@@ -117,5 +118,20 @@ describe('the draft becomes a query', () => {
       'storeCode',
       'trxNumber',
     ])
+  })
+})
+
+// Ticket 1015 (BackOffice spec 4695): the POS transaction console's shadow-trx card links here with `?store=&trx=`.
+describe('a link that names a transaction', () => {
+  it('fills the draft from ?trx= and ?store=, trimmed, and builds its query', () => {
+    const c = criteriaFromLink(new URLSearchParams({ store: ' P001 ', trx: ' P001-0091-008812 ' }))
+    expect(c).toEqual({ trxNumber: 'P001-0091-008812', storeCode: 'P001' })
+    expect(buildInvoiceSearchParams(c!)).toEqual({ trxNumber: 'P001-0091-008812', storeCode: 'P001' })
+  })
+
+  it('a store alone, a blank number or no parameters is no link: the ordinary landing screen', () => {
+    expect(criteriaFromLink(new URLSearchParams({ store: 'P001' }))).toBeNull()
+    expect(criteriaFromLink(new URLSearchParams({ trx: '  ' }))).toBeNull()
+    expect(criteriaFromLink(new URLSearchParams())).toBeNull()
   })
 })

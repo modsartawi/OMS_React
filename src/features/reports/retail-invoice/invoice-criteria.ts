@@ -51,6 +51,18 @@ export function landingCriteria(): InvoiceCriteria {
 }
 
 /**
+ * The draft a LINK opens the screen on (ticket 1015, BackOffice spec 4695): the POS transaction console's shadow-trx
+ * card sends `?store=&trx=` (the IDoc inspector's parameter names). A link names a number the screen did not have to
+ * guess, so the Page searches it at once; that is not the landing query `landingCriteria` refuses. `null` — no number,
+ * or a blank one — is the ordinary landing screen.
+ */
+export function criteriaFromLink(params: URLSearchParams): InvoiceCriteria | null {
+  const trxNumber = (params.get('trx') ?? '').trim()
+  if (trxNumber === '') return null
+  return { trxNumber, storeCode: (params.get('store') ?? '').trim() }
+}
+
+/**
  * The **question** the screen asks the server — `RetailInvoice/Search`'s two
  * query parameters and nothing else (contract §1).
  *

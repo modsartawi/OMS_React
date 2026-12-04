@@ -85,6 +85,7 @@ import ForceRefundCommand from './ForceRefundCommand'
 import { asksLfReturn, showsLfReturnPanel } from './lf-return'
 import InsuranceSection from './InsuranceSection'
 import DeliveryMoneyStrip from './DeliveryMoneyStrip'
+import PosInvoiceLinks from './PosInvoiceLinks'
 import { stripRefreshKey } from './delivery-money-strip'
 import { asksInsurance, insuranceSectionGate } from './insurance-section'
 import Chip from '@/core/ui/Chip'
@@ -792,6 +793,8 @@ export default function DocumentDetailsPage({ openedAs }: { openedAs: OpenedAs }
             {t('whyThisStore')}
           </Link>
         )}
+        {/* The delivery's way back to the POS invoice that billed it (1015): a delivery, PosTransactionConsole:03 only. */}
+        {shownDocument && <PosInvoiceLinks document={shownDocument} permissions={permissions} />}
         {shownDocument && (
           <Button variant="outlined" disabled={actionRunning || refreshing} onClick={refresh}>
             {refreshing ? (

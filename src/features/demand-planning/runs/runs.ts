@@ -1,6 +1,6 @@
 // The Runs page's rules (oms 1018, BackOffice 4703). Pure: no React, no `t`.
 
-import type { Run, RunStatus, RunWarehouse } from '@/core/models/demand-planning'
+import { REASONS, type Release, type Run, type RunStatus, type RunWarehouse } from '@/core/models/demand-planning'
 import type { Severity } from '@/core/ui/severity'
 
 /** How often an open run is re-read. */
@@ -119,3 +119,51 @@ export function exportName(
 
 /** Units of a store, as the list shows them (whole when whole). */
 export const units = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2))
+
+// ---- the release (oms 1020, BackOffice 4706) ----------------------------------------------------------------------------
+
+/** The server's wave-code rule (`DemandPlanningReleases.Wave`): 1 to 20 letters, digits, `-` or `_`. */
+export const WAVE_CODE = /^[A-Za-z0-9_-]{1,20}$/
+
+/** Why the release cannot be previewed or confirmed yet, or null when it can. */
+export function releaseBlock(input: {
+  run: Pick<Run, 'orderKind' | 'status'>
+  release: Pick<Release, 'mode' | 'released'> | undefined
+  waveCode: string
+}): 'off' | 'direct' | 'running' | 'released' | 'wave' | null {
+  if (input.run.orderKind !== 'regular') return 'direct'
+  if (!input.release || input.release.mode === 'Off') return 'off'
+  if (input.release.released) return 'released'
+  if (isOpen(input.run)) return 'running'
+  if (!WAVE_CODE.test(input.waveCode.trim())) return 'wave'
+  return null
+}
+
+/** A run offers its Release page: a regular run of a warehouse whose switch is not Off (a released run keeps it). */
+export const showsRelease = (run: Pick<Run, 'orderKind'>, release: Pick<Release, 'mode' | 'released'> | undefined): boolean =>
+  run.orderKind === 'regular' && !!release && (release.released === true || release.mode === 'Shadow' || release.mode === 'On')
+
+/** The reasons of a release, most lines first, then in the server's order. */
+export function reasonCounts(reasons: Record<string, number>): { reason: string; lines: number }[] {
+  const order = (r: string) => {
+    const i = (REASONS as readonly string[]).indexOf(r)
+    return i < 0 ? REASONS.length : i
+  }
+  return Object.entries(reasons ?? {})
+    .filter(([, n]) => n > 0)
+    .map(([reason, lines]) => ({ reason, lines }))
+    .sort((a, b) => b.lines - a.lines || order(a.reason) - order(b.reason))
+}
+
+/** The locale key of a reason; an unknown one falls back to `reason.other`. */
+export const reasonKey = (reason: string): string =>
+  (REASONS as readonly string[]).includes(reason) ? `reason.${reason}` : reason === '' ? 'reason.none' : 'reason.other'
+
+/** A share as a percent (`0.875` → `87.5`). */
+export const percent = (share: number): string => String(Math.round(share * 1000) / 10)
+
+/** The local day `days` before today (`yyyy-MM-dd`); 2 is the day the unmet-demand night judges. */
+export function daysBefore(days: number, now: Date = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days)
+  return today(d)
+}

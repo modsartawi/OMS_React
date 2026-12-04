@@ -1,7 +1,9 @@
 {
   "menu": {
     "demandPlanning": "Demand planning",
-    "runs": "Runs"
+    "runs": "Runs",
+    "unmet": "Unmet demand",
+    "comparison": "Comparison"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -120,6 +122,145 @@
       "fillUpLevel": "Fill-up level",
       "packageSize": "Pack",
       "quantity": "Quantity"
+    },
+    "release": "Release"
+  },
+  "mode": {
+    "Off": "Release off",
+    "Shadow": "Trial (Shadow)",
+    "On": "Released from the web"
+  },
+  "method": {
+    "Parity": "As the desktop",
+    "Warehouse": "By warehouse stock"
+  },
+  "sharing": {
+    "NeedFirst": "short stock to the emptiest stores first",
+    "Proportional": "short stock shared in proportion",
+    "Off": "short stock not shared"
+  },
+  "outcome": {
+    "Pending": "Waiting for the night",
+    "Sent": "Sent",
+    "SentDifferentQuantity": "Sent, another quantity",
+    "SentReduced": "Sent, reduced",
+    "NotSent": "Not sent"
+  },
+  "reason": {
+    "NoStockAnywhere": "No stock in any warehouse",
+    "NoStockAtSupplyingWarehouse": "No stock at the supplying warehouse",
+    "SharedShortStock": "Short stock shared with other stores",
+    "OnExcludedList": "On the excluded list",
+    "Blocked": "Blocked at this store",
+    "ZeroedByPercentage": "Zeroed by the store percentage",
+    "CountLock": "A stock count was open",
+    "Unexplained": "No known reason",
+    "other": "Another reason",
+    "none": "—"
+  },
+  "release": {
+    "title": "Release",
+    "subtitle": "What a run sends to SAP, and why each removed line was removed.",
+    "back": "Back to the order",
+    "heading": "Release of order {{order}} — {{warehouse}}",
+    "failedTitle": "The release could not be read",
+    "failed": "Try again in a moment.",
+    "refusedTitle": "The release was refused",
+    "off": "The release is off for warehouse {{warehouse}}: it still releases from the desktop.",
+    "waveCode": "Delivery-wave code",
+    "waveHint": "1 to 20 letters, digits, - or _",
+    "preview": "Preview",
+    "confirm": "Release…",
+    "ask": "Send {{lines}} lines with wave {{wave}}? A run is released once.",
+    "yes": "Yes, release",
+    "no": "Not now",
+    "released": "Released: {{lines}} lines sent.",
+    "releasedBy": "Released with wave {{wave}} by {{by}} at {{at}}.",
+    "file": "Download the file",
+    "totals": "{{lines}} lines: {{sent}} sent, {{removed}} removed.",
+    "removedFirst": "Showing the first {{shown}} of {{total}} lines.",
+    "removedAll": "{{total}} lines would be removed or reduced.",
+    "linesCount": "{{total}} lines.",
+    "show": "Show",
+    "showRemoved": "Lines not sent in full",
+    "showAll": "Every line",
+    "reason": "Reason",
+    "anyReason": "Any reason",
+    "block": {
+      "off": "The release is off for this warehouse.",
+      "direct": "A vendor-direct order is not released here.",
+      "running": "The run is still working: release it when it is done.",
+      "released": "This run is already released.",
+      "wave": "Type the delivery-wave code."
+    },
+    "col": {
+      "store": "Store",
+      "item": "Item",
+      "sentMaterial": "Sent as",
+      "asked": "Asked",
+      "percent": "Percentage",
+      "sent": "Sent",
+      "outcome": "Outcome",
+      "reason": "Reason",
+      "stock": "Warehouse stock",
+      "share": "Share",
+      "otherWarehouse": "Held at"
+    }
+  },
+  "unmet": {
+    "title": "Unmet demand",
+    "subtitle": "Order lines that were calculated and not sent.",
+    "from": "From",
+    "to": "To",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All",
+    "note": "A line is judged two days after its day. Value at today's retail price.",
+    "failedTitle": "Unmet demand could not be read",
+    "failed": "Try again in a moment.",
+    "byDay": "By warehouse and day",
+    "topItems": "Items with the most unmet demand",
+    "otherHad": "Another warehouse had the stock ({{n}} lines)",
+    "col": {
+      "day": "Day",
+      "warehouse": "Warehouse",
+      "lines": "Lines",
+      "units": "Units",
+      "value": "Value (SAR)",
+      "otherHad": "Another warehouse had it",
+      "item": "Item",
+      "description": "Description",
+      "stores": "Stores",
+      "topStores": "Stores hurt most",
+      "store": "Store",
+      "heldAt": "Held at",
+      "reason": "Reason"
+    }
+  },
+  "comparison": {
+    "title": "Compared with the desktop",
+    "subtitle": "A day's release beside the transport orders created in SAP from the same warehouse.",
+    "warehouse": "Warehouse",
+    "day": "Day",
+    "failedTitle": "The comparison could not be read",
+    "failed": "Try again in a moment.",
+    "totals": "Ours {{ours}}, theirs {{theirs}}: {{same}} the same, {{onlyOurs}} only ours, {{onlyTheirs}} only theirs, {{qty}} with another quantity. {{unexplained}} unexplained.",
+    "explained": "Explained",
+    "unexplained": "Unexplained",
+    "notInOurRun": "Not in our run",
+    "kind": {
+      "OnlyOurs": "Only we send it",
+      "OnlyTheirs": "Only they sent it",
+      "QuantityDifference": "Another quantity"
+    },
+    "col": {
+      "explained": "Explained",
+      "kind": "Difference",
+      "store": "Store",
+      "item": "Item",
+      "ours": "Ours",
+      "theirs": "Theirs",
+      "reason": "Our reason",
+      "sap": "SAP orders"
     }
   }
 }

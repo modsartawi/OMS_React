@@ -1,10 +1,12 @@
 ---
-status: open
+status: wontfix
 spec: E:\Projects\BackOffice\.issues\4714-supply-ahead-the-order-counts-stock-on-the-way-and-every-unsent-line-gets-a-date-spec.md
 blocked-by: BackOffice 4722, BackOffice 4724
 ---
 
 # 1026: Supply ahead: an item's projected stock and the shortage list
+
+**Wontfix: duplicate of [1023](1023-demand-planning-a-warehouse-s-projected-stock-and-the-shortage-list.md).** Minted 2026-12-04 by mistake before the existing web tickets of spec 4714 were seen on main; build 1023.
 
 Spec: BackOffice 4714, "Supply ahead: the order counts stock on the way, and every unsent line gets a date".
 

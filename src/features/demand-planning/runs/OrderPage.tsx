@@ -6,7 +6,7 @@ import { AgGridReact } from 'ag-grid-react'
 import type { ColDef } from 'ag-grid-community'
 // Side-effect import: registers AG Grid Community modules within this chunk.
 import '@/core/ag-grid-setup'
-import { ArrowLeft, Download, Loader2 } from 'lucide-react'
+import { ArrowLeft, Download, Loader2, Send } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import type { RunOrderLine } from '@/core/models/demand-planning'
 import { usePermissions } from '@/core/permissions'
@@ -21,7 +21,7 @@ import { saveBlob } from '@/core/util/download-file'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canRunDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
-import { exportName, isOpen, units } from './runs'
+import { exportName, isOpen, showsRelease, units } from './runs'
 
 const NS = 'demand-planning-runs'
 
@@ -62,6 +62,13 @@ function Order() {
     refetchInterval: run.data && isOpen(run.data) ? 5000 : false,
   })
   const chosen = store ?? stores.data?.find((s) => s.lines > 0)?.store ?? null
+  // oms 1020: the Release link only for a regular run of a warehouse whose switch is not Off.
+  const release = useQuery({
+    queryKey: [...RUNS_KEY, 'release', runId],
+    queryFn: () => runsApi.release(runId),
+    retry: false,
+    enabled: run.data?.orderKind === 'regular',
+  })
 
   const exported = useMutation({
     mutationFn: () => runsApi.export(runId),
@@ -92,6 +99,16 @@ function Order() {
         </h2>
         <div className="ms-auto flex items-center gap-2">
           {isOpen(r) && <span className="text-xs text-muted-foreground">{t('order.stillRunning')}</span>}
+          {showsRelease(r, release.data) && (
+            <Link
+              to={`/demand-planning/runs/${encodeURIComponent(runId)}/release`}
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              data-dp-release-link=""
+            >
+              <Send className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
+              {t('order.release')}
+            </Link>
+          )}
           {canRunDemandPlanning(permissions) && (
             <Button onClick={() => exported.mutate()} disabled={exported.isPending || isOpen(r)} data-dp-export="">
               {exported.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Download className="h-3.5 w-3.5" aria-hidden />}

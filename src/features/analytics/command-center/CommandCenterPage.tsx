@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import AskButton from '@/core/findings/AskButton'
 import type { CcLang } from '@/core/models/command-center'
 import { fsi } from '@/core/util/bidi'
 import { homeQuery } from './api'
@@ -46,9 +45,9 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
       <QueryState query={home} loading={t('loading')} failed={t('loadFailed')} lang={lang}>
         {(data) => (
           <>
-            {!data.isLatest && (
+            {data.brief?.isEarlierNight && !data.briefHidden && (
               <p className="text-sm text-muted-foreground" data-cc-previous-night>
-                {t('previousNight', { night: fsi(data.night) })}
+                {t('previousNight', { night: fsi(data.brief.night) })}
               </p>
             )}
             {/* Spec 4457 (4555, 4561): a restricted reader's band; their home has no brief (hidden, not "not yet"). */}
@@ -73,8 +72,7 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
           lang={lang}
           t={t}
           onClose={() => setParams(withStore(params, null))}
-          // 950's Ask for the pharmacy: present only while the server sends `ask` and the reader holds the copilot.
-          action={(card) => <AskButton ask={card.ask} lang={lang} label={t('ask.store')} hint={t('ask.storeHint')} />}
+          // 950's "Ask the copilot" for the pharmacy has no question to send: the shipped scorecard carries none (1017).
         />
       )}
     </>

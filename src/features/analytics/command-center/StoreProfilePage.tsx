@@ -4,6 +4,7 @@ import { homeHref, pickPeriod, targetHref, withPeriod } from '@/core/command-cen
 import type { HrefOf } from '@/core/findings/finding-card'
 import type { CcStoreProfile } from '@/core/models/command-center'
 import Ltr from '@/core/ui/Ltr'
+import { storeSectionView } from './profile-table'
 import { formatRange } from '@/core/util/bidi'
 import ExportButton from './ExportButton'
 import type { CcT } from './lang'
@@ -20,7 +21,9 @@ import { storeExportName, storeProfileApi, storeProfileQuery } from './store-pro
  * A pharmacy's store profile (oms 948, BackOffice spec 4165 "The store profile"; BO 4177): one pharmacy for a period —
  * the rolling 4 weeks with the same weeks last year beside them by default, year-to-date, or dates. Opened from the
  * scorecard panel, a scorecard list or a link (`storeProfileHref`). In the command center's frame (`./PageFrame`), in
- * the home's language (`?lang=`, decisions §3). The sections are the server's, in its order; the page computes no figure.
+ * the home's language (`?lang=`, decisions §3). 1017: the shipped answer (`CommandCenterStoreProfile`) carries both
+ * languages; the page picks its own and names the period in its own words. The sections are the server's, in its order;
+ * the page computes no figure.
  */
 export default function StoreProfilePage() {
   return (
@@ -53,35 +56,43 @@ function Profile({ t }: { t: CcT }) {
   )
 }
 
+/** The server's period kinds in the picker's words. */
+const PERIOD_WORD: Record<string, 'rolling4' | 'ytd' | 'dates'> = { 'rolling-4-weeks': 'rolling4', 'year-to-date': 'ytd', dates: 'dates' }
+
 function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request: StoreProfileRequest; t: CcT }) {
   const { lang } = request
   // A category opens its category profile narrowed to this pharmacy (unless the server names another narrowing); a
   // pharmacy its store profile; both over the period shown, in the page language.
   const hrefOf: HrefOf = (target) =>
-    targetHref(target, { lang, store: 'profile', period: pickPeriod(request), scope: { kind: 'store', storeCode: profile.storeCode } })
-  const { period } = profile
+    targetHref(target, { lang, store: 'profile', period: pickPeriod(request), scope: { kind: 'store', storeCode: profile.store } })
+  const kind = PERIOD_WORD[profile.periodKind] ?? request.period
   return (
-    <div className="flex flex-col gap-4" data-cc-store={profile.storeCode}>
+    <div className="flex flex-col gap-4" data-cc-store={profile.store}>
       <header className="flex flex-col gap-1">
         <nav className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" aria-label={t('storeProfile.trail')}>
           <Link to={homeHref({ lang })} className="text-primary underline-offset-2 hover:underline">
             {t('title')}
           </Link>
         </nav>
-        <h2 className="text-lg font-semibold tracking-tight">
-          <Ltr>{profile.title}</Ltr>
+        <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
+          <Ltr>{profile.store}</Ltr>
+          {profile.peerGroup && (
+            <span className="text-sm font-normal text-muted-foreground">
+              <bdi>{profile.peerGroup}</bdi>
+            </span>
+          )}
         </h2>
         <CcBand band={profile.band} lang={lang} />
-        <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground" data-cc-period-shown={period.kind}>
-          <bdi>{period.label}</bdi>
-          <Ltr>{formatRange(period.from, period.to)}</Ltr>
+        <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground" data-cc-period-shown={kind}>
+          <span>{t(`period.${kind}`)}</span>
+          <Ltr>{formatRange(profile.from, profile.to)}</Ltr>
           <span>{t('storeProfile.beside')}</span>
-          <Ltr>{formatRange(period.compareFrom, period.compareTo)}</Ltr>
+          <Ltr>{formatRange(profile.lastYearFrom, profile.lastYearTo)}</Ltr>
         </p>
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
         {profile.sections.map((section) => (
-          <ProfileSection key={section.key} section={section} hrefOf={hrefOf} t={t} />
+          <ProfileSection key={section.key} section={storeSectionView(section, lang, t)} hrefOf={hrefOf} t={t} />
         ))}
       </div>
     </div>

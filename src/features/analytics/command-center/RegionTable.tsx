@@ -6,7 +6,8 @@ import type { RegionTableRow } from './map-view'
 
 /**
  * The region table beside the map (oms 947, spec 4165 story 30): per region and Bahrain, the pharmacies scored, the
- * flagged count and their share, under the map's filter, as the server counted them. A plain table, not AG Grid: the
+ * flagged count and their share, under the map's filter, as the server counted them; the region named in the page's
+ * own words (`regions.name.*`), its key for one the page does not know. A plain table, not AG Grid: the
  * page lays itself out right to left live (`?lang=ar`), which a mounted grid would not follow. Choosing a region zooms
  * the map to it, as tapping its shape does.
  */
@@ -45,7 +46,7 @@ export default function RegionTable({
           <tr key={row.region} className="border-b border-border/40 last:border-0" data-cc-region={row.region}>
             <th scope="row" className="py-1 text-start font-normal">
               <Button variant="ghost" aria-pressed={row.region === selected} onClick={() => onSelect(row.region)} data-cc-region-select={row.region}>
-                <bdi>{row.name}</bdi>
+                <bdi>{t(`regions.name.${row.region}`, { defaultValue: row.region })}</bdi>
               </Button>
             </th>
             <td className="py-1 text-end tabular-nums">

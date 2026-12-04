@@ -23,6 +23,14 @@
     "label": "Overnight runs",
     "dataAsOf": "Data as of {{date}}",
     "notFinished": "not finished",
+    "agent": {
+      "brief": "Morning brief",
+      "cluster-fit": "Cluster fit",
+      "early-warnings": "Early warnings",
+      "explainer": "Explanations",
+      "product-health": "Product health",
+      "scorecard": "Scorecards"
+    },
     "state": {
       "waiting": "Waiting",
       "running": "Running",
@@ -35,18 +43,17 @@
     "more": "More in today's brief",
     "section": {
       "headline": "Headline",
-      "changed": "What changed overnight",
-      "risks": "Top risks",
-      "opportunities": "Top opportunities",
-      "slipped": "Slipped and improved",
-      "products": "Products and stock",
+      "what-changed": "What changed overnight",
+      "top-risks": "Top risks",
+      "top-opportunities": "Top opportunities",
+      "slipped-and-improved": "Slipped and improved",
+      "products-and-stock": "Products and stock",
       "categories": "Categories",
-      "omni": "Omni-channel pulse"
+      "omni-channel": "Omni-channel pulse"
     },
     "dataAsOf": "Data as of {{date}}",
     "notAvailable": "Not available this morning",
     "lastGood": "Last good brief: {{date}}",
-    "startsOn": "The list starts on {{date}}.",
     "empty": "Nothing to show tonight."
   },
   "map": {
@@ -71,7 +78,15 @@
     "scored": "Scored",
     "flagged": "Flagged",
     "share": "Share",
-    "wholeKingdom": "Whole kingdom"
+    "wholeKingdom": "Whole kingdom",
+    "name": {
+      "Center": "Center",
+      "East": "East",
+      "North": "North",
+      "South": "South",
+      "West": "West",
+      "Bahrain": "Bahrain"
+    }
   },
   "scorecard": {
     "eyebrow": "Pharmacy scorecard",
@@ -84,8 +99,23 @@
     "new": "New",
     "notScored": "Not scored",
     "peer": "Peers",
-    "plain": "Year on year",
-    "openProfile": "Open the store profile"
+    "openProfile": "Open the store profile",
+    "notScoredNight": "This pharmacy was not scored last night.",
+    "measure": {
+      "sales-growth": "Sales growth",
+      "receipts-growth": "Receipts growth",
+      "basket": "Average basket (incl. VAT)",
+      "dead-stock-share": "Dead-stock share (at cost)",
+      "loyalty-capture": "Loyalty capture",
+      "delivery": "Delivery (delivered share · minutes)"
+    },
+    "context": {
+      "insurance-share": "Insurance share",
+      "online-sales-share": "Online share of sales",
+      "delivery-sales-share": "Delivery share of sales",
+      "orders-by-channel": "Orders (4 weeks)",
+      "days-of-cover": "Days of cover"
+    }
   },
   "categoryProfile": {
     "title": "Category profile",
@@ -93,7 +123,6 @@
     "loading": "Loading the category profile…",
     "loadFailed": "The category profile could not be loaded.",
     "trail": "Where you are",
-    "children": "Its second-level categories",
     "scope": {
       "label": "Narrow to",
       "chain": "The whole chain",
@@ -103,18 +132,64 @@
     },
     "export": "Export",
     "exportFailed": "The workbook could not be downloaded.",
-    "unclassified": "Unclassified"
+    "unclassified": "Unclassified",
+    "section": {
+      "sales": "Sales and share",
+      "second-level": "Its second-level categories",
+      "product-health": "Product health",
+      "promotion": "Promotion",
+      "selling": "Pharmacies over and under their peers",
+      "selling-regions": "Regions against the chain",
+      "margin": "Margin",
+      "availability": "Availability",
+      "price-index": "Price index",
+      "private-label": "Private label"
+    },
+    "column": {
+      "name": "Category",
+      "salesValue": "Sales (SAR, including VAT)",
+      "units": "Units",
+      "share": "Share",
+      "growth": "Growth",
+      "class": "Class",
+      "pharmacyProducts": "Pharmacy products",
+      "stockValue": "Stock (SAR at cost)",
+      "promotedSalesValue": "Sales on promotion (SAR, including VAT)",
+      "promotedShare": "Share on promotion",
+      "discountValue": "Discounts (SAR, excluding VAT)",
+      "promotionDiscountValue": "Promotion discounts (SAR, excluding VAT)",
+      "pharmacy": "Pharmacy",
+      "region": "Region",
+      "peerGroup": "Peer group",
+      "categorySales": "Category sales (SAR, including VAT)",
+      "peerMedian": "Peer median share",
+      "difference": "Difference",
+      "direction": "Reading",
+      "rank": "Rank"
+    },
+    "class": {
+      "star": "Star",
+      "stale": "Stale",
+      "dead": "Dead"
+    },
+    "direction": {
+      "over": "Over",
+      "under": "Under",
+      "level": "Level"
+    },
+    "salesNote": "Growth: the 90 days {{range}} against {{previousRange}}.",
+    "healthNote": "As of the night of {{night}}."
   },
   "profile": {
     "notAvailableYet": "Not available yet",
     "inclVat": "Money figures include VAT.",
-    "cut80": "The products above the line make 80% of sales."
+    "cut80": "The products above the line make 80% of sales.",
+    "notAvailable": "Not available this morning",
+    "lastGood": "Last good copy: {{date}}"
   },
   "ask": {
     "button": "Ask",
-    "hint": "Ask the copilot about this finding",
-    "store": "Ask the copilot",
-    "storeHint": "Ask the copilot about this pharmacy"
+    "hint": "Ask the copilot about this finding"
   },
   "storeProfile": {
     "title": "Store profile",
@@ -134,5 +209,48 @@
     "from": "From",
     "to": "To",
     "apply": "Apply"
+  },
+  "cluster": {
+    "title": "Cluster fit",
+    "dataAsOf": "Data as of {{date}}",
+    "notAvailable": "Not available this morning",
+    "lastGood": "Last good copy: {{date}}",
+    "inclVat": "Sales and the worth of a move: walk-in sales, incl. VAT. Stock: at cost.",
+    "cluster": "Cluster {{cluster}}",
+    "pharma": "Of these, pharma categories (walk-in sales only): {{fit}} fit, {{under}} below their cluster, {{over}} above it.",
+    "count": {
+      "fit": "Fit",
+      "under": "Cluster narrower than its sales",
+      "over": "Cluster deeper than its sales",
+      "tooFewDays": "Too few days",
+      "moveUpWorth": "Worth of moving up"
+    },
+    "categoryCounts": "{{fit}} fit, {{under}} below their cluster, {{over}} above it",
+    "tooFewDaysTitle": "Sold on too few days to be judged",
+    "brokenSteps": "Broken steps (a deeper cluster that sells less)",
+    "step": "Cluster {{from}} to {{to}}: median walk-in sales {{lower}} below, {{upper}} above"
+  },
+  "availability": {
+    "title": "Availability",
+    "lines": "{{available}} of {{lines}} ranged lines available",
+    "subject": {
+      "category": "This category, chain-wide",
+      "chain": "The chain",
+      "region": "The region in view"
+    },
+    "cause": {
+      "supplierService": "Supplier service",
+      "neverImplemented": "Never implemented",
+      "recentlyReceived": "Recently received",
+      "replenishmentUnderWay": "Replenishment under way",
+      "warehouseOutOfStock": "Warehouse out of stock",
+      "other": "Other"
+    }
+  },
+  "format": {
+    "sar": "SAR {{value}}",
+    "percent": "{{value}}%",
+    "points": "{{value}} pts",
+    "minutes": "{{value}} min"
   }
 }

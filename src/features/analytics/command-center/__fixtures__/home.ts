@@ -1,129 +1,124 @@
 /**
- * Test-only: one home answer per language, in the shape `src/core/models/command-center.ts` proposes for BO 4176
- * (unbuilt). The words differ by language because the server writes them; the figures and colours are the server's too.
- * Later tickets' tests (947-950) reuse it.
+ * Test-only: one home answer per language, in the shape the shipped server sends (`GET CommandCenter/Home?language=`,
+ * BackOffice `CommandCenterHome` / `CommandCenterHomeBrief` / `CommandCenterHomeSection` / `CommandCenterHomeLine`;
+ * camelCase, raw numbers). The brief's words differ by language because the server writes them. Later tickets' tests
+ * (947-950, 1016) reuse it.
  */
-import type { CcBrief, CcLang, CcSection, CommandCenterHome } from '@/core/models/command-center'
+import type { CcHomeLine, CcLang, CcSection, CommandCenterHome } from '@/core/models/command-center'
 
 const words = {
   en: {
-    headline: 'Yesterday the chain sold above its 4-week pace; ',
-    headlineTail: ' slipped against its peers.',
-    figures: ["Yesterday's sales", "Yesterday's receipts", '4-week basket', "Yesterday's orders"],
-    changed: 'is newly flagged: sales growth is 9 points under its peers.',
-    changedCat: 'Skin care moved share: ',
-    risks: 'holds dead stock at cost.',
-    opp: 'can rebalance stock to its region.',
+    titles: [
+      'Headline',
+      'What changed overnight',
+      'Top risks',
+      'Top opportunities',
+      'Slipped and improved',
+      'Products and stock',
+      'Categories',
+      'Omni-channel pulse',
+    ],
+    headline: 'Yesterday the chain sold SAR 12,400,000 from 182,340 receipts, above its 4-week pace; P210 slipped against its peers.',
+    fixedHeadline: "Yesterday's sales SAR 12,400,000; receipts 182,340; 4-week basket SAR 68.10; orders 9,812.",
+    changed: 'P166 is newly flagged: sales growth is 9 points under its peers.',
+    changedCat: 'Skin care moved share by 0.6 points.',
+    risks: 'P031 holds SAR 840,000 of dead stock at cost.',
+    opp: 'P402 can rebalance SAR 220,000 of stock to its region.',
     slipped: '3 pharmacies slipped, 2 improved.',
-    products: 'Product health needs 180 days of item sales.',
+    products: 'Not available this morning: the product-health run failed. Last good brief: 2026-11-19.',
     categories: '2 categories moved share by 0.4 points or more.',
     omni: 'Delivery orders rose 6% on last week.',
-    runs: ['Scorecards', 'Product health', 'Brief published'],
-    category: 'Skin care',
+    question: (id: string) => `Explain finding ${id}: why is it flagged?`,
   },
   ar: {
-    headline: 'باعت السلسلة أمس فوق وتيرتها لأربعة أسابيع؛ ',
-    headlineTail: ' تراجعت أمام نظيراتها.',
-    figures: ['مبيعات الأمس', 'فواتير الأمس', 'سلة 4 أسابيع', 'طلبات الأمس'],
-    changed: 'أُشّرت حديثًا: نمو المبيعات أقل من نظيراتها بـ 9 نقاط.',
-    changedCat: 'تغيّرت حصة العناية بالبشرة: ',
-    risks: 'لديها مخزون راكد بالتكلفة.',
-    opp: 'يمكنها إعادة توزيع المخزون في منطقتها.',
+    titles: ['العنوان', 'ما تغيّر خلال الليل', 'أهم المخاطر', 'أهم الفرص', 'ما تراجع وما تحسّن', 'الأصناف والمخزون', 'الفئات', 'نبض القنوات'],
+    headline: 'باعت السلسلة أمس 12,400,000 ريال من 182,340 فاتورة فوق وتيرتها لأربعة أسابيع؛ تراجعت P210 أمام نظيراتها.',
+    fixedHeadline: 'مبيعات الأمس 12,400,000 ريال؛ الفواتير 182,340؛ سلة 4 أسابيع 68.10 ريال؛ الطلبات 9,812.',
+    changed: 'P166 أُشّرت حديثًا: نمو المبيعات أقل من نظيراتها بـ 9 نقاط.',
+    changedCat: 'تغيّرت حصة Skin care بـ 0.6 نقطة.',
+    risks: 'لدى P031 مخزون راكد بقيمة 840,000 ريال بالتكلفة.',
+    opp: 'يمكن لـ P402 إعادة توزيع مخزون بقيمة 220,000 ريال في منطقتها.',
     slipped: 'تراجعت 3 صيدليات وتحسنت 2.',
-    products: 'تحتاج صحة المنتجات إلى 180 يومًا من مبيعات الأصناف.',
+    products: 'غير متاح هذا الصباح: فشل تشغيل صحة الأصناف. آخر موجز سليم: 2026-11-19.',
     categories: 'تغيرت حصة فئتين بـ 0.4 نقطة أو أكثر.',
     omni: 'ارتفعت طلبات التوصيل 6% عن الأسبوع الماضي.',
-    runs: ['بطاقات الأداء', 'صحة المنتجات', 'نُشر الموجز'],
-    category: 'العناية بالبشرة',
+    question: (id: string) => `اشرح النتيجة ${id}: لماذا أُشّرت؟`,
   },
 } as const
 
-export function homeFixture(lang: CcLang): CommandCenterHome & { brief: CcBrief } {
+const line = (lang: CcLang, over: Partial<CcHomeLine> & Pick<CcHomeLine, 'findingId' | 'text'>): CcHomeLine => ({
+  kind: 'flag-change',
+  subjectType: 'pharmacy',
+  subjectKey: '',
+  moneySar: 0,
+  link: null,
+  question: words[lang].question(over.findingId),
+  ...over,
+})
+
+export function homeFixture(lang: CcLang = 'en'): CommandCenterHome & { brief: NonNullable<CommandCenterHome['brief']> } {
   const w = words[lang]
-  const open = (key: CcSection['key'], lines: CcSection['lines'], extra: Partial<CcSection> = {}): CcSection => ({
+  const section = (i: number, key: string, over: Partial<CcSection> = {}): CcSection => ({
     key,
-    folded: false,
+    title: w.titles[i],
+    open: i < 4,
     state: 'ok',
+    lastGoodNight: null,
     dataAsOf: '2026-11-21',
-    lastGoodDate: null,
-    lines,
-    ...extra,
-  })
-  const folded = (key: CcSection['key'], summary: string, extra: Partial<CcSection> = {}): CcSection => ({
-    ...open(key, [], extra),
-    folded: true,
-    summary,
-    ...extra,
+    summary: '',
+    lines: [],
+    notes: [],
+    ...over,
   })
   return {
-    lang,
-    night: '2026-11-21',
-    isLatest: true,
+    night: '2026-11-22',
     dataAsOf: '2026-11-20',
     runs: [
-      { agent: 'scorecard', label: w.runs[0], state: 'done', finishedAt: '2026-11-22T02:14:00', dot: 'green' },
-      { agent: 'product-health', label: w.runs[1], state: 'failed', finishedAt: '2026-11-22T03:05:00', dot: 'red' },
-      { agent: 'brief', label: w.runs[2], state: 'done', finishedAt: '2026-11-22T05:40:00', dot: 'green' },
+      { agent: 'brief', status: 'done', startedTime: '2026-11-22T05:30:00', finishedTime: '2026-11-22T05:40:00', dataAsOf: '2026-11-21' },
+      { agent: 'product-health', status: 'failed', startedTime: '2026-11-22T01:00:00', finishedTime: '2026-11-22T03:05:00', dataAsOf: '' },
+      { agent: 'scorecard', status: 'done', startedTime: '2026-11-22T01:00:00', finishedTime: '2026-11-22T02:14:00', dataAsOf: '2026-11-20' },
     ],
     brief: {
-      modelWrote: true,
+      night: '2026-11-22',
+      isEarlierNight: false,
+      language: lang,
+      headline: w.headline,
+      modelWordsKept: true,
+      dataAsOf: '2026-11-20',
+      publishedTime: '2026-11-22T05:40:12',
       sections: [
-        open('headline', [], {
-          headline: {
-            parts: [{ text: w.headline }, { text: 'P210', target: { kind: 'store', storeCode: 'P210' } }, { text: w.headlineTail }],
-            figures: [
-              { label: w.figures[0], value: 'SAR 12.4 m' },
-              { label: w.figures[1], value: '182,340' },
-              { label: w.figures[2], value: 'SAR 68.10' },
-              { label: w.figures[3], value: '9,812' },
-            ],
-          },
+        section(0, 'headline', { summary: w.fixedHeadline }),
+        section(1, 'what-changed', {
+          lines: [
+            line(lang, { findingId: 'f-changed-1', subjectKey: 'P166', moneySar: 1240000, text: w.changed, link: { type: 'pharmacy', key: 'P166' } }),
+            line(lang, {
+              findingId: 'f-changed-2',
+              kind: 'category-share',
+              subjectType: 'category',
+              subjectKey: 'Skin care',
+              moneySar: 310000,
+              text: w.changedCat,
+              link: { type: 'category', key: 'Skin care' },
+              question: '',
+            }),
+          ],
         }),
-        open('changed', [
-          {
-            findingId: 'f-changed-1',
-            parts: [{ text: 'P166', target: { kind: 'store', storeCode: 'P166' } }, { text: ` ${w.changed}` }],
-            money: 'SAR 1.2 m',
-            tone: 'red',
-            ask: { question: 'Why is P166 flagged?', findingId: 'f-changed-1' },
-          },
-          {
-            findingId: 'f-changed-2',
-            parts: [{ text: w.changedCat }, { text: w.category, target: { kind: 'category', level: 'top', code: 'C07' } }],
-            money: 'SAR 310 k',
-            tone: 'amber',
-          },
-        ]),
-        open('risks', [
-          {
-            findingId: 'f-risk-1',
-            parts: [{ text: 'P031', target: { kind: 'store', storeCode: 'P031' } }, { text: ` ${w.risks}` }],
-            money: 'SAR 840 k',
-            tone: 'red',
-          },
-        ]),
-        open('opportunities', [
-          {
-            findingId: 'f-opp-1',
-            parts: [{ text: 'P402', target: { kind: 'store', storeCode: 'P402' } }, { text: ` ${w.opp}` }],
-            money: 'SAR 220 k',
-            tone: 'green',
-          },
-        ]),
-        folded('slipped', w.slipped),
-        folded('products', w.products, {
-          state: 'not-available',
-          dataAsOf: null,
-          lastGoodDate: '2026-11-19',
-          reason: w.products,
-          summary: undefined,
+        section(2, 'top-risks', {
+          lines: [line(lang, { findingId: 'f-risk-1', kind: 'dead-stock', subjectKey: 'P031', moneySar: 840000, text: w.risks, link: { type: 'pharmacy', key: 'P031' } })],
         }),
-        folded('categories', w.categories),
-        folded('omni', w.omni),
+        section(3, 'top-opportunities', {
+          lines: [line(lang, { findingId: 'f-opp-1', kind: 'rebalancing-value', subjectKey: 'P402', moneySar: 220000, text: w.opp, link: { type: 'pharmacy', key: 'P402' } })],
+        }),
+        section(4, 'slipped-and-improved', { summary: w.slipped }),
+        section(5, 'products-and-stock', { state: 'not-available', lastGoodNight: '2026-11-19', dataAsOf: '', summary: w.products }),
+        section(6, 'categories', { summary: w.categories }),
+        section(7, 'omni-channel', { summary: w.omni }),
       ],
     },
+    briefHidden: false,
+    band: null,
+    mapNight: '2026-11-21',
+    pharmacies: [],
     regions: [],
-    points: [],
-    notOnMap: 0,
   }
 }

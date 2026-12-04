@@ -23,6 +23,14 @@
     "label": "تشغيلات الليل",
     "dataAsOf": "البيانات حتى {{date}}",
     "notFinished": "لم ينتهِ",
+    "agent": {
+      "brief": "الموجز الصباحي",
+      "cluster-fit": "ملاءمة العنقود",
+      "early-warnings": "الإنذارات المبكرة",
+      "explainer": "التفسيرات",
+      "product-health": "صحة الأصناف",
+      "scorecard": "بطاقات الأداء"
+    },
     "state": {
       "waiting": "بانتظار التشغيل",
       "running": "قيد التشغيل",
@@ -35,18 +43,17 @@
     "more": "المزيد في موجز اليوم",
     "section": {
       "headline": "العنوان الرئيسي",
-      "changed": "ما الذي تغيّر خلال الليل",
-      "risks": "أبرز المخاطر",
-      "opportunities": "أبرز الفرص",
-      "slipped": "تراجع وتحسّن",
-      "products": "المنتجات والمخزون",
+      "what-changed": "ما الذي تغيّر خلال الليل",
+      "top-risks": "أبرز المخاطر",
+      "top-opportunities": "أبرز الفرص",
+      "slipped-and-improved": "تراجع وتحسّن",
+      "products-and-stock": "المنتجات والمخزون",
       "categories": "الفئات",
-      "omni": "نبض القنوات المتعددة"
+      "omni-channel": "نبض القنوات المتعددة"
     },
     "dataAsOf": "البيانات حتى {{date}}",
     "notAvailable": "غير متاح هذا الصباح",
     "lastGood": "آخر موجز سليم: {{date}}",
-    "startsOn": "تبدأ القائمة في {{date}}.",
     "empty": "لا شيء لعرضه الليلة."
   },
   "map": {
@@ -71,7 +78,15 @@
     "scored": "المقيَّمة",
     "flagged": "المؤشَّرة",
     "share": "الحصة",
-    "wholeKingdom": "المملكة كلها"
+    "wholeKingdom": "المملكة كلها",
+    "name": {
+      "Center": "الوسطى",
+      "East": "الشرقية",
+      "North": "الشمالية",
+      "South": "الجنوبية",
+      "West": "الغربية",
+      "Bahrain": "البحرين"
+    }
   },
   "scorecard": {
     "eyebrow": "بطاقة أداء الصيدلية",
@@ -84,8 +99,23 @@
     "new": "جديدة",
     "notScored": "غير مقيَّمة",
     "peer": "النظيرات",
-    "plain": "على أساس سنوي",
-    "openProfile": "فتح ملف الصيدلية"
+    "openProfile": "فتح ملف الصيدلية",
+    "notScoredNight": "لم تُقيَّم هذه الصيدلية الليلة الماضية.",
+    "measure": {
+      "sales-growth": "نمو المبيعات",
+      "receipts-growth": "نمو الفواتير",
+      "basket": "متوسط السلة (شامل الضريبة)",
+      "dead-stock-share": "حصة المخزون الراكد (بالتكلفة)",
+      "loyalty-capture": "التقاط الولاء",
+      "delivery": "التوصيل (نسبة المُسلَّم · الدقائق)"
+    },
+    "context": {
+      "insurance-share": "حصة التأمين",
+      "online-sales-share": "حصة المبيعات عبر الإنترنت",
+      "delivery-sales-share": "حصة مبيعات التوصيل",
+      "orders-by-channel": "الطلبات (4 أسابيع)",
+      "days-of-cover": "أيام التغطية"
+    }
   },
   "categoryProfile": {
     "title": "ملف الفئة",
@@ -93,7 +123,6 @@
     "loading": "جارٍ تحميل ملف الفئة…",
     "loadFailed": "تعذّر تحميل ملف الفئة.",
     "trail": "موقعك",
-    "children": "فئاتها الفرعية",
     "scope": {
       "label": "تضييق إلى",
       "chain": "السلسلة كاملة",
@@ -103,18 +132,64 @@
     },
     "export": "تصدير",
     "exportFailed": "تعذّر تنزيل المصنّف.",
-    "unclassified": "غير مصنّفة"
+    "unclassified": "غير مصنّفة",
+    "section": {
+      "sales": "المبيعات والحصة",
+      "second-level": "فئاتها من المستوى الثاني",
+      "product-health": "صحة الأصناف",
+      "promotion": "العروض",
+      "selling": "الصيدليات فوق نظرائها ودونهم",
+      "selling-regions": "المناطق مقابل السلسلة",
+      "margin": "الهامش",
+      "availability": "التوفر",
+      "price-index": "مؤشر الأسعار",
+      "private-label": "العلامة الخاصة"
+    },
+    "column": {
+      "name": "الفئة",
+      "salesValue": "المبيعات (ريال، شاملة الضريبة)",
+      "units": "الوحدات",
+      "share": "الحصة",
+      "growth": "النمو",
+      "class": "التصنيف",
+      "pharmacyProducts": "أصناف الصيدليات",
+      "stockValue": "المخزون (ريال بالتكلفة)",
+      "promotedSalesValue": "المبيعات ضمن العروض (ريال، شاملة الضريبة)",
+      "promotedShare": "الحصة ضمن العروض",
+      "discountValue": "الخصومات (ريال، دون الضريبة)",
+      "promotionDiscountValue": "خصومات العروض (ريال، دون الضريبة)",
+      "pharmacy": "الصيدلية",
+      "region": "المنطقة",
+      "peerGroup": "مجموعة النظراء",
+      "categorySales": "مبيعات الفئة (ريال، شاملة الضريبة)",
+      "peerMedian": "وسيط حصة النظراء",
+      "difference": "الفرق",
+      "direction": "القراءة",
+      "rank": "الترتيب"
+    },
+    "class": {
+      "star": "نجم",
+      "stale": "راكد جزئيًا",
+      "dead": "راكد"
+    },
+    "direction": {
+      "over": "فوق",
+      "under": "دون",
+      "level": "مساوٍ"
+    },
+    "salesNote": "النمو: أيام الـ90 {{range}} مقابل {{previousRange}}.",
+    "healthNote": "حسب ليلة {{night}}."
   },
   "profile": {
     "notAvailableYet": "غير متاح بعد",
     "inclVat": "المبالغ تشمل ضريبة القيمة المضافة.",
-    "cut80": "المنتجات فوق الخط تشكّل 80% من المبيعات."
+    "cut80": "المنتجات فوق الخط تشكّل 80% من المبيعات.",
+    "notAvailable": "غير متاح هذا الصباح",
+    "lastGood": "آخر نسخة سليمة: {{date}}"
   },
   "ask": {
     "button": "اسأل",
-    "hint": "اسأل المساعد عن هذه الملاحظة",
-    "store": "اسأل المساعد",
-    "storeHint": "اسأل المساعد عن هذه الصيدلية"
+    "hint": "اسأل المساعد عن هذه الملاحظة"
   },
   "storeProfile": {
     "title": "ملف الصيدلية",
@@ -134,5 +209,48 @@
     "from": "من",
     "to": "إلى",
     "apply": "تطبيق"
+  },
+  "cluster": {
+    "title": "ملاءمة العنقود",
+    "dataAsOf": "البيانات حتى {{date}}",
+    "notAvailable": "غير متاح هذا الصباح",
+    "lastGood": "آخر نسخة سليمة: {{date}}",
+    "inclVat": "المبيعات وقيمة النقل من مبيعات الحضور شاملة الضريبة؛ والمخزون بالتكلفة.",
+    "cluster": "عنقود الفرع {{cluster}}",
+    "pharma": "منها فئات الأدوية (مبيعات الحضور فقط): {{fit}} ملائمة، و{{under}} عنقودها أضيق من مبيعاتها، و{{over}} عنقودها أعمق من مبيعاتها.",
+    "count": {
+      "fit": "ملائم",
+      "under": "عنقوده أضيق من مبيعاته",
+      "over": "عنقوده أعمق من مبيعاته",
+      "tooFewDays": "أيام بيع قليلة",
+      "moveUpWorth": "قيمة النقل إلى عنقود أعلى"
+    },
+    "categoryCounts": "{{fit}} ملائمة، و{{under}} عنقودها أضيق من مبيعاتها، و{{over}} عنقودها أعمق من مبيعاتها",
+    "tooFewDaysTitle": "بيعت في أيام أقل من أن يُحكم عليها",
+    "brokenSteps": "درجات منكسرة (عنقود أعمق يبيع أقل)",
+    "step": "من العنقود {{from}} إلى {{to}}: وسيط مبيعات الحضور {{lower}} في الأدنى و{{upper}} في الأعلى"
+  },
+  "availability": {
+    "title": "التوفر",
+    "lines": "{{available}} من {{lines}} صنفاً ضمن التشكيلة متاحة",
+    "subject": {
+      "category": "هذه الفئة على مستوى السلسلة",
+      "chain": "السلسلة",
+      "region": "المنطقة المعروضة"
+    },
+    "cause": {
+      "supplierService": "خدمة المورّد",
+      "neverImplemented": "لم يُطبَّق قط",
+      "recentlyReceived": "استُلم حديثاً",
+      "replenishmentUnderWay": "التزويد جارٍ",
+      "warehouseOutOfStock": "نفاد في المستودع",
+      "other": "أخرى"
+    }
+  },
+  "format": {
+    "sar": "{{value}} ريال",
+    "percent": "{{value}}%",
+    "points": "{{value}} نقطة",
+    "minutes": "{{value}} دقيقة"
   }
 }

@@ -114,6 +114,10 @@ const THREE_DECIMALS = ['BHD', 'KWD', 'OMR', 'JOD']
 /** A money amount in its currency's decimals (spec 4695: "shown in the store's currency decimals"). */
 export const formatAmount = (value: number, currency: string): string => (THREE_DECIMALS.includes(currency.toUpperCase()) ? formatMoney3(value) : formatMoney(value))
 
+/** A deduction (a discount, a coupon) as ONE minus and its absolute value, whatever sign the door sends: the mirror stores
+ *  discounts negative (spec 4695 walk, 2026-12-04: `--8.95`). A zero has no sign. */
+export const deductionText = (value: number, currency: string): string => (value ? '-' : '') + formatAmount(Math.abs(value), currency)
+
 /** The header's flag chips (spec 4695: training, offline rule mode, promotions suppressed, reprinted), plus the loyalty and
  *  override facts a support agent must not miss. Each is an i18n key under `flag.` and a tone. */
 export function headerFlags(c: ConsoleAnswer): { key: string; sev: Severity; count?: number }[] {

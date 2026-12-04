@@ -937,11 +937,12 @@ export interface OnboardResponse {
 /** `POST Store/Edit` — the store master's address fields. */
 export interface EditStoreRequest {
   code: string
-  description: string
+  /** Not written since BackOffice spec 4682 (review R3): the name, address and phone are the store card's. */
+  description?: string
   city: string
   area: string
-  address: string
-  phone: string
+  address?: string
+  phone?: string
   cr: string
   reason: string
 }

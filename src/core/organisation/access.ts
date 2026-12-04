@@ -16,3 +16,9 @@ export const canViewStoreDuty = (p: Permissions): boolean => p.has('StoreDuty:03
 
 /** `StoreDuty:02` — the duty administrator: direct write and end, calendar periods, chain settings, Administration. */
 export const isDutyAdministrator = (p: Permissions): boolean => p.has('StoreDuty:02')
+
+/** `StoreCard:03` (BackOffice spec 4682, `StoreCardGrants.cs`) — the store card's menu leaf and `ScreenGate`; every org role and the card editor. */
+export const canViewStoreCard = (p: Permissions): boolean => p.has('StoreCard:03')
+
+/** `StoreCard:02` — the card editor (`STORE_CARD_EDITOR`): saves a card. Without it the card is read-only. */
+export const canEditStoreCard = (p: Permissions): boolean => p.has('StoreCard:02')

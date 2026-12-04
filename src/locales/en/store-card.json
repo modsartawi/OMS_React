@@ -1,0 +1,165 @@
+{
+  "menu": {
+    "card": "Store card"
+  },
+  "title": "Store card",
+  "subtitle": "What each store is: its region and the rest of its card. Saved here, it reaches OMS's store tables.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the store card",
+    "deniedHint": "Your account does not hold the store card view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
+  },
+  "lifecycle": {
+    "title": "Open and close",
+    "state": {
+      "OPEN": "Open",
+      "NOT_OPEN_YET": "Not open yet",
+      "CLOSED": "Closed for good"
+    },
+    "noPlanned": "No planned change.",
+    "planned": {
+      "OPEN": "Opens on",
+      "CLOSE": "Closes for good on"
+    },
+    "openDate": "Open date",
+    "closingDate": "Closing date (for good)",
+    "setOpenDate": "Set open date",
+    "close": "Close for good",
+    "reopen": "Reopen",
+    "hint": "A date ahead takes effect on its day; a past date takes effect on save. Reopening clears the closure; the history keeps it.",
+    "saved": "The date is saved.",
+    "onSaveFailed": "The date is saved, but the store tables were not updated now. Tonight's run will update them.",
+    "saveFailed": "The date could not be saved.",
+    "loadFailed": "The open and close dates could not be loaded."
+  },
+  "list": {
+    "title": "Stores",
+    "search": "Search by code or name",
+    "empty": "No store matches.",
+    "closed": "Closed",
+    "loadFailed": "The stores could not be loaded."
+  },
+  "card": {
+    "pick": "Pick a store to see its card.",
+    "loadFailed": "The card could not be loaded.",
+    "unsaved": "No card has been saved for this store yet: these are OMS's current values. Saving creates its card.",
+    "viewer": "You can read this card. Only a store card editor can change it.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "The card is saved.",
+    "unchanged": "Nothing changed.",
+    "onSaveFailed": "The card is saved, but OMS was not updated now. Tonight's run will update it.",
+    "saveFailed": "The card could not be saved.",
+    "group": {
+      "store": "The store",
+      "place": "Where it is",
+      "type": "What it is"
+    },
+    "field": {
+      "name": "Name",
+      "address1": "Address",
+      "address2": "Address (second line)",
+      "phone1": "Phone",
+      "phone2": "Second phone",
+      "region": "Region",
+      "ksaRegion": "KSA region",
+      "city": "City",
+      "regionAreaName": "Region area",
+      "storeAddress": "Street address (OMS)",
+      "country": "Country",
+      "networkID": "Network",
+      "storeType": "Store type",
+      "storeSubType": "Subtype",
+      "storeClinicType": "Clinic type",
+      "wasfatyRefill": "Wasfaty refill",
+      "salesOrganization": "Sales organisation",
+      "documentCurrency": "Currency",
+      "bmStore": "Legacy store key"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "none": "(none)",
+    "retired": "retired",
+    "unlisted": "not in the list",
+    "newValue": "New value",
+    "addValue": "Add",
+    "addValueTo": "Add a value to the {{list}} list",
+    "valueAdded": "{{value}} is added to the list.",
+    "addValueFailed": "The value could not be added.",
+    "listsFailed": "The lists could not be loaded."
+  },
+  "location": {
+    "title": "Location",
+    "hint": "Click the map or drag the pin to the store's door, or type its latitude and longitude.",
+    "cannotDraw": "The map cannot be shown here. Type the store's latitude and longitude instead.",
+    "mapLabel": "Map of the store's location",
+    "pin": "The store",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "save": "Save location",
+    "saved": "The location is saved.",
+    "saveFailed": "The location could not be saved.",
+    "loadFailed": "The location could not be loaded.",
+    "invalid": "Type both numbers: latitude from -90 to 90, longitude from -180 to 180, not 0 and 0.",
+    "none": "This store has no location yet.",
+    "notYet": "The location is shown read-only until the store card owns OMS's store rows: until then the nightly StoreArea sync would put the old location back."
+  },
+  "closures": {
+    "title": "Temporary closures",
+    "closedToday": "Temporarily closed today",
+    "openToday": "Not temporarily closed today",
+    "none": "No temporary closure.",
+    "state": {
+      "PAST": "Past",
+      "CURRENT": "Now",
+      "PLANNED": "Planned"
+    },
+    "openEnded": "No end yet",
+    "from": "From",
+    "to": "To (inclusive, empty = no end yet)",
+    "reason": "Reason",
+    "add": "Add closure",
+    "saveChange": "Save change",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "problem": {
+      "endsBeforeStart": "The closure cannot end before it starts.",
+      "overlap": "The closure shares a day with another closure of this store."
+    },
+    "hint": "A closure covering today takes effect on save; a planned one on its first day. It sets the store's temporary-closure flag only; nothing else changes.",
+    "saved": "The closure is saved.",
+    "onSaveFailed": "The closure is saved, but the store tables were not updated now. Tonight's run will update them.",
+    "saveFailed": "The closure could not be saved.",
+    "loadFailed": "The temporary closures could not be loaded."
+  },
+  "newStore": {
+    "title": "New store",
+    "open": "New store",
+    "group": "The new store",
+    "hint": "One action creates the store, its card and its OMS row. Its till settings, payment types and machines are copied from the template store. It appears in store lists and to the channels from its open date; place it on the hierarchy board afterwards.",
+    "storeCode": "Store code",
+    "templateStore": "Template store",
+    "templateHint": "Its serials, receipt notes, store group, payment types and machines are copied.",
+    "openDate": "Planned open date",
+    "openDateHint": "In store lists and to the channels from this day.",
+    "create": "Create the store",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "created": "Store {{code}} is created with {{machines}} machine(s).",
+    "rowReported": "Store {{code}} is created. Its OMS store row is not written yet (switch off); tonight's run writes it once the switch is on.",
+    "rowFailed": "Store {{code}} is created, but OMS was not updated now. Tonight's run will update it.",
+    "createFailed": "The store could not be created.",
+    "problem": {
+      "storeCode": "The store code is required.",
+      "storeCodeInvalid": "A store code is exactly four letters or digits, e.g. P101.",
+      "name": "The name is required.",
+      "templateStore": "Pick a template store.",
+      "openDate": "The planned open date is required.",
+      "location": "Type both latitude (-90 to 90) and longitude (-180 to 180), or neither."
+    },
+    "templateSearch": "Search the stores"
+  }
+}

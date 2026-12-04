@@ -28,7 +28,7 @@ import { canOpenSourcingPlanner, canOpenWeightSets, canRunSourcingAdvisor, canVi
 import { SIMULATOR_PATH } from '@/core/sourcing-advisor/simulator-path'
 import { canOpenStockHealth } from '@/features/stock/stock-health/access'
 import { canOpenStockConsole } from '@/features/stock/stock-console/access'
-import { canViewOrganisation, canViewStoreDuty } from '@/core/organisation/access'
+import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
 import { RETURNS_MENU } from './menu-returns'
@@ -583,6 +583,14 @@ export const MENU: ShellMenuItem[] = [
         routerLink: '/organisation/store-duty',
         activePrefix: '/organisation/store-duty',
         requires: canViewStoreDuty,
+      },
+      {
+        // BackOffice spec 4682 (ticket 4685): the store card on `StoreCard:03`.
+        labelKey: 'store-card:menu.card',
+        icon: Store,
+        routerLink: '/organisation/store-card',
+        activePrefix: '/organisation/store-card',
+        requires: canViewStoreCard,
       },
     ],
   },

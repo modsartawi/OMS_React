@@ -740,7 +740,7 @@
   "editStore": {
     "open": "Edit store",
     "title": "Edit store: {{code}}",
-    "note": "The current address cannot be read back here, so type every field. What you save replaces what is stored.",
+    "note": "The current values cannot be read back here, so type every field. What you save replaces what is stored. The store's name, address and phone are kept on its store card and are changed there.",
     "save": "Save store",
     "saved": "The store master of {{code}} was saved."
   },

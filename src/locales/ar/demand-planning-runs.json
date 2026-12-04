@@ -152,7 +152,8 @@
     "Sent": "أُرسل",
     "SentDifferentQuantity": "أُرسل بكمية أخرى",
     "SentReduced": "أُرسل منقوصاً",
-    "NotSent": "لم يُرسل"
+    "NotSent": "لم يُرسل",
+    "Skipped": "تخطّاه أحد شروط الدفعة"
   },
   "reason": {
     "NoStockAnywhere": "لا مخزون في أي مستودع",
@@ -163,6 +164,13 @@
     "ZeroedByPercentage": "صُفّر بنسبة الفرع",
     "CountLock": "كان هناك جرد مفتوح",
     "Unexplained": "لا سبب معروف",
+    "TakenByUrgent": "مخزون ناقص: خُدم طلب عاجل أولاً",
+    "TakenByOpening": "مخزون ناقص: خُدم طلب افتتاح أولاً",
+    "TakenByRegular": "مخزون ناقص: خُدم الطلب الاعتيادي أولاً",
+    "TakenByPush": "مخزون ناقص: خُدمت دفعة أولاً",
+    "PushBlocked": "تُخطّيت الدفعة: الفرع أو الصنف محظور",
+    "PushCoverAboveCeiling": "تُخطّيت الدفعة: الفرع فوق سقف أيام التغطية",
+    "PushShelfMaximum": "خُفّضت الدفعة إلى الحد الأعلى للرف",
     "other": "سبب آخر",
     "none": "—"
   },

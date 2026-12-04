@@ -472,5 +472,268 @@
         "remove": "Remove"
       }
     }
+  },
+  "priority": {
+    "line": "When stock is short the order is: {{order}}.",
+    "then": ", then ",
+    "tier": {
+      "Urgent": "urgent requests",
+      "Opening": "opening orders",
+      "Regular": "the regular order",
+      "Manual": "manual orders",
+      "Push": "pushes"
+    }
+  },
+  "push": {
+    "menu": "Pushes",
+    "title": "Pushes",
+    "subtitle": "Chosen items sent to chosen stores. An approved push is drawn into each store's next release, with the same stock check as the regular order.",
+    "failed": "Try again in a moment.",
+    "off": "Pushes are not switched on for this server.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to pushes",
+      "deniedHint": "Ask for the Demand planning pushes view grant.",
+      "unreachableTitle": "Access could not be checked",
+      "unreachableHint": "Try again in a moment."
+    },
+    "tabs": {
+      "aria": "Pushes",
+      "plans": "Plans",
+      "new": "Plan a push",
+      "measured": "Measured"
+    },
+    "basis": {
+      "Lines": "Typed lines",
+      "Upload": "An uploaded file",
+      "Rule": "A rule: clusters, regions, stores"
+    },
+    "guard": {
+      "Blocked": "skip a blocked store or item",
+      "Cover": "skip a store above the cover ceiling",
+      "Shelf": "never above the shelf maximum"
+    },
+    "guardOn": {
+      "Blocked": "Skip a store where the store or the item is blocked",
+      "Cover": "Skip a store above this many days of cover:",
+      "Shelf": "Never go above the shelf maximum"
+    },
+    "result": {
+      "sent": "Gets it",
+      "reduced": "Reduced",
+      "skipped": "Skipped"
+    },
+    "reading": {
+      "Sold": "Sold",
+      "OnShelf": "Mostly still on the shelf",
+      "NotDelivered": "Never delivered"
+    },
+    "measureStatus": {
+      "waiting": "This week's measure is waiting",
+      "running": "This week's measure is running",
+      "done": "This week's measure is done",
+      "failed": "This week's measure failed"
+    },
+    "uploadField": {
+      "store": "Store",
+      "item": "Item",
+      "qty": "Quantity",
+      "duplicate": "Repeated row"
+    },
+    "refusal": {
+      "DP-PUSH-NOT-FOUND": "This plan no longer exists.",
+      "DP-PUSH-NAME": "Give the plan a name of up to 100 characters.",
+      "DP-PUSH-BASIS": "Choose how the plan names its lines: typed, uploaded or a rule.",
+      "DP-PUSH-RULE": "The rule needs at least one item with a quantity or packs, and a cluster, a region or a store.",
+      "DP-PUSH-NO-STORE": "No store matches the rule: widen the clusters, regions or stores.",
+      "DP-PUSH-UPLOAD": "The file has rows that cannot be read: nothing was saved.",
+      "DP-PUSH-MATRIX": "The matrix copy is not there yet: a rule cannot be read before the first nightly copy.",
+      "DP-PUSH-GUARD": "A guard setting is out of range: the cover ceiling is 1 to 3650 days, a shelf maximum 0 or more.",
+      "DP-PUSH-SAP": "SAP stock could not be read for the guards: nothing was saved. Try again in a moment.",
+      "DP-XO-NOT-FOUND": "This plan's order no longer exists.",
+      "DP-XO-TYPE": "This order is not a push.",
+      "DP-XO-WAREHOUSE": "Name the supplying warehouse.",
+      "DP-XO-REASON": "The reason is too long.",
+      "DP-XO-LINES": "A plan has 1 to 5000 lines.",
+      "DP-XO-LINE": "A line has a store, an item and a whole quantity above 0.",
+      "DP-XO-STORE": "A store in the plan is not known to the order.",
+      "DP-XO-ITEM": "An item in the plan is not known to the order.",
+      "DP-XO-STATE": "The plan has moved on since you opened it: read it again.",
+      "DP-XO-OWN-APPROVAL": "You planned this push: another planner approves it."
+    },
+    "block": {
+      "name": "Give the plan a name.",
+      "nameTooLong": "A name of up to {{max}} characters.",
+      "warehouse": "Name the supplying warehouse.",
+      "reasonTooLong": "A reason of up to {{reasonMax}} characters.",
+      "lines": "Type at least one line.",
+      "bad": "A line is not store, item and a whole quantity.",
+      "duplicate": "A store and item are typed twice.",
+      "tooMany": "A plan has up to 5000 lines.",
+      "upload": "Upload a file first.",
+      "ruleItems": "Give each item of the rule a whole number above 0, one item per row.",
+      "ruleStores": "Choose a cluster, a region or stores.",
+      "ceiling": "The cover ceiling is a whole number of days, {{min}} to {{ceilingMax}}.",
+      "shelf": "A shelf maximum is an item and a whole number, one per row."
+    },
+    "list": {
+      "state": "State",
+      "allStates": "All states",
+      "warehouse": "Warehouse",
+      "allWarehouses": "All",
+      "count": "Plans: {{n}}",
+      "more": "The newest {{shown}} of {{total}} plans",
+      "empty": "No push plans yet.",
+      "pick": "Click a plan to see it store by store.",
+      "failedTitle": "The plans could not be read",
+      "drawnOf": "{{drawn}} of {{stores}} stores drawn",
+      "guardsOff": "Guards off: {{n}}",
+      "col": {
+        "added": "Planned",
+        "name": "Name",
+        "warehouse": "Warehouse",
+        "state": "State",
+        "drawn": "Drawn",
+        "units": "Units",
+        "guards": "Guards",
+        "author": "Planned by"
+      }
+    },
+    "detail": {
+      "loading": "Reading the plan…",
+      "meta": "From {{warehouse}} · {{basis}}",
+      "own": "You planned this push: another planner approves it.",
+      "edit": "Change",
+      "approve": "Approve",
+      "approved": "Approved: each store's next release draws it.",
+      "cancel": "Cancel plan",
+      "cancelAsk": "Cancel this push? Lines already drawn stay drawn.",
+      "cancelled": "The push was cancelled.",
+      "yes": "Yes, cancel",
+      "no": "No",
+      "by": "Planned by {{author}} at {{at}}",
+      "approvedBy": "approved by {{by}} at {{at}}",
+      "cancelledBy": "cancelled by {{by}} at {{at}}",
+      "progress": "Drawn into {{drawn}} of {{stores}} stores' releases · {{drawnLines}} of {{lines}} lines · {{units}} units planned",
+      "guardsOff": "Guards turned off on this plan: {{guards}}.",
+      "and": ", ",
+      "ceiling": "Cover ceiling: {{days}} days.",
+      "guardsOffApprove": "Approving sends the push without them.",
+      "guardsOn": "All three guards are on; cover ceiling {{days}} days.",
+      "measure": "Sold {{share}}% within eight weeks ({{sold}} of {{sent}} units)",
+      "refusedTitle": "That was refused",
+      "stores": "Store by store",
+      "seen": "Stock {{stock}} · cover {{days}}",
+      "notChecked": "Saved before the guards",
+      "drawn": "Release of {{day}}, wave {{wave}}",
+      "waiting": "Waits for the store's next release",
+      "draft": "Waits for approval",
+      "notSent": "Not sent"
+    },
+    "col": {
+      "store": "Store",
+      "region": "Region",
+      "item": "Item",
+      "description": "Description",
+      "perStore": "Each store",
+      "packs": "{{n}} packs",
+      "perLine": "As typed",
+      "stores": "Stores",
+      "units": "Units",
+      "shelfMax": "Shelf maximum",
+      "none": "None",
+      "planned": "Planned",
+      "checked": "Guards when saved",
+      "release": "Release",
+      "outcome": "Outcome",
+      "sent": "Sent",
+      "stock": "Stock",
+      "onTheWay": "On the way",
+      "averageSale": "Average sale",
+      "daysOfCover": "Days of cover",
+      "push": "Push",
+      "result": "Result"
+    },
+    "editor": {
+      "title": "Plan a push",
+      "editTitle": "Change the draft",
+      "name": "Name",
+      "warehouse": "Supplying warehouse",
+      "storageLocation": "Storage location",
+      "storageLocationHint": "Empty = the run's own",
+      "reason": "Why (optional)",
+      "how": "Items and stores",
+      "lines": "Lines",
+      "linesHint": "One per row: store, item, quantity (tabs, commas or spaces)",
+      "guards": "Guards",
+      "ceiling": "Cover ceiling in days",
+      "days": "days",
+      "shelf": "Shelf maximums",
+      "shelfHint": "One per row: item, maximum units on the shelf. None typed = no shelf maximum.",
+      "offHint": "A guard turned off is shown to the approver before Approve.",
+      "preview": "See it store by store",
+      "ask": "Ask for approval",
+      "askHint": "Saved as a draft; another planner approves it. The guards run again on each store's release day.",
+      "close": "Close",
+      "saved": "The plan waits for approval.",
+      "refusedTitle": "The plan was refused"
+    },
+    "upload": {
+      "hint": "An xlsx or csv with Store, Item and Qty columns, up to 5000 rows and 2 MB.",
+      "template": "Template",
+      "choose": "Choose a file",
+      "read": "Lines read from the file: {{n}}",
+      "lines": "{{n}} lines from the file",
+      "refusedTitle": "The file was refused: nothing was saved",
+      "rows": "Rows that cannot be read: {{n}}",
+      "row": "Row",
+      "field": "Column",
+      "value": "Value",
+      "message": "Why"
+    },
+    "rule": {
+      "matrix": "The matrix copied on {{night}}.",
+      "noMatrix": "No matrix copy yet: a rule cannot be read before the first nightly copy.",
+      "items": "Items",
+      "itemsHint": "One per row: item and how many for each store",
+      "unit": "Counted in",
+      "unitQty": "Units",
+      "unitPacks": "Packs of the store's pack size",
+      "clusters": "Clusters (the store's cluster in the item's category)",
+      "regions": "Regions",
+      "stores": "Stores",
+      "storesHint": "Separated by commas or spaces; each choice narrows the others",
+      "rangedOnly": "Only stores that range the item"
+    },
+    "preview": {
+      "none": "See it store by store before you ask for approval: the stores that get it, those a guard skips, and why.",
+      "refusedTitle": "The plan could not be checked",
+      "stale": "The plan changed since this was checked: see it store by store again.",
+      "stores": "stores in the plan",
+      "getting": "stores get it",
+      "skipped": "stores skipped by a guard",
+      "units": "units, of {{planned}} planned",
+      "reduced": "Stores with a line reduced to the shelf maximum: {{n}}",
+      "noSale": "sells none",
+      "again": "As the guards see it today. They check again on each store's release day: a store skipped today may get it then, and the other way round."
+    },
+    "measured": {
+      "hint": "Each push is measured once, eight weeks after its last store received it. Under {{threshold}}% sold reads as mostly still on the shelf.",
+      "reading": "Reading",
+      "allReadings": "All readings",
+      "empty": "No push has been measured yet.",
+      "failedTitle": "The measured pushes could not be read",
+      "col": {
+        "name": "Push",
+        "warehouse": "Warehouse",
+        "drawn": "Drawn",
+        "window": "Measured over",
+        "stores": "Stores",
+        "sent": "Units sent",
+        "sold": "Units sold",
+        "share": "Sold within 8 weeks",
+        "reading": "Reading"
+      }
+    }
   }
 }

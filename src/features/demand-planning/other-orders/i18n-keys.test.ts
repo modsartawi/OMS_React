@@ -10,6 +10,7 @@ import { EXTRA_ORDER_STATES, ORDER_TYPES } from '@/core/models/demand-planning-o
 import { URGENT_STATES } from '@/core/models/demand-planning-urgent'
 import { OPENING_REFUSALS, OPENING_STATES } from '@/core/models/demand-planning-opening'
 import { EXTRA_ORDER_REFUSALS } from '@/core/models/demand-planning-other-orders'
+import { PUSH_BASES, PUSH_GUARDS, PUSH_MEASURE_STATUSES, PUSH_READINGS, PUSH_REFUSALS } from '@/core/models/demand-planning-pushes'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]
@@ -82,6 +83,36 @@ describe('demand-planning-other-orders — the opening order keys the page build
       ...['empty', 'whole', 'negative', 'tooBig', 'pack'].map((b) => `opening.qtyBlock.${b}`),
       ...['store', 'warehouse', 'cover'].map((b) => `opening.generate.block.${b}`),
       ...['button', 'ask', 'yes', 'no', 'done', 'finished'].map((k) => `opening.finish.${k}`),
+    ]
+    for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
+  })
+})
+
+describe('demand-planning-other-orders — the push keys the page builds exist (oms 1036)', () => {
+  it.each([
+    ['en', en],
+    ['ar', ar],
+  ])('%s', (_, locale) => {
+    const keys = [
+      'push.menu',
+      'push.title',
+      'push.subtitle',
+      'priority.line',
+      'priority.then',
+      ...ORDER_TYPES.map((o) => `priority.tier.${o}`),
+      ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((k) => `push.access.${k}`),
+      ...['plans', 'new', 'measured'].map((k) => `push.tabs.${k}`),
+      ...PUSH_BASES.map((b) => `push.basis.${b}`),
+      ...PUSH_GUARDS.map((g) => `push.guard.${g}`),
+      ...['sent', 'reduced', 'skipped'].map((k) => `push.result.${k}`),
+      ...PUSH_READINGS.map((r) => `push.reading.${r}`),
+      ...PUSH_MEASURE_STATUSES.map((s) => `push.measureStatus.${s}`),
+      ...['store', 'item', 'qty', 'duplicate'].map((f) => `push.uploadField.${f}`),
+      ...[...PUSH_REFUSALS, ...EXTRA_ORDER_REFUSALS].map((c) => `push.refusal.${c}`),
+      ...['name', 'nameTooLong', 'warehouse', 'reasonTooLong', 'lines', 'bad', 'duplicate', 'tooMany', 'upload', 'ruleItems', 'ruleStores', 'ceiling', 'shelf'].map(
+        (b) => `push.block.${b}`,
+      ),
+      ...EXTRA_ORDER_STATES.map((s) => `state.${s}`),
     ]
     for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
   })

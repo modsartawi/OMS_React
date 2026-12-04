@@ -76,3 +76,19 @@ describe('the Opening orders leaf (oms 1037)', () => {
     expect(visible(OTHER_ORDERS_MENU, 'DemandPlanningOpening:03')).toHaveLength(1)
   })
 })
+
+describe('the Pushes leaf (oms 1036)', () => {
+  const pushes = () => (OTHER_ORDERS_MENU.items ?? []).find((i) => i.labelKey === 'demand-planning-other-orders:push.menu')!
+
+  it('sits in Other orders, gated and lit on its page', () => {
+    expect(pushes().routerLink).toBe('/demand-planning/other-orders/pushes')
+    expect(isGated(pushes())).toBe(true)
+    expect(markedLeaf(MENU, '/demand-planning/other-orders/pushes')?.labelKey).toBe('demand-planning-other-orders:push.menu')
+  })
+
+  it('🚩 hidden without its own view grant: the plan or approve key, or another other-orders grant, do not show it', () => {
+    expect(visible(pushes(), 'DemandPlanningPushes:03')).toHaveLength(1)
+    expect(visible(pushes(), 'DemandPlanningOtherOrders:03', 'DemandPlanningPushes:01', 'DemandPlanningPushes:02')).toHaveLength(0)
+    expect(visible(OTHER_ORDERS_MENU, 'DemandPlanningPushes:03')).toHaveLength(1)
+  })
+})

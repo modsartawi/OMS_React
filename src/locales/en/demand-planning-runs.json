@@ -152,7 +152,8 @@
     "Sent": "Sent",
     "SentDifferentQuantity": "Sent, another quantity",
     "SentReduced": "Sent, reduced",
-    "NotSent": "Not sent"
+    "NotSent": "Not sent",
+    "Skipped": "Skipped by a push guard"
   },
   "reason": {
     "NoStockAnywhere": "No stock in any warehouse",
@@ -163,6 +164,13 @@
     "ZeroedByPercentage": "Zeroed by the store percentage",
     "CountLock": "A stock count was open",
     "Unexplained": "No known reason",
+    "TakenByUrgent": "Short stock: an urgent request was served first",
+    "TakenByOpening": "Short stock: an opening order was served first",
+    "TakenByRegular": "Short stock: the regular order was served first",
+    "TakenByPush": "Short stock: a push was served first",
+    "PushBlocked": "Push skipped: the store or the item is blocked",
+    "PushCoverAboveCeiling": "Push skipped: the store is above the cover ceiling",
+    "PushShelfMaximum": "Push held to the shelf maximum",
     "other": "Another reason",
     "none": "—"
   },

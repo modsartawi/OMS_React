@@ -123,6 +123,10 @@ export const SCREEN_KEYS = [
   'DemandPlanningOpening:03',
   'DemandPlanningOpening:01',
   'DemandPlanningOpening:02',
+  // Demand planning's pushes (BackOffice spec 4716 / 4740): view, plan, approve
+  'DemandPlanningPushes:03',
+  'DemandPlanningPushes:01',
+  'DemandPlanningPushes:02',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

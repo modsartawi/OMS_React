@@ -23,6 +23,9 @@ import DpGrid, { num } from './DpGrid'
 import { percent, reasonCounts, reasonKey, releaseBlock } from './runs'
 import { typeView } from './order-types'
 import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
+// oms 1036: the order types' priority when the warehouse is short (BackOffice 4739), beside the reasons that name it;
+// in core because the release page and the Pushes page both show it.
+import PriorityLine from '@/core/demand-planning/PriorityLine'
 
 const NS = 'demand-planning-runs'
 
@@ -126,6 +129,7 @@ function ReleaseView() {
           </span>
         )}
       </div>
+      {rel.mode !== 'Off' && <PriorityLine priority={rel.priority} />}
 
       {!rel.released && rel.mode === 'Off' && (
         <p className="rounded-md border border-border p-2.5 text-sm" data-dp-release-off="">

@@ -138,8 +138,8 @@ export interface StoreListBody {
 export const RELEASE_MODES = ['Off', 'Shadow', 'On'] as const
 export type ReleaseMode = (typeof RELEASE_MODES)[number]
 
-/** What happened to an order line (`DpOutcomes`). */
-export const OUTCOMES = ['Pending', 'Sent', 'SentDifferentQuantity', 'SentReduced', 'NotSent'] as const
+/** What happened to an order line (`DpOutcomes`). `Skipped` (spec 4716 / 4741): a push line a guard skipped — not unmet. */
+export const OUTCOMES = ['Pending', 'Sent', 'SentDifferentQuantity', 'SentReduced', 'NotSent', 'Skipped'] as const
 
 /** Why a line was not sent, or not sent in full (`DpReasons`, in the server's order). */
 export const REASONS = [
@@ -151,6 +151,15 @@ export const REASONS = [
   'ZeroedByPercentage',
   'CountLock',
   'Unexplained',
+  // Spec 4716 / 4739: short stock a higher order type took first (the nearest higher tier that took any).
+  'TakenByUrgent',
+  'TakenByOpening',
+  'TakenByRegular',
+  'TakenByPush',
+  // Spec 4716 / 4741: a push guard skipped or reduced the line (`DpPushGuardReasons`).
+  'PushBlocked',
+  'PushCoverAboveCeiling',
+  'PushShelfMaximum',
 ] as const
 
 /** How a warehouse's release removes lines (`DpReleaseMethods`) and shares short stock (`DpSharingRules`). */
@@ -165,6 +174,8 @@ export interface Release {
   mode: ReleaseMode | string
   method: string
   sharing: string
+  /** The order types' priority the release used when short (BackOffice 4739, normalized comma list); '' at parity, absent before. */
+  priority?: string
   released: boolean
   releaseId: string
   waveCode: string

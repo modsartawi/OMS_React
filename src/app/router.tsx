@@ -622,6 +622,12 @@ export const router = createBrowserRouter([
         path: 'demand-planning/other-orders/urgent/store',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/UrgentStorePage')).default }),
       },
+      // oms 1036 (BackOffice 4740 / 4741 / 4744): plan a push, see it store by store, approve it, read how it sold.
+      // Behind `DemandPlanningPushes:03`.
+      {
+        path: 'demand-planning/other-orders/pushes',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/PushesPage')).default }),
+      },
       // oms 1037 (BackOffice 4742): a new store's opening order, reviewed and released in parts. Behind `DemandPlanningOpening:03`.
       {
         path: 'demand-planning/other-orders/opening',

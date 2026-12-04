@@ -3,6 +3,7 @@
  * gated `StoreCard:03` on the server, the save `StoreCard:02` (a bare 403 otherwise).
  */
 import { api } from '@/core/api'
+import type { MapsAccess } from '@/core/map/map-panel'
 
 /** One store as the card shows it: its card, or - before its first save (`hasCard: false`) - OMS's `StoreArea` values. */
 export interface StoreCardView {
@@ -27,6 +28,22 @@ export interface StoreCardSaveResult {
   onSaveFailed: boolean
 }
 
+/** Ticket 4687: the store's point (`Store.Latitude` / `Longitude`; null while it has none) and the map's key part. */
+export interface StoreCardLocation {
+  storeCode: string
+  latitude: number | null
+  longitude: number | null
+  /** The Google Maps part (BackOffice 3986); null when the map is off or unkeyed: the page offers the typed point alone. */
+  maps: MapsAccess | null
+}
+
+/** Ticket 4687: a pin's save. Both coordinates, in range, never (0, 0) - refused `STORECARD-030` otherwise. */
+export interface StoreCardLocationSave {
+  storeCode: string
+  latitude: number
+  longitude: number
+}
+
 export const storeCardApi = {
   stores(q: string, take = 500): Promise<StoreCardView[]> {
     return api.get<StoreCardView[]>('StoreCardWeb/Stores', { q, take })
@@ -36,6 +53,12 @@ export const storeCardApi = {
   },
   save(body: StoreCardSave): Promise<StoreCardSaveResult> {
     return api.post<StoreCardSaveResult>('StoreCardWeb/Card', body)
+  },
+  location(storeCode: string): Promise<StoreCardLocation> {
+    return api.get<StoreCardLocation>('StoreCardWeb/Location', { storeCode })
+  },
+  saveLocation(body: StoreCardLocationSave): Promise<StoreCardSaveResult> {
+    return api.post<StoreCardSaveResult>('StoreCardWeb/Location', body)
   },
 }
 

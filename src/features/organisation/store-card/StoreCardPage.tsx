@@ -12,6 +12,7 @@ import { useUrlQuery } from '@/core/ui/use-url-query'
 import { STORE_CARD_KEY, storeCardApi, type StoreCardSave } from './api'
 import CardForm from './CardForm'
 import LifecyclePanel from './LifecyclePanel'
+import LocationPin from './LocationPin'
 import { storeCardQueryFromParams, storeCardQueryToParams } from './store-card-url'
 
 /**
@@ -100,6 +101,12 @@ function StoreCards() {
             saving={save.isPending}
             onSave={(body) => save.mutate(body)}
           />
+        )}
+        {/* 4687: the map pin, saved on its own beside the card's fields. */}
+        {card.data && (
+          <div className="mt-4">
+            <LocationPin key={card.data.storeCode} storeCode={card.data.storeCode} canEdit={canEdit} />
+          </div>
         )}
         {/* Ticket 4688: the store's dated open / close, its own panel and doors. */}
         {query.store != null && card.data && <LifecyclePanel storeCode={card.data.storeCode} canEdit={canEdit} />}

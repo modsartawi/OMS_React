@@ -53,5 +53,20 @@
     "unchanged": "Nothing changed.",
     "onSaveFailed": "The card is saved, but OMS was not updated now. Tonight's run will update it.",
     "saveFailed": "The card could not be saved."
+  },
+  "location": {
+    "title": "Location",
+    "hint": "Click the map or drag the pin to the store's door, or type its latitude and longitude.",
+    "cannotDraw": "The map cannot be shown here. Type the store's latitude and longitude instead.",
+    "mapLabel": "Map of the store's location",
+    "pin": "The store",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "save": "Save location",
+    "saved": "The location is saved.",
+    "saveFailed": "The location could not be saved.",
+    "loadFailed": "The location could not be loaded.",
+    "invalid": "Type both numbers: latitude from -90 to 90, longitude from -180 to 180, not 0 and 0.",
+    "none": "This store has no location yet."
   }
 }

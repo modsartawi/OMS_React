@@ -271,6 +271,7 @@
     "trips": "trips",
     "lines": "lines",
     "heldBack": "held back below the minimum",
+    "heldBackWorth": "held back below the minimum ({{value}})",
     "openProposals": "Open the proposals",
     "failed": "The transfer proposals could not be loaded.",
     "roomTitle": "Forecast & Supply: transfer proposals",

@@ -529,7 +529,7 @@
   },
   "transfers": {
     "col": {
-      "givingStore": "A store can give it",
+      "givingStore": "A store can give it tonight",
       "givingStoreHint": "The nearest store that can give this owed line tonight: its stock and how many days that stock lasts it. The store opens the transfer proposal."
     },
     "holds": "holds <n>{{stock}}</n>, <d>{{days}}</d> days of cover",
@@ -575,7 +575,7 @@
     "empty": {
       "shortage": "No shortage trips this day.",
       "deadstock": "No dead-stock trips this day.",
-      "approved": "No approved trips this day."
+      "approved": "No approved trip is on its way, and none reached its end this day."
     },
     "failedTitle": "The trips could not be read",
     "failed": "Try again in a moment.",
@@ -609,13 +609,16 @@
       "confirmed": "Confirmed by the store",
       "issued": "Issued by the giving store",
       "received": "Received",
+      "unanswered": "No answer from DRS",
+      "superseded": "Replaced by a later night",
       "unknown": "Unknown state"
     },
     "reason": {
       "refused": "Reason:",
       "sendfailed": "Why:",
       "storerefused": "The store's reason:",
-      "approved": "The last try failed:"
+      "approved": "The last try failed:",
+      "unanswered": "Why:"
     },
     "col": {
       "item": "Item",
@@ -630,13 +633,16 @@
       "confirmed": "Confirmed",
       "lowered": "The store confirmed less than proposed",
       "issued": "Issued",
-      "received": "Received"
+      "received": "Received",
+      "refusedByDrs": "DRS refused this line; the trip went without it."
     },
     "decide": {
       "approved": "The trip from {{giver}} to {{receiver}} is approved. It goes to the giving store in DRS.",
       "refused": "Trip refused.",
       "decided": "Someone else decided trip {{trip}} first. It is shown as it stands now.",
-      "notApprovable": "Trip {{trip}} is below its minimum and cannot be approved. It is shown as it stands now.",
+      "approvedByYou": "You already approved trip {{trip}}. It is shown as it stands now.",
+      "refusedByYou": "You already refused trip {{trip}}. It is shown as it stands now.",
+      "notApprovable": "Trip {{trip}} can no longer be approved: it is below its minimum, or a later night proposed it again. It is shown as it stands now.",
       "notFound": "Trip {{trip}} is no longer there. The list is read again.",
       "off": "Approving and refusing trips is switched off on this server.",
       "failed": "The decision could not be saved. Try again."
@@ -681,13 +687,14 @@
         "shortage": "Shortage",
         "deadstock": "Dead stock"
       },
-      "totalShare": "<p>{{share}}</p>% sold: <s>{{sold}}</s> of <r>{{received}}</r> units received",
+      "totalShare": "<p>{{share}}</p> sold: <s>{{sold}}</s> of <r>{{received}}</r> units received",
       "totalTrips": "<t>{{trips}}</t> trips: <s>{{sold}}</s> sold, <o>{{onShelf}}</o> still on the shelf, <n>{{notReceived}}</n> not received",
       "title": "Store <g>{{giver}}</g> gave to store <r>{{receiver}}</r>",
       "received": "received <a>{{at}}</a> (receipt <d>{{doc}}</d>)",
+      "receivedNoDoc": "received <a>{{at}}</a>",
       "window": "sales from <f>{{from}}</f> to <t>{{to}}</t>",
-      "share": "<p>{{share}}</p>% sold (<s>{{sold}}</s> of <r>{{received}}</r>)",
-      "percent": "<p>{{share}}</p>%",
+      "share": "<p>{{share}}</p> sold (<s>{{sold}}</s> of <r>{{received}}</r>)",
+      "percent": "<p>{{share}}</p>",
       "reading": {
         "sold": "Sold",
         "onshelf": "Still on the shelf",
@@ -705,6 +712,7 @@
   "orderTransfers": {
     "col": "From another store",
     "colHint": "What approved store transfers have on their way to this store, and the store each comes from. It is counted as on its way, so the warehouse does not send it again.",
-    "from": "from store"
+    "from": "from store",
+    "separator": ", "
   }
 }

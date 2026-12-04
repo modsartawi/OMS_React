@@ -9,25 +9,49 @@ import type { TransferTrip, TransferTripDay, TransferTripLine } from '@/core/mod
 export const PROPOSAL_TABS = ['shortage', 'deadstock', 'approved', 'measured'] as const
 export type ProposalTab = (typeof PROPOSAL_TABS)[number]
 
-/** Approved by a person and followed since: the send and DRS's states. A trip a person refused is not among them. */
-const FOLLOWED = new Set(['approved', 'sent', 'sendfailed', 'waiting', 'storerefused', 'expired', 'confirmed', 'issued', 'received'])
+/**
+ * Approved by a person and followed since: the send and DRS's states, and `unanswered` (DRS's poll closed without a final
+ * answer). A trip a person refused, or one a later night superseded, is not among them.
+ */
+const FOLLOWED = new Set([
+  'approved',
+  'sent',
+  'sendfailed',
+  'waiting',
+  'storerefused',
+  'expired',
+  'confirmed',
+  'issued',
+  'received',
+  'unanswered',
+])
 
 /** The trip was approved and is followed to the receipt. */
 export const isFollowed = (trip: Pick<TransferTrip, 'state'>): boolean => FOLLOWED.has(trip.state)
 
 /**
  * The trips a tab lists. A case tab lists every trip of its case, decided ones too, so a trip decided while the page is
- * open stays where the reader saw it, now with its state. The approved tab lists the followed trips of both cases, the
- * latest decided first. The measured tab waits for BackOffice 4753.
+ * open stays where the reader saw it, now with its state. The approved tab (review finding 3) lists every trip still on
+ * its way whatever its night (`open`, `GET …/Trips?state=open`), and the chosen day's followed trips of both cases that
+ * reached their end (received, expired …), each trip once, the latest decided first. The measured tab reads its own.
  */
-export function tabTrips(tab: ProposalTab, shortage: readonly TransferTrip[], deadstock: readonly TransferTrip[]): TransferTrip[] {
+export function tabTrips(
+  tab: ProposalTab,
+  shortage: readonly TransferTrip[],
+  deadstock: readonly TransferTrip[],
+  open: readonly TransferTrip[] = [],
+): TransferTrip[] {
   if (tab === 'shortage') return [...shortage]
   if (tab === 'deadstock') return [...deadstock]
   if (tab === 'measured') return []
-  return [...shortage, ...deadstock]
-    .filter(isFollowed)
+  const seen = new Set<string>()
+  return [...open, ...shortage, ...deadstock]
+    .filter((t) => isFollowed(t) && !seen.has(t.tripId) && !!seen.add(t.tripId))
     .sort((a, b) => (b.decidedAt ?? '').localeCompare(a.decidedAt ?? ''))
 }
+
+/** Approve-and-send is on: the trips list says so (`send`), and a server too old to say is taken as on (review finding 6). */
+export const sendOn = (day: Pick<TransferTripDay, 'send'> | undefined): boolean => day?.send !== false
 
 /**
  * Approve and Refuse show only for a reader holding `DemandPlanningTransfers:02`, on a trip the server says may be
@@ -53,6 +77,8 @@ const TONES: Record<string, TripTone> = {
   sendfailed: 'bad',
   storerefused: 'bad',
   expired: 'bad',
+  unanswered: 'bad',
+  superseded: 'off',
 }
 
 export interface TripStatus {
@@ -63,22 +89,28 @@ export interface TripStatus {
   reason: string
 }
 
-/** The trip's state and its reason: the refusal's, the send's, the store's, or the last send error while a retry may still take it. */
+/**
+ * Where each state's reason is read: the refusal's, the send's (a failure, or the lines DRS refused on a trip sent without
+ * them), the store's, the last send error while a retry may still take it, or why DRS's poll closed.
+ */
+const REASONS: Record<string, (trip: TransferTrip) => string | undefined> = {
+  refused: (t) => t.decisionReason,
+  sendfailed: (t) => t.sendError,
+  sent: (t) => t.sendError,
+  storerefused: (t) => t.storeRefusalReason,
+  approved: (t) => t.sendLastError,
+  unanswered: (t) => t.pollError,
+}
+
+/** The trip's state and the words the reader must read with it. */
 export function tripStatus(trip: TransferTrip): TripStatus {
   const tone = TONES[trip.state]
   if (!tone) return { state: 'unknown', tone: 'off', reason: '' }
-  const reason =
-    trip.state === 'refused'
-      ? trip.decisionReason
-      : trip.state === 'sendfailed'
-        ? trip.sendError
-        : trip.state === 'storerefused'
-          ? trip.storeRefusalReason
-          : trip.state === 'approved'
-            ? trip.sendLastError
-            : ''
-  return { state: trip.state, tone, reason: (reason ?? '').trim() }
+  return { state: trip.state, tone, reason: (REASONS[trip.state]?.(trip) ?? '').trim() }
 }
+
+/** DRS refused the line (`drsLine` -1, e.g. PLANT_BLOCKED) and the trip went without it: it is drawn struck out. */
+export const lineRefusedByDrs = (line: Pick<TransferTripLine, 'drsLine'>): boolean => line.drsLine === -1
 
 /** The DRS states by how far they got: the confirmed quantity from `confirmed`, the issued from `issued`, the received at `received`. */
 const REACHED: Record<string, number> = { confirmed: 1, issued: 2, received: 3 }
@@ -130,6 +162,37 @@ export function decisionFailure(err: unknown): DecisionFailure {
   return DECISION_CODES[code] ?? 'other'
 }
 
+/**
+ * What to say when the server answers `DP-TRIP-DECIDED` and the trip is read again (review finding 7): the reader's own
+ * earlier decision (another tab, a stale page) is not "someone else"; `user` is the signed-in user id.
+ */
+export function decidedKey(
+  trip: Pick<TransferTrip, 'state' | 'decidedBy'>,
+  user: string | null | undefined,
+): 'approvedByYou' | 'refusedByYou' | 'decided' {
+  const me = (user ?? '').trim().toUpperCase()
+  if (!me || (trip.decidedBy ?? '').trim().toUpperCase() !== me) return 'decided'
+  return trip.state === 'refused' ? 'refusedByYou' : 'approvedByYou'
+}
+
+/** The failed reads behind a tab (null = none, or still reading). */
+export interface TabReads {
+  shortage: unknown
+  deadstock: unknown
+  open: unknown
+}
+
+/**
+ * The failure a tab shows, else null (review finding 8): a case tab its own read's, the approved tab any of the three reads
+ * it is built from. A dead-stock read refused because the case is off (`deadOff`) is not a failure.
+ */
+export function tabError(tab: ProposalTab, reads: TabReads, deadOff: boolean): unknown {
+  const dead = deadOff ? null : reads.deadstock
+  const failed =
+    tab === 'shortage' ? [reads.shortage] : tab === 'deadstock' ? [dead] : tab === 'approved' ? [reads.shortage, dead, reads.open] : []
+  return failed.find((e) => !!e) ?? null
+}
+
 /** The most a refusal's reason may hold (BackOffice 4750: 1-200 characters). */
 export const REFUSE_REASON_MAX = 200
 
@@ -170,6 +233,22 @@ export function proposalsTarget(params: URLSearchParams): ProposalsTarget {
 export function tabOfTrip(trip: Pick<TransferTrip, 'case' | 'state'>): ProposalTab {
   if (isFollowed(trip)) return 'approved'
   return trip.case === 'deadstock' ? 'deadstock' : 'shortage'
+}
+
+/**
+ * What a trip opened from a link writes into the address once it is read (review findings 2 and 14): its tab when the link
+ * named none, and its night when the link named no day, so the page lists the trip, and a decision taken on the page does
+ * not move it to another tab.
+ */
+export function openedPatch(
+  trip: Pick<TransferTrip, 'case' | 'state' | 'day'>,
+  params: URLSearchParams,
+): { tab?: ProposalTab; day?: string } {
+  const patch: { tab?: ProposalTab; day?: string } = {}
+  if (!params.has('tab')) patch.tab = tabOfTrip(trip)
+  const day = (trip.day ?? '').slice(0, 10)
+  if (!params.has('day') && /^\d{4}-\d{2}-\d{2}$/.test(day)) patch.day = day
+  return patch
 }
 
 /** A tab's label figures: its trips and their lines. */

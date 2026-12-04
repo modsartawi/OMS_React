@@ -38,6 +38,15 @@ export const transfersApi = {
     return { ...answer, trips: (answer?.trips ?? []).map(tripOf) }
   },
 
+  /**
+   * Review fix 3 — `GET DemandPlanning/Transfers/Trips?state=open&store=&region=`: every trip still on its way (approved, sent,
+   * waiting, confirmed, issued) whatever its night, oldest night first. The Approved tab's.
+   */
+  async openTrips(query: { store?: string; region?: string } = {}): Promise<TransferTripDay> {
+    const answer = await api.get<TransferTripDay>('DemandPlanning/Transfers/Trips', { ...query, state: 'open' })
+    return { ...answer, trips: (answer?.trips ?? []).map(tripOf) }
+  },
+
   /** oms 1039 — `GET DemandPlanning/Transfers/Trips/{tripId}` (BackOffice 4750): one trip, its decision and DRS's state. */
   async trip(tripId: string): Promise<TransferTrip> {
     return tripOf(await api.get<TransferTrip>(`DemandPlanning/Transfers/Trips/${encodeURIComponent(tripId)}`))

@@ -4,9 +4,10 @@ import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { apiErrorMessage } from '@/core/api'
-import { canApproveTransfers, canViewTransfers, transfersAbsent } from '@/core/demand-planning-transfers'
+import { canApproveTransfers, canViewTransfers, pairedByKey, transfersAbsent } from '@/core/demand-planning-transfers'
 import type { TransferTrip, TransferTripDay, TransferTripLine } from '@/core/models/demand-planning-transfers'
 import { usePermissions } from '@/core/permissions'
+import { useSession } from '@/core/session'
 import Button from '@/core/ui/Button'
 import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
@@ -19,6 +20,7 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
 import type { Severity } from '@/core/ui/severity'
 import { fsi } from '@/core/util/bidi'
+import { useDebounced } from '@/core/util/use-debounced'
 import { expectedOf } from './delivery'
 import { daysOfCover } from './transfers'
 import MeasuredTab from './MeasuredTab'
@@ -27,13 +29,18 @@ import { num } from './DpGrid'
 import {
   PROPOSAL_TABS,
   REFUSE_REASON_MAX,
+  decidedKey,
   decisionFailure,
   isFollowed,
   lineQuantities,
+  lineRefusedByDrs,
   mayDecide,
+  openedPatch,
   proposalsTarget,
   refuseReasonError,
+  sendOn,
   tabCount,
+  tabError,
   tabOfTrip,
   tabTrips,
   tripStatus,
@@ -84,6 +91,7 @@ function Proposals() {
   const target = proposalsTarget(params)
   const permissions = usePermissions()
   const canApprove = canApproveTransfers(permissions)
+  const user = useSession((s) => s.userId)
   const queryClient = useQueryClient()
   const [refusing, setRefusing] = useState<TransferTrip | null>(null)
 
@@ -96,20 +104,43 @@ function Proposals() {
     setParams(next, { replace: true })
   }
 
-  const filter = { day: target.day, store: target.store.toUpperCase(), region: target.region }
-  const caseQuery = (c: Case) => ({
-    queryKey: [...TRIPS_KEY, c, filter],
-    queryFn: () => transfersApi.trips({ ...filter, case: c }),
-    retry: false,
-  })
-  const shortage = useQuery(caseQuery('shortage'))
-  const deadstock = useQuery(caseQuery('deadstock'))
-
-  // The trip a link opened (oms 1040): read alone to know its tab when the link named none.
+  // The trip a link opened (oms 1040): read alone to know its tab and its night when the link named none.
   const opened = useQuery({
     queryKey: [...TRIPS_KEY, 'one', target.trip],
     queryFn: () => transfersApi.trip(target.trip),
     enabled: !!target.trip,
+    retry: false,
+  })
+  // Once read, its tab and night go into the address (review findings 2 and 14): the page lists the trip whatever night it
+  // was proposed, and a decision taken on it no longer moves the page to another tab.
+  const patched = useRef('')
+  useEffect(() => {
+    if (!opened.data || patched.current === opened.data.tripId) return
+    patched.current = opened.data.tripId
+    const patch = openedPatch(opened.data, params)
+    if (patch.tab || patch.day) set(patch)
+    // Only when a trip is first read: `set` and `params` change with every keystroke.
+  }, [opened.data])
+  // A link without a day waits for its trip's night rather than reading today's first.
+  const awaitingNight = !!target.trip && !params.has('day') && opened.isPending
+
+  // The store and region are typed: the reads wait for the typing to stop (review finding 13).
+  const store = useDebounced(target.store.toUpperCase(), 400)
+  const region = useDebounced(target.region, 400)
+  const filter = { day: target.day, store, region }
+  const caseQuery = (c: Case) => ({
+    queryKey: [...TRIPS_KEY, c, filter],
+    queryFn: () => transfersApi.trips({ ...filter, case: c }),
+    enabled: !awaitingNight,
+    retry: false,
+  })
+  const shortage = useQuery(caseQuery('shortage'))
+  const deadstock = useQuery(caseQuery('deadstock'))
+  // Every trip still on its way, whatever its night (review finding 3): the Approved tab's.
+  const openKey = [...TRIPS_KEY, 'open', { store, region }]
+  const open = useQuery({
+    queryKey: openKey,
+    queryFn: () => transfersApi.openTrips({ store, region }),
     retry: false,
   })
   const tabChosen = params.has('tab')
@@ -119,12 +150,16 @@ function Proposals() {
   const deadOff = deadStockOff(deadstock.data, deadstock.error)
   const shortageTrips = shortage.data?.trips ?? []
   const deadTrips = deadstock.data?.trips ?? []
-  const trips = tabTrips(tab, shortageTrips, deadTrips)
+  const openTrips = open.data?.trips ?? []
+  const trips = tabTrips(tab, shortageTrips, deadTrips, openTrips)
+  // Approve and Refuse only where the send is on: their routes are absent otherwise (review finding 6).
+  const mayApprove = canApprove && sendOn(shortage.data ?? deadstock.data)
 
   /** Put the trip the server answered in place on the page, then read both cases again. */
   const showTrip = (trip: TransferTrip) => {
     for (const c of ['shortage', 'deadstock'] as const)
       queryClient.setQueryData<TransferTripDay>([...TRIPS_KEY, c, filter], (day) => (day ? withTrip(day, trip) : day))
+    queryClient.setQueryData<TransferTripDay>(openKey, (day) => (day ? withTrip(day, trip) : day))
     if (target.trip === trip.tripId)
       queryClient.setQueryData([...TRIPS_KEY, 'one', trip.tripId], trip)
     void queryClient.invalidateQueries({ queryKey: TRIPS_KEY })
@@ -144,10 +179,14 @@ function Proposals() {
       toast.error(apiErrorMessage(err, t('proposals.decide.failed')))
       return
     }
-    toast.info(t(`proposals.decide.${why}`, { trip: fsi(tripId) }))
+    if (why !== 'decided') toast.info(t(`proposals.decide.${why}`, { trip: fsi(tripId) }))
     try {
-      showTrip(await transfersApi.trip(tripId))
+      const trip = await transfersApi.trip(tripId)
+      // Decided first by the reader themself (another tab, a stale page) is not "someone else" (review finding 7).
+      if (why === 'decided') toast.info(t(`proposals.decide.${decidedKey(trip, user)}`, { trip: fsi(tripId) }))
+      showTrip(trip)
     } catch {
+      if (why === 'decided') toast.info(t('proposals.decide.decided', { trip: fsi(tripId) }))
       void queryClient.invalidateQueries({ queryKey: TRIPS_KEY })
     }
   }
@@ -176,13 +215,14 @@ function Proposals() {
   })
   const busy = approve.isPending || refuse.isPending
 
-  const error = (!switchedOff && shortage.error) || (!deadOff && tab === 'deadstock' && deadstock.error)
+  const error = switchedOff ? null : tabError(tab, { shortage: shortage.error, deadstock: deadstock.error, open: open.error }, deadOff)
   const night = shortage.data ?? deadstock.data
 
   const label = (key: ProposalTab): string => {
     if (key === 'measured') return t('proposals.tab.measured')
     if (key === 'deadstock' && deadOff) return t('proposals.tab.deadstockOff')
-    const list = key === 'shortage' ? shortageTrips : key === 'deadstock' ? deadTrips : tabTrips('approved', shortageTrips, deadTrips)
+    const list =
+      key === 'shortage' ? shortageTrips : key === 'deadstock' ? deadTrips : tabTrips('approved', shortageTrips, deadTrips, openTrips)
     const c = tabCount(list)
     return t(`proposals.tab.${key}`, { lines: fsi(String(c.lines)), trips: fsi(String(c.trips)) })
   }
@@ -255,7 +295,7 @@ function Proposals() {
         ))}
       </div>
 
-      {error && (
+      {!!error && (
         <ErrorBanner
           className="p-2.5"
           title={t('proposals.failedTitle')}
@@ -271,7 +311,7 @@ function Proposals() {
             <p className="text-sm text-muted-foreground" data-dp-proposals-dead-off="">
               {t('proposals.deadstockOff')}
             </p>
-          ) : (shortage.isPending || (tab !== 'shortage' && deadstock.isPending)) ? (
+          ) : error ? null : shortage.isPending || (tab !== 'shortage' && deadstock.isPending) || (tab === 'approved' && open.isPending) ? (
             <p className="text-sm text-muted-foreground">{t('proposals.loading')}</p>
           ) : trips.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-dp-proposals-empty="">
@@ -283,7 +323,7 @@ function Proposals() {
                 key={trip.tripId}
                 trip={trip}
                 opened={trip.tripId === target.trip}
-                decide={mayDecide(trip, canApprove)}
+                decide={mayDecide(trip, mayApprove)}
                 busy={busy}
                 onApprove={() => approve.mutate(trip.tripId)}
                 onRefuse={() => setRefusing(trip)}
@@ -320,6 +360,7 @@ function TripCard({ trip, opened, decide, busy, onApprove, onRefuse }: {
   }, [opened])
   const status = tripStatus(trip)
   const followed = isFollowed(trip)
+  const paired = pairedByKey(trip.pairedBy)
   return (
     <section
       ref={ref}
@@ -344,8 +385,12 @@ function TripCard({ trip, opened, decide, busy, onApprove, onRefuse }: {
               values={{ from: trip.giverCity, to: trip.receiverCity }}
               components={{ g: <bdi />, r: <bdi /> }}
             />
-            {' · '}
-            {t(trip.pairedBy === 'region' ? 'proposals.card.sameRegion' : 'proposals.card.sameCity')}
+            {paired && (
+              <>
+                {' · '}
+                {t(`proposals.card.${paired}`)}
+              </>
+            )}
             {' · '}
             <Trans
               t={t}
@@ -425,7 +470,7 @@ function TripCard({ trip, opened, decide, busy, onApprove, onRefuse }: {
           )}
         </p>
       )}
-      {trip.pollError && (
+      {trip.pollError && status.state !== 'unanswered' && (
         <p className="text-xs text-muted-foreground" data-dp-trip-poll="">
           {t('proposals.card.pollError')} <bdi>{trip.pollError}</bdi>
         </p>
@@ -478,8 +523,15 @@ function LineRow({ line, state, followed }: {
   const cover = daysOfCover(line.giverStock, line.giverAverage)
   const q = lineQuantities(state, line)
   const shown = (n: number | null) => (n === null ? '' : num(n))
+  // DRS refused the line and the trip went without it: struck out, the trip's reason names it.
+  const refused = lineRefusedByDrs(line)
   return (
-    <tr className="border-b border-border/50 align-top" data-dp-trip-line={line.item}>
+    <tr
+      className={`border-b border-border/50 align-top ${refused ? 'text-muted-foreground line-through' : ''}`}
+      data-dp-trip-line={line.item}
+      data-dp-line-refused={refused ? '' : undefined}
+      title={refused ? t('proposals.col.refusedByDrs') : undefined}
+    >
       <td className="py-1.5 pe-3">
         <Ltr>{line.item}</Ltr> <bdi>{line.itemName}</bdi>
       </td>

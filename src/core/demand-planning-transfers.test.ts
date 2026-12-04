@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import { permissionsOf } from '@/core/permissions'
-import { canViewTransfers, transfersAbsent } from './demand-planning-transfers'
+import { canViewTransfers, pairedByKey, transfersAbsent } from './demand-planning-transfers'
 
 describe('the transfers view grant', () => {
   it('is DemandPlanningTransfers 01, not demand planning’s own view', () => {
@@ -22,5 +22,18 @@ describe('a transfers route that is absent', () => {
     expect(transfersAbsent(new ApiError('auth', 'no', 403))).toBe(false)
     expect(transfersAbsent(null)).toBe(false)
     expect(transfersAbsent(new Error('x'))).toBe(false)
+  })
+})
+
+describe('how a trip was paired (finding 12)', () => {
+  it('reads the same on every screen', () => {
+    expect(pairedByKey('city')).toBe('sameCity')
+    expect(pairedByKey('region')).toBe('sameRegion')
+  })
+
+  it('draws nothing for a value it does not know', () => {
+    expect(pairedByKey('')).toBeNull()
+    expect(pairedByKey('country')).toBeNull()
+    expect(pairedByKey(undefined)).toBeNull()
   })
 })

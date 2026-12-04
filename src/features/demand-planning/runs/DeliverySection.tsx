@@ -69,9 +69,21 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
     enabled: mayViewTransfers,
     retry: false,
   })
-  // Drawn only when the route answered: no grant, the switch off (404) or a failure draw nothing extra.
-  const giving = useMemo(() => (transfers.data ? givingStores(transfers.data) : null), [transfers.data])
-  const transfersFailed = transfers.isError && !transfersAbsent(transfers.error)
+  // The same night's shortage trips, for their state: only a trip still to be decided offers its giver (review finding 4).
+  const night = (transfers.data?.day ?? '').slice(0, 10)
+  const nightTrips = useQuery({
+    queryKey: [...TRANSFERS_KEY, 'trips', 'shortage', { day: night, store: '', region: '' }],
+    queryFn: () => transfersApi.trips({ day: night, case: 'shortage' }),
+    enabled: mayViewTransfers && !!night,
+    retry: false,
+  })
+  // Drawn only when both routes answered: no grant, the switch off (404) or a failure draw nothing extra.
+  const giving = useMemo(
+    () => (transfers.data && nightTrips.data ? givingStores(transfers.data, nightTrips.data.trips) : null),
+    [transfers.data, nightTrips.data],
+  )
+  const failedRead = transfers.error ?? nightTrips.error
+  const transfersFailed = !!failedRead && !transfersAbsent(failedRead)
 
   const rows = useMemo(
     () => (totals.data?.warehouses ?? []).filter((w) => !warehouse || w.warehouse === warehouse).map(deliveryRow),
@@ -332,7 +344,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
         <>
           {transfersFailed && (
             <p className="text-xs text-muted-foreground" data-dp-transfers-failed="">
-              {apiErrorMessage(transfers.error, t('transfers.failed'))}
+              {apiErrorMessage(failedRead, t('transfers.failed'))}
             </p>
           )}
           {lines.error && (

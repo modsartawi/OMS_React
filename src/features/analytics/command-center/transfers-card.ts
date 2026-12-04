@@ -18,7 +18,8 @@ const dayOf = (day: string): string => (day ?? '').slice(0, 10)
 const isEmpty = (t: CcTransferTotals): boolean => t.trips === 0 && t.heldBack === 0
 
 export interface StoreTransferSideView extends CcStoreTransferSide {
-  key: 'gives' | 'receives'
+  /** Not `key`: a spread of the side would hand React its element key (review finding 16). */
+  sideKey: 'gives' | 'receives'
   proposals: (CcStoreTransferTrip & { href: string })[]
 }
 
@@ -34,7 +35,7 @@ export function storeTransferCard(answer: CcStoreTransfers): StoreTransferCardVi
   const day = dayOf(answer.day)
   const side = (key: 'gives' | 'receives', s: CcStoreTransferSide): StoreTransferSideView => ({
     ...s,
-    key,
+    sideKey: key,
     proposals: (s.proposals ?? []).map((p) => ({
       ...p,
       href: transferProposalsHref({ day, trip: p.tripId }),
@@ -49,7 +50,8 @@ export function storeTransferCard(answer: CcStoreTransfers): StoreTransferCardVi
 }
 
 export interface RoomCardView {
-  regions: (CcTransferRegion & { href: string })[]
+  /** `href` null for the trips with no region: the trips route cannot narrow to it (review finding 11). */
+  regions: (CcTransferRegion & { href: string | null })[]
   allHref: string
   empty: boolean
 }
@@ -59,7 +61,7 @@ export function roomCard(answer: CcTransferRoom): RoomCardView {
   return {
     regions: (answer.regions ?? []).map((r) => ({
       ...r,
-      href: transferProposalsHref({ day, region: r.region }),
+      href: (r.region ?? '').trim() ? transferProposalsHref({ day, region: r.region }) : null,
     })),
     allHref: transferProposalsHref({ day }),
     empty: isEmpty(answer),

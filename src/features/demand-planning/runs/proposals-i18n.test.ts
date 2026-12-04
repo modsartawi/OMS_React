@@ -16,7 +16,11 @@ const KEYS = [
   ...PROPOSAL_TABS.map((t) => `proposals.tab.${t}`),
   'proposals.tab.deadstockOff',
   ...['shortage', 'deadstock', 'approved'].map((t) => `proposals.empty.${t}`),
-  ...['decided', 'notApprovable', 'notFound', 'off', 'failed', 'approved', 'refused'].map((d) => `proposals.decide.${d}`),
+  ...['decided', 'approvedByYou', 'refusedByYou', 'notApprovable', 'notFound', 'off', 'failed', 'approved', 'refused'].map(
+    (d) => `proposals.decide.${d}`,
+  ),
+  'proposals.reason.unanswered',
+  'proposals.col.refusedByDrs',
   ...['required', 'tooLong', 'title', 'reason', 'hint', 'cancel', 'confirm'].map((r) => `proposals.refuse.${r}`),
   ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((a) => `proposals.access.${a}`),
   ...['none', 'waiting', 'running', 'done', 'failed'].map((s) => `proposals.nightStatus.${s}`),
@@ -38,6 +42,7 @@ const KEYS = [
     'totalTrips',
     'title',
     'received',
+    'receivedNoDoc',
     'window',
     'share',
     'soldBeyond',
@@ -61,5 +66,12 @@ describe('demand-planning-runs proposals — en and ar', () => {
   it('the Arabic is Arabic', () => {
     for (const key of KEYS.filter((k) => !k.includes('access.deniedHint')))
       expect([key, String(get(ar, key))]).toEqual([key, expect.stringMatching(/[؀-ۿ]/)])
+  })
+})
+
+describe('a percentage is one value (finding 9)', () => {
+  it.each([en, ar])('no sentence carries a % outside the isolate of the share', (locale) => {
+    for (const key of ['totalShare', 'share', 'percent'].map((k) => `proposals.measured.${k}`))
+      expect([key, String(get(locale, key))]).toEqual([key, expect.not.stringMatching(/%/)])
   })
 })

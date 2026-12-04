@@ -112,6 +112,15 @@ export interface RunOrderLine {
   transferFrom?: string
   /** oms 1040: the trip id(s) bringing it, comma-separated; '' when none. */
   transferTrips?: string
+  /** Review fix (BackOffice 4751): each trip on its way with its giving store and quantity, oldest first. Absent from an older server. */
+  transfers?: RunOrderTransfer[]
+}
+
+/** One approved trip on its way to an order line's store (BackOffice `RunOrderTransferView`). `qty` is 0 on a run before the fix. */
+export interface RunOrderTransfer {
+  from: string
+  tripId: string
+  qty: number
 }
 
 /** `GET DemandPlanning/Runs/{runId}/Order/{store}?page=&pageSize=`. */

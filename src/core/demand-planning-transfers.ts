@@ -17,5 +17,14 @@ export const canViewTransfers = (p: Permissions): boolean => p.has('DemandPlanni
 /** `DemandPlanningTransfers:02` — approve or refuse a trip (oms 1039). */
 export const canApproveTransfers = (p: Permissions): boolean => p.has('DemandPlanningTransfers:02')
 
+/**
+ * How a trip's giver was paired with its receiver, as the words' key (`sameCity` / `sameRegion`), the same on every screen
+ * that names it; null for a value this build does not know, which draws nothing.
+ */
+export function pairedByKey(pairedBy: string | null | undefined): 'sameCity' | 'sameRegion' | null {
+  const p = (pairedBy ?? '').trim().toLowerCase()
+  return p === 'city' ? 'sameCity' : p === 'region' ? 'sameRegion' : null
+}
+
 /** The route is not mapped: the transfers switch is off. */
 export const transfersAbsent = (err: unknown): boolean => err instanceof ApiError && err.statusCode === 404

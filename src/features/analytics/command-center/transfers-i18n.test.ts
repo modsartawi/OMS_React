@@ -17,6 +17,7 @@ const KEYS = [
   'trips',
   'lines',
   'heldBack',
+  'heldBackWorth',
   'openProposals',
   'failed',
   'roomTitle',

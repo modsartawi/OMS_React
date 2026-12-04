@@ -2,12 +2,19 @@
 import { describe, expect, it } from 'vitest'
 import type { TransferTrip, TransferTripDay, TransferTripLine } from '@/core/models/demand-planning-transfers'
 import { ApiError } from '@/core/api'
+import { TRIP_STATES } from '@/core/models/demand-planning-transfers'
 import {
+  decidedKey,
   decisionFailure,
+  isFollowed,
   lineQuantities,
+  lineRefusedByDrs,
   mayDecide,
+  openedPatch,
   proposalsTarget,
   refuseReasonError,
+  sendOn,
+  tabError,
   tabCount,
   tabOfTrip,
   withTrip,
@@ -271,5 +278,125 @@ describe('the trip the server answered replaces the one on the page', () => {
 
   it('a trip not on the page leaves the day as it was', () => {
     expect(withTrip(day, trip({ tripId: 'C' }))).toBe(day)
+  })
+})
+
+// Review fixes 2026-12-05 (review-web.md; BackOffice 4750's Comments "Review fixes 2026-12-05").
+
+describe('the two final states the review added', () => {
+  it('are trip states the page names', () => {
+    expect(TRIP_STATES).toContain('unanswered')
+    expect(TRIP_STATES).toContain('superseded')
+  })
+
+  it('a trip DRS never answered in time is shown beside expired, with why the poll closed', () => {
+    expect(tripStatus(trip({ state: 'unanswered', pollError: 'DRS holds no such proposal' }))).toEqual({
+      state: 'unanswered',
+      tone: 'bad',
+      reason: 'DRS holds no such proposal',
+    })
+    expect(isFollowed(trip({ state: 'unanswered' }))).toBe(true)
+  })
+
+  it('a trip a later night proposed again is set aside on its case tab, never decided', () => {
+    const superseded = trip({ state: 'superseded', canApprove: false })
+    expect(tripStatus(superseded)).toEqual({ state: 'superseded', tone: 'off', reason: '' })
+    expect(isFollowed(superseded)).toBe(false)
+    expect(tabOfTrip(superseded)).toBe('shortage')
+    expect(mayDecide(superseded, true)).toBe(false)
+  })
+
+  it('a trip sent without the lines DRS refused says which, while it goes on', () => {
+    const why = 'DRS refused and the trip went without: line 2 (9471002): PLANT_BLOCKED'
+    expect(tripStatus(trip({ state: 'sent', sendError: why }))).toEqual({ state: 'sent', tone: 'warn', reason: why })
+  })
+
+  it('a line DRS refused is marked, the others are not', () => {
+    expect(lineRefusedByDrs(line({ drsLine: -1 }))).toBe(true)
+    expect(lineRefusedByDrs(line({ drsLine: 2 }))).toBe(false)
+    expect(lineRefusedByDrs(line({ drsLine: undefined }))).toBe(false)
+  })
+})
+
+describe('the approved tab follows a trip across days (finding 3)', () => {
+  const open = [
+    trip({ tripId: 'OLD', state: 'confirmed', canApprove: false, decidedAt: '2091-05-04T09:00:00', day: '2091-05-04T00:00:00' }),
+    trip({ tripId: 'S2', state: 'confirmed', canApprove: false, decidedAt: '2091-05-06T10:00:00' }),
+  ]
+  const shortage = [
+    trip({ tripId: 'S1' }),
+    trip({ tripId: 'S2', state: 'confirmed', canApprove: false, decidedAt: '2091-05-06T10:00:00' }),
+    trip({ tripId: 'S4', state: 'received', canApprove: false, decidedAt: '2091-05-06T08:00:00' }),
+  ]
+
+  it("lists every open trip whatever its night, and the day's trips that reached their end, each once", () => {
+    expect(tabTrips('approved', shortage, [], open).map((t) => t.tripId)).toEqual(['S2', 'S4', 'OLD'])
+  })
+
+  it('the case tabs do not read the open trips', () => {
+    expect(tabTrips('shortage', shortage, [], open).map((t) => t.tripId)).toEqual(['S1', 'S2', 'S4'])
+  })
+})
+
+describe('approve and refuse only where the send is on (finding 6)', () => {
+  it('a trips list that says the send is off hides both; an older server that says nothing is taken as on', () => {
+    expect(sendOn({ send: false })).toBe(false)
+    expect(sendOn({ send: true })).toBe(true)
+    expect(sendOn({})).toBe(true)
+    expect(sendOn(undefined)).toBe(true)
+  })
+})
+
+describe('your own earlier decision is not someone else\'s (finding 7)', () => {
+  it('names the reader when the trip read again was decided by them', () => {
+    expect(decidedKey(trip({ state: 'approved', decidedBy: 'Planner1' }), 'planner1 ')).toBe('approvedByYou')
+    expect(decidedKey(trip({ state: 'waiting', decidedBy: 'planner1' }), 'planner1')).toBe('approvedByYou')
+    expect(decidedKey(trip({ state: 'refused', decidedBy: 'planner1' }), 'planner1')).toBe('refusedByYou')
+  })
+
+  it('someone else, or no reader known, is someone else', () => {
+    expect(decidedKey(trip({ state: 'approved', decidedBy: 'planner2' }), 'planner1')).toBe('decided')
+    expect(decidedKey(trip({ state: 'approved', decidedBy: '' }), '')).toBe('decided')
+    expect(decidedKey(trip({ state: 'approved', decidedBy: 'planner1' }), null)).toBe('decided')
+  })
+})
+
+describe('the error a tab shows (finding 8)', () => {
+  const boom = new ApiError('server', 'boom', 500)
+  const off = new ApiError('unknown', 'Not Found', 404)
+  const none = { shortage: null, deadstock: null, open: null }
+
+  it('a case tab shows its own read failing', () => {
+    expect(tabError('shortage', { ...none, shortage: boom }, false)).toBe(boom)
+    expect(tabError('deadstock', { ...none, deadstock: boom }, false)).toBe(boom)
+    expect(tabError('deadstock', { ...none, deadstock: off }, true)).toBeNull()
+  })
+
+  it('the approved tab shows any of the three reads behind it failing', () => {
+    expect(tabError('approved', { ...none, deadstock: boom }, false)).toBe(boom)
+    expect(tabError('approved', { ...none, open: boom }, false)).toBe(boom)
+    expect(tabError('approved', { ...none, deadstock: off }, true)).toBeNull()
+    expect(tabError('approved', none, false)).toBeNull()
+  })
+
+  it('the measured tab reads its own', () => {
+    expect(tabError('measured', { ...none, shortage: boom }, false)).toBeNull()
+  })
+})
+
+describe('a trip opened from a link (findings 2 and 14)', () => {
+  const opened = trip({ state: 'approved', canApprove: false, day: '2091-05-04T00:00:00' })
+
+  it("writes the trip's tab and its night into the address when the link named neither", () => {
+    expect(openedPatch(opened, new URLSearchParams('trip=TRIP1'))).toEqual({ tab: 'approved', day: '2091-05-04' })
+  })
+
+  it('keeps what the link named', () => {
+    expect(openedPatch(opened, new URLSearchParams('trip=TRIP1&tab=shortage&day=2091-05-06'))).toEqual({})
+    expect(openedPatch(opened, new URLSearchParams('trip=TRIP1&day=2091-05-06'))).toEqual({ tab: 'approved' })
+  })
+
+  it('a server that names no day leaves the day alone', () => {
+    expect(openedPatch(trip({ day: undefined }), new URLSearchParams('trip=TRIP1'))).toEqual({ tab: 'shortage' })
   })
 })

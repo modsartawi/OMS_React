@@ -51,7 +51,9 @@ describe('the store profile card', () => {
   it('shows what the pharmacy gives and receives, each proposal opening its trip on the day', () => {
     const card = storeTransferCard(store())
     expect(card.empty).toBe(false)
-    expect(card.sides.map((s) => s.key)).toEqual(['gives', 'receives'])
+    // Finding 16: not `key`, which a spread would hand React as the element's key.
+    expect(card.sides.map((s) => s.sideKey)).toEqual(['gives', 'receives'])
+    expect(card.sides.some((s) => 'key' in s)).toBe(false)
     expect(card.sides[0]).toMatchObject({
       trips: 1,
       lines: 2,
@@ -116,8 +118,8 @@ describe('the Forecast & Supply room card', () => {
     expect(card.regions[0].href).toBe('/demand-planning/transfers/proposals?day=2091-05-06&region=Center')
   })
 
-  it('a region with no name is not narrowed to: it links the day', () => {
-    expect(roomCard(room).regions[1].href).toBe('/demand-planning/transfers/proposals?day=2091-05-06')
+  it('a region with no name has no link: the trips route cannot narrow to it (finding 11)', () => {
+    expect(roomCard(room).regions[1].href).toBeNull()
   })
 
   it('is empty when the day has neither proposals nor held-back trips', () => {

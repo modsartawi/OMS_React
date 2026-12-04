@@ -67,6 +67,8 @@ export interface TransferDay {
 /**
  * `DpTransferTrip.State` (BackOffice 4749, 4750): the night's `proposed` | `belowminimum`, a person's `approved` | `refused`,
  * the send's `sent` | `sendfailed`, then DRS's `waiting` | `storerefused` | `expired` | `confirmed` | `issued` | `received`.
+ * Review fixes 2026-12-05, both final: `unanswered` (DRS's poll closed without a final answer; `pollError` says why) and
+ * `superseded` (a later night proposed the same need again; never approvable).
  */
 export const TRIP_STATES = [
   'proposed',
@@ -81,10 +83,13 @@ export const TRIP_STATES = [
   'confirmed',
   'issued',
   'received',
+  'unanswered',
+  'superseded',
 ] as const
 
 /** A trip's line (4749 `DpTransferLine` + 4750's DRS quantities; 0 until the state reaches them). */
 export interface TransferTripLine extends TransferLine {
+  /** DRS's line number; -1 = DRS refused the line and the trip went without it (the trip's `sendError` names it). */
   drsLine?: number
   confirmedQty?: number
   issuedQty?: number
@@ -94,6 +99,8 @@ export interface TransferTripLine extends TransferLine {
 /** One trip: the proposals of one giver to one receiver on a day (BackOffice 4749 `DpTransferTripView`, + 4750). */
 export interface TransferTrip {
   tripId: string
+  /** Review fix: the night that proposed it (`yyyy-MM-ddT00:00:00`). Absent from an older server. */
+  day?: string
   /** 1 = the day's most valuable trip of its case. */
   rank: number
   case: string
@@ -143,6 +150,10 @@ export interface TransferTripDay {
   case?: string
   /** BackOffice 4753: the dead-stock case is switched on (`DemandPlanning:Transfers:DeadStock`). Absent from an older server. */
   deadStock?: boolean
+  /** Review fix: approve-and-send is on (`DemandPlanning:Transfers:Send`); off, Approve and Refuse are hidden. Absent = on. */
+  send?: boolean
+  /** Review fix: `open` for the followed trips across nights (`?state=open`), '' for a day's list. */
+  state?: string
   nightStatus: string
   nightError: string
   count: number

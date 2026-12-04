@@ -1,6 +1,6 @@
 // oms 1040 (BackOffice 4747, 4749): beside an owed line, the nearest store that can give it. Pure: no React, no `t`.
 import { describe, expect, it } from 'vitest'
-import type { TransferDay, TransferLine } from '@/core/models/demand-planning-transfers'
+import type { TransferDay, TransferLine, TransferTrip } from '@/core/models/demand-planning-transfers'
 import { daysOfCover, givingStoreOfLine, givingStores } from './transfers'
 
 const line = (over: Partial<TransferLine> = {}): TransferLine => ({
@@ -54,6 +54,14 @@ const day = (...lines: TransferLine[]): TransferDay => ({
   ],
 })
 
+/** The day's trips, each still proposed unless named otherwise (the giving store reads their state, finding 4). */
+const tripsOf = (d: TransferDay, states: Record<string, string> = {}): Pick<TransferTrip, 'tripId' | 'state' | 'canApprove'>[] =>
+  [...new Set(d.stores.flatMap((s) => s.lines.map((l) => l.tripId)))].map((tripId) => {
+    const state = states[tripId] ?? 'proposed'
+    return { tripId, state, canApprove: state === 'proposed' }
+  })
+const giversOf = (d: TransferDay, states: Record<string, string> = {}) => givingStores(d, tripsOf(d, states))
+
 describe('days of cover', () => {
   it('is the stock over the average sale a day, in whole days', () => {
     expect(daysOfCover(100, 1.6)).toBe(62)
@@ -67,7 +75,7 @@ describe('days of cover', () => {
 
 describe('the store that can give an owed line', () => {
   it('names the giver of the store and item, with its stock, days of cover and the trip', () => {
-    const giving = givingStores(day(line()))
+    const giving = giversOf(day(line()))
     expect(giving.of('T47R', '9471001')).toEqual({
       giver: 'T47G',
       giverCity: 'Riyadh',
@@ -82,10 +90,11 @@ describe('the store that can give an owed line', () => {
   })
 
   it('says nothing for a line no store can give', () => {
-    const giving = givingStores(day(line()))
+    const giving = giversOf(day(line()))
     expect(giving.of('T47R', '9479999')).toBeNull()
     expect(giving.of('T47X', '9471001')).toBeNull()
-    expect(givingStores(undefined).of('T47R', '9471001')).toBeNull()
+    expect(givingStores(undefined, []).of('T47R', '9471001')).toBeNull()
+    expect(givingStores(day(line()), undefined).of('T47R', '9471001')).toBeNull()
   })
 
   it('prefers a giver of the same city over a region giver that moves more', () => {
@@ -104,7 +113,7 @@ describe('the store that can give an owed line', () => {
       giverCity: ' riyadh ',
       qty: 2,
     })
-    const giving = givingStores(day(region, city))
+    const giving = giversOf(day(region, city))
     expect(giving.of('T47R', '9471001')?.giver).toBe('T47G')
     expect(giving.of('T47R', '9471001')?.sameCity).toBe(true)
   })
@@ -113,21 +122,21 @@ describe('the store that can give an owed line', () => {
     const a = line({ proposalId: 'P1', tripId: 'T-A', giver: 'T47B', qty: 3 })
     const b = line({ proposalId: 'P2', tripId: 'T-B', giver: 'T47C', qty: 5 })
     const c = line({ proposalId: 'P3', tripId: 'T-C', giver: 'T47A', qty: 5 })
-    expect(givingStores(day(a, b, c)).of('T47R', '9471001')?.tripId).toBe('T-C')
+    expect(giversOf(day(a, b, c)).of('T47R', '9471001')?.tripId).toBe('T-C')
   })
 
   it('reads only the shortage case: dead stock is not an owed line', () => {
-    const giving = givingStores(day(line({ case: 'deadstock' })))
+    const giving = giversOf(day(line({ case: 'deadstock' })))
     expect(giving.of('T47R', '9471001')).toBeNull()
   })
 
   it('matches the store and item as the owed line spells them, trimmed and in any case', () => {
-    expect(givingStores(day(line())).of(' t47r ', '9471001 ')?.giver).toBe('T47G')
+    expect(giversOf(day(line())).of(' t47r ', '9471001 ')?.giver).toBe('T47G')
   })
 })
 
 describe('only a line still owed shows the store that can give it', () => {
-  const giving = givingStores(day(line()))
+  const giving = giversOf(day(line()))
   const owed = {
     store: 'T47R',
     item: '9471001',
@@ -142,5 +151,41 @@ describe('only a line still owed shows the store that can give it', () => {
   it('a line owed nothing, or sent again since, shows nothing', () => {
     expect(givingStoreOfLine(giving, { ...owed, expectedQty: 0 })).toBeNull()
     expect(givingStoreOfLine(giving, { ...owed, isExpectedClosed: true })).toBeNull()
+  })
+})
+
+describe('only a trip still to be decided offers its giver (finding 4)', () => {
+  it('a refused, below-minimum, superseded or failed trip offers nothing', () => {
+    for (const state of ['refused', 'belowminimum', 'superseded', 'sendfailed', 'storerefused', 'expired', 'unanswered', 'approved'])
+      expect([state, giversOf(day(line()), { TRIP1: state }).of('T47R', '9471001')]).toEqual([state, null])
+  })
+
+  it('a refused same-city giver no longer hides a live region giver', () => {
+    const city = line({ proposalId: 'P1', tripId: 'TRIP1', giver: 'T10' })
+    const region = line({ proposalId: 'P2', tripId: 'TRIP2', giver: 'T47M', giverCity: 'Majmaah' })
+    expect(giversOf(day(city, region), { TRIP1: 'refused' }).of('T47R', '9471001')?.giver).toBe('T47M')
+  })
+
+  it('a trip whose state is not read yet offers nothing', () => {
+    expect(givingStores(day(line()), []).of('T47R', '9471001')).toBeNull()
+  })
+})
+
+describe('the owed line is matched in its warehouse (finding 5)', () => {
+  it('two owed lines of one store and item in two warehouses: only the one the night paired shows the giver', () => {
+    const giving = giversOf(day(line({ warehouse: 'DR01' })))
+    expect(giving.of('T47R', '9471001', 'DR01')?.giver).toBe('T47G')
+    expect(giving.of('T47R', '9471001', 'DR02')).toBeNull()
+  })
+
+  it('an owed line that names no warehouse is matched by store and item', () => {
+    expect(giversOf(day(line({ warehouse: 'DR01' }))).of('T47R', '9471001', '')?.giver).toBe('T47G')
+  })
+
+  it('the giving store of an owed line reads its warehouse', () => {
+    const giving = giversOf(day(line({ warehouse: 'DR01' })))
+    const owed = { store: 'T47R', item: '9471001', warehouse: 'DR02', expectedQty: 6, isExpectedClosed: false }
+    expect(givingStoreOfLine(giving, owed)).toBeNull()
+    expect(givingStoreOfLine(giving, { ...owed, warehouse: 'DR01' })?.giver).toBe('T47G')
   })
 })

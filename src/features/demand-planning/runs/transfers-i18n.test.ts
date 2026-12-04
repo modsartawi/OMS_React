@@ -27,11 +27,25 @@ describe('demand-planning-runs transfers — en and ar', () => {
 })
 
 describe('demand-planning-runs order transfers — en and ar', () => {
-  const ORDER_KEYS = ['col', 'colHint', 'from'].map((k) => `orderTransfers.${k}`)
+  const ORDER_KEYS = ['col', 'colHint', 'from', 'separator'].map((k) => `orderTransfers.${k}`)
   it.each([en, ar])('hold every key the order line uses', (locale) => {
     for (const key of ORDER_KEYS) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
   })
   it('the Arabic is Arabic', () => {
     for (const key of ORDER_KEYS) expect(String(get(ar, key))).toMatch(/[؀-ۿ]/)
+  })
+})
+
+describe('the giving-store column says it is tonight (finding 15)', () => {
+  it('in both languages', () => {
+    expect(String(get(en, 'transfers.col.givingStore'))).toMatch(/tonight/)
+    expect(String(get(ar, 'transfers.col.givingStore'))).toMatch(/الليلة/)
+  })
+})
+
+describe('the list separator is the language’s (finding 10)', () => {
+  it('Arabic uses the Arabic comma', () => {
+    expect(String(get(ar, 'orderTransfers.separator'))).toMatch(/،/)
+    expect(String(get(en, 'orderTransfers.separator'))).toMatch(/,/)
   })
 })

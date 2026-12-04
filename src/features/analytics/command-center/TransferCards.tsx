@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { apiErrorMessage } from '@/core/api'
-import { canViewTransfers, transfersAbsent } from '@/core/demand-planning-transfers'
+import { canViewTransfers, pairedByKey, transfersAbsent } from '@/core/demand-planning-transfers'
 import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
+import { fsi } from '@/core/util/bidi'
 import { count, sar } from './format'
 import type { CcT } from './lang'
 import { roomCard, storeTransferCard, type StoreTransferSideView } from './transfers-card'
@@ -82,7 +83,7 @@ function Totals({
       </span>
       {heldBack > 0 && (
         <span className="text-muted-foreground" data-cc-transfers-held>
-          · <Ltr>{count(heldBack)}</Ltr> {t('transfers.heldBack')} (<Ltr>{sar(heldBackValue, t)}</Ltr>)
+          · <Ltr>{count(heldBack)}</Ltr> {t('transfers.heldBackWorth', { value: fsi(sar(heldBackValue, t)) })}
         </span>
       )}
     </p>
@@ -91,30 +92,45 @@ function Totals({
 
 function Side({ side, may, t }: { side: StoreTransferSideView; may: boolean; t: CcT }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5" data-cc-transfers-side={side.key}>
-      <h4 className="text-xs font-medium text-muted-foreground">{t(`transfers.${side.key}`)}</h4>
-      <Totals {...side} t={t} />
+    <div className="flex min-w-0 flex-col gap-1.5" data-cc-transfers-side={side.sideKey}>
+      <h4 className="text-xs font-medium text-muted-foreground">{t(`transfers.${side.sideKey}`)}</h4>
+      <Totals
+        trips={side.trips}
+        lines={side.lines}
+        value={side.value}
+        heldBack={side.heldBack}
+        heldBackValue={side.heldBackValue}
+        t={t}
+      />
       {side.proposals.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
-          {side.proposals.map((p) => (
-            <li key={p.tripId} className="flex flex-wrap items-baseline gap-x-2" data-cc-transfers-trip={p.tripId}>
-              <ToProposals href={p.href} may={may} marker={{ 'data-cc-transfers-link': '' }}>
-                {t(side.key === 'gives' ? 'transfers.to' : 'transfers.from')} <Ltr>{p.store}</Ltr>
-              </ToProposals>
-              {p.city && (
+          {side.proposals.map((p) => {
+            const paired = pairedByKey(p.pairedBy)
+            return (
+              <li key={p.tripId} className="flex flex-wrap items-baseline gap-x-2" data-cc-transfers-trip={p.tripId}>
+                <ToProposals href={p.href} may={may} marker={{ 'data-cc-transfers-link': '' }}>
+                  {t(side.sideKey === 'gives' ? 'transfers.to' : 'transfers.from')} <Ltr>{p.store}</Ltr>
+                </ToProposals>
+                {p.city && (
+                  <span className="text-xs text-muted-foreground">
+                    <bdi>{p.city}</bdi>
+                  </span>
+                )}
                 <span className="text-xs text-muted-foreground">
-                  <bdi>{p.city}</bdi>
+                  {paired && t(`transfers.${paired}`)}
+                  {p.case === 'deadstock' && (
+                    <>
+                      {paired && ' · '}
+                      {t('transfers.deadStock')}
+                    </>
+                  )}
                 </span>
-              )}
-              <span className="text-xs text-muted-foreground">
-                {t(p.pairedBy === 'city' ? 'transfers.sameCity' : 'transfers.sameRegion')}
-                {p.case === 'deadstock' && <> · {t('transfers.deadStock')}</>}
-              </span>
-              <span className="ms-auto tabular-nums">
-                <Ltr>{count(p.lines)}</Ltr> {t('transfers.lines')} · <Ltr>{sar(p.value, t)}</Ltr>
-              </span>
-            </li>
-          ))}
+                <span className="ms-auto tabular-nums">
+                  <Ltr>{count(p.lines)}</Ltr> {t('transfers.lines')} · <Ltr>{sar(p.value, t)}</Ltr>
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
@@ -142,7 +158,7 @@ export function StoreTransfersCard({ store, t }: { store: string; t: CcT }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {card.sides.map((side) => (
-            <Side key={side.key} side={side} may={may} t={t} />
+            <Side key={side.sideKey} side={side} may={may} t={t} />
           ))}
         </div>
       )}
@@ -200,7 +216,7 @@ export function SupplyTransfersCard({ t }: { t: CcT }) {
               {card.regions.map((r) => (
                 <tr key={r.region || '-'} className="border-b border-border/40 last:border-0" data-cc-transfers-region={r.region}>
                   <th scope="row" className="py-1 text-start font-normal">
-                    <ToProposals href={r.href} may={may}>
+                    <ToProposals href={r.href ?? ''} may={may && r.href !== null}>
                       <bdi>{r.region || t('transfers.noRegion')}</bdi>
                     </ToProposals>
                   </th>

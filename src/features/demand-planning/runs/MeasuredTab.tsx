@@ -141,8 +141,8 @@ function MeasuredCard({ trip }: { trip: MeasuredTrip }) {
             {' · '}
             <Trans
               t={t}
-              i18nKey="proposals.measured.received"
-              values={{ at: dayOf(trip.receivedAt), doc: trip.receiptDocument || '-' }}
+              i18nKey={trip.receiptDocument ? 'proposals.measured.received' : 'proposals.measured.receivedNoDoc'}
+              values={{ at: dayOf(trip.receivedAt), doc: trip.receiptDocument }}
               components={{ a: <Ltr />, d: <Ltr /> }}
             />
             {' · '}

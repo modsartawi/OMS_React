@@ -8,6 +8,8 @@ import type { RunOrderLine } from '@/core/models/demand-planning'
 /** A giving store and where it opens on the Proposals page (oms 1039). */
 export interface TransferSource {
   store: string
+  /** What its trip brings; null from a server before the per-trip list. */
+  qty: number | null
   href: string
 }
 
@@ -18,18 +20,23 @@ const list = (value: string | undefined): string[] =>
     .filter((s) => s !== '')
 
 /**
- * The stores a line's transfer comes from. The server lists the givers and the trips in the same order, one trip each:
- * then a store opens its trip. When the two lists do not pair up, a store opens its own trips of the day instead.
+ * The stores a line's transfer comes from. The server's `transfers` pairs each trip with its own giver (review finding 1):
+ * each store then opens its trip, and the Proposals page opens on the trip's night. A server before that list sends two
+ * strings each sorted on its own, which never pair: there a store opens its own trips instead.
  */
-export function transferSources(line: Pick<RunOrderLine, 'transferQty' | 'transferFrom' | 'transferTrips'>): TransferSource[] {
+export function transferSources(
+  line: Pick<RunOrderLine, 'transferQty' | 'transferFrom' | 'transferTrips' | 'transfers'>,
+): TransferSource[] {
   if (!((line.transferQty ?? 0) > 0)) return []
-  const stores = list(line.transferFrom)
-  const trips = list(line.transferTrips)
-  const paired = trips.length === stores.length
-  return stores.map((store, i) => ({
-    store,
-    href: transferProposalsHref(paired ? { trip: trips[i] } : { store }),
-  }))
+  if (line.transfers)
+    return line.transfers
+      .filter((t) => (t.from ?? '').trim() !== '')
+      .map((t) => ({
+        store: t.from.trim(),
+        qty: t.qty,
+        href: transferProposalsHref((t.tripId ?? '').trim() ? { trip: t.tripId } : { store: t.from }),
+      }))
+  return list(line.transferFrom).map((store) => ({ store, qty: null, href: transferProposalsHref({ store }) }))
 }
 
 /** A line of the store has a transfer on its way: the column is drawn. */

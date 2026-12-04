@@ -26,45 +26,41 @@ const line = (over: Partial<RunOrderLine> = {}): RunOrderLine => ({
 })
 
 describe('where a transfer comes from', () => {
-  it('names the giving store and opens its trip on the Proposals page', () => {
-    expect(transferSources(line())).toEqual([
-      {
-        store: 'T47G',
-        href: '/demand-planning/transfers/proposals?trip=01JTRIPA',
-      },
-    ])
-  })
-
-  it('two trips bring the item: each store opens its own trip', () => {
+  it('names the giving store of each trip and opens that trip (finding 1)', () => {
     expect(
       transferSources(
         line({
-          transferFrom: 'T47G, T47H',
+          transferFrom: 'T10,T50',
           transferTrips: '01JTRIPA,01JTRIPB',
+          transfers: [
+            { from: 'T50', tripId: '01JTRIPA', qty: 4 },
+            { from: 'T10', tripId: '01JTRIPB', qty: 8 },
+          ],
         }),
       ),
     ).toEqual([
-      {
-        store: 'T47G',
-        href: '/demand-planning/transfers/proposals?trip=01JTRIPA',
-      },
-      {
-        store: 'T47H',
-        href: '/demand-planning/transfers/proposals?trip=01JTRIPB',
-      },
+      { store: 'T50', qty: 4, href: '/demand-planning/transfers/proposals?trip=01JTRIPA' },
+      { store: 'T10', qty: 8, href: '/demand-planning/transfers/proposals?trip=01JTRIPB' },
     ])
   })
 
-  it('when the stores and the trips do not pair up, a store opens its own trips of the day', () => {
-    expect(transferSources(line({ transferFrom: 'T47G,T47H', transferTrips: '01JTRIPA' }))).toEqual([
-      {
-        store: 'T47G',
-        href: '/demand-planning/transfers/proposals?store=T47G',
-      },
-      {
-        store: 'T47H',
-        href: '/demand-planning/transfers/proposals?store=T47H',
-      },
+  it('a store giving by two trips is named for each', () => {
+    expect(
+      transferSources(
+        line({
+          transfers: [
+            { from: 'T47G', tripId: '01JTRIPA', qty: 4 },
+            { from: 'T47G', tripId: '01JTRIPB', qty: 8 },
+          ],
+        }),
+      ).map((s) => s.href),
+    ).toEqual(['/demand-planning/transfers/proposals?trip=01JTRIPA', '/demand-planning/transfers/proposals?trip=01JTRIPB'])
+  })
+
+  it('a server before the list never pairs the two strings: each store opens its own trips', () => {
+    expect(transferSources(line({ transferFrom: 'T10, T50', transferTrips: '01JTRIPA,01JTRIPB' }))).toEqual([
+      { store: 'T10', qty: null, href: '/demand-planning/transfers/proposals?store=T10' },
+      { store: 'T50', qty: null, href: '/demand-planning/transfers/proposals?store=T50' },
     ])
   })
 
@@ -80,6 +76,7 @@ describe('where a transfer comes from', () => {
       ),
     ).toEqual([])
     expect(transferSources(line({ transferQty: 0 }))).toEqual([])
+    expect(transferSources(line({ transferQty: 0, transfers: [] }))).toEqual([])
   })
 })
 

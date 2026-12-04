@@ -12,8 +12,8 @@ export function deadStockOff(day: Pick<TransferTripDay, 'deadStock'> | undefined
   return transfersAbsent(err) || day?.deadStock === false
 }
 
-/** A 0..1 share as a whole percentage (the words carry the `%`). */
-export const percent = (share: number): string => String(Math.round(share * 100))
+/** A 0..1 share as a whole percentage with its sign, one value for one isolate (`60%`). */
+export const percent = (share: number): string => `${Math.round(share * 100)}%`
 
 /**
  * What the newest measure week says went wrong: its error when it failed, or when it waits with one (the analytics could

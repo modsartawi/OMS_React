@@ -19,10 +19,11 @@ describe('the dead-stock tab says switched off', () => {
 
 describe('a share', () => {
   it('is a whole percentage', () => {
-    expect(percent(0.6)).toBe('60')
-    expect(percent(0.2549)).toBe('25')
-    expect(percent(1)).toBe('100')
-    expect(percent(0)).toBe('0')
+    // Finding 9: the sign is part of the value, so the whole of it sits in one isolate.
+    expect(percent(0.6)).toBe('60%')
+    expect(percent(0.2549)).toBe('25%')
+    expect(percent(1)).toBe('100%')
+    expect(percent(0)).toBe('0%')
   })
 })
 

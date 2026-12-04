@@ -220,8 +220,8 @@ function StoreLines({ runId, store, mode }: { runId: string; store: string; mode
                   <span data-dp-transfer-from={p.data.transferFrom}>
                     <Ltr>{num(p.data.transferQty, 0)}</Ltr> {t('orderTransfers.from')}{' '}
                     {sources.map((s, i) => (
-                      <span key={s.store}>
-                        {i > 0 && ', '}
+                      <span key={s.href + i}>
+                        {i > 0 && t('orderTransfers.separator')}
                         {mayOpenTrips ? (
                           <Link to={s.href} className="text-primary underline-offset-2 hover:underline" data-dp-transfer-link="">
                             <Ltr>{s.store}</Ltr>

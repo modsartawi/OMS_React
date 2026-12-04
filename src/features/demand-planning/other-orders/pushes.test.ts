@@ -16,6 +16,7 @@ import {
   planBody,
   previewRows,
   previewTotals,
+  pushRefusal,
   pushRefusalKey,
   rowResult,
   sharePercent,
@@ -226,6 +227,24 @@ describe('refusals', () => {
     expect(pushRefusalKey(refused('DP-PUSH-SAP'))).toBe('push.refusal.DP-PUSH-SAP')
     expect(pushRefusalKey(refused('DP-XO-OWN-APPROVAL'))).toBe('push.refusal.DP-XO-OWN-APPROVAL')
     expect(pushRefusalKey(refused('SOMETHING-ELSE'))).toBeNull()
+  })
+
+  it('🚩 a refusal naming the bad stores, items or lines keeps the server’s list beside the page’s own words', () => {
+    const said = (code: string, message: string) =>
+      new ApiError('business', message, 400, [{ errorCode: code, errorMessage: message } as never], { code })
+    expect(pushRefusal(said('DP-XO-STORE', 'Unknown store(s): X123, X124'))).toEqual({
+      key: 'push.refusal.DP-XO-STORE',
+      detail: 'Unknown store(s): X123, X124',
+    })
+    expect(pushRefusal(said('DP-XO-ITEM', 'Unknown item(s): 42'))).toEqual({ key: 'push.refusal.DP-XO-ITEM', detail: 'Unknown item(s): 42' })
+    expect(pushRefusal(said('DP-XO-LINE', 'Line 7: give a store and an item.'))).toEqual({
+      key: 'push.refusal.DP-XO-LINE',
+      detail: 'Line 7: give a store and an item.',
+    })
+    // A code whose sentence carries no data: the page's words alone.
+    expect(pushRefusal(said('DP-PUSH-SAP', 'SAP could not be read.'))).toEqual({ key: 'push.refusal.DP-PUSH-SAP', detail: '' })
+    // A code the page does not word: the server's sentence alone.
+    expect(pushRefusal(said('SOMETHING-ELSE', 'Something.'))).toEqual({ key: null, detail: 'Something.' })
   })
 })
 

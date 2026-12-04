@@ -47,6 +47,7 @@ import {
   planBody,
   previewRows,
   previewTotals,
+  pushRefusal,
   pushRefusalKey,
   rowResult,
   sharePercent,
@@ -89,12 +90,16 @@ const planSeverity = (state: string): Severity =>
 const readingSeverity = (reading: string): Severity => (reading === 'Sold' ? 'ok' : reading === 'OnShelf' ? 'warn' : 'mute')
 const resultSeverity = (kind: string): Severity => (kind === 'sent' ? 'ok' : kind === 'reduced' ? 'go' : 'warn')
 
-/** A refusal in the reader's language when the page knows its code, else the server's sentence. */
+/**
+ * A refusal in the reader's language when the page knows its code, else the server's sentence; a refusal that names the bad
+ * stores, items or lines keeps the server's list after the page's words (isolated: it is the server's text in a string sink).
+ */
 function useRefusal() {
   const { t } = useTranslation(NS)
   return (err: unknown): string => {
-    const key = pushRefusalKey(err)
-    return key ? t(key) : apiErrorMessage(err, t('push.failed'))
+    const { key, detail } = pushRefusal(err)
+    if (!key) return detail || t('push.failed')
+    return detail ? `${t(key)} ${fsi(detail)}` : t(key)
   }
 }
 

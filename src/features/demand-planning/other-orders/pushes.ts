@@ -1,6 +1,6 @@
 // The Pushes page's rules (oms 1036, BackOffice 4716 / 4740 / 4741 / 4744). Pure: no React, no `t`.
 
-import { apiErrorCode, apiErrorData } from '@/core/api'
+import { apiErrorCode, apiErrorData, apiErrorMessage } from '@/core/api'
 import { EXTRA_ORDER_REFUSALS } from '@/core/models/demand-planning-other-orders'
 import {
   PUSH_REFUSALS,
@@ -333,6 +333,21 @@ const KNOWN = new Set<string>([...PUSH_REFUSALS, ...EXTRA_ORDER_REFUSALS])
 export function pushRefusalKey(err: unknown): string | null {
   const code = apiErrorCode(err)
   return code && KNOWN.has(code) ? `push.refusal.${code}` : null
+}
+
+/** The refusals whose server sentence names what is wrong: the unknown stores, the unknown items, the line at fault. */
+const NAMES_WHAT = new Set<string>(['DP-XO-STORE', 'DP-XO-ITEM', 'DP-XO-LINE'])
+
+/**
+ * A refusal as the page shows it: its own words (`key`, or null to show the server's sentence) and the server's sentence
+ * beside them (`detail`) when that sentence names the bad stores, items or lines — so 300 typed lines with one unknown
+ * store say which. '' when there is nothing to add.
+ */
+export function pushRefusal(err: unknown): { key: string | null; detail: string } {
+  const key = pushRefusalKey(err)
+  const said = apiErrorMessage(err, '')
+  if (key === null) return { key, detail: said }
+  return { key, detail: NAMES_WHAT.has(apiErrorCode(err) ?? '') ? said : '' }
 }
 
 // ---- the measure ---------------------------------------------------------------------------------------------------------

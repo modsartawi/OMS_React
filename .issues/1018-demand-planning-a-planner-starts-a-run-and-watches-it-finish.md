@@ -43,3 +43,4 @@ the walk against a live SIS.Api with `DemandPlanning:Home` and `DemandPlanning:R
 - Proof: `runs.test.ts`, `i18n-keys.test.ts`, typecheck, lint, the whole suite; `tools/demand-planning-runs-drive.mjs`
   42/42 in LTR and RTL against a stub of the doors. (On a box without `C:/Playground`: `PLAYWRIGHT_FROM=<repo>/package.json
   PLAYWRIGHT_CHANNEL=msedge`.)
+- 2026-12-04, with 1019: a saved list can now be picked on the start form (BackOffice 4704). Left: the live walk only.

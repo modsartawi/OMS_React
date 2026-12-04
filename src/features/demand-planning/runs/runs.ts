@@ -86,3 +86,36 @@ export function startBlock(input: {
   if (input.stores.length > MAX_STORES) return 'tooMany'
   return null
 }
+
+/** The longest list name the server keeps (`DemandPlanningStoreLists.NameWidth`). */
+export const LIST_NAME_MAX = 100
+
+/** Why a list cannot be saved under `name` yet, or null when it can. A name is the owner's once (case ignored). */
+export function listNameBlock(
+  name: string,
+  lists: readonly { listId: string; name: string }[],
+  editing: string | null = null,
+): 'empty' | 'tooLong' | 'taken' | null {
+  const n = name.trim()
+  if (n === '') return 'empty'
+  if (n.length > LIST_NAME_MAX) return 'tooLong'
+  const lower = n.toLocaleLowerCase()
+  return lists.some((l) => l.listId !== editing && l.name.trim().toLocaleLowerCase() === lower) ? 'taken' : null
+}
+
+/** A saved list as the paste box shows it: one store per line. */
+export const listText = (stores: readonly string[]): string => stores.join('\n')
+
+/** The name the export is saved under: the server's, else the desktop's pattern for the run. */
+export function exportName(
+  serverName: string | null,
+  run: Pick<Run, 'orderKind' | 'warehouse' | 'storageLocation'>,
+  now: Date = new Date(),
+): string {
+  if (serverName) return serverName
+  const day = today(now).replaceAll('-', '')
+  return run.orderKind === 'direct' ? `${day}.txt` : `${run.warehouse}_${run.storageLocation}_${day}.txt`
+}
+
+/** Units of a store, as the list shows them (whole when whole). */
+export const units = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2))

@@ -38,6 +38,9 @@ describe('demand-planning-runs — the keys the page builds exist', () => {
       ...['started', 'kind', 'warehouse', 'order', 'by', 'progress', 'status', 'lines'].map((c) => `runs.col.${c}`),
       ...['store', 'status', 'lines', 'attempts', 'error'].map((c) => `stores.col.${c}`),
       ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((a) => `access.${a}`),
+      ...['item', 'description', 'storageLocation', 'averageSale', 'stock', 'reorderPoint', 'fillUpLevel', 'packageSize', 'quantity'].map(
+        (c) => `order.col.${c}`,
+      ),
       'menu.demandPlanning',
       'menu.runs',
       'title',

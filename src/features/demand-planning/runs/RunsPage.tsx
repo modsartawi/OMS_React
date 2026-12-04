@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Loader2, Play, RefreshCw } from 'lucide-react'
+import { FileText, Loader2, Play, RefreshCw } from 'lucide-react'
 import { apiErrorData, apiErrorMessage } from '@/core/api'
 import { ORDER_KINDS, type OrderKind, type Run } from '@/core/models/demand-planning'
 import { usePermissions } from '@/core/permissions'
@@ -18,6 +19,7 @@ import Textarea from '@/core/ui/Textarea'
 import { formatCount, formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canRunDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
+import StoreLists from './StoreLists'
 import {
   MAX_STORES,
   isOpen,
@@ -145,6 +147,7 @@ function StartForm({ onStarted }: { onStarted: (run: Run) => void }) {
           </Select>
         </Field>
       </div>
+      <StoreLists stores={stores} onPick={setPasted} />
       <Field
         label={t('start.stores')}
         hint={
@@ -301,7 +304,17 @@ function RunStores({ runId }: { runId: string }) {
 
   return (
     <section className="flex flex-col gap-2" data-dp-run-stores={runId}>
-      <h2 className="text-sm font-semibold">{t('stores.title', { order: fsi(run.data.orderNumber) })}</h2>
+      <div className="flex items-center gap-3">
+        <h2 className="text-sm font-semibold">{t('stores.title', { order: fsi(run.data.orderNumber) })}</h2>
+        <Link
+          to={`/demand-planning/runs/${encodeURIComponent(runId)}/order`}
+          className="inline-flex items-center gap-1 text-xs text-primary-800 hover:underline"
+          data-dp-open-order=""
+        >
+          <FileText className="h-3.5 w-3.5" aria-hidden />
+          {t('stores.openOrder')}
+        </Link>
+      </div>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">

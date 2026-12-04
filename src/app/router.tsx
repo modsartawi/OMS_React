@@ -566,6 +566,11 @@ export const router = createBrowserRouter([
         path: 'demand-planning/runs',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/RunsPage')).default }),
       },
+      // A run's order by store, and its file (oms 1019, BackOffice 4704).
+      {
+        path: 'demand-planning/runs/:runId/order',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/OrderPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

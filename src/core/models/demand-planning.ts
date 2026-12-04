@@ -72,3 +72,45 @@ export const RUN_REFUSALS = [
   'DP-RUN-SERIAL',
   'DP-RUN-NOT-FOUND',
 ] as const
+
+/** A store of a run's order (`GET DemandPlanning/Runs/{runId}/Order`, ticket 4704). */
+export interface RunOrderStore {
+  store: string
+  lines: number
+  units: number
+}
+
+/** A line of a store's order, with what it was checked against. */
+export interface RunOrderLine {
+  item: string
+  description: string
+  storageLocation: string
+  averageSale: number
+  stock: number
+  reorderPoint: number
+  fillUpLevel: number
+  packageSize: number
+  quantity: number
+}
+
+/** `GET DemandPlanning/Runs/{runId}/Order/{store}?page=&pageSize=`. */
+export interface RunOrderPage {
+  store: string
+  total: number
+  page: number
+  pageSize: number
+  lines: RunOrderLine[]
+}
+
+/** A planner's saved store list (`DemandPlanning/StoreLists`); only its owner sees it. */
+export interface StoreList {
+  listId: string
+  name: string
+  stores: string[]
+  updatedTime: string
+}
+
+export interface StoreListBody {
+  name: string
+  stores: string[]
+}

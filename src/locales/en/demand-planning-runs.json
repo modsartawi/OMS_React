@@ -75,6 +75,51 @@
       "lines": "Lines",
       "attempts": "Attempts",
       "error": "Why it failed"
+    },
+    "openOrder": "Open the order"
+  },
+  "lists": {
+    "pick": "Saved list",
+    "choose": "Pick a saved list…",
+    "none": "No saved list yet",
+    "option": "{{name}} ({{n}} stores)",
+    "name": "List name",
+    "saveNew": "Save as a new list",
+    "change": "Save changes to this list",
+    "delete": "Delete list",
+    "deleteConfirm": "Delete {{name}} for good",
+    "saved": "List {{name}} saved",
+    "changed": "List {{name}} changed",
+    "deleted": "List deleted",
+    "taken": "You already have a list with this name.",
+    "failed": "The saved lists could not be read or changed."
+  },
+  "order": {
+    "title": "Demand planning order",
+    "subtitle": "A run's order by store, and the file for SAP.",
+    "loading": "Reading…",
+    "failedTitle": "The order could not be read",
+    "failed": "Try again in a moment.",
+    "back": "Runs",
+    "heading": "Order {{order}} · {{kind}} · {{warehouse}}",
+    "stillRunning": "Stores are still being worked; the file can be exported when the run is done.",
+    "export": "Export file",
+    "exported": "File exported",
+    "exportFailedTitle": "The file was not exported",
+    "exportFailed": "The file could not be exported.",
+    "storeCounts": "{{lines}} lines · {{units}} units",
+    "noLines": "No store of this run has a line.",
+    "storeHeading": "Store {{store}}: {{n}} lines",
+    "col": {
+      "item": "Item",
+      "description": "Description",
+      "storageLocation": "Storage location",
+      "averageSale": "Average sale / day",
+      "stock": "Stock",
+      "reorderPoint": "Reorder point",
+      "fillUpLevel": "Fill-up level",
+      "packageSize": "Pack",
+      "quantity": "Quantity"
     }
   }
 }

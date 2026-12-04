@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { parseStores, pollEvery, progress, refusedStores, startBlock, statusSeverity, storageLocationsOf, timeOf, today } from './runs'
+import {
+  exportName,
+  listNameBlock,
+  listText,
+  parseStores,
+  pollEvery,
+  progress,
+  refusedStores,
+  startBlock,
+  statusSeverity,
+  storageLocationsOf,
+  timeOf,
+  today,
+  units,
+} from './runs'
 
 describe('runs — a pasted store list', () => {
   it('splits on spaces, commas, semicolons and lines, upper-cases, keeps zeros and order, once each', () => {
@@ -58,5 +72,32 @@ describe('runs — times are local wall clock', () => {
   it('a stamp reads as its hh:mm; the empty stamp reads as nothing', () => {
     expect(timeOf('2026-12-04T08:05:13.123')).toBe('08:05')
     expect(timeOf('0001-01-01T00:00:00')).toBe('')
+  })
+})
+
+describe('runs — saved store lists', () => {
+  const lists = [{ listId: 'a', name: 'Sunday wave' }, { listId: 'b', name: 'موجة الأحد' }]
+  it('a name is needed, at most 100 characters, and the owner’s once', () => {
+    expect(listNameBlock('  ', lists)).toBe('empty')
+    expect(listNameBlock('x'.repeat(101), lists)).toBe('tooLong')
+    expect(listNameBlock('sunday WAVE ', lists)).toBe('taken')
+    expect(listNameBlock('Sunday wave', lists, 'a')).toBeNull()
+    expect(listNameBlock('موجة الأحد', lists)).toBe('taken')
+    expect(listNameBlock('Tuesday', lists)).toBeNull()
+  })
+  it('a list fills the paste box one store per line', () => {
+    expect(listText(['P740', '1238'])).toBe('P740\n1238')
+  })
+})
+
+describe('runs — the export', () => {
+  it('keeps the server’s name, else the desktop’s pattern', () => {
+    const now = new Date(2026, 11, 4, 9)
+    expect(exportName('DR01_A003_20261204.txt', { orderKind: 'regular', warehouse: 'X', storageLocation: 'Y' }, now)).toBe('DR01_A003_20261204.txt')
+    expect(exportName(null, { orderKind: 'regular', warehouse: 'DR01', storageLocation: 'A003' }, now)).toBe('DR01_A003_20261204.txt')
+    expect(exportName(null, { orderKind: 'direct', warehouse: '', storageLocation: '' }, now)).toBe('20261204.txt')
+  })
+  it('units read whole when whole', () => {
+    expect([units(25), units(2.5)]).toEqual(['25', '2.50'])
   })
 })

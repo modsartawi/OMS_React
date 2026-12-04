@@ -701,5 +701,10 @@
       },
       "soldBeyond": "A sold figure above the quantity received is the store's whole sales of the item in the eight weeks; the share counts the transfer as sold in full."
     }
+  },
+  "orderTransfers": {
+    "col": "From another store",
+    "colHint": "What approved store transfers have on their way to this store, and the store each comes from. It is counted as on its way, so the warehouse does not send it again.",
+    "from": "from store"
   }
 }

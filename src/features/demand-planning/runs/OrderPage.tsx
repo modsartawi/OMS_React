@@ -9,6 +9,7 @@ import '@/core/ag-grid-setup'
 import { ArrowLeft, Download, Loader2, Send } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import type { RunOrderLine, RunOrderStore } from '@/core/models/demand-planning'
+import { canViewTransfers } from '@/core/demand-planning-transfers'
 import { usePermissions } from '@/core/permissions'
 import { notify } from '@/core/services/notify'
 import { OMS_GRID_HEADER_HEIGHT, OMS_GRID_ROW_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
@@ -26,6 +27,7 @@ import { RUNS_KEY, runsApi } from './api'
 import { exportName, isOpen, showsRelease, units } from './runs'
 import { countsOpenOrders, linesShown, openOrderColumns, openOrderModeOf } from './open-orders'
 import OpenOrdersList from './OpenOrdersList'
+import { hasTransfers, transferSources } from './order-transfers'
 
 const NS = 'demand-planning-runs'
 
@@ -44,6 +46,10 @@ const DEFAULT_COL_DEF: ColDef<RunOrderLine> = {
  * oms 1024 (BackOffice 4721): where the warehouse's open-order switch is Shadow or On, a line also shows what is ordered
  * in SAP and not yet issued and the quantity beside the one the file carries, a filter keeps the lines that changes, and
  * the open orders not counted are listed under the grid. Off (or a run before 4721): the page is as it was.
+ *
+ * oms 1040 (BackOffice 4751): an approved store transfer counts as on its way too, under the same switch. When a line of
+ * the store has one, the column **From another store** says how much and which store(s); a store opens its trip on the
+ * Proposals page for a reader with the transfers view grant.
  *
  * Behind `DemandPlanning:03`; Export only with `DemandPlanning:06` (the door checks again).
  */
@@ -168,6 +174,8 @@ function StoreLines({ runId, store, mode }: { runId: string; store: string; mode
   const counts = countsOpenOrders(mode)
   const [changedOnly, setChangedOnly] = useState(false)
   const lines = useQuery({ queryKey: [...RUNS_KEY, 'order', runId, store], queryFn: () => runsApi.orderLines(runId, store), retry: false })
+  const mayOpenTrips = canViewTransfers(usePermissions())
+  const transfers = counts && hasTransfers(lines.data ?? [])
   const columns = useMemo<ColDef<RunOrderLine>[]>(
     () => [
       { field: 'item', headerName: t('order.col.item'), width: 110 },
@@ -196,8 +204,41 @@ function StoreLines({ runId, store, mode }: { runId: string; store: string; mode
           valueFormatter: (p) => num(p.value, 0),
         }),
       ),
+      ...(transfers
+        ? [
+            {
+              field: 'transferQty',
+              headerName: t('orderTransfers.col'),
+              headerTooltip: t('orderTransfers.colHint'),
+              width: 200,
+              type: 'numericColumn',
+              cellRenderer: (p: { data?: RunOrderLine }) => {
+                const sources = p.data ? transferSources(p.data) : []
+                if (!p.data || sources.length === 0) return null
+                // The quantity and each store are machine values, each isolated whole (no fsi in a cell).
+                return (
+                  <span data-dp-transfer-from={p.data.transferFrom}>
+                    <Ltr>{num(p.data.transferQty, 0)}</Ltr> {t('orderTransfers.from')}{' '}
+                    {sources.map((s, i) => (
+                      <span key={s.store}>
+                        {i > 0 && ', '}
+                        {mayOpenTrips ? (
+                          <Link to={s.href} className="text-primary underline-offset-2 hover:underline" data-dp-transfer-link="">
+                            <Ltr>{s.store}</Ltr>
+                          </Link>
+                        ) : (
+                          <Ltr>{s.store}</Ltr>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                )
+              },
+            } satisfies ColDef<RunOrderLine>,
+          ]
+        : []),
     ],
-    [t, mode, counts],
+    [t, mode, counts, transfers, mayOpenTrips],
   )
   const shown = useMemo(() => linesShown(lines.data ?? [], counts && changedOnly), [lines.data, counts, changedOnly])
   if (lines.isError) return <ErrorBanner className="p-2.5" title={t('order.failedTitle')} message={apiErrorMessage(lines.error, t('order.failed'))} />

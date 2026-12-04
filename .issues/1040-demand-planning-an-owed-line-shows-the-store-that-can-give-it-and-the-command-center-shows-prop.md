@@ -62,8 +62,8 @@ switches and a seeded night could be run here, so the page has not been walked l
 1039 lands the links fall to the app's catch-all.
 
 **Not built here**
-- **"An order line reduced by an approved transfer says it comes from a store, and which"**: it needs BackOffice 4751, which
-  is not built yet. To be added when 4751 lands.
+- ~~"An order line reduced by an approved transfer says it comes from a store, and which"~~: built 2026-12-05 once
+  BackOffice 4751 landed, see below.
 - **Why this quantity**: the page is oms 1030, not built yet on the web. When it is, its owed line can show the same cell:
   `givingStores(transfersApi.day({ by: 'receiver', store }))` and `givingStoreOfLine`, read with the same grant and 404 rule.
 
@@ -76,3 +76,20 @@ switches and a seeded night could be run here, so the page has not been walked l
   rendered live, so the box stays open for the live walk.
 - Help: BackOffice branch `w1040-help` (from `spec4717`): `14-demand-planning.md#transfers` (after Items owed),
   `03-boards.md#your-stores-command-center` and `99-whats-new.md`, both languages.
+
+**The order line (BackOffice 4751), built 2026-12-05 on branch `w1040b` (from `spec4717` 538cef79)**
+- The Order page's lines carry `transferQty`, `transferFrom` and `transferTrips` (`RunOrderLine`). Where the warehouse's
+  open-order switch is Shadow or On and a line of the store has a transfer on its way, the grid gains the column
+  **From another store**: "12 from store T47G" (several stores comma-separated). Each store links to the Proposals page on
+  its trip (`?trip=`) for a reader with `DemandPlanningTransfers:01`, plain text for others. Off, or nothing coming: no column.
+- Stores and trips are paired by position; when the two lists differ in length a store links to its own trips of the day
+  (`?store=`) rather than guess. Pure: `features/demand-planning/runs/order-transfers.ts` (`transferSources`, `hasTransfers`).
+- "Only lines the open orders change" now also keeps a line changed by a transfer alone (`changedByOpenOrders`).
+- `sort=transferQty` is not used: the page reads all a store's lines and the grid sorts them itself (click the column).
+- `reducedQuantity` keeps its label (**Less open orders**); the help says it now has the transfers taken off too. Owner: say if
+  the label should change (e.g. "Less what is on its way").
+- Also in this commit: the files 538cef79 had run through prettier with no options (double quotes, semicolons, a full
+  re-wrap of `command-center.ts`, `CommandCenterPage.tsx`, `StoreProfilePage.tsx`, `DeliverySection.tsx`) are put back to
+  the repo's style (single quotes, no semicolons, 140 columns); the existing files now differ from 13374ce4 by the 1040 lines
+  only.
+- Help: BackOffice branch `w1040b-help`: `14-demand-planning.md#open-orders` names the column; `99-whats-new.md` line.

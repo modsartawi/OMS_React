@@ -20,6 +20,7 @@ import {
   pushRefusalKey,
   rowResult,
   sharePercent,
+  stockAgainst,
   uploadProblems,
 } from './pushes'
 
@@ -47,6 +48,8 @@ const resolution = (checks: PushCheck[], over: Partial<PushResolution> = {}): Pu
   matrixNight: '2026-12-03T00:00:00',
   guards: { skipBlocked: true, skipAboveCover: true, coverCeilingDays: 30, shelfMaximum: true },
   checks,
+  priority: null,
+  warehouseStock: null,
   ...over,
 })
 
@@ -85,6 +88,41 @@ describe('the preview: the totals equal the rows under them', () => {
     expect(rowResult(check({}))).toEqual({ kind: 'sent', reason: '' })
     expect(rowResult(check({ outcome: 'SentDifferentQuantity', reason: 'PushShelfMaximum' }))).toEqual({ kind: 'reduced', reason: 'PushShelfMaximum' })
     expect(rowResult(check({ outcome: 'Skipped', reason: 'PushBlocked' }))).toEqual({ kind: 'skipped', reason: 'PushBlocked' })
+  })
+})
+
+describe('units against the warehouse’s stock', () => {
+  // Worked by hand: 108810 sends 24 + 0 + 10 = 34 against 30 at the warehouse (short by 4); 108811 sends 12 + 12 = 24 with
+  // the warehouse's stock not read (null); 108812 sends 5 against 100.
+  const rows = [
+    check({ store: 'S1', item: '108810', qty: 24 }),
+    check({ store: 'S2', item: '108810', qty: 0, outcome: 'Skipped', reason: 'PushBlocked' }),
+    check({ store: 'S3', item: '108810', qty: 10, outcome: 'SentDifferentQuantity' }),
+    check({ store: 'S1', item: '108811', qty: 12 }),
+    check({ store: 'S2', item: '108811', qty: 12 }),
+    check({ store: 'S1', item: '0108812', qty: 5 }),
+  ]
+
+  it('🚩 each item’s units to send beside the warehouse’s stock, short where they pass it', () => {
+    expect(
+      stockAgainst(rows, [
+        { item: '108810', stock: 30 },
+        { item: '108811', stock: null },
+        { item: '108812', stock: 100 },
+      ]),
+    ).toEqual([
+      { item: '108810', units: 34, stock: 30, short: 4 },
+      { item: '108811', units: 24, stock: null, short: 0 },
+      { item: '0108812', units: 5, stock: 100, short: 0 },
+    ])
+  })
+
+  it('a server that sends no stock: nothing to compare (the page compares with the units planned, as before)', () => {
+    expect(stockAgainst(rows, null)).toBeNull()
+  })
+
+  it('an item the server sent no stock for reads as not known', () => {
+    expect(stockAgainst([check({ item: '9' , qty: 3 })], [])).toEqual([{ item: '9', units: 3, stock: null, short: 0 }])
   })
 })
 

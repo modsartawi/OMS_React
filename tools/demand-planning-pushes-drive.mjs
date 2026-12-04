@@ -2,7 +2,7 @@
 //
 // Drives the REAL app in a browser against a STUB of SIS.Api's `DemandPlanning/Pushes*` doors. In LTR and RTL it asserts:
 //   1. without `DemandPlanningPushes:03`: no Pushes leaf, the denied card, no push call;
-//   2. the priority line says pushes come last when stock is short (also on a release that names its own order);
+//   2. the preview and the plan name the WAREHOUSE's priority (the server's list), the default when the plan has none;
 //   3. a plan is checked store by store: the tiles equal the sums of the stub's rows (stores, stores that get it, stores
 //      skipped, units), one grid row per store and item, each skipped/reduced row names the guard;
 //   4. a guard turned off is named on the form, and the request carries it; Ask for approval saves once (double click);
@@ -11,6 +11,9 @@
 //   6. the approver sees the guard turned off BEFORE Approve, and approves once; a plan in progress shows its drawn stores;
 //   7. the Measured tab lists earlier pushes with the share sold and the reading;
 //   8. RTL lays out right to left; no page errors.
+//   review (oms 1035-1038): a refusal naming an unknown store shows it; an edit made while the preview is checked marks it
+//   stale (and the same form as sent does not); units against the warehouse's stock, short items named; the guards-off
+//   warning sits ABOVE Approve; a plan's measure is found past the newest 200; pushes switched off show no New tab.
 //
 //   1. run the app:  npx vite --port 5216 --strictPort
 //   2. DRIVE_PORT=5216 node tools/demand-planning-pushes-drive.mjs
@@ -60,10 +63,14 @@ const CHECKS = [
   checkOf('S104', '108811', 12, { averageSale: 0 , daysOfCover: null }),
 ]
 const EXPECT = { stores: 4, getting: 3, skipped: 1, units: 70 }
+// The warehouse puts pushes before opening orders and the regular order (BackOffice: `priority` on Resolve and the plan).
+const PRIORITY = ['Urgent', 'Push', 'Opening', 'Regular']
+// 108810 sends 24 + 0 + 0 + 10 = 34 against 30 at the warehouse: short by 4. 108811's stock was not read.
+const WAREHOUSE_STOCK = [{ item: '108810', stock: 30 }, { item: '108811', stock: null }]
 
 const LINES_TEXT = CHECKS.map((c) => `${c.store}\t${c.item}\t${c.plannedQty}`).join('\n')
 
-function planFrom(body, { id = PLAN, author = 'msartawi', state = 'Draft', drawn = 0 } = {}) {
+function planFrom(body, { id = PLAN, author = 'msartawi', state = 'Draft', drawn = 0, priority = PRIORITY } = {}) {
   const off = []
   if (body.guards && !body.guards.skipBlocked) off.push('Blocked')
   if (body.guards && !body.guards.skipAboveCover) off.push('Cover')
@@ -87,7 +94,7 @@ function planFrom(body, { id = PLAN, author = 'msartawi', state = 'Draft', drawn
       { item: '108810', description: 'Sunscreen SPF 50+ 200 ml', qty: 24, packs: 0, stores: 4, units: 96, shelfMax: 18 },
       { item: '108811', description: 'Sunscreen SPF 30 لوشن', qty: 12, packs: 0, stores: 4, units: 48, shelfMax: 0 },
     ],
-    guards: body.guards, guardsOff: off, stores,
+    guards: body.guards, guardsOff: off, stores, ...(priority ? { priority } : {}),
   }
 }
 
@@ -105,11 +112,15 @@ const MEASURES = {
 
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {})
 
-async function open(dir, keys, user = 'msartawi', seed = null) {
+// The plan's own measure, on the SECOND page of its warehouse's measured pushes (past the newest 200).
+const OWN_MEASURE = { ...MEASURES.plans[0], pushPlanId: PLAN, name: 'Sunscreen launch, winter', share: 0.62, unitsSent: 144, unitsSold: 89, reading: 'Sold' }
+
+async function open(dir, keys, user = 'msartawi', seed = null, { off = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1500, height: 1000 } })
   const page = await context.newPage()
   const errors = []
-  const calls = { pushes: 0, resolve: [], create: [], uploads: 0, approves: 0 }
+  const calls = { pushes: 0, resolve: [], create: [], uploads: 0, approves: 0, measurePages: [] }
+  const slow = { resolve: 0 }
   let plan = seed
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()))
@@ -127,12 +138,21 @@ async function open(dir, keys, user = 'msartawi', seed = null) {
     if (!p.startsWith('DemandPlanning/Pushes')) return route.fulfill(envelope([]))
     calls.pushes++
     const base = 'DemandPlanning/Pushes'
-    if (p === `${base}/Measures`) return route.fulfill(envelope(MEASURES))
+    if (off) return route.fulfill(envelope(null, { status: 404, success: false }))
+    if (p === `${base}/Measures`) {
+      const pageNo = Number(url.searchParams.get('page') || 1)
+      calls.measurePages.push(`${url.searchParams.get('warehouse')}:${pageNo}`)
+      return route.fulfill(envelope(pageNo === 2 ? { ...MEASURES, total: 201, page: 2, plans: [OWN_MEASURE] } : { ...MEASURES, total: 201 }))
+    }
     if (p === `${base}/Matrix`) return route.fulfill(envelope({ copy: null, clusters: [1, 2, 3, 4, 5, 6], regions: ['Center', 'East'] }))
     if (p === `${base}/Resolve`) {
-      calls.resolve.push(body())
+      const b = body()
+      calls.resolve.push(b)
+      if (slow.resolve) await new Promise((r) => setTimeout(r, slow.resolve))
+      const unknown = b.lines.filter((l) => l.store.startsWith('X')).map((l) => l.store)
+      if (unknown.length) return route.fulfill(refused('DP-XO-STORE', `Unknown store(s): ${unknown.join(', ')}`, { code: 'DP-XO-STORE' }))
       return route.fulfill(envelope({ lines: CHECKS.map((c) => ({ store: c.store, item: c.item, qty: c.plannedQty })), storeCount: 4, itemCount: 2, units: 144,
-        matrixNight: NONE, guards: body().guards, checks: CHECKS }))
+        matrixNight: NONE, guards: b.guards, checks: CHECKS, priority: PRIORITY, warehouseStock: WAREHOUSE_STOCK }))
     }
     if (p === `${base}/Upload`) {
       calls.uploads++
@@ -159,7 +179,7 @@ async function open(dir, keys, user = 'msartawi', seed = null) {
     }
     return route.fulfill(envelope(null, { status: 404, success: false }))
   })
-  return { context, page, errors, calls, get plan() { return plan } }
+  return { context, page, errors, calls, slow, get plan() { return plan } }
 }
 
 const PUSHES = `${BASE}/demand-planning/other-orders/pushes`
@@ -184,7 +204,7 @@ for (const dir of ['ltr', 'rtl']) {
   let saved = null
   {
     const s = await open(dir, ['DemandPlanningPushes:03', 'DemandPlanningPushes:01'])
-    const { context, page, errors, calls } = s
+    const { context, page, errors, calls, slow } = s
     await page.goto(PUSHES)
     await page.locator('[data-dp-push-empty]').waitFor()
     await page.locator('nav').getByText('Demand planning', { exact: false }).first().click()
@@ -192,11 +212,7 @@ for (const dir of ['ltr', 'rtl']) {
     if ((await page.locator(LEAF).count()) === 0 && (await sub.count()) > 0) await sub.first().click()
     check(`${dir}: the Other orders group shows the Pushes leaf`, (await page.locator(LEAF).count()) === 1)
     check(`${dir}: page direction`, (await page.evaluate(() => document.documentElement.dir || 'ltr')) === dir)
-    const priority = page.locator('[data-dp-priority]')
-    // The tiers are bidi-isolated (FSI…PDI) so an Arabic tier reads whole: strip the marks before reading the sentence.
-    const line = (await priority.innerText()).replace(/[⁦-⁩]/g, '')
-    check(`${dir}: 🚩 the priority line says pushes come last when stock is short`,
-      (await priority.getAttribute('data-dp-priority')) === 'Urgent,Opening,Regular,Push' && /short/.test(line) && /pushes\.$/.test(line.trim()), line)
+    check(`${dir}: no priority line before a warehouse is named (the default is not the warehouse's)`, (await page.locator('[data-dp-priority]').count()) === 0)
 
     // 3. checked store by store
     await page.locator('[data-dp-push-tab="new"]').click()
@@ -214,7 +230,37 @@ for (const dir of ['ltr', 'rtl']) {
       /cover ceiling/.test(resultText) && /blocked/.test(resultText) && /shelf maximum/.test(resultText), '')
     check(`${dir}: the preview read the typed lines, the guards on by default`,
       calls.resolve.length === 1 && calls.resolve[0].lines.length === 8 && calls.resolve[0].warehouse === 'C200' && calls.resolve[0].guards.skipAboveCover === true)
+    const priority = page.locator('[data-dp-push-preview-pane] [data-dp-priority]')
+    // The tiers are bidi-isolated (FSI…PDI) so an Arabic tier reads whole: strip the marks before reading the sentence.
+    const line = (await priority.innerText()).replace(/[\u2066-\u2069]/g, '')
+    check(`${dir}: 🚩 the preview names the WAREHOUSE's priority (pushes before opening orders here), not the default`,
+      (await priority.getAttribute('data-dp-priority')) === PRIORITY.join(','), line)
+    check(`${dir}: 🚩 units against the warehouse's stock: 108810 short by 4, 108811 not read`,
+      (await page.locator('[data-dp-push-stock="short"]').count()) === 1 && (await page.locator('[data-dp-push-stock-short="108810"]').count()) === 1
+        && /34/.test(await page.locator('[data-dp-push-stock-item="108810"]').innerText()) && /30/.test(await page.locator('[data-dp-push-stock-item="108810"]').innerText())
+        && /4/.test(await page.locator('[data-dp-push-stock-item="108810"] td').last().innerText()),
+      (await page.locator('[data-dp-push-stock]').innerText()).replace(/\s+/g, ' '))
     await page.screenshot({ path: `${SHOTS}/${dir}-preview.png`, fullPage: true })
+
+    // review: an edit made while the preview is checked marks it stale; the form back as it was sent does not.
+    slow.resolve = 1500
+    await page.locator('[data-dp-push-preview]').click()
+    await page.locator('[data-dp-push-lines]').fill(LINES_TEXT.replace('S101\t108810\t24', 'S101\t108810\t25'))
+    await page.waitForFunction(() => !document.querySelector('[data-dp-push-preview] .animate-spin'), null, { timeout: 5000 })
+    await page.waitForTimeout(200)
+    check(`${dir}: 🚩 an edit made while the plan is checked marks the answer stale`, calls.resolve.length === 2 && (await page.locator('[data-dp-push-stale]').count()) === 1)
+    await page.locator('[data-dp-push-lines]').fill(LINES_TEXT)
+    check(`${dir}: …and the form back as it was sent is current again`, (await page.locator('[data-dp-push-stale]').count()) === 0)
+    slow.resolve = 0
+
+    // review: a refusal naming an unknown store says which, beside the page's own words.
+    await page.locator('[data-dp-push-lines]').fill(`${LINES_TEXT}\nX123\t108810\t5`)
+    await page.locator('[data-dp-push-preview]').click()
+    await page.locator('[data-dp-push-refusal="DP-XO-STORE"]').waitFor()
+    const storeRefusal = await page.locator('[data-dp-push-refusal="DP-XO-STORE"]').innerText()
+    check(`${dir}: 🚩 a refusal for an unknown store names it (X123)`, storeRefusal.includes('X123'), storeRefusal.replace(/\s+/g, ' '))
+    await page.screenshot({ path: `${SHOTS}/${dir}-refused-store.png`, fullPage: true })
+    await page.locator('[data-dp-push-lines]').fill(LINES_TEXT)
 
     // 4. a guard off, then saved once
     await page.locator('[data-dp-push-guard="Cover"]').uncheck()
@@ -259,9 +305,11 @@ for (const dir of ['ltr', 'rtl']) {
       const warn = document.querySelector('[data-dp-push-guards-off]')
       const approve = document.querySelector('[data-dp-push-approve]')
       return !!warn && !!approve && warn.getAttribute('data-dp-push-guards-off') === 'Cover' && warn.getBoundingClientRect().height > 0
+        && warn.getBoundingClientRect().bottom <= approve.getBoundingClientRect().top
     })
     const warnText = await a.page.locator('[data-dp-push-guards-off]').innerText()
-    check(`${dir}: 🚩 a guard turned off is shown to the approver before Approve`, warnBeforeApprove && /cover ceiling/.test(warnText), warnText)
+    check(`${dir}: 🚩 a guard turned off is shown to the approver ABOVE Approve`, warnBeforeApprove && /cover ceiling/.test(warnText), warnText)
+    check(`${dir}: the plan names the warehouse's priority`, (await a.page.locator(`[data-dp-push-plan] [data-dp-priority="${PRIORITY.join(',')}"]`).count()) === 1)
     await a.page.screenshot({ path: `${SHOTS}/${dir}-approver.png`, fullPage: true })
     await a.page.locator('[data-dp-push-approve]').dblclick()
     await a.page.waitForTimeout(600)
@@ -270,10 +318,20 @@ for (const dir of ['ltr', 'rtl']) {
     await a.context.close()
   }
 
+  // review: pushes switched off: the list says so, and there is no New tab to plan in
+  {
+    const o = await open(dir, ['DemandPlanningPushes:03', 'DemandPlanningPushes:01'], 'msartawi', null, { off: true })
+    await o.page.goto(PUSHES)
+    await o.page.locator('[data-dp-push-off]').waitFor()
+    check(`${dir}: 🚩 pushes switched off: no New tab`, (await o.page.locator('[data-dp-push-tab="new"]').count()) === 0)
+    check(`${dir}: no page errors (off)`, o.errors.length === 0, o.errors.join(' | '))
+    await o.context.close()
+  }
+
   // 6b. a plan in progress, and 7. the measured tab
   {
     const body = { name: 'Sunscreen launch, winter', basis: 'Lines', rule: null, warehouse: 'C200', reason: '', guards: { skipBlocked: true, skipAboveCover: true, coverCeilingDays: 30, shelfMaximum: true } }
-    const r = await open(dir, ['DemandPlanningPushes:03'], 'reader', planFrom(body, { state: 'Approved', drawn: 2 }))
+    const r = await open(dir, ['DemandPlanningPushes:03'], 'reader', planFrom(body, { state: 'Approved', drawn: 2, priority: null }))
     await r.page.goto(PUSHES)
     await r.page.locator('[data-dp-push-plans] .ag-row').first().waitFor()
     const listText = await r.page.locator('[data-dp-push-plans]').innerText()
@@ -283,6 +341,11 @@ for (const dir of ['ltr', 'rtl']) {
     check(`${dir}: the plan says how many stores are drawn`, (await r.page.locator('[data-dp-push-progress]').getAttribute('data-dp-push-progress')) === '2/4')
     check(`${dir}: drawn lines name their release, the rest wait for the store's next release`,
       (await r.page.locator('[data-dp-push-release="drawn"]').count()) === 4 && (await r.page.locator('[data-dp-push-release="waiting"]').count()) === 4)
+    check(`${dir}: a plan from a server that names no priority shows the default`,
+      (await r.page.locator('[data-dp-push-plan] [data-dp-priority="Urgent,Opening,Regular,Push"]').count()) === 1)
+    await r.page.locator('[data-dp-push-measure="Sold"]').waitFor({ timeout: 5000 }).catch(() => {})
+    check(`${dir}: 🚩 the plan's measure is found past the newest 200 (its warehouse's second page)`,
+      (await r.page.locator('[data-dp-push-measure="Sold"]').count()) === 1 && r.calls.measurePages.includes('C200:2'), r.calls.measurePages.join(' '))
     check(`${dir}: all guards on: no warning, the ceiling named`, (await r.page.locator('[data-dp-push-guards-off]').count()) === 0 && (await r.page.locator('[data-dp-push-guards-on]').count()) === 1)
     await r.page.screenshot({ path: `${SHOTS}/${dir}-in-progress.png`, fullPage: true })
     await r.page.locator('[data-dp-push-tab="measured"]').click()

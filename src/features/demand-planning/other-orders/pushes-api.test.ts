@@ -81,4 +81,50 @@ describe('pushes api', () => {
     expect(api.get).toHaveBeenCalledWith('DemandPlanning/Pushes/Measures', { warehouse: 'C200', reading: 'Sold', page: 1, pageSize: 200 })
     expect(page).toMatchObject({ plans: [], threshold: 0.5, status: 'done', error: '' })
   })
+
+  it('🚩 the preview keeps the warehouse’s priority and its stock per item; a server before them sends neither', async () => {
+    api.post.mockResolvedValueOnce({
+      lines: [],
+      priority: ['Urgent', 'Push', 'Opening', 'Regular'],
+      warehouseStock: [
+        { item: '108810', stock: 30 },
+        { item: '108811', stock: null },
+      ],
+    })
+    const read = await pushesApi.resolve(body)
+    expect(read.priority).toEqual(['Urgent', 'Push', 'Opening', 'Regular'])
+    expect(read.warehouseStock).toEqual([
+      { item: '108810', stock: 30 },
+      { item: '108811', stock: null },
+    ])
+    api.post.mockResolvedValueOnce({ lines: [] })
+    const old = await pushesApi.resolve(body)
+    expect(old.priority).toBeNull()
+    expect(old.warehouseStock).toBeNull()
+  })
+
+  it('a plan keeps the warehouse’s priority; none from an older server', async () => {
+    api.get.mockResolvedValueOnce({ pushPlanId: 'P', priority: ['Regular', 'Urgent', 'Opening', 'Push'] })
+    expect((await pushesApi.one('P')).priority).toEqual(['Regular', 'Urgent', 'Opening', 'Push'])
+    api.get.mockResolvedValueOnce({ pushPlanId: 'P' })
+    expect((await pushesApi.one('P')).priority).toBeNull()
+  })
+
+  it('🚩 finds one plan’s measure past the newest 200: its warehouse’s measures, page by page, until found', async () => {
+    const page = (n: number, ids: string[]) => ({ total: 401, page: n, pageSize: 200, threshold: 0.5, status: 'done', plans: ids.map((pushPlanId) => ({ pushPlanId })) })
+    api.get
+      .mockResolvedValueOnce(page(1, Array.from({ length: 200 }, (_, i) => `A${i}`)))
+      .mockResolvedValueOnce(page(2, Array.from({ length: 199 }, (_, i) => `B${i}`).concat('OLD')))
+    expect((await pushesApi.measureOf('OLD', 'C200'))?.pushPlanId).toBe('OLD')
+    expect(api.get).toHaveBeenNthCalledWith(1, 'DemandPlanning/Pushes/Measures', { warehouse: 'C200', reading: '', page: 1, pageSize: 200 })
+    expect(api.get).toHaveBeenNthCalledWith(2, 'DemandPlanning/Pushes/Measures', { warehouse: 'C200', reading: '', page: 2, pageSize: 200 })
+  })
+
+  it('a plan not measured yet: every page read once, then none', async () => {
+    api.get
+      .mockResolvedValueOnce({ total: 3, plans: [{ pushPlanId: 'A' }, { pushPlanId: 'B' }] })
+      .mockResolvedValueOnce({ total: 3, plans: [{ pushPlanId: 'C' }] })
+    expect(await pushesApi.measureOf('NOPE', 'C200')).toBeNull()
+    expect(api.get).toHaveBeenCalledTimes(2)
+  })
 })

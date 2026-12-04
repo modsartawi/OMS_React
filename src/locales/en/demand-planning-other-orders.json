@@ -630,7 +630,8 @@
       "drawn": "Release of {{day}}, wave {{wave}}",
       "waiting": "Waits for the store's next release",
       "draft": "Waits for approval",
-      "notSent": "Not sent"
+      "notSent": "Not sent",
+      "notMeasured": "Not measured yet: a push is measured eight weeks after its last store received it."
     },
     "col": {
       "store": "Store",
@@ -717,7 +718,12 @@
       "units": "units, of {{planned}} planned",
       "reduced": "Stores with a line reduced to the shelf maximum: {{n}}",
       "noSale": "sells none",
-      "again": "As the guards see it today. They check again on each store's release day: a store skipped today may get it then, and the other way round."
+      "again": "As the guards see it today. They check again on each store's release day: a store skipped today may get it then, and the other way round.",
+      "stockShort": "Items whose units to send pass the warehouse's stock: {{n}}. When stock is short, the release serves the order types in the order below.",
+      "toSend": "Units to send",
+      "warehouseStock": "Warehouse stock",
+      "short": "Short by",
+      "stockUnknown": "not read"
     },
     "measured": {
       "hint": "Each push is measured once, eight weeks after its last store received it. Under {{threshold}}% sold reads as mostly still on the shelf.",

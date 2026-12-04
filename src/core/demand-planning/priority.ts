@@ -15,3 +15,12 @@ export function priorityTiers(priority: string | undefined | null): string[] {
     .map((p) => p.trim())
     .filter((p) => (ORDER_TYPES as readonly string[]).includes(p))
 }
+
+/**
+ * The priority a push's preview and plan name (oms 1036 review): the warehouse's own order as the server lists it
+ * (`priority: string[]` on `POST DemandPlanning/Pushes/Resolve` and the plan view), as the comma list `PriorityLine` reads;
+ * the default when the server sends none (before the field). An empty list is parity: no line.
+ */
+export function warehousePriority(answer: { priority?: readonly string[] | null }): string {
+  return (answer.priority ?? DEFAULT_PRIORITY).join(',')
+}

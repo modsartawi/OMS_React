@@ -12,6 +12,7 @@ import {
   type PushPlanBody,
   type PushResolution,
   type PushUploadProblem,
+  type PushWarehouseStock,
 } from '@/core/models/demand-planning-pushes'
 import { MAX_LINES, REASON_MAX, parseLines } from './manual'
 
@@ -80,6 +81,35 @@ export function previewTotals(rows: readonly PushCheck[]): PreviewTotals {
     planned += r.plannedQty
   }
   return { stores: stores.size, getting: getting.size, skipped: stores.size - getting.size, reduced: reduced.size, units, planned }
+}
+
+export interface ItemAgainstStock {
+  /** The item as the rows name it. */
+  item: string
+  /** Units the guards would send of it, over every store. */
+  units: number
+  /** The warehouse's stock of it; null when not read. */
+  stock: number | null
+  /** Units past the warehouse's stock (0 when it holds enough, or is not known). */
+  short: number
+}
+
+/**
+ * Each item's units to send beside the supplying warehouse's stock (`warehouseStock` of the Resolve answer), in the rows'
+ * order; null when the server sent no stock (the tile then compares with the units planned). Items are matched with their
+ * leading zeros ignored.
+ */
+export function stockAgainst(rows: readonly PushCheck[], warehouseStock: readonly PushWarehouseStock[] | null | undefined): ItemAgainstStock[] | null {
+  if (!warehouseStock) return null
+  const stockOf = new Map(warehouseStock.map((w) => [itemKey(w.item), w.stock]))
+  const byItem = new Map<string, ItemAgainstStock>()
+  for (const r of rows) {
+    const key = itemKey(r.item)
+    const line = byItem.get(key) ?? { item: r.item, units: 0, stock: stockOf.get(key) ?? null, short: 0 }
+    line.units += r.qty
+    byItem.set(key, line)
+  }
+  return [...byItem.values()].map((l) => ({ ...l, short: l.stock === null ? 0 : Math.max(l.units - l.stock, 0) }))
 }
 
 /** A row's result: the store gets it, it is reduced, or it is skipped — with the guard's reason. */

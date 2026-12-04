@@ -111,6 +111,16 @@ export interface PushResolution {
   guards: PushGuardSettings
   /** One per line, in `lines` order (since 4741). */
   checks: PushCheck[]
+  /** The warehouse's order between the order types when it is short; null from a server before it ([] = parity). */
+  priority: string[] | null
+  /** The warehouse's stock of each item (null = SAP could not be read for it); null from a server before it. */
+  warehouseStock: PushWarehouseStock[] | null
+}
+
+/** The supplying warehouse's stock of one item of a push, as the preview read it. */
+export interface PushWarehouseStock {
+  item: string
+  stock: number | null
 }
 
 export interface PushPlanItem {
@@ -180,6 +190,8 @@ export interface PushPlan {
   guards: PushGuardSettings | null
   /** The guards turned off on this plan — shown to the approver before Approve. */
   guardsOff: string[]
+  /** The warehouse's order between the order types when it is short; null from a server before it ([] = parity). */
+  priority: string[] | null
   stores: PushPlanStore[]
 }
 

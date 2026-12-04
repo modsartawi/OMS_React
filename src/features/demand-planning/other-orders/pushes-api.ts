@@ -9,6 +9,7 @@
 import { api, type FileResponse } from '@/core/api'
 import type {
   PushMatrix,
+  PushMeasure,
   PushMeasurePage,
   PushPlan,
   PushPlanBody,
@@ -21,6 +22,9 @@ export const PUSHES_KEY = ['demand-planning', 'pushes'] as const
 /** The plans (and measured pushes) one list read carries, newest first; the page says when there are more. */
 export const PUSH_LIST_PAGE = 200
 
+/** The most pages `measureOf` reads (10,000 measured pushes of one warehouse): a guard, never reached in practice. */
+const MEASURE_PAGES = 50
+
 /** A plan read as the server sends it, its lists (and each store's lines) never missing. */
 const plan = (answer: PushPlan): PushPlan => ({
   ...answer,
@@ -28,6 +32,7 @@ const plan = (answer: PushPlan): PushPlan => ({
   guardsOff: answer?.guardsOff ?? [],
   guards: answer?.guards ?? null,
   rule: answer?.rule ?? null,
+  priority: answer?.priority ?? null,
   stores: (answer?.stores ?? []).map((s) => ({ ...s, lines: s?.lines ?? [] })),
 })
 
@@ -39,6 +44,8 @@ const resolution = (answer: PushResolution | null): PushResolution => ({
   matrixNight: answer?.matrixNight ?? '',
   guards: answer?.guards ?? { skipBlocked: true, skipAboveCover: true, coverCeilingDays: 30, shelfMaximum: true },
   checks: answer?.checks ?? [],
+  priority: answer?.priority ?? null,
+  warehouseStock: answer?.warehouseStock ?? null,
 })
 
 const path = (planId: string) => `DemandPlanning/Pushes/${encodeURIComponent(planId)}`
@@ -125,5 +132,22 @@ export const pushesApi = {
       error: answer?.error ?? '',
       plans: answer?.plans ?? [],
     }
+  },
+
+  /**
+   * One plan's measure, or null when it is not measured yet: its warehouse's measured pushes read page by page until it is
+   * found (the Measures door has no plan filter), so a plan older than the newest 200 still shows how it sold.
+   */
+  async measureOf(planId: string, warehouse: string): Promise<PushMeasure | null> {
+    let read = 0
+    for (let page = 1; page <= MEASURE_PAGES; page++) {
+      const answer = await api.get<PushMeasurePage | null>('DemandPlanning/Pushes/Measures', { warehouse, reading: '', page, pageSize: PUSH_LIST_PAGE })
+      const plans = answer?.plans ?? []
+      const found = plans.find((m) => m.pushPlanId === planId)
+      if (found) return found
+      read += plans.length
+      if (plans.length === 0 || read >= (answer?.total ?? 0)) return null
+    }
+    return null
   },
 }

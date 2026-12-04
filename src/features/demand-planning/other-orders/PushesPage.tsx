@@ -28,11 +28,11 @@ import Textarea from '@/core/ui/Textarea'
 import type { Severity } from '@/core/ui/severity'
 import { TD, TH } from '@/core/ui/sheet-table'
 import { saveBlob } from '@/core/util/download-file'
-import { fsi } from '@/core/util/bidi'
+import { formatRange, fsi } from '@/core/util/bidi'
 import { canApprovePushes, canPlanPushes, canViewPushes } from './access'
 import { REASON_MAX, stamp } from './manual'
 import PriorityLine from '@/core/demand-planning/PriorityLine'
-import { DEFAULT_PRIORITY } from '@/core/demand-planning/priority'
+import { warehousePriority } from '@/core/demand-planning/priority'
 import { PUSHES_KEY, pushesApi } from './pushes-api'
 import {
   CEILING_DEFAULT,
@@ -51,6 +51,7 @@ import {
   pushRefusalKey,
   rowResult,
   sharePercent,
+  stockAgainst,
   uploadProblems,
   type PushForm,
 } from './pushes'
@@ -70,7 +71,8 @@ const DEFAULT_COL_DEF: ColDef = {
  * chosen stores: typed, uploaded, or a rule over the matrix's clusters and regions), sees it store by store as the three
  * guards would treat it today, and asks for approval; another planner approves it, seeing first any guard turned off; each
  * store's next release draws it. A plan in progress shows how many stores are drawn; the Measured tab reads how earlier
- * pushes sold within eight weeks. When stock is short, pushes come last (the priority line).
+ * pushes sold within eight weeks. The preview and the plan name the warehouse's order between the order types when stock is
+ * short (the priority line; by default pushes come last).
  *
  * Behind `DemandPlanningPushes:03`; plan with `:01`; approve with `:02`, never the author (the doors check again).
  */
@@ -111,11 +113,12 @@ function Pushes() {
   const [tab, setTab] = useState<Tab>('plans')
   const [picked, setPicked] = useState<string | null>(null)
   const [editing, setEditing] = useState<PushPlan | null>(null)
-  const measures = useQuery({
-    queryKey: [...PUSHES_KEY, 'measures', { warehouse: '', reading: '' }],
-    queryFn: () => pushesApi.measures({ warehouse: '', reading: '' }),
-    retry: false,
-  })
+  // The plans as the list first reads them (the same read, shared): a 404 means pushes are switched off, and then there is
+  // nothing to plan — no New tab, as the Opening page hides Generate.
+  const first = { state: '', warehouse: '' }
+  const list = useQuery({ queryKey: [...PUSHES_KEY, 'list', first], queryFn: () => pushesApi.list(first), retry: false })
+  const off = list.error instanceof ApiError && list.error.statusCode === 404
+  const canNew = canPlan && !off
 
   return (
     <div className="flex flex-col gap-3" data-dp-push="">
@@ -124,7 +127,7 @@ function Pushes() {
           <Chip variant="tab" on={tab === 'plans'} onClick={() => setTab('plans')} data-dp-push-tab="plans">
             {t('push.tabs.plans')}
           </Chip>
-          {canPlan && (
+          {canNew && (
             <Chip
               variant="tab"
               on={tab === 'new'}
@@ -142,21 +145,19 @@ function Pushes() {
             {t('push.tabs.measured')}
           </Chip>
         </div>
-        <PriorityLine priority={DEFAULT_PRIORITY.join(',')} className="ms-auto" />
       </div>
 
       {tab === 'plans' && (
         <Plans
           picked={picked}
           onPick={setPicked}
-          measures={measures.data?.plans ?? []}
           onEdit={(plan) => {
             setEditing(plan)
             setTab('new')
           }}
         />
       )}
-      {tab === 'new' && canPlan && (
+      {tab === 'new' && canNew && (
         <Editor
           key={editing?.pushPlanId ?? 'new'}
           editing={editing}
@@ -178,17 +179,7 @@ function Pushes() {
 
 // ---- the plans ---------------------------------------------------------------------------------------------------------
 
-function Plans({
-  picked,
-  onPick,
-  measures,
-  onEdit,
-}: {
-  picked: string | null
-  onPick: (id: string) => void
-  measures: PushMeasure[]
-  onEdit: (plan: PushPlan) => void
-}) {
+function Plans({ picked, onPick, onEdit }: { picked: string | null; onPick: (id: string) => void; onEdit: (plan: PushPlan) => void }) {
   const { t } = useTranslation(NS)
   const [state, setState] = useState('')
   const [warehouse, setWarehouse] = useState('')
@@ -278,7 +269,7 @@ function Plans({
             </div>
           )}
           {picked ? (
-            <Detail key={picked} planId={picked} measure={measures.find((m) => m.pushPlanId === picked) ?? null} onEdit={onEdit} />
+            <Detail key={picked} planId={picked} onEdit={onEdit} />
           ) : (
             plans.length > 0 && <p className="text-sm text-muted-foreground">{t('push.list.pick')}</p>
           )}
@@ -289,7 +280,7 @@ function Plans({
 }
 
 /** One plan: who planned and approved it, the guards (and any turned off), its items, and store by store where it is. */
-function Detail({ planId, measure, onEdit }: { planId: string; measure: PushMeasure | null; onEdit: (plan: PushPlan) => void }) {
+function Detail({ planId, onEdit }: { planId: string; onEdit: (plan: PushPlan) => void }) {
   const { t } = useTranslation(NS)
   const refusal = useRefusal()
   const permissions = usePermissions()
@@ -297,6 +288,15 @@ function Detail({ planId, measure, onEdit }: { planId: string; measure: PushMeas
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const one = useQuery({ queryKey: [...PUSHES_KEY, 'one', planId], queryFn: () => pushesApi.one(planId), retry: false })
+  // How it sold: its own measure, read from its warehouse's measured pushes until found (not only the newest 200).
+  const drawnAny = (one.data?.drawnStores ?? 0) > 0
+  const measured = useQuery({
+    queryKey: [...PUSHES_KEY, 'measure-of', planId],
+    queryFn: () => pushesApi.measureOf(planId, one.data?.warehouse ?? ''),
+    retry: false,
+    enabled: drawnAny,
+  })
+  const measure = measured.data ?? null
   const write = useMutation({
     mutationFn: (run: () => Promise<PushPlan>) => run(),
     onSuccess: (plan) => {
@@ -328,6 +328,23 @@ function Detail({ planId, measure, onEdit }: { planId: string; measure: PushMeas
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border p-3" data-dp-push-plan={p.pushPlanId}>
+      {/* A guard turned off is read before Approve: above the row that holds it. */}
+      {off.length > 0 ? (
+        <div className="flex items-start gap-2 rounded-md border border-attention-border bg-attention-050 p-2.5 text-sm text-attention-800" data-dp-push-guards-off={off.join(',')}>
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            {t('push.detail.guardsOff', { guards: off.map((g) => t(`push.guard.${g}`, { defaultValue: g })).join(t('push.detail.and')) })}
+            {p.guards?.skipAboveCover && ` ${t('push.detail.ceiling', { days: fsi(String(p.guards.coverCeilingDays)) })}`}
+            {can.approve && ` ${t('push.detail.guardsOffApprove')}`}
+          </span>
+        </div>
+      ) : (
+        p.guards && (
+          <p className="text-xs text-muted-foreground" data-dp-push-guards-on="">
+            {t('push.detail.guardsOn', { days: fsi(String(p.guards.coverCeilingDays)) })}
+          </p>
+        )
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-sm font-semibold">
           <bdi>{p.name}</bdi>
@@ -402,27 +419,19 @@ function Detail({ planId, measure, onEdit }: { planId: string; measure: PushMeas
         })}
       </p>
 
-      {off.length > 0 ? (
-        <div className="flex items-start gap-2 rounded-md border border-warning-300 bg-warning-050 p-2.5 text-sm text-warning-800" data-dp-push-guards-off={off.join(',')}>
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>
-            {t('push.detail.guardsOff', { guards: off.map((g) => t(`push.guard.${g}`, { defaultValue: g })).join(t('push.detail.and')) })}
-            {p.guards?.skipAboveCover && ` ${t('push.detail.ceiling', { days: fsi(String(p.guards.coverCeilingDays)) })}`}
-            {can.approve && ` ${t('push.detail.guardsOffApprove')}`}
-          </span>
-        </div>
-      ) : (
-        p.guards && (
-          <p className="text-xs text-muted-foreground" data-dp-push-guards-on="">
-            {t('push.detail.guardsOn', { days: fsi(String(p.guards.coverCeilingDays)) })}
-          </p>
-        )
-      )}
-      {measure && measure.reading && (
+      <PriorityLine priority={warehousePriority(p)} />
+      {measure && measure.reading ? (
         <p className="text-sm" data-dp-push-measure={measure.reading}>
           {t('push.detail.measure', { share: fsi(sharePercent(measure.share)), sold: fsi(n(measure.unitsSold)), sent: fsi(n(measure.unitsSent)) })}{' '}
           <StatusBadge sev={readingSeverity(measure.reading)}>{t(`push.reading.${measure.reading}`, { defaultValue: measure.reading })}</StatusBadge>
         </p>
+      ) : (
+        p.state === 'Drawn' &&
+        measured.isSuccess && (
+          <p className="text-xs text-muted-foreground" data-dp-push-measure="none">
+            {t('push.detail.notMeasured')}
+          </p>
+        )
       )}
 
       {write.isError && (
@@ -575,9 +584,12 @@ function Editor({ editing, onSaved, onClose }: { editing: PushPlan | null; onSav
   const bodyText = block === null ? JSON.stringify(planBody(form)) : ''
   const matrix = useQuery({ queryKey: [...PUSHES_KEY, 'matrix'], queryFn: () => pushesApi.matrix(), retry: false, enabled: form.basis === 'Rule' })
 
+  // The body travels as the mutation's variables: the answer is kept with the form as it was SENT, never as the render it
+  // lands in (TanStack swaps a running mutation's callbacks for the latest render's), so an edit made while it was checked
+  // marks the preview stale.
   const preview = useMutation({
-    mutationFn: () => pushesApi.resolve(planBody(form)),
-    onSuccess: (answer) => setPreviewed({ body: bodyText, answer }),
+    mutationFn: (sent: string) => pushesApi.resolve(JSON.parse(sent) as ReturnType<typeof planBody>),
+    onSuccess: (answer, sent) => setPreviewed({ body: sent, answer }),
   })
   const upload = useMutation({
     mutationFn: (file: File) => pushesApi.upload(file),
@@ -806,7 +818,7 @@ function Editor({ editing, onSaved, onClose }: { editing: PushPlan | null; onSav
             </Field>
           )}
           {off.length > 0 && (
-            <p className="flex items-start gap-1.5 text-xs text-warning-800" data-dp-push-form-off={off.join(',')}>
+            <p className="flex items-start gap-1.5 text-xs text-attention-800" data-dp-push-form-off={off.join(',')}>
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
               {t('push.editor.offHint')}
             </p>
@@ -828,7 +840,7 @@ function Editor({ editing, onSaved, onClose }: { editing: PushPlan | null; onSav
               {t(`push.block.${block}`, { max: NAME_MAX, min: CEILING_MIN, ceilingMax: CEILING_MAX, reasonMax: REASON_MAX })}
             </span>
           )}
-          <Button variant="secondary" className="ms-auto" onClick={() => preview.mutate()} disabled={block !== null || preview.isPending} data-dp-push-preview="">
+          <Button variant="secondary" className="ms-auto" onClick={() => preview.mutate(bodyText)} disabled={block !== null || preview.isPending} data-dp-push-preview="">
             {preview.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
             {t('push.editor.preview')}
           </Button>
@@ -869,6 +881,9 @@ function Preview({ answer, stale }: { answer: PushResolution; stale: boolean }) 
   const { t } = useTranslation(NS)
   const rows = previewRows(answer)
   const totals = previewTotals(rows)
+  // Units against the warehouse's stock, item by item, where the server read it; else the tile compares with units planned.
+  const against = stockAgainst(rows, answer.warehouseStock)
+  const short = against?.filter((a) => a.short > 0) ?? []
   // The result first after the store and item: the pane is narrower than the row, and the reader comes for the verdict.
   const columns = useMemo<ColDef<PushCheck>[]>(
     () => [
@@ -910,7 +925,7 @@ function Preview({ answer, stale }: { answer: PushResolution; stale: boolean }) 
   return (
     <div className="flex flex-col gap-3" data-dp-push-preview-rows={rows.length}>
       {stale && (
-        <p className="rounded-md border border-warning-300 bg-warning-050 p-2 text-xs text-warning-800" data-dp-push-stale="">
+        <p className="rounded-md border border-attention-border bg-attention-050 p-2 text-xs text-attention-800" data-dp-push-stale="">
           {t('push.preview.stale')}
         </p>
       )}
@@ -920,6 +935,43 @@ function Preview({ answer, stale }: { answer: PushResolution; stale: boolean }) 
         <Tile value={totals.skipped} label={t('push.preview.skipped')} data="skipped" />
         <Tile value={totals.units} label={t('push.preview.units', { planned: fsi(n(totals.planned)) })} data="units" />
       </div>
+      <PriorityLine priority={warehousePriority(answer)} />
+      {against && against.length > 0 && (
+        <div className="flex flex-col gap-1.5" data-dp-push-stock={short.length > 0 ? 'short' : 'enough'}>
+          {short.length > 0 && (
+            <p className="flex items-start gap-1.5 text-xs text-attention-800" data-dp-push-stock-short={short.map((a) => a.item).join(',')}>
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t('push.preview.stockShort', { n: fsi(String(short.length)) })}
+            </p>
+          )}
+          <div className="max-h-40 overflow-auto rounded-md border border-border">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
+                <tr>
+                  <th className={TH}>{t('push.col.item')}</th>
+                  <th className={TH}>{t('push.preview.toSend')}</th>
+                  <th className={TH}>{t('push.preview.warehouseStock')}</th>
+                  <th className={TH}>{t('push.preview.short')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {against.map((a) => (
+                  <tr key={a.item} className="border-t border-border" data-dp-push-stock-item={a.item}>
+                    <td className={TD}>
+                      <Ltr>{a.item}</Ltr>
+                    </td>
+                    <td className={TD}>
+                      <Ltr>{n(a.units)}</Ltr>
+                    </td>
+                    <td className={TD}>{a.stock === null ? t('push.preview.stockUnknown') : <Ltr>{n(a.stock)}</Ltr>}</td>
+                    <td className={`${TD} ${a.short > 0 ? 'font-semibold text-attention-800' : ''}`}>{a.short > 0 ? <Ltr>{n(a.short)}</Ltr> : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       {totals.reduced > 0 && (
         <p className="text-xs text-muted-foreground" data-dp-push-reduced={totals.reduced}>
           {t('push.preview.reduced', { n: fsi(String(totals.reduced)) })}
@@ -971,7 +1023,7 @@ function Measured() {
         colId: 'window',
         headerName: t('push.measured.col.window'),
         width: 190,
-        valueGetter: (p) => (p.data ? `${stamp(p.data.measureFrom).slice(0, 10)} – ${stamp(p.data.measureTo).slice(0, 10)}` : ''),
+        valueGetter: (p) => (p.data ? formatRange(stamp(p.data.measureFrom).slice(0, 10), stamp(p.data.measureTo).slice(0, 10)) : ''),
       },
       { field: 'stores', headerName: t('push.measured.col.stores'), width: 90, type: 'numericColumn' },
       { field: 'unitsSent', headerName: t('push.measured.col.sent'), width: 110, type: 'numericColumn', valueFormatter: (p) => n(Number(p.value)) },

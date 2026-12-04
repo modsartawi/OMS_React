@@ -350,6 +350,75 @@
       "theirs": "Theirs",
       "reason": "Our reason",
       "sap": "SAP orders"
+    },
+    "masters": {
+      "title": "On the new masters",
+      "hint": "The lines whose quantity differs between the desktop's masters and the new ones, each with the rule that made the difference, and the lines the excluded list would remove with the warehouse's stock.",
+      "mode": "Masters: {{mode}}",
+      "modes": {
+        "off": "off",
+        "trial": "trial",
+        "on": "on"
+      },
+      "count": "Differences: {{count}}",
+      "failedStores": "Stores whose rules could not be read: {{count}}",
+      "none": "No difference: the new masters order what the desktop's do.",
+      "run": "Run",
+      "runOption": "Started {{time}}, order {{order}}",
+      "noRun": "This warehouse had no run that day.",
+      "loading": "Reading the differences…",
+      "failedTitle": "The differences could not be read",
+      "failed": "Try again in a moment.",
+      "store": "Store",
+      "show": "Show",
+      "shows": {
+        "all": "Every difference",
+        "rule": "Made by a rule",
+        "excludedList": "The excluded list would remove",
+        "failed": "Stores that failed"
+      },
+      "shown": "Showing {{shown}} of {{total}}",
+      "export": "Export to Excel",
+      "exportFailed": "The export could not be made.",
+      "sheet": "Differences",
+      "yes": "Yes",
+      "col": {
+        "store": "Store",
+        "item": "Item",
+        "description": "Description",
+        "desktop": "Desktop",
+        "masters": "New masters",
+        "rule": "Rule",
+        "ruleId": "Rule id",
+        "request": "Request",
+        "excludedList": "Excluded list",
+        "stock": "Warehouse stock",
+        "note": "Note"
+      },
+      "rule": {
+        "CoverDays": "Cover days",
+        "MinCover": "Minimum cover days",
+        "LeadTime": "Lead time",
+        "SafetyDays": "Safety days",
+        "PackSize": "Pack",
+        "Rounding": "Rounding to packs",
+        "ZeroStockRounding": "Rounding when out of stock",
+        "HistoryDays": "Days of sales averaged",
+        "HistoryDaysLastYear": "Days of last year's sales",
+        "Block": "Block",
+        "Uplift": "Uplift",
+        "List": "Item list exception",
+        "matrix": "Item list (the matrix)",
+        "failed": "Rules could not be read",
+        "excluded-list": "Excluded list",
+        "none": "No rule"
+      },
+      "request": {
+        "loading": "Finding…",
+        "imported": "Imported, no request",
+        "notFound": "Not found",
+        "failed": "Could not be read"
+      }
     }
   },
   "supply": {

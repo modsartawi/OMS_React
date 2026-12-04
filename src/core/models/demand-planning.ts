@@ -104,8 +104,14 @@ export interface RunOrderLine {
   openOrderQty?: number
   /** oms 1024: today's quantity, nothing on the way counted. */
   desktopQuantity?: number
-  /** oms 1024: the quantity with `openOrderQty` subtracted, rounded to packs after. */
+  /** oms 1024: the quantity with `openOrderQty` (and, BackOffice 4751, `transferQty`) subtracted, rounded to packs after. */
   reducedQuantity?: number
+  /** oms 1040 (BackOffice 4751): what approved store transfers have on their way to the store (0 when Off or none). */
+  transferQty?: number
+  /** oms 1040: the giving store code(s), comma-separated; '' when none. */
+  transferFrom?: string
+  /** oms 1040: the trip id(s) bringing it, comma-separated; '' when none. */
+  transferTrips?: string
 }
 
 /** `GET DemandPlanning/Runs/{runId}/Order/{store}?page=&pageSize=`. */

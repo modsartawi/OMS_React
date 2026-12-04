@@ -8,17 +8,14 @@
  * - Every transfers route is absent (404) unless `DemandPlanning:Transfers` is `X` (and the area's own switch): a 404 is
  *   "switched off", and the page draws nothing for it, not an error.
  */
-import { ApiError } from "@/core/api";
-import type { Permissions } from "@/core/permissions";
+import { ApiError } from '@/core/api'
+import type { Permissions } from '@/core/permissions'
 
 /** `DemandPlanningTransfers:01` — the transfers view (the Proposals page, the giving store beside an owed line). */
-export const canViewTransfers = (p: Permissions): boolean =>
-  p.has("DemandPlanningTransfers:01");
+export const canViewTransfers = (p: Permissions): boolean => p.has('DemandPlanningTransfers:01')
 
 /** `DemandPlanningTransfers:02` — approve or refuse a trip (oms 1039). */
-export const canApproveTransfers = (p: Permissions): boolean =>
-  p.has("DemandPlanningTransfers:02");
+export const canApproveTransfers = (p: Permissions): boolean => p.has('DemandPlanningTransfers:02')
 
 /** The route is not mapped: the transfers switch is off. */
-export const transfersAbsent = (err: unknown): boolean =>
-  err instanceof ApiError && err.statusCode === 404;
+export const transfersAbsent = (err: unknown): boolean => err instanceof ApiError && err.statusCode === 404

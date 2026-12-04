@@ -535,5 +535,10 @@
     "sameCity": "same city",
     "sameRegion": "same region",
     "failed": "The stores that can give these lines could not be read."
+  },
+  "orderTransfers": {
+    "col": "From another store",
+    "colHint": "What approved store transfers have on their way to this store, and the store each comes from. It is counted as on its way, so the warehouse does not send it again.",
+    "from": "from store"
   }
 }

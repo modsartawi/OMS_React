@@ -1685,3 +1685,10 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1018](1018-demand-planning-a-planner-starts-a-run-and-watches-it-finish.md) — Demand planning: a planner starts a run and watches it finish · **open** · blocked by: BackOffice 4703
 - [1019](1019-demand-planning-a-run-s-order-is-reviewed-by-store-and-exported.md) — Demand planning: a run's order is reviewed by store and exported · **open** · blocked by: BackOffice 4704
 - [1020](1020-demand-planning-the-release-its-removed-lines-unmet-demand-and-the-side-by-side-comparison.md) — Demand planning: the release, its removed lines, unmet demand and the side-by-side comparison · **open** · blocked by: BackOffice 4706, BackOffice 4709, BackOffice 4710
+
+## Demand planning: supply ahead (BackOffice spec 4714, 2026-12-04)
+
+- [1021](1021-demand-planning-unmet-demand-shows-where-a-sent-line-stopped-and-when-it-is-expected.md) — Demand planning: unmet demand shows where a sent line stopped, and when it is expected · **open** · blocked by: BackOffice 4720, 4723
+- [1022](1022-demand-planning-each-supplier-s-real-lead-time-and-what-is-on-its-way-to-a-warehouse.md) — Demand planning: each supplier's real lead time, and what is on its way to a warehouse · **open** · blocked by: BackOffice 4718, 4719
+- [1023](1023-demand-planning-a-warehouse-s-projected-stock-and-the-shortage-list.md) — Demand planning: a warehouse's projected stock, and the shortage list · **open** · blocked by: BackOffice 4722, 4724
+- [1024](1024-demand-planning-an-order-line-shows-the-quantity-already-ordered-and-not-yet-issued.md) — Demand planning: an order line shows the quantity already ordered and not yet issued · **open** · blocked by: BackOffice 4721

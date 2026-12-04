@@ -613,6 +613,22 @@ export const MENU: ShellMenuItem[] = [
           },
         ],
       },
+      {
+        // Masters (BackOffice spec 4715): the rules the run reads, each changed by a change request another person approves.
+        labelKey: 'demand-planning-runs:menu.masters',
+        icon: ListTree,
+        routerLink: '/demand-planning/blocks',
+        items: [
+          {
+            // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): each with a place, a period and a reason.
+            labelKey: 'demand-planning-runs:menu.blocks',
+            icon: Ban,
+            routerLink: '/demand-planning/blocks',
+            activePrefix: '/demand-planning/blocks',
+            requires: canOpenDemandPlanning,
+          },
+        ],
+      },
     ],
   },
   {

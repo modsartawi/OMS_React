@@ -10,7 +10,9 @@
     "today": "Today",
     "order": "Order",
     "supply": "Supply",
-    "why": "Why this quantity"
+    "why": "Why this quantity",
+    "masters": "Masters",
+    "blocks": "Blocks and uplifts"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -714,6 +716,117 @@
       "document": "SAP document {{document}}",
       "delivery": "Delivery",
       "notCarried": "The quantities issued and received, what is still owed and its expected date are not on the server yet."
+    }
+  },
+  "blocks": {
+    "title": "Blocks and uplifts",
+    "subtitle": "What may not be ordered, and what is ordered more of: each with a place, a period and a reason. A change is a request another person approves.",
+    "loading": "Loading the rules…",
+    "off": "Blocks and uplifts are not switched on on this server.",
+    "failedTitle": "The rules could not be read",
+    "failed": "The server did not answer.",
+    "empty": "No rule on this list.",
+    "tabsLabel": "Lists of blocks and uplifts",
+    "waitingNote": "Rules waiting approval are not in force: they apply only once another person approves their request.",
+    "capped": "Only the first {{top}} uplifts in force are shown.",
+    "request": "Request {{id}}",
+    "tab": {
+      "inForce": "In force",
+      "ending": "Ending this week",
+      "review": "To review"
+    },
+    "hint": {
+      "inForce": "The rules in force today, and the ones waiting approval.",
+      "ending": "Blocks and uplifts whose last day is in the next seven days, today included.",
+      "review": "Blocks with no end date, in force 90 days or more, the oldest first."
+    },
+    "kind": {
+      "Block": "Block",
+      "Uplift": "Uplift"
+    },
+    "kinds": {
+      "Block": "Blocks",
+      "Uplift": "Uplifts"
+    },
+    "filter": {
+      "store": "Store",
+      "item": "Item",
+      "apply": "Filter",
+      "clear": "Clear"
+    },
+    "col": {
+      "kind": "Kind",
+      "what": "What",
+      "where": "Where",
+      "from": "From",
+      "to": "To",
+      "raise": "Raise",
+      "reason": "Reason",
+      "state": "State",
+      "request": "Request"
+    },
+    "state": {
+      "inForce": "In force",
+      "ending": "Ends in {{days}} days",
+      "endsToday": "Ends today",
+      "endsTomorrow": "Ends tomorrow",
+      "review": "To review",
+      "waiting": "Waiting approval"
+    },
+    "value": {
+      "always": "Since always",
+      "noEnd": "No end",
+      "percent": "{{value}} %"
+    },
+    "origin": {
+      "imported": "Imported from the desktop",
+      "request": "Proposed on the web"
+    },
+    "storeScope": {
+      "store": "A store",
+      "cluster": "A cluster",
+      "warehouse": "A warehouse's stores",
+      "all": "All stores"
+    },
+    "itemScope": {
+      "item": "An item",
+      "category": "A category",
+      "supplier": "A supplier's items"
+    },
+    "form": {
+      "title": "New block or uplift",
+      "open": "New block or uplift",
+      "cancel": "Cancel",
+      "kind": "Kind",
+      "what": "What",
+      "whatKey": "Item, category or supplier number",
+      "where": "Where",
+      "whereKey": "Store, cluster or warehouse",
+      "from": "From",
+      "to": "To",
+      "toHintBlock": "Leave empty for a block with no end.",
+      "toHintUplift": "An uplift always ends.",
+      "percent": "Raise, %",
+      "reason": "Reason",
+      "submit": "Propose",
+      "sending": "Proposing…",
+      "sent": "Request {{id}} proposed. Nothing is in force until another person approves it.",
+      "failedTitle": "The change was not proposed",
+      "failed": "The server did not answer.",
+      "noGrant": "Proposing a block or uplift needs the propose grant.",
+      "nothingInForce": "Submitting creates a change request; nothing is in force until another person approves it.",
+      "error": {
+        "itemKey": "Name the item, the category or the supplier.",
+        "storeKey": "Name the store, the cluster (its number) or the warehouse.",
+        "from": "Give the first day.",
+        "to": "An uplift needs an end date, on or after the first day.",
+        "percent": "An uplift needs a percentage above zero.",
+        "reason": "Give a reason."
+      },
+      "approver": {
+        "lead": "Approved by the planner's lead ({{stores}} stores).",
+        "category": "Approved by the category manager ({{stores}} stores)."
+      }
     }
   }
 }

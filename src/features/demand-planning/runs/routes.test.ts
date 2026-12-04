@@ -37,6 +37,11 @@ describe('demand planning routes', () => {
     expect(typeof leaf('/demand-planning/why')?.route.lazy).toBe('function')
   })
 
+  it('Blocks and uplifts answers at /demand-planning/blocks (oms 1031)', () => {
+    expect(leaf('/demand-planning/blocks')?.route.path).toBe('blocks')
+    expect(typeof leaf('/demand-planning/blocks')?.route.lazy).toBe('function')
+  })
+
   it('a run id is read back whole', () => {
     expect(leaf('/demand-planning/runs/01JABC/order')?.params.runId).toBe('01JABC')
   })

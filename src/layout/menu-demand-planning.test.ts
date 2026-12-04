@@ -22,20 +22,23 @@ describe('demand planning menu — grouped', () => {
       `${NS}:menu.today`,
       { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
+      { [`${NS}:menu.masters`]: [`${NS}:menu.blocks`] },
     ])
   })
 
-  // oms 1030 shows Why this quantity under Order; the Masters group still waits for oms 1031-1033.
-  it('shows nothing not built: no Masters group', () => {
+  // oms 1030 shows Why this quantity under Order; oms 1031 opens the Masters group with Blocks and uplifts. The rest of
+  // Masters (change requests, item lists, cover settings) waits for oms 1032-1033.
+  it('shows nothing not built', () => {
     const labels = JSON.stringify(shape(group.items!))
-    for (const hidden of ['menu.masters', 'menu.changeRequests', 'menu.rules', 'menu.itemLists', 'menu.cover'])
+    for (const hidden of ['menu.changeRequests', 'menu.itemLists', 'menu.cover'])
       expect(labels).not.toContain(hidden)
   })
 
   it('each sub-group header opens its first page (the rail draws a sub-group only with a link)', () => {
-    const [, order, supply] = group.items!
+    const [, order, supply, masters] = group.items!
     expect(order.routerLink).toBe('/demand-planning/runs')
     expect(supply.routerLink).toBe('/demand-planning/shortages')
+    expect(masters.routerLink).toBe('/demand-planning/blocks')
   })
 
   it('every leaf is on the view grant: without it the whole group is hidden', () => {
@@ -56,6 +59,7 @@ describe('demand planning menu — grouped', () => {
     ['/demand-planning/inbound', 'inbound'],
     ['/demand-planning/suppliers', 'suppliers'],
     ['/demand-planning/why', 'why'],
+    ['/demand-planning/blocks', 'blocks'],
   ])('%s lights its own leaf', (path, leaf) => {
     expect(markedLeaf(MENU, path)?.labelKey).toBe(`${NS}:menu.${leaf}`)
   })

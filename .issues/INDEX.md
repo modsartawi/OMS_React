@@ -1705,3 +1705,10 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · blocked by: BackOffice 4729, 4726, 4730
 - [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · blocked by: BackOffice 4730, 4731, 4734
 - [1034](1034-demand-planning-a-run-on-the-new-masters-beside-the-old-by-warehouse.md) — Demand planning: a run on the new masters beside the old, by warehouse · **open** · blocked by: BackOffice 4732, 4733
+
+## Demand planning: the other order types (BackOffice spec 4716, 2026-12-04)
+
+- [1035](1035-demand-planning-manual-orders-and-every-order-page-shows-the-order-type.md) — Demand planning: manual orders, and every order page shows the order type · **open** · blocked by: BackOffice 4738
+- [1036](1036-demand-planning-plan-a-push-see-it-store-by-store-approve-it-and-read-how-it-sold.md) — Demand planning: plan a push, see it store by store, approve it, and read how it sold · **open** · blocked by: BackOffice 4740, 4741, 4744
+- [1037](1037-demand-planning-a-new-store-s-opening-order-reviewed-and-released-in-parts.md) — Demand planning: a new store's opening order, reviewed and released in parts · **open** · blocked by: BackOffice 4742
+- [1038](1038-demand-planning-a-store-s-urgent-request-and-the-planner-s-list-of-them.md) — Demand planning: a store's urgent request, and the planner's list of them · **open** · blocked by: BackOffice 4743

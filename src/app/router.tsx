@@ -612,6 +612,11 @@ export const router = createBrowserRouter([
         path: 'demand-planning/other-orders/manual',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/ManualOrdersPage')).default }),
       },
+      // oms 1037 (BackOffice 4742): a new store's opening order, reviewed and released in parts. Behind `DemandPlanningOpening:03`.
+      {
+        path: 'demand-planning/other-orders/opening',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/OpeningOrdersPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

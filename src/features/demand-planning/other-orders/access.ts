@@ -15,3 +15,15 @@ export const canEnterOtherOrders = (p: Permissions): boolean => p.has('DemandPla
 
 /** `DemandPlanningOtherOrders:02` — approve another planner's order. */
 export const canApproveOtherOrders = (p: Permissions): boolean => p.has('DemandPlanningOtherOrders:02')
+
+// Opening orders (oms 1037, BackOffice 4742): their own controller, `DemandPlanningOpening` (roles
+// `DEMAND_PLANNING_OPENING_ENTRY`, `DEMAND_PLANNING_OPENING_APPROVER`; `Seed-DemandPlanning-Opening-Authorization.sql`).
+
+/** `DemandPlanningOpening:03` — the Opening orders leaf and the page's gate. */
+export const canViewOpening = (p: Permissions): boolean => p.has('DemandPlanningOpening:03')
+
+/** `DemandPlanningOpening:01` — generate an order, change its lines, release and cancel parts, finish it. */
+export const canEnterOpening = (p: Permissions): boolean => p.has('DemandPlanningOpening:01')
+
+/** `DemandPlanningOpening:02` — approve another planner's part. */
+export const canApproveOpening = (p: Permissions): boolean => p.has('DemandPlanningOpening:02')

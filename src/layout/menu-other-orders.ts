@@ -1,6 +1,6 @@
-import { ClipboardList, PackagePlus } from 'lucide-react'
+import { ClipboardList, PackagePlus, Store } from 'lucide-react'
 // The Other orders pages' grant (BackOffice 4738's seed, `DemandPlanningOtherOrders:03`).
-import { canViewOtherOrders } from '@/features/demand-planning/other-orders/access'
+import { canViewOpening, canViewOtherOrders } from '@/features/demand-planning/other-orders/access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -24,6 +24,14 @@ export const OTHER_ORDERS_MENU: ShellMenuItem = {
       routerLink: '/demand-planning/other-orders/manual',
       activePrefix: '/demand-planning/other-orders/manual',
       requires: canViewOtherOrders,
+    },
+    // oms 1037 · Opening orders (`/demand-planning/other-orders/opening`): a new store's first stock, released in parts.
+    {
+      labelKey: 'demand-planning-other-orders:opening.menu',
+      icon: Store,
+      routerLink: '/demand-planning/other-orders/opening',
+      activePrefix: '/demand-planning/other-orders/opening',
+      requires: canViewOpening,
     },
   ],
 }

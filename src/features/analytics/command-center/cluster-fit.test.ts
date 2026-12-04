@@ -2,7 +2,7 @@
  * oms 1013 (BackOffice spec 4672, ticket 4680): the command center pages show cluster fit and availability — the
  * scorecard's information block, the store profile's range section, the category profile's cluster and availability
  * sections, and the brief's one more sentence. Static render with the answers seeded in the query cache, in the shapes BO
- * 4680 sends (`__fixtures__/cluster-fit.ts`).
+ * 4680 sends (`__fixtures__/cluster-fit.ts`), on the phase-1 answers as the shipped server sends them (1014).
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -62,23 +62,36 @@ const render = (url: string, seed: (client: QueryClient) => void, routes?: [stri
 
 /** The home with a pharmacy's scorecard open, in `lang`. */
 const drawScorecard = (card: CcScorecard, lang: CcLang = 'en') =>
-  render(`/analytics/command-center?store=${card.storeCode}&lang=${lang}`, (client) => {
+  render(`/analytics/command-center?store=${card.store}&lang=${lang}`, (client) => {
     client.setQueryData(CC_KEYS.home(lang), mapHomeFixture(lang) as CommandCenterHome)
-    client.setQueryData(SCORECARD_KEYS.scorecard(card.storeCode, lang), card)
+    client.setQueryData(SCORECARD_KEYS.scorecard(card.store), card)
   })
+
+/**
+ * A category profile with a cluster-fit night held, as BO 4680 answers it: the cluster and availability sections stand
+ * before "not available yet", and availability leaves that list.
+ */
+const held = (profile: CcCategoryProfile, parts: Pick<CcCategoryProfile, 'clusterFit' | 'availability'>): CcCategoryProfile => {
+  const at = profile.sections.indexOf('not-available')
+  return {
+    ...profile,
+    ...parts,
+    sections: [...profile.sections.slice(0, at), 'cluster-fit', 'availability', ...profile.sections.slice(at)],
+    notAvailable: profile.notAvailable.filter((n) => n.section !== 'availability'),
+  }
+}
 
 const drawCategory = (profile: CcCategoryProfile, url = '/analytics/command-center/category/top/C07?lang=en') =>
   render(
     url,
-    (client) =>
-      client.setQueryData(categoryProfileQuery({ level: 'top', code: 'C07', scope: { kind: 'chain' }, lang: profile.lang }).queryKey, profile),
+    (client) => client.setQueryData(categoryProfileQuery({ level: 'top', code: 'C07', scope: { kind: 'chain' }, lang: 'en' }).queryKey, profile),
     [CATEGORY_PROFILE_PATTERN, () => createElement(CategoryProfilePage)],
   )
 
-const drawStore = (profile: CcStoreProfile) =>
+const drawStore = (profile: CcStoreProfile, lang: CcLang = 'en') =>
   render(
-    `/analytics/command-center/store/P166?lang=${profile.lang}`,
-    (client) => client.setQueryData(storeProfileQuery({ storeCode: 'P166', period: 'rolling4', lang: profile.lang }).queryKey, profile),
+    `/analytics/command-center/store/P166?lang=${lang}`,
+    (client) => client.setQueryData(storeProfileQuery({ storeCode: 'P166', period: 'rolling4', lang }).queryKey, profile),
     [STORE_PROFILE_PATTERN, () => createElement(StoreProfilePage)],
   )
 
@@ -92,7 +105,7 @@ const blockOf = (html: string, marker: string, tag = 'section'): string => {
 
 describe('the scorecard panel', () => {
   it("the scorecard's cluster block renders with no colour and the card's flag is unchanged", () => {
-    const plain = scorecardFixture('en')
+    const plain = scorecardFixture()
     const card: CcScorecard = { ...plain, clusterFit: scorecardClusterFit() }
     const html = drawScorecard(card)
     const block = blockOf(html, 'data-cc-cluster-fit="scorecard"')
@@ -117,32 +130,29 @@ describe('the scorecard panel', () => {
     // The card's flag is the card's: the same with the block as without it.
     expect(html).toContain('data-cc-flagged')
     expect(html.match(/data-tone="/g)).toEqual(drawScorecard(plain).match(/data-tone="/g))
-    expect(drawScorecard({ ...plain, flagged: false, clusterFit: scorecardClusterFit() })).not.toContain('data-cc-flagged')
+    expect(drawScorecard({ ...plain, isFlagged: false, clusterFit: scorecardClusterFit() })).not.toContain('data-cc-flagged')
   })
 })
 
-/** The store profile's `range` section, in this client's section shape (948), as BO 4680's range section reads. */
-const rangeSection = (lang: CcLang = 'en'): CcProfileSection => ({
+/** The store profile's `range` section as BO 4680's `RangeAsync` writes it: a labelled table, raw values, both languages. */
+const rangeSection = (): CcProfileSection => ({
   key: 'range',
-  title: lang === 'ar' ? 'ملاءمة العنقود' : 'Cluster fit',
-  state: 'ok',
-  tables: [
-    {
-      columns: [
-        { key: 'category', label: 'Matrix category', kind: 'text' },
-        { key: 'cluster', label: 'Cluster', kind: 'count' },
-        { key: 'mark', label: 'Cluster fit', kind: 'text' },
-        { key: 'moveWorth', label: 'Worth of the move (SAR, walk-in, incl. VAT)', kind: 'money' },
-        { key: 'stockDeeper', label: 'Stock graded deeper (SAR, at cost)', kind: 'money' },
-        { key: 'stockNotRanged', label: 'Stock not ranged (SAR, at cost)', kind: 'money' },
-        { key: 'walkInOnly', label: 'Note', kind: 'text' },
-      ],
-      rows: [
-        { category: { text: 'C0712 Sun care' }, cluster: { text: '3' }, mark: { text: 'Cluster narrower than its sales' }, moveWorth: { text: '96,400' }, stockDeeper: { text: '9,300' }, stockNotRanged: { text: '4,100' }, walkInOnly: { text: '' } },
-        { category: { text: 'C0301 Pain relief' }, cluster: { text: '2' }, mark: { text: 'Cluster deeper than its sales' }, moveWorth: { text: '41,700' }, stockDeeper: { text: '9,300' }, stockNotRanged: { text: '4,100' }, walkInOnly: { text: WALK_IN_ONLY } },
-      ],
-      moneyInclVat: true,
-    },
+  title: { en: 'Cluster fit', ar: 'ملاءمة العنقود' },
+  sheet: 'Cluster fit',
+  note: { en: 'As of 2026-12-02: 21 categories fit their cluster, 4 sit below it, 2 above it, 4 have too few days.', ar: 'حتى 2026-12-02: 21 فئة ملائمة لعنقودها.' },
+  notAvailable: false,
+  columns: [
+    { key: 'category', label: { en: 'Matrix category', ar: 'فئة المصفوفة' }, unit: 'text' },
+    { key: 'cluster', label: { en: 'Cluster', ar: 'عنقود الفرع' }, unit: 'count' },
+    { key: 'mark', label: { en: 'Cluster fit', ar: 'ملاءمة العنقود' }, unit: 'text' },
+    { key: 'moveWorth', label: { en: 'Worth of the move (SAR, walk-in, incl. VAT)', ar: 'قيمة النقل (ريال، مبيعات الحضور، شاملة الضريبة)' }, unit: 'sar' },
+    { key: 'stockDeeper', label: { en: 'Stock graded deeper (SAR, at cost)', ar: 'مخزون بدرجة أعمق (ريال، بالتكلفة)' }, unit: 'sar' },
+    { key: 'stockNotRanged', label: { en: 'Stock not ranged (SAR, at cost)', ar: 'مخزون غير مدرج (ريال، بالتكلفة)' }, unit: 'sar' },
+    { key: 'walkInOnly', label: { en: 'Note', ar: 'ملاحظة' }, unit: 'text' },
+  ],
+  rows: [
+    { category: 'C0712 Sun care', cluster: 3, mark: 'Cluster narrower than its sales / عنقوده أضيق من مبيعاته', moveWorth: 96400, stockDeeper: 9300, stockNotRanged: 4100, walkInOnly: '' },
+    { category: 'C0301 Pain relief', cluster: 2, mark: 'Cluster deeper than its sales / عنقوده أعمق من مبيعاته', moveWorth: 41700, stockDeeper: 9300, stockNotRanged: 4100, walkInOnly: WALK_IN_ONLY },
   ],
 })
 
@@ -150,7 +160,7 @@ describe('not available this morning', () => {
   it('a `not-available` status shows the sentence and the last good date, no figures', () => {
     const sentence = notAvailable().message!.en
     // The scorecard's block.
-    const card = drawScorecard({ ...scorecardFixture('en'), clusterFit: scorecardClusterFitNotAvailable() })
+    const card = drawScorecard({ ...scorecardFixture(), clusterFit: scorecardClusterFitNotAvailable() })
     const block = blockOf(card, 'data-cc-cluster-fit="scorecard"')
     expect(block).toContain(sentence)
     expect(block).toContain('2026-11-30')
@@ -160,7 +170,8 @@ describe('not available this morning', () => {
 
     // The store profile's range section: the server's sentence in place of its table.
     const store = storeFixture()
-    const staleRange: CcProfileSection = { ...rangeSection(), state: 'not-available', reason: sentence, lastGood: '2026-11-30', tables: [] }
+    // BO 4680 sends it flagged not available, its note the status sentence (which names the last good day), and no table.
+    const staleRange: CcProfileSection = { ...rangeSection(), notAvailable: true, note: notAvailable().message!, columns: [], rows: [] }
     const profile = drawStore({ ...store, sections: [...store.sections, staleRange] })
     const range = blockOf(profile, 'data-cc-profile-section="range"')
     expect(range).toContain(sentence)
@@ -169,11 +180,12 @@ describe('not available this morning', () => {
     expect(range).not.toContain('Not available yet')
 
     // The category profile's two sections.
-    const category = drawCategory({
-      ...categoryFixture(),
-      clusterFit: categoryClusterFit({ status: notAvailable(), counts: null, categories: [], brokenSteps: [], lines: [] }),
-      availability: categoryAvailability({ status: notAvailable(), category: null, chain: null, region: null }),
-    })
+    const category = drawCategory(
+      held(categoryFixture(), {
+        clusterFit: categoryClusterFit({ status: notAvailable(), counts: null, categories: [], brokenSteps: [], lines: [] }),
+        availability: categoryAvailability({ status: notAvailable(), category: null, chain: null, region: null }),
+      }),
+    )
     for (const key of ['category-cluster', 'availability']) {
       const section = blockOf(category, `data-cc-cluster-fit="${key}"`)
       expect(section, key).toContain(sentence)
@@ -185,7 +197,7 @@ describe('not available this morning', () => {
   })
 
   it('a restricted reader sees the server’s sentence where the chain-wide figures are withheld', () => {
-    const html = drawCategory({ ...categoryFixture(), clusterFit: categoryClusterFit({ counts: null }), availability: restrictedAvailability() })
+    const html = drawCategory(held(categoryFixture(), { clusterFit: categoryClusterFit({ counts: null }), availability: restrictedAvailability() }))
     const availability = blockOf(html, 'data-cc-cluster-fit="availability"')
     expect(availability).toContain('it is not shown to a reader restricted to their stores')
     expect(availability).not.toContain('data-cc-availability-figure')
@@ -198,7 +210,7 @@ describe('not available this morning', () => {
 
 describe('the category profile', () => {
   it('lists a broken step once and shows availability with its five causes', () => {
-    const html = drawCategory({ ...categoryFixture(), clusterFit: categoryClusterFit(), availability: categoryAvailability() })
+    const html = drawCategory(held(categoryFixture(), { clusterFit: categoryClusterFit(), availability: categoryAvailability() }))
     const cluster = blockOf(html, 'data-cc-cluster-fit="category-cluster"')
     // The counts, the matrix categories, the lines (each pharmacy a link to its store profile).
     expect(cluster).toContain('data-cc-counts')
@@ -232,14 +244,14 @@ describe('the category profile', () => {
     // The region in view shows its figure; availability has left the "not available yet" list, the other three stay.
     expect(availability).toContain('data-cc-availability-figure="region"')
     expect(html).not.toContain('data-cc-profile-section="availability"')
-    for (const key of ['margin', 'priceIndex', 'privateLabel']) expect(html).toContain(`data-cc-profile-section="${key}"`)
+    for (const key of ['margin', 'price-index', 'private-label']) expect(html).toContain(`data-cc-profile-section="${key}"`)
     // Both sections stand before the "not available yet" ones.
     expect(html.indexOf('data-cc-cluster-fit="availability"')).toBeLessThan(html.indexOf('data-cc-profile-section="margin"'))
   })
 
   it('the cluster and availability sections speak Arabic under ?lang=ar', () => {
     const html = drawCategory(
-      { ...categoryFixture({ lang: 'ar' }), clusterFit: categoryClusterFit(), availability: categoryAvailability() },
+      held(categoryFixture(), { clusterFit: categoryClusterFit(), availability: categoryAvailability() }),
       '/analytics/command-center/category/top/C07?lang=ar',
     )
     const cluster = blockOf(html, 'data-cc-cluster-fit="category-cluster"')
@@ -253,14 +265,14 @@ describe('the category profile', () => {
 describe('pharma rows', () => {
   it('a pharma line shows the walk-in-only mark', () => {
     // The scorecard: the pharma line carries the mark, the other line does not.
-    const card = blockOf(drawScorecard({ ...scorecardFixture('en'), clusterFit: scorecardClusterFit() }), 'data-cc-cluster-fit="scorecard"')
+    const card = blockOf(drawScorecard({ ...scorecardFixture(), clusterFit: scorecardClusterFit() }), 'data-cc-cluster-fit="scorecard"')
     const lineOf = (html: string, id: string) => blockOf(html, `data-cc-line="${id}"`, 'li')
     expect(lineOf(card, 'cf-P166-C0301')).toContain('data-cc-walk-in-only')
     expect(lineOf(card, 'cf-P166-C0301')).toContain('Walk-in sales only')
     expect(lineOf(card, 'cf-P166-C0712')).not.toContain('data-cc-walk-in-only')
 
     // The category profile: the pharma category, its broken step and its line; none on the others.
-    const cluster = blockOf(drawCategory({ ...categoryFixture(), clusterFit: categoryClusterFit() }), 'data-cc-cluster-fit="category-cluster"')
+    const cluster = blockOf(drawCategory(held(categoryFixture(), { clusterFit: categoryClusterFit(), availability: null })), 'data-cc-cluster-fit="category-cluster"')
     expect(blockOf(cluster, 'data-cc-category="C0301"', 'li')).toContain('data-cc-walk-in-only')
     expect(blockOf(cluster, 'data-cc-category="C0712"', 'li')).not.toContain('data-cc-walk-in-only')
     expect(blockOf(cluster, 'data-cc-broken-step="C0301|1|2"', 'li')).toContain('data-cc-walk-in-only')
@@ -268,7 +280,7 @@ describe('pharma rows', () => {
     expect(lineOf(cluster, 'cf-P166-C0301')).toContain('data-cc-walk-in-only')
 
     // In Arabic the mark is the page's Arabic word, the server's sentence on hover.
-    const ar = blockOf(drawScorecard({ ...scorecardFixture('ar'), clusterFit: scorecardClusterFit() }, 'ar'), 'data-cc-cluster-fit="scorecard"')
+    const ar = blockOf(drawScorecard({ ...scorecardFixture(), clusterFit: scorecardClusterFit() }, 'ar'), 'data-cc-cluster-fit="scorecard"')
     expect(lineOf(ar, 'cf-P166-C0301')).toContain('مبيعات الحضور فقط')
 
     // The store profile's range section: the server's walk-in note in its row.
@@ -283,7 +295,7 @@ describe('pharma rows', () => {
 describe('no cluster-fit night', () => {
   it('with `clusterFit: null` every page renders as before', () => {
     // The scorecard: byte-identical with the block null, absent, or in state `none`.
-    const plain = scorecardFixture('en')
+    const plain = scorecardFixture()
     const before = drawScorecard(plain)
     expect(before).not.toContain('data-cc-cluster-fit')
     expect(drawScorecard({ ...plain, clusterFit: null })).toBe(before)
@@ -318,12 +330,12 @@ describe('the brief', () => {
       brief: {
         ...brief,
         sections: brief.sections.map((s) =>
-          s.key === 'products' ? { ...s, state: 'ok', reason: undefined, lastGoodDate: null, summary: 'Stock is healthy.', notes: [sentence] } : s,
+          s.key === 'products-and-stock' ? { ...s, state: 'ok', lastGoodNight: null, summary: 'Stock is healthy.', notes: [sentence] } : s,
         ),
       },
     }
     const html = drawHome(withNote)
-    const at = html.indexOf('data-cc-section="products"')
+    const at = html.indexOf('data-cc-section="products-and-stock"')
     const products = html.slice(at, html.indexOf('data-cc-section="', at + 1))
     expect(products).toContain('data-cc-notes')
     expect(products).toContain(sentence)

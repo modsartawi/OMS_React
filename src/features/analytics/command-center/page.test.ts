@@ -2,7 +2,7 @@
  * oms 946 (BackOffice spec 4165): the command center home — the morning brief, the status line and the language switch,
  * behind the analytics view grant and the server's `CommandCenter:Home` switch (read off the one permissions answer as
  * `commandCenterOn`, decisions §2). The page is rendered as static markup with the permissions answer and the home
- * answer seeded in the query cache (BO 4176 is unbuilt: the answer is the fixture's).
+ * answer seeded in the query cache — the answer in the shape the shipped server sends (1014, `__fixtures__/home.ts`).
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -58,22 +58,25 @@ const sectionOf = (html: string, key: string): string => {
 describe('the command center home', () => {
   it('the open sections render and the four others are folded with their summaries', () => {
     const html = drawPage()
-    for (const key of ['headline', 'changed', 'risks', 'opportunities']) expect(sectionOf(html, key)).toContain('data-cc-folded="false"')
-    // The headline with its four figures, as the server wrote them.
+    // The server says which sections stand open (`open`), and titles them in the asked language.
+    for (const key of ['headline', 'what-changed', 'top-risks', 'top-opportunities']) expect(sectionOf(html, key)).toContain('data-cc-folded="false"')
+    expect(sectionOf(html, 'what-changed')).toContain('What changed overnight')
+    // The headline: the model's paragraph the server kept (`brief.headline`), not the fixed sentence beside it.
     const headline = sectionOf(html, 'headline')
-    for (const figure of ['SAR 12.4 m', '182,340', 'SAR 68.10', '9,812', "Yesterday&#x27;s sales"]) expect(headline).toContain(figure)
-    // Every line: its sentence and its SAR figure as sent; a pharmacy code and a category name are links.
-    const changed = sectionOf(html, 'changed')
+    expect(headline).toContain('Yesterday the chain sold SAR 12,400,000 from 182,340 receipts')
+    expect(headline).not.toContain('4-week basket SAR 68.10')
+    // Every line: its sentence as sent and its SAR figure; the pharmacy code or category name it links to is the link.
+    const changed = sectionOf(html, 'what-changed')
     expect(changed).toContain('is newly flagged: sales growth is 9 points under its peers.')
-    expect(changed).toContain('SAR 1.2 m')
-    expect(changed).toContain('href="/analytics/command-center?store=P166&amp;lang=en"')
-    expect(changed).toContain('href="/analytics/command-center/category/top/C07?lang=en"')
+    expect(changed).toContain('SAR 1,240,000')
+    expect(changed).toMatch(/href="\/analytics\/command-center\?store=P166&amp;lang=en"[^>]*><bdi dir="ltr">P166<\/bdi><\/a>/)
+    expect(changed).toMatch(/href="\/analytics\/command-center\/category\/top\/Skin%20care\?lang=en"[^>]*><bdi>Skin care<\/bdi><\/a>/)
     expect(html).toContain('More in today&#x27;s brief')
     const folded = [
-      ['slipped', '3 pharmacies slipped, 2 improved.'],
+      ['slipped-and-improved', '3 pharmacies slipped, 2 improved.'],
       ['categories', '2 categories moved share by 0.4 points or more.'],
-      ['omni', 'Delivery orders rose 6% on last week.'],
-      ['products', 'Not available this morning'],
+      ['omni-channel', 'Delivery orders rose 6% on last week.'],
+      ['products-and-stock', 'Not available this morning'],
     ]
     for (const [key, summary] of folded) {
       const section = sectionOf(html, key)
@@ -84,17 +87,17 @@ describe('the command center home', () => {
     }
     // The four folded sections come after "More in today's brief", the open ones before it.
     const more = html.indexOf('More in today&#x27;s brief')
-    expect(html.indexOf('data-cc-section="opportunities"')).toBeLessThan(more)
-    expect(html.indexOf('data-cc-section="slipped"')).toBeGreaterThan(more)
+    expect(html.indexOf('data-cc-section="top-opportunities"')).toBeLessThan(more)
+    expect(html.indexOf('data-cc-section="slipped-and-improved"')).toBeGreaterThan(more)
   })
 
   it('a not-available section shows its last good date and no figure', () => {
     const home = homeFixture('en')
     // The top risks failed tonight; the server still names the line it would have shown, which the page must not draw.
-    const risks = home.brief.sections.find((s) => s.key === 'risks')!
-    Object.assign(risks, { state: 'not-available', lastGoodDate: '2026-11-18', dataAsOf: null, reason: 'The scorecard run failed.' })
+    const risks = home.brief.sections.find((s) => s.key === 'top-risks')!
+    Object.assign(risks, { state: 'not-available', lastGoodNight: '2026-11-18', dataAsOf: '', summary: 'The scorecard run failed.' })
     const html = drawPage({ homes: { en: home } })
-    const section = sectionOf(html, 'risks')
+    const section = sectionOf(html, 'top-risks')
     expect(section).toContain('data-cc-not-available')
     expect(section).toContain('Not available this morning')
     expect(section).toContain('Last good brief: ⁨2026-11-18⁩')
@@ -102,7 +105,7 @@ describe('the command center home', () => {
     expect(section).not.toContain('SAR')
     expect(section).not.toContain('data-finding')
     // The folded product health section, not available too: the same sentence and date, no summary of its own.
-    const products = sectionOf(html, 'products')
+    const products = sectionOf(html, 'products-and-stock')
     expect(products).toContain('Last good brief: ⁨2026-11-19⁩')
     expect(products).not.toContain('SAR')
   })
@@ -115,7 +118,7 @@ describe('the command center home', () => {
     const query = homeQuery('ar')
     expect(query.queryKey).toEqual(CC_KEYS.home('ar'))
     await query.queryFn()
-    expect(api.get).toHaveBeenCalledWith('CommandCenter/Home', { lang: 'ar' })
+    expect(api.get).toHaveBeenCalledWith('CommandCenter/Home', { language: 'ar' })
 
     const html = drawPage({ url: '/analytics/command-center?store=P166&lang=ar', homes: { ar: homeFixture('ar') } })
     expect(html).toMatch(/^<div dir="rtl" lang="ar"/)
@@ -144,7 +147,7 @@ describe('the command center home', () => {
     const at = html.indexOf('data-cc-status')
     expect(at).toBeGreaterThan(-1)
     const line = html.slice(at, html.indexOf('data-cc-section="'))
-    // The data-as-of day, then each run with its finish time and the dot the server chose.
+    // The data-as-of day, then each run named in the page's words with its finish time; failed or missed is a red dot.
     expect(line).toContain('Data as of ⁨2026-11-20⁩')
     const run = (agent: string) => line.slice(line.indexOf(`data-cc-run="${agent}"`), line.indexOf('</li>', line.indexOf(`data-cc-run="${agent}"`)))
     expect(run('product-health')).toMatch(/bg-danger[^"]*" data-dot="red"/)
@@ -153,6 +156,15 @@ describe('the command center home', () => {
     expect(run('product-health')).toContain('Failed')
     expect(run('scorecard')).toMatch(/bg-success[^"]*" data-dot="green"/)
     expect(run('brief')).toContain('05:40')
+    expect(run('brief')).toContain('Morning brief')
+    // A run still waiting has no finish time and no colour: its state is written, its dot hollow.
+    const waiting = homeFixture('en')
+    waiting.runs.push({ agent: 'cluster-fit', status: 'waiting', startedTime: null, finishedTime: null, dataAsOf: '' })
+    const pending = drawPage({ homes: { en: waiting } })
+    const fit = pending.slice(pending.indexOf('data-cc-run="cluster-fit"'), pending.indexOf('</li>', pending.indexOf('data-cc-run="cluster-fit"')))
+    expect(fit).toContain('Cluster fit')
+    expect(fit).toContain('data-dot="none"')
+    expect(fit).toContain('not finished')
     // The status line sits under the title, above the brief.
     expect(at).toBeLessThan(html.indexOf('data-cc-brief'))
     expect(html.indexOf('Command center')).toBeLessThan(at)
@@ -190,14 +202,22 @@ describe('the command center home', () => {
     }
   })
 
+  it("an earlier night's brief is marked with its day", () => {
+    const home = homeFixture('en')
+    home.brief.isEarlierNight = true
+    home.brief.night = '2026-11-21'
+    expect(drawPage({ homes: { en: home } })).toContain('This is the brief of ⁨2026-11-21⁩')
+    expect(drawPage()).not.toContain('data-cc-previous-night')
+  })
+
   it('a pharmacy code in the brief keeps the map filter the reader is on', () => {
     const html = drawPage({ url: '/analytics/command-center?filter=sales' })
-    expect(sectionOf(html, 'changed')).toContain('href="/analytics/command-center?filter=sales&amp;store=P166&amp;lang=en"')
+    expect(sectionOf(html, 'what-changed')).toContain('href="/analytics/command-center?filter=sales&amp;store=P166&amp;lang=en"')
   })
 
   it('a folded section states its own data-as-of day in its summary line, which stays when it is opened', () => {
     const html = drawPage()
-    for (const key of ['slipped', 'categories', 'omni']) {
+    for (const key of ['slipped-and-improved', 'categories', 'omni-channel']) {
       const section = sectionOf(html, key)
       const summary = section.slice(section.indexOf('<summary'), section.indexOf('</summary>'))
       expect(summary, key).toContain('data-cc-section-as-of')

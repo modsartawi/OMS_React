@@ -1,24 +1,24 @@
 import { Link } from 'react-router'
 import type { HrefOf } from '@/core/findings/finding-card'
-import Sentence from '@/core/findings/Sentence'
-import type { CcCell, CcProfileSection, CcTable } from '@/core/models/command-center'
+import type { CcTarget } from '@/core/models/command-center'
 import Ltr from '@/core/ui/Ltr'
 import { fsi } from '@/core/util/bidi'
 import type { CcT } from './lang'
+import { isFigure, type TableView } from './profile-table'
 
 /**
- * A profile section as the server sends it (oms 949; shared with the store profile, 948): its title, then its tables
- * and fixed sentences — or, for a section the warehouse cannot fill yet, "Not available yet" with the server's reason
- * and no figure. Both profiles render every section through this one component; neither knows a section by its key.
+ * A profile section (oms 949; shared with the store profile, 948; 1014 draws the shipped shapes through `./profile-table`):
+ * its title and note, then its table — or, for a section the server cannot fill, "Not available yet" (or, for 1013's
+ * range, the server's "not available this morning" sentence) and no figure. Both profiles render every section
+ * through this one component.
  *
- * Every word in a section is the server's, in the asked language; the page adds only its own labels (`profile.*`).
  * A hand-rolled `<table>`, not AG Grid: the page switches direction live (decisions §3) and AG Grid reads its direction
  * once at mount (patterns §2).
  *
- * Bidi (`.claude/rules/bidi.md`): a text cell and a heading are free text (`<bdi>`); a money, count, percent, code or
- * date cell is a machine value (`Ltr`), isolated whole.
+ * Bidi (`.claude/rules/bidi.md`): a text cell and a heading are free text (`<bdi>`); a figure is a machine value (`Ltr`),
+ * isolated whole.
  */
-export default function ProfileSection({ section, hrefOf, t }: { section: CcProfileSection; hrefOf: HrefOf; t: CcT }) {
+export default function ProfileSection({ section, hrefOf, t }: { section: TableView; hrefOf: HrefOf; t: CcT }) {
   return (
     <section
       className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 bg-card p-4"
@@ -29,23 +29,17 @@ export default function ProfileSection({ section, hrefOf, t }: { section: CcProf
         <bdi>{section.title}</bdi>
       </h3>
       {section.state === 'not-available-yet' ? (
-        <NotAvailableYet reason={section.reason} t={t} />
+        <NotAvailableYet reason={section.note} t={t} />
       ) : section.state === 'not-available' ? (
-        <NotAvailableThisMorning reason={section.reason} lastGood={section.lastGood} t={t} />
+        <NotAvailableThisMorning reason={section.note} lastGood={section.lastGood} t={t} />
       ) : (
         <>
-          {section.tables.map((table, i) => (
-            <ProfileTable key={i} table={table} hrefOf={hrefOf} t={t} />
-          ))}
-          {section.sentences && section.sentences.length > 0 && (
-            <ul className="flex flex-col gap-1.5 text-sm" data-cc-sentences>
-              {section.sentences.map((parts, i) => (
-                <li key={i}>
-                  <Sentence parts={parts} hrefOf={hrefOf} />
-                </li>
-              ))}
-            </ul>
+          {section.note && (
+            <p className="text-xs text-muted-foreground" data-cc-note>
+              <bdi>{section.note}</bdi>
+            </p>
           )}
+          {section.columns.length > 0 && <ProfileTable table={section} hrefOf={hrefOf} t={t} />}
         </>
       )}
     </section>
@@ -55,10 +49,8 @@ export default function ProfileSection({ section, hrefOf, t }: { section: CcProf
 /**
  * A section the warehouse cannot fill yet: the page's words and the server's reason, no figure.
  *
- * Why not the brief's `not-available` (4165 review B6): the two are different server states with different contracts
- * (contract.md §2 vs §3/§4). The brief's `not-available` is a section that failed TONIGHT and carries its last good
- * date; a profile's `not-available-yet` is a section the warehouse has never been able to fill, with its reason and no
- * date. Merging them would change the server's wire values, so each keeps its own state and its own sentence.
+ * Why not the brief's `not-available` (4165 review B6): a brief section failed TONIGHT and carries its last good date; a
+ * profile's "not available yet" section is one the warehouse has never been able to fill, with its reason and no date.
  */
 export function NotAvailableYet({ reason, t }: { reason?: string; t: CcT }) {
   return (
@@ -75,8 +67,8 @@ export function NotAvailableYet({ reason, t }: { reason?: string; t: CcT }) {
 
 /**
  * A section that failed THIS MORNING (1013: the store profile's cluster-fit `range` section when the cluster-fit copy was
- * stale or its run did not finish): the server's sentence, which names its last good day, and no figure. Unlike
- * `NotAvailableYet` it carries a date; the last good day gets its own line only when the sentence does not say it.
+ * stale or its run did not finish): the server's sentence, which names its last good day, and no figure. The last good
+ * day gets its own line only when the sentence does not say it.
  */
 export function NotAvailableThisMorning({ reason, lastGood, t }: { reason?: string; lastGood?: string; t: CcT }) {
   return (
@@ -91,13 +83,10 @@ export function NotAvailableThisMorning({ reason, lastGood, t }: { reason?: stri
   )
 }
 
-type ColumnKind = CcTable['columns'][number]['kind']
+const alignOf = (unit: string): string => (isFigure(unit) ? 'text-end tabular-nums' : 'text-start')
 
-/** Figures line up at the end; words and codes at the start. */
-const alignOf = (kind: ColumnKind): string => (kind === 'money' || kind === 'count' || kind === 'percent' ? 'text-end tabular-nums' : 'text-start')
-
-/** One server table, its columns and rows in the server's order. Money is labelled as including VAT. */
-export function ProfileTable({ table, hrefOf, t }: { table: CcTable; hrefOf: HrefOf; t: CcT }) {
+/** One table, its columns and rows in the server's order. Money is labelled as including VAT. */
+export function ProfileTable({ table, hrefOf, t }: { table: TableView; hrefOf: HrefOf; t: CcT }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="overflow-x-auto">
@@ -105,7 +94,7 @@ export function ProfileTable({ table, hrefOf, t }: { table: CcTable; hrefOf: Hre
           <thead>
             <tr className="border-b border-border/60 text-xs text-muted-foreground">
               {table.columns.map((column) => (
-                <th key={column.key} scope="col" className={`px-2 py-1.5 font-medium ${alignOf(column.kind)}`}>
+                <th key={column.key} scope="col" className={`px-2 py-1.5 font-medium ${alignOf(column.unit)}`}>
                   <bdi>{column.label}</bdi>
                 </th>
               ))}
@@ -119,8 +108,8 @@ export function ProfileTable({ table, hrefOf, t }: { table: CcTable; hrefOf: Hre
                 data-cc-cut80={table.cut80 === i ? '' : undefined}
               >
                 {table.columns.map((column) => (
-                  <td key={column.key} className={`px-2 py-1.5 ${alignOf(column.kind)}`}>
-                    {row[column.key] && <ProfileCell cell={row[column.key]} kind={column.kind} hrefOf={hrefOf} />}
+                  <td key={column.key} className={`px-2 py-1.5 ${alignOf(column.unit)}`}>
+                    {row.cells[column.key] && <ProfileCell text={row.cells[column.key]} unit={column.unit} target={row.targets?.[column.key]} hrefOf={hrefOf} />}
                   </td>
                 ))}
               </tr>
@@ -134,18 +123,14 @@ export function ProfileTable({ table, hrefOf, t }: { table: CcTable; hrefOf: Hre
   )
 }
 
-/** A cell as server text; a cell with a target is a link (a pharmacy, a category). */
-export function ProfileCell({ cell, kind, hrefOf }: { cell: CcCell; kind: ColumnKind; hrefOf: HrefOf }) {
-  const text = kind === 'text' ? <bdi>{cell.text}</bdi> : <Ltr>{cell.text}</Ltr>
-  return cell.target ? (
-    <Link
-      to={hrefOf(cell.target)}
-      className="font-medium text-primary underline-offset-2 hover:underline"
-      data-cc-target={cell.target.kind}
-    >
-      {text}
+/** A cell's text; a cell with a target is a link (a pharmacy, a category). */
+export function ProfileCell({ text, unit, target, hrefOf }: { text: string; unit: string; target?: CcTarget; hrefOf: HrefOf }) {
+  const shown = isFigure(unit) || target?.kind === 'store' ? <Ltr>{text}</Ltr> : <bdi>{text}</bdi>
+  return target ? (
+    <Link to={hrefOf(target)} className="font-medium text-primary underline-offset-2 hover:underline" data-cc-target={target.kind}>
+      {shown}
     </Link>
   ) : (
-    text
+    shown
   )
 }

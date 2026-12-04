@@ -130,15 +130,24 @@ export const homeHref = ({ store, lang, filter }: { store?: string; lang?: CcLan
 export const storeProfileHref = (storeCode: string, { lang, ...period }: CcPeriodOption & { lang?: CcLang } = {}): string =>
   `${COMMAND_CENTER_PATH}/store/${encodeURIComponent(storeCode)}${query([...periodPairs(period), ['lang', lang]])}`
 
-/** A category profile (949): `/analytics/command-center/category/:level/:code`, narrowed by `scope`, over a period. */
+/**
+ * A category profile (949): `/analytics/command-center/category/:level/:code`, narrowed by `scope`, over a period. The
+ * route names the top-level category; a second-level one is its `classB` (the warehouse's name, BO 4178), in the query.
+ */
 export const categoryProfileHref = ({
   level,
   code,
+  classB,
   scope,
   lang,
   ...period
-}: { level: CcCategoryLevel; code: string; scope?: CcScope; lang?: CcLang } & CcPeriodOption): string =>
-  `${COMMAND_CENTER_PATH}/category/${level}/${encodeURIComponent(code)}${query([...scopePairs(scope), ...periodPairs(period), ['lang', lang]])}`
+}: { level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope; lang?: CcLang } & CcPeriodOption): string =>
+  `${COMMAND_CENTER_PATH}/category/${level}/${encodeURIComponent(code)}${query([
+    ['classB', level === 'second' ? classB : undefined],
+    ...scopePairs(scope),
+    ...periodPairs(period),
+    ['lang', lang],
+  ])}`
 
 /** How a page builds its links: its language, where a pharmacy goes, and what a profile link keeps. */
 export interface TargetHrefOptions {
@@ -163,4 +172,4 @@ export const targetHref = (target: CcTarget, { lang, store, filter, period, scop
     ? store === 'scorecard'
       ? homeHref({ store: target.storeCode, lang, filter })
       : storeProfileHref(target.storeCode, { ...pickPeriod(period), lang })
-    : categoryProfileHref({ level: target.level, code: target.code, scope: target.scope ?? scope, ...pickPeriod(period), lang })
+    : categoryProfileHref({ level: target.level, code: target.code, classB: target.classB, scope: target.scope ?? scope, ...pickPeriod(period), lang })

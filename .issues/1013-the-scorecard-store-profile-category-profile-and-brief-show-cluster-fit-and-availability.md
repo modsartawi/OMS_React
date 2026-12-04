@@ -105,6 +105,8 @@ the full `npm test` (1130 files, 14,209 tests) green.
   keys are `products-and-stock` (client `products`) with `lastGoodNight`, `notes`, `lines[].text`. 1013 draws the range
   section and the brief note through the client's current shapes, so the dev walk cannot pass until an oms ticket
   reconciles 946-949 (column units included). That ticket is not minted.
+  **2026-12-04:** the reconciliation is [1014](1014-the-command-center-pages-read-the-shapes-the-backoffice-server-ships.md)
+  (done; 1013's cases green on the shipped shapes).
 - `walkInOnly` is an English constant; a `{ en, ar }` label (or a bool) would let the page show the server's own words.
 - The range section's `mark` cell is `"Fit / ملائم"` in both languages at once; it should follow `lang` like the titles.
 - The store profile's `notAvailable` boolean cannot tell "not available this morning" from "not available yet"; the

@@ -1,7 +1,9 @@
 /**
  * oms 947 (BackOffice spec 4165 "The kingdom map"): what the map and the region table show under a filter — each
- * pharmacy's point in its stored colour, each region's shape in the server's shade step, each region's row with the
- * server's counts. The page picks no colour and computes no figure: it reads the filter's column of what was sent.
+ * pharmacy's point in its stored colour, each region's shape shaded by its share, each region's row with the server's
+ * counts — off the shipped `CommandCenterHome` (1014). Under a measure filter a point takes the worst of the filter's
+ * stored measure colours (red if any is red, as the server's region table counts it); a region's shade is its share in
+ * 10-point steps (the server sends the share, not a step).
  */
 import { describe, expect, it } from 'vitest'
 import { mapHomeFixture } from './__fixtures__/map'
@@ -21,7 +23,7 @@ describe('the filter changes the points, the shading and the table together', ()
     expect(fillOf(view, 'Center')).toBe('--map-scale-4')
     expect(fillOf(view, 'North')).toBe('--map-scale-5')
     expect(fillOf(view, 'BH')).toBe('--map-none')
-    expect(rowOf(view, 'Center')).toMatchObject({ name: 'Center', scored: 260, flagged: 100, share: '38%' })
+    expect(rowOf(view, 'Center')).toMatchObject({ scored: 260, flagged: 100, share: '38.5%' })
   })
 
   it('stock: the same pharmacies in their stock colours, the regions in their stock steps, the table its stock counts', () => {
@@ -29,8 +31,8 @@ describe('the filter changes the points, the shading and the table together', ()
     expect(['P166', 'P031', 'P402', 'B002'].map((id) => inkOf(view, id)?.ink)).toEqual(['--success', '--danger', '--success', '--attention'])
     expect(fillOf(view, 'Center')).toBe('--map-scale-1')
     expect(fillOf(view, 'South')).toBe('--map-scale-4')
-    expect(rowOf(view, 'Center')).toMatchObject({ scored: 258, flagged: 22, share: '9%' })
-    expect(rowOf(view, 'South')).toMatchObject({ scored: 108, flagged: 41, share: '38%' })
+    expect(rowOf(view, 'Center')).toMatchObject({ scored: 258, flagged: 22, share: '8.5%' })
+    expect(rowOf(view, 'South')).toMatchObject({ scored: 108, flagged: 41, share: '38.0%' })
   })
 
   it('delivery: a pharmacy not scored on delivery is drawn hollow and grey, not given a colour', () => {
@@ -40,9 +42,13 @@ describe('the filter changes the points, the shading and the table together', ()
     expect(inkOf(view, 'P166')?.hollow).toBeFalsy()
   })
 
+  it('a pharmacy with no coordinates is not drawn', () => {
+    expect(kingdomView(home, 'all').points.map((p) => p.id)).toEqual(['P166', 'P031', 'P402', 'B002'])
+  })
+
   it('the rows keep the server’s order and every region and Bahrain has a shape to shade', () => {
     const view = kingdomView(home, 'all')
-    expect(view.rows.map((r) => r.region)).toEqual(['Center', 'East', 'North', 'South', 'West', 'BH'])
+    expect(view.rows.map((r) => r.region)).toEqual(['Center', 'East', 'North', 'South', 'West', 'Bahrain'])
     expect(REGION_SHAPES.map((s) => s.region).sort()).toEqual(['BH', 'Center', 'East', 'North', 'South', 'West'])
     for (const id of ['Center', 'East', 'North', 'South', 'West', 'BH']) expect(view.polygons.find((p) => p.id === id)?.rings.length).toBeGreaterThan(0)
   })
@@ -50,7 +56,9 @@ describe('the filter changes the points, the shading and the table together', ()
 
 describe('selecting a region zooms to it', () => {
   it('Bahrain: the box round the island, holding its pharmacy, under a degree across', () => {
-    const view = regionView('BH')
+    // The server spells it `Bahrain`; the boundary file's shape is `BH`.
+    expect(regionView('Bahrain')).toEqual(regionView('BH'))
+    const view = regionView('Bahrain')
     if (view?.kind !== 'bounds') throw new Error('no box')
     expect(view.west < 50.58 && 50.58 < view.east && view.south < 26.22 && 26.22 < view.north).toBe(true)
     expect(view.east - view.west).toBeLessThan(1)

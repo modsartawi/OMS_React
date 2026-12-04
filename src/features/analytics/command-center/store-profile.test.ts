@@ -1,7 +1,7 @@
 /**
  * oms 948 (BackOffice spec 4165): the store profile — one pharmacy for a period, its sections as the server sends them,
- * and its workbook. BO 4177 is unbuilt: the answer is the fixture's, seeded in the query cache (static render) or handed
- * back by the stubbed `@/core/api`.
+ * and its workbook. 1014: the answer is the shipped server's shape (`__fixtures__/store.ts`, from BO 4177's
+ * `CommandCenterStoreProfile`), seeded in the query cache (static render) or handed back by the stubbed `@/core/api`.
  */
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -52,20 +52,21 @@ describe('the store profile', () => {
     expect(STORE_PROFILE_PATTERN).toBe('/analytics/command-center/store/:storeCode')
     expect(storeProfileHref('P166', { lang: 'en' })).toBe('/analytics/command-center/store/P166?lang=en')
 
-    // A URL naming no period opens on the rolling 4 weeks; the server is asked for them by name.
+    // A URL naming no period opens on the rolling 4 weeks: the server's default, so the request names no period.
     expect(storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('lang=en'))).toEqual(rolling4)
     api.get.mockClear()
     api.get.mockResolvedValueOnce(storeFixture())
     await storeProfileQuery(rolling4).queryFn()
-    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile', { storeCode: 'P166', period: 'rolling4', lang: 'en' })
+    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166', {})
 
-    // The page names the period and last year beside it, with the rolling 4 weeks' figures.
+    // The page names the pharmacy, the period and last year beside it, with the rolling 4 weeks' figures.
     const html = drawPage('/analytics/command-center/store/P166', [[rolling4, storeFixture()]])
-    expect(html).toContain('P166 · Jeddah')
-    expect(html).toContain('Last 4 weeks, with the same weeks last year')
+    expect(html).toContain('>P166<')
+    expect(html).toContain('B / Center')
+    expect(html).toContain('Last 4 weeks')
     expect(html).toContain('2026-10-25 – 2026-11-21')
     expect(html).toContain('2025-10-26 – 2025-11-22')
-    expect(html).toContain('SAR 412,000')
+    expect(sectionOf(html, 'headline')).toContain('412,000')
     expect(html).toMatch(/data-cc-period="rolling4"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-cc-period="rolling4"/)
 
     // Choosing year-to-date moves the URL to it, keeping the language; dates carry their two ends.
@@ -75,87 +76,111 @@ describe('the store profile', () => {
     )
     expect(withPeriod(new URLSearchParams('period=dates&from=2026-10-01&to=2026-10-14&lang=en'), { period: 'rolling4' }).toString()).toBe('lang=en')
 
-    // That URL is a new request: the server is asked again, for that period.
+    // That URL is a new request: the server is asked again, in its own words (`year-to-date`, `from..to`).
     const ytd = storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('lang=en&period=ytd'))
     const dates = storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('lang=en&period=dates&from=2026-10-01&to=2026-10-14'))
     api.get.mockClear()
-    api.get.mockResolvedValue(storeFixture({ period: 'ytd' }))
+    api.get.mockResolvedValue(storeFixture({ period: 'year-to-date' }))
     await storeProfileQuery(ytd).queryFn()
     await storeProfileQuery(dates).queryFn()
     expect(api.get.mock.calls).toEqual([
-      ['CommandCenter/StoreProfile', { storeCode: 'P166', period: 'ytd', lang: 'en' }],
-      ['CommandCenter/StoreProfile', { storeCode: 'P166', period: 'dates', from: '2026-10-01', to: '2026-10-14', lang: 'en' }],
+      ['CommandCenter/StoreProfile/P166', { period: 'year-to-date' }],
+      ['CommandCenter/StoreProfile/P166', { period: '2026-10-01..2026-10-14' }],
     ])
-    // Each period is its own answer in the cache, never the rolling 4 weeks' standing in.
+    // Each period is its own answer in the cache; the language is not (the answer carries both).
     expect(storeProfileQuery(ytd).queryKey).not.toEqual(storeProfileQuery(rolling4).queryKey)
     expect(storeProfileQuery(dates).queryKey).not.toEqual(storeProfileQuery(ytd).queryKey)
+    expect(storeProfileQuery({ ...rolling4, lang: 'ar' }).queryKey).toEqual(storeProfileQuery(rolling4).queryKey)
 
     // Dates missing an end are not a period yet: the page stays on the rolling 4 weeks.
     expect(storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('period=dates&from=2026-10-01')).period).toBe('rolling4')
 
-    const ytdHtml = drawPage('/analytics/command-center/store/P166?period=ytd', [[{ ...rolling4, period: 'ytd' }, storeFixture({ period: 'ytd' })]])
+    const ytdHtml = drawPage('/analytics/command-center/store/P166?period=ytd', [[{ ...rolling4, period: 'ytd' }, storeFixture({ period: 'year-to-date' })]])
     expect(ytdHtml).toContain('data-cc-period-shown="ytd"')
-    expect(ytdHtml).toContain('SAR 4.9 m')
-    expect(ytdHtml).not.toContain('SAR 412,000')
+    expect(sectionOf(ytdHtml, 'headline')).toContain('4,900,000')
+    expect(ytdHtml).not.toContain('412,000')
+  })
+
+  it('each section draws from its columns and rows, by unit, in the page language', () => {
+    const html = drawPage('/analytics/command-center/store/P166', [[rolling4, storeFixture()]])
+    const mix = sectionOf(html, 'category-mix')
+    expect(mix).toContain('Mix by category')
+    expect(mix).toContain('Sales (SAR, including VAT)')
+    expect(mix).toContain('51,800')
+    expect(mix).toContain('12.6%')
+    expect(mix).toContain('Money figures include VAT.')
+    // A label and its Arabic twin are one column: the English one in English, the Arabic one in Arabic.
+    const payers = sectionOf(html, 'payer-type-mix')
+    expect(payers).toContain('>Insurance<')
+    expect(payers).not.toContain('تأمين')
+    expect(payers).not.toContain('Label (Arabic)')
+    // The product list: the 80% cut under the last product inside it; the flag column drawn as a mark.
+    const products = sectionOf(html, 'products')
+    expect(products.match(/data-cc-cut80/g)).toHaveLength(1)
+    expect(products.indexOf('data-cc-cut80')).toBeGreaterThan(products.indexOf('Sunscreen SPF 50'))
+    expect(products.indexOf('data-cc-cut80')).toBeLessThan(products.indexOf('Night cream'))
+    expect(products).toContain('The products above the line make 80% of sales.')
+    // Observations are the stored findings' sentences.
+    expect(sectionOf(html, 'observations')).toContain('Insurance is a far larger share of sales here than at its peers.')
+
+    const ar = drawPage('/analytics/command-center/store/P166?lang=ar', [[{ ...rolling4, lang: 'ar' }, storeFixture()]])
+    expect(ar).toMatch(/^<div dir="rtl" lang="ar"/)
+    expect(sectionOf(ar, 'category-mix')).toContain('المزيج حسب الفئة')
+    expect(sectionOf(ar, 'payer-type-mix')).toContain('>تأمين<')
+    expect(sectionOf(ar, 'payer-type-mix')).not.toContain('>Insurance<')
+    expect(sectionOf(ar, 'observations')).toContain('حصة التأمين من المبيعات هنا أكبر بكثير منها لدى نظرائها.')
+    expect(ar).toContain('آخر 4 أسابيع')
   })
 
   it('a not-available-yet section shows its reason', () => {
     const html = drawPage('/analytics/command-center/store/P166', [[rolling4, storeFixture()]])
-    const privateLabel = sectionOf(html, 'mixPrivateLabel')
+    const privateLabel = sectionOf(html, 'private-label-mix')
     expect(privateLabel).toContain('data-cc-state="not-available-yet"')
     expect(privateLabel).toContain('Mix by private label')
     expect(privateLabel).toContain('Not available yet')
-    expect(privateLabel).toContain('The item dimension does not carry the private label flag yet.')
+    expect(privateLabel).toContain('the private-label flag is not in the item dimension')
     // No figure: a missing section draws no table.
     expect(privateLabel).not.toContain('<table')
-    // The sections the warehouse fills are drawn, with every money figure labelled as including VAT.
-    for (const key of ['headline', 'mixCategory', 'products']) {
-      expect(sectionOf(html, key)).toContain('data-cc-state="ok"')
-      expect(sectionOf(html, key)).toContain('Money figures include VAT.')
-    }
-    // Observations are the stored findings as sentences.
-    expect(sectionOf(html, 'observations')).toContain('Insurance is a far larger share of sales here than at its peers.')
+    for (const key of ['headline', 'category-mix', 'products']) expect(sectionOf(html, key)).toContain('data-cc-state="ok"')
 
-    // In Arabic: right to left, the page's words in Arabic, the server's reason as it wrote it.
-    const ar = drawPage('/analytics/command-center/store/P166?lang=ar', [[{ ...rolling4, lang: 'ar' }, storeFixture({ lang: 'ar' })]])
-    expect(ar).toMatch(/^<div dir="rtl" lang="ar"/)
-    expect(sectionOf(ar, 'mixPrivateLabel')).toContain('غير متاح بعد')
-    expect(sectionOf(ar, 'mixPrivateLabel')).toContain('بُعد الأصناف لا يحمل علامة العلامة الخاصة بعد.')
+    // In Arabic: the page's words in Arabic, the server's reason in its Arabic.
+    const ar = drawPage('/analytics/command-center/store/P166?lang=ar', [[{ ...rolling4, lang: 'ar' }, storeFixture()]])
+    expect(sectionOf(ar, 'private-label-mix')).toContain('غير متاح بعد')
+    expect(sectionOf(ar, 'private-label-mix')).toContain('علامة العلامة الخاصة ليست في بُعد الأصناف')
     expect(ar).not.toContain('Not available yet')
-    expect(ar).toContain('آخر 4 أسابيع')
   })
 
   it('the category mix links to the category profile filtered to the pharmacy', () => {
     const html = drawPage('/analytics/command-center/store/P166', [[rolling4, storeFixture()]])
-    const mix = sectionOf(html, 'mixCategory')
+    const mix = sectionOf(html, 'category-mix')
     // The category profile (949) narrowed to this pharmacy, in the page language; the name isolated as free text.
     expect(mix).toMatch(
-      /<a [^>]*data-cc-target="category" href="\/analytics\/command-center\/category\/top\/C07\?scope=store&amp;store=P166&amp;lang=en"[^>]*><bdi>Skin care<\/bdi><\/a>/,
+      /<a [^>]*data-cc-target="category" href="\/analytics\/command-center\/category\/top\/Skin%20care\?scope=store&amp;store=P166&amp;lang=en"[^>]*><bdi>Skin care<\/bdi><\/a>/,
     )
-    expect(mix).toContain('href="/analytics/command-center/category/top/C09?scope=store&amp;store=P166&amp;lang=en"')
-    // Never the chain's profile.
-    expect(mix).not.toContain('href="/analytics/command-center/category/top/C07?lang=en"')
+    expect(mix).toContain('href="/analytics/command-center/category/top/Hair%20care?scope=store&amp;store=P166&amp;lang=en"')
+    // The product list's category column links the same way.
+    expect(sectionOf(html, 'products')).toContain('href="/analytics/command-center/category/top/Hair%20care?scope=store&amp;store=P166&amp;lang=en"')
     // The link keeps the page language.
-    const ar = drawPage('/analytics/command-center/store/P166?lang=ar', [[{ ...rolling4, lang: 'ar' }, storeFixture({ lang: 'ar' })]])
-    expect(sectionOf(ar, 'mixCategory')).toContain('href="/analytics/command-center/category/top/C07?scope=store&amp;store=P166&amp;lang=ar"')
+    const ar = drawPage('/analytics/command-center/store/P166?lang=ar', [[{ ...rolling4, lang: 'ar' }, storeFixture()]])
+    expect(sectionOf(ar, 'category-mix')).toContain('href="/analytics/command-center/category/top/Skin%20care?scope=store&amp;store=P166&amp;lang=ar"')
   })
 
   it('a category link keeps the period the page shows', () => {
     const ytd: StoreProfileRequest = { ...rolling4, period: 'ytd' }
-    const html = drawPage('/analytics/command-center/store/P166?period=ytd', [[ytd, storeFixture({ period: 'ytd' })]])
-    expect(sectionOf(html, 'mixCategory')).toContain('href="/analytics/command-center/category/top/C07?scope=store&amp;store=P166&amp;period=ytd&amp;lang=en"')
+    const html = drawPage('/analytics/command-center/store/P166?period=ytd', [[ytd, storeFixture({ period: 'year-to-date' })]])
+    expect(sectionOf(html, 'category-mix')).toContain('href="/analytics/command-center/category/top/Skin%20care?scope=store&amp;store=P166&amp;period=ytd&amp;lang=en"')
   })
 
   it('Export asks for the same pharmacy and period', async () => {
     const request = storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('lang=ar&period=dates&from=2026-10-01&to=2026-10-14'))
     api.get.mockClear()
-    api.get.mockResolvedValueOnce(storeFixture({ lang: 'ar', period: 'dates' }))
+    api.get.mockResolvedValueOnce(storeFixture({ period: 'dates' }))
     api.blob.mockResolvedValueOnce({ blob: new Blob(['x']), filename: 'store.xlsx' })
     await storeProfileQuery(request).queryFn()
     await expect(storeProfileApi.export(request)).resolves.toMatchObject({ filename: 'store.xlsx' })
-    const asked = { storeCode: 'P166', period: 'dates', from: '2026-10-01', to: '2026-10-14', lang: 'ar' }
-    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile', asked)
-    expect(api.blob).toHaveBeenCalledWith('CommandCenter/StoreProfile/Export', asked)
+    const asked = { period: '2026-10-01..2026-10-14' }
+    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166', asked)
+    expect(api.blob).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166/Export', asked)
     // A file with no name from the server is named for the pharmacy and the period.
     expect(storeExportName(request)).toBe('store-profile_P166_2026-10-01_2026-10-14.xlsx')
     expect(storeExportName(rolling4)).toBe('store-profile_P166_rolling4.xlsx')

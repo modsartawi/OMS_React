@@ -16,6 +16,7 @@ import FindingCard from '@/core/findings/FindingCard'
 import type { CcLang } from '@/core/models/command-center'
 import Brief from './Brief'
 import { NS } from './lang'
+import { lineView } from './brief-view'
 import { homeFixture } from './__fixtures__/home'
 
 vi.mock('@/core/copilot-panel', async (actual) => {
@@ -47,7 +48,7 @@ describe("the brief's Ask (950)", () => {
   })
 
   it('draws each line through the shared finding card', () => {
-    const line = homeFixture('en').brief.sections.find((s) => s.key === 'changed')!.lines[1]
+    const line = lineView(homeFixture('en').brief.sections.find((s) => s.key === 'what-changed')!.lines[1])
     const card = renderToStaticMarkup(
       createElement(MemoryRouter, null, createElement(FindingCard, { line, hrefOf: (t) => targetHref(t, { lang: 'en', store: 'scorecard' }) })),
     )

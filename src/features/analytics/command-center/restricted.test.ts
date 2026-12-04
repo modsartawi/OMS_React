@@ -94,7 +94,7 @@ describe('the Command Center for a reader restricted to their stores', () => {
   it("another pharmacy's scorecard says it is not one of yours, in the page language", () => {
     const seed = (lang: CcLang) => (c: QueryClient) => {
       c.setQueryData(CC_KEYS.home(lang), restrictedHome(lang))
-      failed(c, SCORECARD_KEYS.scorecard('P900', lang), refused('ANALYTICS-440', { message: NOT_YOURS }))
+      failed(c, SCORECARD_KEYS.scorecard('P900'), refused('ANALYTICS-440', { message: NOT_YOURS }))
     }
     const en = draw(client(seed('en')), '/analytics/command-center?store=P900')
     expect(en).toContain('data-cc-scorecard="P900"')

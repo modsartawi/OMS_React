@@ -1,0 +1,109 @@
+/**
+ * A profile section as the page draws it (oms 948, 949; 1014 reads the shipped shapes). Both profiles render through one
+ * component (`./ProfileSection`) from this view:
+ *
+ * - the store profile's sections ARE tables on the wire (BO 4177 `CommandCenterStoreProfileSection`: a title and note
+ *   `{ en, ar }`, columns with a unit, rows of raw values) — `storeSectionView` picks the page language and formats by
+ *   unit;
+ * - the category profile is a typed answer (BO 4178) — `./category-view` lays its parts out as the same tables.
+ *
+ * It formats and labels; it computes no figure.
+ */
+import type { AnalyticsLabel } from '@/core/models/analytics'
+import type { CcCellValue, CcLang, CcProfileSection, CcTarget } from '@/core/models/command-center'
+import { saysIn } from '@/core/rules/sentence'
+import { count, fixed, percent, points } from './format'
+
+/** A section's reading: filled, never fillable yet (phase 1), or failed this morning (1013's cluster-fit range). */
+export type SectionState = 'ok' | 'not-available-yet' | 'not-available'
+
+export interface ColumnView {
+  key: string
+  label: string
+  unit: string
+}
+
+export interface RowView {
+  cells: Record<string, string>
+  /** A cell that links (a pharmacy, a category), by column key. */
+  targets?: Record<string, CcTarget>
+}
+
+export interface TableView {
+  key: string
+  title: string
+  state: SectionState
+  /** What the section is read on, or why it is not available. */
+  note: string
+  /** Not available this morning: the last good day, when the note does not say it. */
+  lastGood?: string
+  columns: ColumnView[]
+  rows: RowView[]
+  /** The product list: the index of the first row past the 80% of sales. */
+  cut80?: number
+  /** A money column includes VAT: the page says so under the table. */
+  moneyInclVat: boolean
+}
+
+/**
+ * Figures line up at the end; words and codes at the start. The store profile's units are the server's (`CC_UNITS`); the
+ * category view adds `points`, a difference of two shares.
+ */
+export const isFigure = (unit: string): boolean => unit !== 'text' && unit !== 'flag'
+
+/** A raw cell as text, by its column's unit. Money is in the column's own words (its label names SAR and VAT). */
+export function cellText(value: CcCellValue | undefined, unit: string): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'boolean') return value ? '✓' : ''
+  if (typeof value === 'string') return value
+  switch (unit) {
+    case 'share':
+      return percent(value)
+    case 'points':
+      return points(value)
+    case 'count':
+      return count(value)
+    case 'sar':
+    case 'sar-ex-vat':
+      return fixed(value, Math.abs(value) < 1000 && !Number.isInteger(value) ? 2 : 0)
+    default:
+      return Number.isInteger(value) ? count(value) : fixed(value, 2)
+  }
+}
+
+const label = (l: AnalyticsLabel | null | undefined, lang: CcLang): string => saysIn(l, lang)
+
+/** The sections whose `category` column names a top-level category the page can open. */
+const CATEGORY_LINKED = new Set(['category-mix', 'products'])
+
+/**
+ * One store-profile section in `lang`. A column `xAr` is the Arabic twin of the column `x` (a label, a sentence, a
+ * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
+ * category profile (`scope` the narrowing a link takes).
+ */
+export function storeSectionView(section: CcProfileSection, lang: CcLang): TableView {
+  const keys = new Set(section.columns.map((c) => c.key))
+  const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
+  const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
+  const rows = section.rows.map((row): RowView => {
+    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[twin(c.key)], c.unit)]))
+    const category = row.category
+    return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
+      ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }
+      : { cells }
+  })
+  const top80 = section.rows.map((r) => r.inTop80)
+  const cut = keys.has('inTop80') ? top80.findIndex((v, i) => v === false && top80[i - 1] === true) : -1
+  return {
+    key: section.key,
+    title: label(section.title, lang),
+    // Not available: 1013's range section failed this morning (the server's sentence names its last good copy); any
+    // other section is one phase 1 cannot fill yet. The wire's one flag cannot tell them apart (a BO follow-up).
+    state: !section.notAvailable ? 'ok' : section.key === 'range' ? 'not-available' : 'not-available-yet',
+    note: label(section.note, lang),
+    columns: columns.map((c) => ({ key: c.key, label: label(c.label, lang), unit: c.unit })),
+    rows,
+    ...(cut > 0 ? { cut80: cut } : {}),
+    moneyInclVat: columns.some((c) => c.unit === 'sar'),
+  }
+}

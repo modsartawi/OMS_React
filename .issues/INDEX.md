@@ -1579,7 +1579,7 @@ Contract: `C:\Work\DMSCO\BackOffice\.issues\assets\2482-location-link-web-seat-c
 - [948](948-the-store-profile-page-shows-every-section-for-a-period-and-exports-the-workbook.md) — The store profile page shows every section for a period and exports the workbook · *(ticket · BackOffice spec 4165)* · **done 2026-11-22** (stubbed; live walk owed, BO 4177 built, merged to pricing2 2026-11-27) · blocked by: 947, BO 4177
 - [949](949-the-category-profile-page-opens-at-two-depths-narrows-to-a-region-or-a-pharmacy-and-exports.md) — The category profile page opens at two depths, narrows to a region or a pharmacy, and exports · *(ticket · BackOffice spec 4165)* · **done 2026-11-22** (stubbed; live walk owed, BO 4178 built, merged to pricing2 2026-11-27) · blocked by: 946, BO 4178
 - [950](950-ask-opens-the-copilot-with-the-question-written-and-the-brief-and-the-copilot-show-one-find.md) — "Ask" opens the copilot with the question written, and the brief and the copilot show one finding card · *(ticket · BackOffice spec 4165)* · **done 2026-11-22** (stubbed; live walk owed, BO 4179 built, merged to pricing2 2026-11-27) · blocked by: 946, BO 4179
-- [1014](1014-the-command-center-pages-read-the-shapes-the-backoffice-server-ships.md) — The command center pages read the shapes the BackOffice server ships · *(ticket · BackOffice spec 4165)* · **open** · blocked by: —
+- [1014](1014-the-command-center-pages-read-the-shapes-the-backoffice-server-ships.md) — The command center pages read the shapes the BackOffice server ships · *(ticket · BackOffice spec 4165)* · **done 2026-12-04 (fixtures from the shipped server; dev walk owed)** · blocked by: —
 
 ## Analytics help center in English and Arabic (BackOffice spec 4182), filed 2026-11-22
 

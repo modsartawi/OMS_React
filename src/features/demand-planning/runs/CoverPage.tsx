@@ -19,6 +19,7 @@ import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
 import { num } from './DpGrid'
 import MasterChangeResult from './MasterChange'
+import RequestLink from './RequestLink'
 import { MASTERS_KEY, mastersApi } from './masters-api'
 import { checkSetting, coverHref, coverQuery, coverRows, outranks, rankOf, scopeChoices, settingProposal, type ScopeChoice, type SettingChange, type SettingRefusal } from './cover'
 import { localDay, periodOf } from './item-lists'
@@ -153,7 +154,7 @@ function Settings({ view }: { view: DpWhyView }) {
                   </td>
                   <td className="py-1 pe-3">{row.rule && <Period rule={row.rule} />}</td>
                   <td className="py-1 pe-3">
-                    {row.rule && (requestOf(row.rule) ? <Ltr>{requestOf(row.rule)}</Ltr> : t('itemLists.imported'))}
+                    {row.rule && (requestOf(row.rule) ? <RequestLink id={requestOf(row.rule)} /> : t('itemLists.imported'))}
                   </td>
                   {propose && (
                     <td className="py-1 text-end">

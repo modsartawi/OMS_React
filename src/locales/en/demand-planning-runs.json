@@ -14,7 +14,8 @@
     "masters": "Masters",
     "itemLists": "Item lists",
     "cover": "Cover settings",
-    "blocks": "Blocks and uplifts"
+    "blocks": "Blocks and uplifts",
+    "changes": "Change requests"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -730,7 +731,8 @@
     "off": "Change requests are not switched on on this server.",
     "failedTitle": "The change request was not opened",
     "failed": "The server did not open the change request.",
-    "noGrant": "You can read the masters; proposing a change needs the propose grant."
+    "noGrant": "You can read the masters; proposing a change needs the propose grant.",
+    "openRequest": "Open request {{id}}"
   },
   "itemLists": {
     "title": "Item lists",
@@ -953,7 +955,6 @@
       "reason": "Reason",
       "submit": "Propose",
       "sending": "Proposing…",
-      "sent": "Request {{id}} proposed. Nothing is in force until another person approves it.",
       "failedTitle": "The change was not proposed",
       "failed": "The server did not answer.",
       "noGrant": "Proposing a block or uplift needs the propose grant.",
@@ -965,10 +966,171 @@
         "to": "An uplift needs an end date, on or after the first day.",
         "percent": "An uplift needs a percentage above zero.",
         "reason": "Give a reason."
+      }
+    }
+  },
+  "changes": {
+    "title": "Change requests",
+    "subtitle": "Every change to the masters: waiting for approval, decided, and measured eight weeks on.",
+    "tabsLabel": "Change requests",
+    "tab": {
+      "waiting": "Waiting",
+      "approved": "Approved",
+      "refused": "Refused",
+      "measured": "Measured"
+    },
+    "hint": {
+      "waiting": "Waiting for approval, the oldest first. Nothing in them is in force until another person approves it.",
+      "approved": "Approved, the latest first. Their rules are in force from their first day.",
+      "refused": "Refused, the latest first, each with its reason.",
+      "measured": "Approved changes measured eight weeks after they took effect: sales and days of stock against peer stores of the same cluster."
+    },
+    "loading": "Reading the change requests…",
+    "off": "Change requests are not switched on on this server.",
+    "failedTitle": "The change requests could not be read",
+    "failed": "The server did not answer.",
+    "empty": "No change requests here.",
+    "by": "{{user}}, {{at}}",
+    "changeOf": "{{kind}}: {{action}}",
+    "period": "{{from}} to {{to}}",
+    "always": "always",
+    "noEnd": "no end",
+    "percent": "+{{value}} %",
+    "listAdd": "added to the list",
+    "listRemove": "removed from the list",
+    "net": "{{units}} units",
+    "kind": {
+      "Block": "Block",
+      "Uplift": "Uplift",
+      "Activity": "Activity",
+      "List": "Item list",
+      "Setting": "Cover setting"
+    },
+    "action": {
+      "add": "new",
+      "end": "end",
+      "change": "change"
+    },
+    "effectState": {
+      "computing": "Computing…",
+      "notComputed": "Not computed",
+      "failed": "Not computed (failed)"
+    },
+    "col": {
+      "request": "Request",
+      "change": "Change",
+      "what": "What",
+      "where": "Where",
+      "period": "Period",
+      "value": "Value",
+      "effect": "Next order",
+      "asked": "Asked by",
+      "decided": "Decided by",
+      "effectiveDay": "In effect from",
+      "stores": "Stores",
+      "sales": "Sales vs peers",
+      "stockDays": "Days of stock vs peers",
+      "reading": "Reading"
+    },
+    "measured": {
+      "status": {
+        "measured": "Measured",
+        "failed": "Could not be measured"
       },
-      "approver": {
-        "lead": "Approved by the planner's lead ({{stores}} stores).",
-        "category": "Approved by the category manager ({{stores}} stores)."
+      "reading": {
+        "sold-more": "Sold more",
+        "no-change": "No change",
+        "stock-without-sales": "Stock without sales",
+        "failed": "Could not be measured",
+        "note": {
+          "no-peers": "No peer stores to compare with",
+          "no-data": "No sales or stock data",
+          "no-history": "Nothing sold before"
+        }
+      },
+      "unknown": "cannot be told",
+      "points": "{{value}} pts",
+      "stores": "{{scope}} vs {{peers}} peers",
+      "detail": "The stores changed: {{scope}}; their peers: {{peers}}",
+      "windows": "Before: {{before}}. After: {{after}}."
+    }
+  },
+  "change": {
+    "title": "Change request",
+    "subtitle": "A change to the masters, its effect on the next order, and its decision.",
+    "back": "All change requests",
+    "loading": "Reading the request…",
+    "failedTitle": "The request could not be read",
+    "failed": "The server did not answer.",
+    "heading": "Change request {{id}}",
+    "reason": "Reason",
+    "asked": "Asked by",
+    "by": "{{user}}, {{at}}",
+    "approver": "Approved by",
+    "stores": "{{count}} stores",
+    "refusalReason": "Why it was refused",
+    "rules": "The change",
+    "state": {
+      "waiting": "Waiting approval",
+      "approved": "Approved",
+      "refused": "Refused"
+    },
+    "decidedLabel": {
+      "approved": "Approved by",
+      "refused": "Refused by"
+    },
+    "target": {
+      "end": "Ends on {{day}}:",
+      "change": "Replaces:"
+    },
+    "effect": {
+      "title": "Effect on the next order",
+      "recompute": "Compute again",
+      "recomputing": "Asking…",
+      "computing": "The effect is being computed. This page reads it again until it is done.",
+      "notComputed": "The effect was not computed: the request was decided first.",
+      "failedTitle": "The effect could not be computed",
+      "failedNoReason": "The server gave no reason.",
+      "recomputeFailed": "The effect was not asked again",
+      "net": "Units, net",
+      "unitsAdded": "Units added",
+      "unitsRemoved": "Units removed",
+      "valueAdded": "Value added, at cost",
+      "valueRemoved": "Value removed, at cost",
+      "storesMore": "Stores that order more",
+      "storesLess": "Stores that order less",
+      "storesUnchanged": "Stores unchanged",
+      "storesWithoutRun": "Stores never run",
+      "warehouse": "The warehouse's stock can cover {{percent}} % of the units added.",
+      "warehouseNone": "Nothing is added, so the warehouse is not asked for more.",
+      "sampled": "Computed on {{computed}} of {{scope}} stores (a sample).",
+      "computed": "Computed {{at}} for the order of {{day}}."
+    },
+    "decision": {
+      "title": "Decision",
+      "approve": "Approve",
+      "approving": "Approving…",
+      "refuse": "Refuse",
+      "refusing": "Refusing…",
+      "reason": "Why it is refused",
+      "reasonNeeded": "A refusal needs a reason.",
+      "send": "Send the refusal",
+      "cancel": "Cancel",
+      "failedTitle": "The decision was not recorded",
+      "approvedToast": "Request {{id}} approved",
+      "refusedToast": "Request {{id}} refused",
+      "decidedElsewhere": "Someone else decided this request while it was open: {{state}} by {{user}}.",
+      "no": {
+        "author": "You asked for this change, so someone else decides it.",
+        "noGrant": "Approving or refusing needs the approve grant.",
+        "noGrantAbove": "This change reaches more stores than a lead may approve: it needs the category manager's grant."
+      },
+      "refusal": {
+        "decided": "Someone else decided this request first.",
+        "own": "You cannot approve your own request.",
+        "reason": "A refusal needs a reason.",
+        "notFound": "This request no longer exists.",
+        "grant": "This request needs the category manager's grant."
       }
     }
   }

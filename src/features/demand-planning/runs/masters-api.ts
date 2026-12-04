@@ -4,7 +4,8 @@
  * `DemandPlanning:Masters:Changes`, `DemandPlanningMasters:01`). A 404 is the switch off on the server.
  */
 import { api } from '@/core/api'
-import type { DpChangeRequest, DpListExceptionsView, DpProposal, DpStoreListView } from '@/core/models/demand-planning-masters'
+import type { DpChangeRequest, DpProposal } from '@/core/models/demand-planning-changes'
+import type { DpListExceptionsView, DpStoreListView } from '@/core/models/demand-planning-masters'
 import { RUNS_KEY } from './api'
 import type { ListPlace } from './item-lists'
 

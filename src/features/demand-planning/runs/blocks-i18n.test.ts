@@ -56,14 +56,13 @@ describe('Blocks and uplifts — the keys exist in both locales', () => {
         'reason',
         'submit',
         'sending',
-        'sent',
         'failedTitle',
         'failed',
         'noGrant',
         'nothingInForce',
       ].map((k) => `blocks.form.${k}`),
       ...FIELDS.map((f) => `blocks.form.error.${f}`),
-      ...['lead', 'category'].map((a) => `blocks.form.approver.${a}`),
+      // The request a proposal opened is said by the masters' one message (`masterChange.*`, oms 1033).
     ]
     for (const key of keys) expect([key, has(locale, key)]).toEqual([key, true])
   })

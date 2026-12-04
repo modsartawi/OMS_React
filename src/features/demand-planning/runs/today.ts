@@ -32,8 +32,7 @@ const runPath = (runId: string, page: 'order' | 'release') => `${BASE}/runs/${en
 const param = (q: URLSearchParams, key: string, fallback = ''): string => q.get(key) ?? fallback
 
 /**
- * The web page that shows an open's list, on the same filters as its API route; null when the list's page is not built
- * (the change requests, until oms 1033) or the list is not known.
+ * The web page that shows an open's list, on the same filters as its API route; null when the list is not known.
  */
 export function openHref(open: TodayOpen): string | null {
   const q = queryOf(open.api)
@@ -60,6 +59,9 @@ export function openHref(open: TodayOpen): string | null {
     }
     case 'Shortages':
       return href(`${BASE}/shortages`, { warehouse: param(q, 'warehouse', open.warehouse) })
+    // oms 1033: `Masters/Changes?state=waiting` -> the change-request list, whose first tab is the waiting requests.
+    case 'ChangeRequests':
+      return href(`${BASE}/changes`, { tab: param(q, 'state', 'waiting') === 'waiting' ? '' : param(q, 'state') })
     default:
       return null
   }

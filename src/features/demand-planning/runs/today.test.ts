@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { TodayCount, TodayOpen, TodayView, TodayWarehouse } from '@/core/models/demand-planning-today'
+import { changesQuery } from './changes'
 import { supplyWarehouse } from './supply'
 import {
   countLinks,
@@ -95,8 +96,13 @@ describe('openHref — each list opens its page, on the same rows the count coun
     expect(supplyWarehouse(noStorage, search(href))).toBe(params(SHORT.api).warehouse)
   })
 
-  it('a list whose page is not built (change requests) or not known opens nothing', () => {
-    expect(openHref(open({ list: 'ChangeRequests', count: 5 }))).toBeNull()
+  it('the waiting change requests open the change-request list on its waiting tab (oms 1033)', () => {
+    const href = openHref(open({ list: 'ChangeRequests', count: 5, api: 'DemandPlanning/Masters/Changes?state=waiting' }))!
+    expect(href).toBe('/demand-planning/changes')
+    expect(changesQuery(search(href)).tab).toBe('waiting')
+  })
+
+  it('a list not known opens nothing', () => {
     expect(openHref(open({ list: 'Mystery', api: 'DemandPlanning/Mystery' }))).toBeNull()
   })
 

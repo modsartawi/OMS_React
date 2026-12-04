@@ -4,8 +4,7 @@
 // - `GET DemandPlanning/Masters/ItemList?store=&day=&source=&page=&pageSize=` (`DpStoreListView`), view grant, 404 where
 //   `DemandPlanning:Masters` is off;
 // - `GET DemandPlanning/Masters/Exceptions?store=|cluster=&day=` (`DpListExceptionsView`), the same;
-// - `POST DemandPlanning/Masters/Changes` (`DpProposal` -> `DpChangeRequest`), `BackOfficeScreen[DemandPlanningMasters, 01]`,
-//   404 where `DemandPlanning:Masters:Changes` is off.
+// The change requests that change them are `./demand-planning-changes` (one model for every masters page).
 import type { DpRule } from './demand-planning-why'
 
 /** A rule as 4730 ships it: with the change request that proposed it (`''` = none, an imported rule). */
@@ -59,55 +58,4 @@ export interface DpListExceptionsView {
   storeKey: string
   day: string
   exceptions: DpListException[]
-}
-
-/** The actions of a change request (`DpChangeActions`). */
-export const CHANGE_ACTIONS = ['add', 'end', 'change'] as const
-export type ChangeAction = (typeof CHANGE_ACTIONS)[number]
-
-/** `DpChangeStates`. */
-export const CHANGE_STATES = ['waiting', 'approved', 'refused'] as const
-
-/** Who approves (`DpApprovers`): the lead under the store threshold, the category manager above. */
-export const APPROVERS = ['lead', 'category'] as const
-
-/** One rule a request adds (`DpRuleDraft`). `toDate` absent = no end. */
-export interface DpRuleDraft {
-  kind: string
-  storeScope: string
-  storeKey: string
-  itemScope: string
-  itemKey: string
-  fromDate: string
-  toDate?: string
-  value: number
-}
-
-/** A proposed change (`DpProposal`). */
-export interface DpProposal {
-  action: ChangeAction
-  reason: string
-  rules: DpRuleDraft[]
-  targetRuleId?: string
-  endDate?: string
-}
-
-/** The request the server opened (`DpChangeRequest`). */
-export interface DpChangeRequest {
-  requestId: string
-  changeKind: string
-  action: string
-  state: string
-  reason: string
-  storesInScope: number
-  approver: string
-  targetRuleId: string
-  endDate: string
-  createdBy: string
-  addedTime: string
-  decidedBy: string
-  decidedTime: string
-  refusalReason: string
-  rules: DpMasterRule[]
-  target: DpMasterRule | null
 }

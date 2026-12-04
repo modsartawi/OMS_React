@@ -1,4 +1,4 @@
-import type { DpProposal, DpRuleDraft } from '@/core/models/demand-planning-masters'
+import type { DpProposal, DpRuleDraft } from '@/core/models/demand-planning-changes'
 import type { DpRule, DpWhySetting, DpWhyView } from '@/core/models/demand-planning-why'
 import { ITEM_SCOPES, ROUND_TYPES, STORE_SCOPES } from '@/core/models/demand-planning-why'
 import { dayOf } from './supply'

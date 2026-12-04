@@ -4,7 +4,8 @@ import type { ColDef } from 'ag-grid-community'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/core/api'
-import type { DpListException, DpListItem, DpMasterRule, DpProposal } from '@/core/models/demand-planning-masters'
+import type { DpProposal } from '@/core/models/demand-planning-changes'
+import type { DpListException, DpListItem, DpMasterRule } from '@/core/models/demand-planning-masters'
 import { LIST_SOURCES } from '@/core/models/demand-planning-masters'
 import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
@@ -21,6 +22,7 @@ import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
 import DpGrid from './DpGrid'
 import MasterChangeResult from './MasterChange'
+import RequestLink from './RequestLink'
 import { MASTERS_KEY, mastersApi } from './masters-api'
 import {
   checkListChange,
@@ -218,7 +220,7 @@ function RuleCell({ rule }: { rule: DpMasterRule }) {
         </>
       )}
       {' · '}
-      {rule.requestId ? t('itemLists.request', { id: fsi(rule.requestId) }) : t('itemLists.imported')}
+      {rule.requestId ? <RequestLink id={rule.requestId}>{t('itemLists.request', { id: fsi(rule.requestId) })}</RequestLink> : t('itemLists.imported')}
     </span>
   )
 }

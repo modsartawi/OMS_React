@@ -11,8 +11,8 @@ import {
   type BlockItemScope,
   type BlockKind,
   type BlockStoreScope,
-  type DpChangeRequest,
 } from '@/core/models/demand-planning-blocks'
+import type { DpChangeRequest } from '@/core/models/demand-planning-changes'
 import Button from '@/core/ui/Button'
 import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
@@ -42,6 +42,8 @@ import {
 } from './blocks'
 import { BLOCKS_KEY, blocksApi, UPLIFTS_TOP } from './blocks-api'
 import DpGrid, { num } from './DpGrid'
+import MasterChangeResult from './MasterChange'
+import RequestLink from './RequestLink'
 import { today } from './runs'
 import { switchedOff } from './supply'
 
@@ -53,8 +55,7 @@ const NS = 'demand-planning-runs'
  * week, and the blocks with no end older than 90 days (paged by the server: the imported ones are millions). The form
  * proposes a new block or uplift as a change request; nothing is in force until another person approves it.
  *
- * No "ended" tab: the server has no route for rules that have ended. The request page (oms 1033) is not built, so a
- * request is named by its number, not linked.
+ * No "ended" tab: the server has no route for rules that have ended. A request links to its page (oms 1033).
  *
  * Behind `DemandPlanning:03`; the form on `DemandPlanningMasters:01` (the one permissions answer).
  */
@@ -143,11 +144,8 @@ function Blocks() {
         />
       )}
       {sent && (
-        <div className="rounded-lg border border-border bg-card p-3 text-sm" role="status" data-dp-blocks-sent={sent.requestId}>
-          <p>{t('blocks.form.sent', { id: fsi(sent.requestId) })}</p>
-          {(sent.approver === 'lead' || sent.approver === 'category') && (
-            <p className="text-xs text-muted-foreground">{t(`blocks.form.approver.${sent.approver}`, { stores: fsi(String(sent.storesInScope)) })}</p>
-          )}
+        <div data-dp-blocks-sent={sent.requestId}>
+          <MasterChangeResult request={sent} error={null} />
         </div>
       )}
 
@@ -287,6 +285,8 @@ function RulesGrid({ rows }: { rows: RuleRow[] }) {
         headerName: t('blocks.col.request'),
         width: 170,
         valueGetter: (p) => (p.data?.requestId ? t('blocks.request', { id: p.data.requestId }) : ''),
+        cellRenderer: (p: { data?: RuleRow; value?: string }) =>
+          p.data?.requestId ? <RequestLink id={p.data.requestId}>{p.value}</RequestLink> : null,
       },
     ],
     [t],

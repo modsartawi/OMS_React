@@ -1701,9 +1701,9 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1029](1029-demand-planning-the-menu-is-grouped-and-today-is-its-first-page.md) — Demand planning: the menu is grouped, and Today is its first page · **open** · built 2026-12-04; live walk left (no local SIS.Api)
 - [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · built 2026-12-04; uplift, need, change request and delivery quantities wait on the server; live walk left
-- [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · built 2026-12-04; no ended route on the server; request link waits on 1033; live walk left
+- [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · built 2026-12-04; no ended route on the server; request linked (1033); live walk left
 - [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · built 2026-12-04; cover settings by store, cluster, category or item wait on a server route (`Masters/Rules`); live walk left
-- [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · blocked by: BackOffice 4730, 4731, 4734
+- [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · built 2026-12-05; list, request page with effect and decision, measured tab; one shared change-request model; live walk and right to left left
 - [1034](1034-demand-planning-a-run-on-the-new-masters-beside-the-old-by-warehouse.md) — Demand planning: a run on the new masters beside the old, by warehouse · **open** · blocked by: BackOffice 4732, 4733
 
 ## Demand planning: the other order types (BackOffice spec 4716, 2026-12-04)

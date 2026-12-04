@@ -64,6 +64,16 @@ export const demandPlanningRoute: RouteObject = {
       path: 'blocks',
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/BlocksPage')).default }),
     },
+    // Change requests (oms 1033, BackOffice 4730 / 4731 / 4734): the list in tabs (waiting, approved, refused, measured), and
+    // one request with its effect, approved or refused.
+    {
+      path: 'changes',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ChangesPage')).default }),
+    },
+    {
+      path: 'changes/:requestId',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ChangePage')).default }),
+    },
     // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way to a
     // warehouse. The warehouse picked on one is the other's.
     {

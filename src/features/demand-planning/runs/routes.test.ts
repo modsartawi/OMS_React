@@ -47,6 +47,15 @@ describe('demand planning routes', () => {
     expect(typeof leaf('/demand-planning/blocks')?.route.lazy).toBe('function')
   })
 
+  it('Change requests answer at /demand-planning/changes, one request at /demand-planning/changes/:requestId (oms 1033)', () => {
+    expect(leaf('/demand-planning/changes')?.route.path).toBe('changes')
+    expect(typeof leaf('/demand-planning/changes')?.route.lazy).toBe('function')
+    const one = leaf('/demand-planning/changes/01JREQ')
+    expect(one?.route.path).toBe('changes/:requestId')
+    expect(one?.params.requestId).toBe('01JREQ')
+    expect(typeof one?.route.lazy).toBe('function')
+  })
+
   it('a run id is read back whole', () => {
     expect(leaf('/demand-planning/runs/01JABC/order')?.params.runId).toBe('01JABC')
   })

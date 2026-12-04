@@ -1,7 +1,7 @@
 /**
  * oms 1029 (BackOffice spec 4715): the Demand planning menu is grouped — Today; Order (Runs, Comparison, Unmet demand);
  * Supply (Shortages, Inbound, Supplier lead times). A group or entry whose pages are not built is not shown (the whole
- * Masters group waits for oms 1031-1033; Why this quantity joined Order with oms 1030). Every leaf sits on the view
+ * Masters group came with oms 1031-1033; Why this quantity joined Order with oms 1030). Every leaf sits on the view
  * grant, and every address the area had still lights its own leaf.
  */
 import { describe, expect, it } from 'vitest'
@@ -22,15 +22,15 @@ describe('demand planning menu — grouped', () => {
       `${NS}:menu.today`,
       { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
-      { [`${NS}:menu.masters`]: [`${NS}:menu.itemLists`, `${NS}:menu.cover`, `${NS}:menu.blocks`] },
+      { [`${NS}:menu.masters`]: [`${NS}:menu.itemLists`, `${NS}:menu.cover`, `${NS}:menu.blocks`, `${NS}:menu.changes`] },
     ])
   })
 
   // oms 1030 shows Why this quantity under Order; oms 1032 opens the Masters group with Item lists and Cover settings.
-  // oms 1031 adds Blocks and uplifts. Change requests (1033) are not drawn until built.
+  // oms 1031 adds Blocks and uplifts, oms 1033 Change requests.
   it('shows nothing not built', () => {
     const labels = JSON.stringify(shape(group.items!))
-    for (const hidden of ['menu.changeRequests', 'menu.rules']) expect(labels).not.toContain(hidden)
+    for (const hidden of ['menu.rules']) expect(labels).not.toContain(hidden)
   })
 
   it('each sub-group header opens its first page (the rail draws a sub-group only with a link)', () => {
@@ -61,6 +61,8 @@ describe('demand planning menu — grouped', () => {
     ['/demand-planning/item-lists', 'itemLists'],
     ['/demand-planning/cover', 'cover'],
     ['/demand-planning/blocks', 'blocks'],
+    ['/demand-planning/changes', 'changes'],
+    ['/demand-planning/changes/01JREQ', 'changes'],
   ])('%s lights its own leaf', (path, leaf) => {
     expect(markedLeaf(MENU, path)?.labelKey).toBe(`${NS}:menu.${leaf}`)
   })

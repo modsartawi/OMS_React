@@ -21,7 +21,7 @@ The routes come from: BackOffice 4727 (Blocks), 4728 (Uplifts) and 4730 (Change 
 - [x] The form is shown only with the propose grant
 - [x] A block needs a reason; an uplift needs a percentage and an end date
 - [x] An imported block with no end date is on the review tab
-- [ ] After submitting, the row shows as waiting approval and links to its request
+- [x] After submitting, the row shows as waiting approval and links to its request
 - [ ] Arabic and English, right to left
 - [x] No hard-coded text; both locale files carry every label
 
@@ -70,3 +70,8 @@ Built 2026-12-04 (branch t1031), test-first. Not yet walked against a local SIS.
 Left: the live walk with `DemandPlanning:Home`, `DemandPlanning:Masters` and `DemandPlanning:Masters:Changes` on (propose a block
 and an uplift, see them waiting, check the review tab after the import), the Arabic page right to left, and the request link
 once 1033 is built.
+
+**2026-12-05 (oms 1033)**: the request is linked. The opened message is now the masters' one `MasterChangeResult` (with "Open request
+N", to `/demand-planning/changes/{id}`), and the grid's Request column links each request (`RequestLink`, `changeHref` in
+`changes.test.ts`); the waiting row was already proven (`waitingRows`, `blocks.test.ts`). Box ticked on those tests and the typecheck;
+the live walk still owes it a look. Gap 2 above is closed. The change-request types are now `core/models/demand-planning-changes.ts`.

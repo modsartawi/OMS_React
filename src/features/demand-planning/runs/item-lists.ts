@@ -1,5 +1,6 @@
 import { dayOf } from './supply'
-import type { DpListException, DpListItem, DpMasterRule, DpProposal, DpRuleDraft } from '@/core/models/demand-planning-masters'
+import type { DpProposal, DpRuleDraft } from '@/core/models/demand-planning-changes'
+import type { DpListException, DpListItem, DpMasterRule } from '@/core/models/demand-planning-masters'
 
 // A store's or a cluster's item list (oms 1032, BackOffice spec 4715 / tickets 4729, 4730). Pure: no React, no `t`.
 //

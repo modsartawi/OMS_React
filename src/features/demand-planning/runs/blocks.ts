@@ -7,10 +7,9 @@ import {
   type BlockItemScope,
   type BlockKind,
   type BlockStoreScope,
-  type DpChangeRequest,
-  type DpProposal,
   type DpRule,
 } from '@/core/models/demand-planning-blocks'
+import type { DpChangeRequest, DpProposal } from '@/core/models/demand-planning-changes'
 import { dayOf } from './supply'
 
 /** The server's "this week": the seven days from the day, that day included (`DpBlocks.WeekDays`). */

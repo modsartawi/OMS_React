@@ -4,7 +4,8 @@
  * `DemandPlanningMasters:01`). Each answers 404 where its switch is off. Through `@/core/api` (`api-envelope`).
  */
 import { api } from '@/core/api'
-import type { DpChangeRequest, DpChangeRequestPage, DpProposal, DpRule, DpRulePage } from '@/core/models/demand-planning-blocks'
+import type { DpRule, DpRulePage } from '@/core/models/demand-planning-blocks'
+import type { DpChangeRequest, DpChangeRequestPage, DpProposal } from '@/core/models/demand-planning-changes'
 import { RUNS_KEY } from './api'
 
 export const BLOCKS_KEY = [...RUNS_KEY, 'blocks'] as const

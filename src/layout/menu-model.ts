@@ -71,7 +71,7 @@ import {
 } from '@/core/hungerstation/access'
 import { canViewHybrisStock } from '@/core/hybris-stock/access'
 import { Ban, CalendarX, ClipboardX, FileDiff, Gauge, Layers, ListTree, PackageMinus, Route, ShieldAlert, Trophy, Waypoints } from 'lucide-react'
-import { UsersRound } from 'lucide-react'
+import { GitPullRequest, UsersRound } from 'lucide-react'
 import { ScrollText } from 'lucide-react'
 import { Undo2 } from 'lucide-react'
 import { CircleHelp } from 'lucide-react'
@@ -529,7 +529,7 @@ export const MENU: ShellMenuItem[] = [
     //
     // oms 1029 (BackOffice spec 4715): grouped — Today; Order; Supply. A page not built is not drawn at all (no greyed
     // place): Why this quantity joined Order with oms 1030; the Masters group opened with oms 1032 (item lists, cover
-    // settings), the rest of it (blocks and uplifts, change requests) comes with oms 1031 and 1033. Each sub-group's header opens its first page.
+    // settings), blocks and uplifts came with oms 1031 and change requests with oms 1033. Each sub-group's header opens its first page.
     labelKey: 'demand-planning-runs:menu.demandPlanning',
     icon: CalendarRange,
     items: [
@@ -641,6 +641,15 @@ export const MENU: ShellMenuItem[] = [
             icon: Ban,
             routerLink: '/demand-planning/blocks',
             activePrefix: '/demand-planning/blocks',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Change requests (oms 1033, BackOffice 4730 / 4731 / 4734): every change to the masters, waiting, decided and
+            // measured; a request's page lights the same leaf.
+            labelKey: 'demand-planning-runs:menu.changes',
+            icon: GitPullRequest,
+            routerLink: '/demand-planning/changes',
+            activePrefix: '/demand-planning/changes',
             requires: canOpenDemandPlanning,
           },
         ],

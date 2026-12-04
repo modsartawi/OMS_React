@@ -110,8 +110,11 @@ export const SCREEN_KEYS = [
   'DemandPlanning:03',
   'DemandPlanning:06',
   'DemandPlanning:02',
-  // Demand planning masters (BackOffice spec 4715 / 4730): propose a change request.
+  // Demand planning masters (BackOffice spec 4715 / 4730): propose a change request; approve or refuse one (02, the lead's),
+  // and above the store threshold (06, the category manager's, on top of 02).
   'DemandPlanningMasters:01',
+  'DemandPlanningMasters:02',
+  'DemandPlanningMasters:06',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

@@ -82,3 +82,6 @@ filtered by store, cluster, category or item. Proposed:
 Left: that route (then the cover page lists the rules by store, cluster, category or item, most specific first, and the box is ticked);
 the live walk with `DemandPlanning:Home`, `DemandPlanning:Masters` and `DemandPlanning:Masters:Changes` on and the imports run, checking
 the pages right to left in Arabic.
+
+**2026-12-05 (oms 1033)**: the change-request types moved to the shared `core/models/demand-planning-changes.ts`; a rule's request on
+Item lists and Cover settings, and the opened message, now link to the request's page (`RequestLink`).

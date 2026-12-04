@@ -3,7 +3,8 @@
  * rows a waiting change request adds, and the form's checks and the proposal it sends.
  */
 import { describe, expect, it } from 'vitest'
-import type { DpChangeRequest, DpRule } from '@/core/models/demand-planning-blocks'
+import type { DpRule } from '@/core/models/demand-planning-blocks'
+import type { DpChangeRequest } from '@/core/models/demand-planning-changes'
 import { permissionsOf } from '@/core/permissions'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
 import { blocksQuery, draftErrors, EMPTY_DRAFT, proposalOf, ruleRows, ruleState, waitingRows, type RuleDraft } from './blocks'
@@ -73,6 +74,9 @@ describe('waitingRows — a waiting request shows its rules as waiting approval,
     endDate: '0001-01-01T00:00:00',
     createdBy: 'ali',
     addedTime: '2026-12-04T10:00:00',
+    decidedBy: '',
+    decidedTime: '0001-01-01T00:00:00',
+    refusalReason: '',
     rules: [rule({ ruleId: '01NEW', requestId: '01REQ' })],
     target: null,
     ...over,

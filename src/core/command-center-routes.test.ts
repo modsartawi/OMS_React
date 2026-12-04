@@ -8,6 +8,7 @@ import {
   CC_ROUTES,
   COMMAND_CENTER_PATH,
   STORE_PROFILE_PATTERN,
+  SUPPLY_PATH,
   categoryProfileHref,
   dirOf,
   homeHref,
@@ -15,6 +16,7 @@ import {
   periodOf,
   scopeOf,
   storeProfileHref,
+  supplyHref,
   targetHref,
   withPeriod,
   withScope,
@@ -66,7 +68,11 @@ describe('the command center routes', () => {
       home: 'analytics/command-center',
       storeProfile: 'analytics/command-center/store/:storeCode',
       categoryProfile: 'analytics/command-center/category/:level/:code',
+      supply: 'analytics/command-center/supply',
     })
+    expect(SUPPLY_PATH).toBe('/analytics/command-center/supply')
+    expect(supplyHref({ lang: 'ar' })).toBe('/analytics/command-center/supply?lang=ar')
+    expect(supplyHref()).toBe('/analytics/command-center/supply')
   })
 
   it('the home keeps the map filter when a pharmacy opens (all issues names nothing)', () => {

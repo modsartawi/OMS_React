@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/command-center.json'
 import ar from '@/locales/ar/command-center.json'
-import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS } from '@/core/models/command-center'
+import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS, CC_SUPPLY_REASONS, CC_SUPPLY_SERIES_BY } from '@/core/models/command-center'
 import { hasLocaleKey } from '@/core/test/locale'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
@@ -29,6 +29,12 @@ describe('command-center — en and ar', () => {
       ...CC_AVAILABILITY_CAUSES.map((c) => `availability.cause.${c}`),
       ...['fit', 'under', 'over', 'tooFewDays', 'moveUpWorth'].map((k) => `cluster.count.${k}`),
       ...['category', 'chain', 'region'].map((k) => `availability.subject.${k}`),
+      // 1044: the supply room's menu leaf, the reasons, the line's groups and the tables the page builds from data.
+      'menu.supply',
+      ...CC_SUPPLY_REASONS.map((r) => `supply.reason.${r}`),
+      ...CC_SUPPLY_SERIES_BY.filter((b) => b !== 'chain').map((b) => `supply.line.group.${b}`),
+      ...['region', 'category'].flatMap((b) => [`supply.table.title.${b}`, `supply.table.caption.${b}`, `supply.table.${b}`]),
+      ...['linesShare', 'unitsShare', 'asked', 'notSent', 'pending'].map((h) => `supply.table.${h}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })
@@ -43,5 +49,9 @@ describe('command-center — en and ar', () => {
     expect(ar.cluster.count.fit).toBe('ملائم')
     expect(ar.cluster.count.under).toBe('عنقوده أضيق من مبيعاته')
     expect(ar.cluster.count.over).toBe('عنقوده أعمق من مبيعاته')
+    // 1044: the supply room's title and menu leaf (the help article names them).
+    expect(ar.supply.title).toBe('غرفة التوريد')
+    expect(ar.menu.supply).toBe('غرفة التوريد')
+    for (const reason of CC_SUPPLY_REASONS) expect(ar.supply.reason[reason]).toMatch(/[؀-ۿ]/)
   })
 })

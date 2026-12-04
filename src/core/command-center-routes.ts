@@ -28,7 +28,11 @@ export const CC_ROUTES = {
   home: COMMAND_CENTER_PATH.slice(1),
   storeProfile: `${COMMAND_CENTER_PATH.slice(1)}/store/:storeCode`,
   categoryProfile: `${COMMAND_CENTER_PATH.slice(1)}/category/:level/:code`,
+  supply: `${COMMAND_CENTER_PATH.slice(1)}/supply`,
 } as const
+
+/** The supply room (oms 1044, BackOffice spec 4765): service level, what is owed, shortages coming and inbound. */
+export const SUPPLY_PATH = `/${CC_ROUTES.supply}`
 
 /** The store profile's pattern (948), the route names the pharmacy. */
 export const STORE_PROFILE_PATTERN = `/${CC_ROUTES.storeProfile}`
@@ -148,6 +152,9 @@ export const categoryProfileHref = ({
     ...periodPairs(period),
     ['lang', lang],
   ])}`
+
+/** The supply room (1044), in a language. */
+export const supplyHref = ({ lang }: { lang?: CcLang } = {}): string => `${SUPPLY_PATH}${query([['lang', lang]])}`
 
 /** How a page builds its links: its language, where a pharmacy goes, and what a profile link keeps. */
 export interface TargetHrefOptions {

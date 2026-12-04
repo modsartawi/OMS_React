@@ -2,7 +2,8 @@
   "title": "Command center",
   "subtitle": "Last night's picture of the chain: the morning brief, and the pharmacies and regions behind it.",
   "menu": {
-    "commandCenter": "Command center"
+    "commandCenter": "Command center",
+    "supply": "Supply room"
   },
   "access": {
     "checking": "Checking your access…",
@@ -257,5 +258,88 @@
     "percent": "{{value}}%",
     "points": "{{value}} pts",
     "minutes": "{{value}} min"
+  },
+  "supply": {
+    "title": "Supply room",
+    "subtitle": "Last night's service level from the warehouses to the pharmacies, by warehouse, region and category.",
+    "dataAsOf": "Data as of {{date}}",
+    "loading": "Loading the supply room…",
+    "loadFailed": "The supply room could not be loaded.",
+    "switchedOff": "The supply room is switched off. Ask an administrator to switch it on.",
+    "notAvailable": "Service level is not available for this day: no order line was judged.",
+    "notJudged": "Not judged",
+    "pendingNote": "Pending lines are not judged yet: they are counted as asked and left out of both shares.",
+    "noRegion": "No region",
+    "noCategory": "Unclassified",
+    "tile": {
+      "chain": "The chain",
+      "yourStores": "Your stores",
+      "linesShare": "lines sent in full",
+      "unitsShare": "Units sent",
+      "lines28": "Lines in full, 28 days",
+      "units28": "Units sent, 28 days",
+      "asked": "Lines asked",
+      "notSent": "Lines not sent",
+      "pending": "Pending"
+    },
+    "reasons": {
+      "title": "Why lines were not sent in full",
+      "none": "No line was held back."
+    },
+    "reason": {
+      "NoStockAnywhere": "No stock anywhere",
+      "NoStockAtSupplyingWarehouse": "No stock at the supplying warehouse",
+      "SharedShortStock": "Short stock shared between pharmacies",
+      "OnExcludedList": "On the excluded list",
+      "Blocked": "Blocked",
+      "ZeroedByPercentage": "Zeroed by the percentage",
+      "CountLock": "Count lock",
+      "Unexplained": "Unexplained"
+    },
+    "line": {
+      "title": "Service level over 13 weeks: {{subject}}",
+      "label": "Show the line for",
+      "chain": "The chain",
+      "group": {
+        "warehouse": "Warehouses",
+        "region": "Regions",
+        "category": "Categories"
+      },
+      "linesShare": "Lines sent in full",
+      "unitsShare": "Units sent",
+      "aria": "Service level night by night over 13 weeks; the line breaks on a night that did not run",
+      "gap": "Did not run",
+      "gaps": "Nights with no figure (the night did not run, or nothing was judged): {{count}}. The line breaks there.",
+      "empty": "No night has run yet.",
+      "loading": "Loading the 13 weeks…",
+      "loadFailed": "The 13 weeks could not be loaded."
+    },
+    "table": {
+      "title": {
+        "region": "By region",
+        "category": "By category"
+      },
+      "caption": {
+        "region": "Service level per region; choose a region to see its pharmacies",
+        "category": "Service level per category; choose a category to see its pharmacies"
+      },
+      "region": "Region",
+      "category": "Category",
+      "linesShare": "Lines in full",
+      "unitsShare": "Units sent",
+      "asked": "Asked",
+      "notSent": "Not sent",
+      "pending": "Pending",
+      "open": "Show the pharmacies of {{name}}",
+      "close": "Hide the pharmacies of {{name}}",
+      "empty": "Nothing to show for this night."
+    },
+    "stores": {
+      "store": "Pharmacy",
+      "caption": "Service level per pharmacy; a pharmacy opens its profile",
+      "loading": "Loading the pharmacies…",
+      "loadFailed": "The pharmacies could not be loaded.",
+      "empty": "No pharmacy had an order line judged this night."
+    }
   }
 }

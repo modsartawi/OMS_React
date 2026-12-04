@@ -1,8 +1,8 @@
-import { BadgeCheck, BadgePercent, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Library, Tags, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BadgePercent, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Library, Tags, Trash2, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
 import { MY_SCHEDULES_PATH } from '@/core/analytics-routes'
 import { PROMOTION_PERFORMANCE_PATH } from '@/core/promotion-performance-routes'
 import { canOpenPromotionPerformance } from '@/features/analytics/promotion-performance/access'
-import { COMMAND_CENTER_PATH } from '@/core/command-center-routes'
+import { COMMAND_CENTER_PATH, SUPPLY_PATH } from '@/core/command-center-routes'
 import { canViewAnalytics } from '@/core/analytics-access'
 import { canReadHelp } from '@/core/help/help-access'
 import { MY_SCHEDULES_OFFERED_KEY, mySchedulesOffered } from '@/features/analytics/boards/access'
@@ -109,6 +109,14 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       icon: Gauge,
       routerLink: COMMAND_CENTER_PATH,
       activePrefix: COMMAND_CENTER_PATH,
+      requires: canOpenCommandCenter,
+    },
+    // 1044 (BackOffice spec 4765): the command center's supply room, on the same predicate (decision O8: no permissions
+    // extra; with `CommandCenter:SupplyRoom` off the route is absent and the page says the room is switched off).
+    {
+      labelKey: 'command-center:menu.supply',
+      icon: Warehouse,
+      routerLink: SUPPLY_PATH,
       requires: canOpenCommandCenter,
     },
     // 934 (BackOffice spec 4127): the price command center, on its OWN grant (`PriceWatch:03`), not the library's —

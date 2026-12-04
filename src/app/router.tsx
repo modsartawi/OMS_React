@@ -328,6 +328,11 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),
       },
       {
+        // 1044 (BackOffice spec 4765): the supply room. Gated in the page; its route's 404 means `CommandCenter:SupplyRoom` is off.
+        path: CC_ROUTES.supply,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/SupplyPage')).default }),
+      },
+      {
         // BackOffice spec 4504 (ticket 4509): Promotion performance, one promotion read in full. Gated in the page (the
         // view grant), and the app's not-found until the rollout switch (`promotion-performance/access`, 4519).
         path: PP_ROUTE,

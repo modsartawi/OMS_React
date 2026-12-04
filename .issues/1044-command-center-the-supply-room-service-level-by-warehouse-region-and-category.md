@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 spec: E:\Projects\BackOffice\.issues\4765-the-supply-room-of-the-command-center-service-level-what-is-owed-shortages-coming-and-inbo-spec.md
 blocked-by: BackOffice 4766, 4767
 ---
@@ -14,15 +14,22 @@ A new page 'Supply' in the command center. One tile per warehouse: service level
 
 ## Proof
 
-- [ ] The page and its menu entry are hidden without the analytics view grant
-- [ ] With the supply room switch off the page says so
-- [ ] A night that did not run is a gap in the line, not a zero
-- [ ] No colour is drawn for good or poor until the limits are set
-- [ ] A restricted reader sees the band 'your N stores' and no warehouse tiles
-- [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
-- [ ] The analytics help entry for the page exists in both languages
+- [x] The page and its menu entry are hidden without the analytics view grant
+- [x] With the supply room switch off the page says so
+- [x] A night that did not run is a gap in the line, not a zero
+- [x] No colour is drawn for good or poor until the limits are set
+- [x] A restricted reader sees the band 'your N stores' and no warehouse tiles
+- [x] Arabic and English, right to left
+- [x] No hard-coded text; both locale files carry every label
+- [ ] The analytics help entry for the page exists in both languages (BackOffice 4771's: the help article is written on the BackOffice side, in progress; page title "Supply room" / "غرفة التوريد", menu leaf the same)
 
 ## Done when
 
 The page works against a local SIS.Api with the switches on, and the boxes are ticked.
+
+## Comments
+
+- Built on t1044. The switch is learnt from the route (decision O8): a bare 404 on `GET CommandCenter/Supply` shows "The supply room is switched off"; the leaf stands on `canOpenCommandCenter`.
+- Files: `src/features/analytics/command-center/SupplyPage.tsx`, `SupplyLine.tsx`, `supply-api.ts`, `supply-view.ts`, `supply.test.ts`, `__fixtures__/supply.ts`; types in `src/core/models/command-center.ts` (1045's owed, shortages, inbound and cards modelled too); route `CC_ROUTES.supply` / `supplyHref`; leaf `command-center:menu.supply`.
+- 1045's sections go at the marked spot at the end of `RoomBody` in `SupplyPage.tsx`.
+- The help box stays open for BackOffice 4771.

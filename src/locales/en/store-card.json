@@ -11,6 +11,29 @@
     "unreachableTitle": "This screen is unavailable",
     "unreachableHint": "Your access could not be checked, so this screen stays closed. Try again in a moment."
   },
+  "lifecycle": {
+    "title": "Open and close",
+    "state": {
+      "OPEN": "Open",
+      "NOT_OPEN_YET": "Not open yet",
+      "CLOSED": "Closed for good"
+    },
+    "noPlanned": "No planned change.",
+    "planned": {
+      "OPEN": "Opens on",
+      "CLOSE": "Closes for good on"
+    },
+    "openDate": "Open date",
+    "closingDate": "Closing date (for good)",
+    "setOpenDate": "Set open date",
+    "close": "Close for good",
+    "reopen": "Reopen",
+    "hint": "A date ahead takes effect on its day; a past date takes effect on save. Reopening clears the closure; the history keeps it.",
+    "saved": "The date is saved.",
+    "onSaveFailed": "The date is saved, but the store tables were not updated now. Tonight's run will update them.",
+    "saveFailed": "The date could not be saved.",
+    "loadFailed": "The open and close dates could not be loaded."
+  },
   "list": {
     "title": "Stores",
     "search": "Search by code or name",

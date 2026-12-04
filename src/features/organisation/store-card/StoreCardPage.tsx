@@ -11,6 +11,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { STORE_CARD_KEY, storeCardApi, type StoreCardSave } from './api'
 import CardForm from './CardForm'
+import LifecyclePanel from './LifecyclePanel'
 import { storeCardQueryFromParams, storeCardQueryToParams } from './store-card-url'
 
 /**
@@ -100,6 +101,8 @@ function StoreCards() {
             onSave={(body) => save.mutate(body)}
           />
         )}
+        {/* Ticket 4688: the store's dated open / close, its own panel and doors. */}
+        {query.store != null && card.data && <LifecyclePanel storeCode={card.data.storeCode} canEdit={canEdit} />}
       </section>
     </div>
   )

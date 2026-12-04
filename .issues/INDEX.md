@@ -1671,3 +1671,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1010](1010-walk-wasfaty-and-nphies-orders-on-production.md) — Walk Wasfaty and Nphies orders on production · **open** · HITL · blocked by: 1009
 - [1011](1011-hq-reads-the-deliveries-tab-on-the-dispatch-scorecard-and-exports-it.md) — HQ reads the Deliveries tab on the dispatch scorecard and exports it · **done** (dev walk left) · blocked by: BackOffice 4638
 - [1012](1012-the-insurance-team-searches-newpos-invoices-by-approval-authorization-or-patient.md) — The insurance team searches NewPos invoices by approval, authorization or patient · **open** (built + review-fixed, merged 2026-12-04; dev SIS.Api walk owed) · blocked by: BackOffice 4651
+
+## The matrix in the command center (BackOffice spec 4672, filed 2026-12-04)
+
+- [1013](1013-the-scorecard-store-profile-category-profile-and-brief-show-cluster-fit-and-availability.md) — The scorecard, store profile, category profile and brief show cluster fit and availability · *(ticket · BackOffice spec 4672)* · **open** · blocked by: BO 4680

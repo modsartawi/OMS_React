@@ -6,7 +6,16 @@ import Input from '@/core/ui/Input'
 import Select from '@/core/ui/Select'
 import { CARD_FIELDS, type CardField, type ListValue, type TextKey } from './card-fields'
 import { CardFieldControl, type AddListValue } from './CardForm'
-import { emptyNewStore, newStoreBody, newStoreProblems, type NewStoreForm as Form, type NewStoreProblem, type NewStoreRequest } from './new-store'
+import {
+  emptyNewStore,
+  newStoreBody,
+  newStoreProblems,
+  STORE_CODE_LENGTH,
+  templateOptions,
+  type NewStoreForm as Form,
+  type NewStoreProblem,
+  type NewStoreRequest,
+} from './new-store'
 
 /**
  * "New store" on the store card page (BackOffice spec 4682, ticket 4691), for the card editor (`StoreCard:02`) only: the code,
@@ -33,6 +42,7 @@ export default function NewStoreForm({
   const { t } = useTranslation('store-card')
   const [form, setForm] = useState<Form>(emptyNewStore)
   const [tried, setTried] = useState(false)
+  const [templateSearch, setTemplateSearch] = useState('')
   const problems = newStoreProblems(form)
   const problem = (...keys: NewStoreProblem[]) => {
     const found = tried ? problems.find((p) => keys.includes(p)) : undefined
@@ -78,15 +88,23 @@ export default function NewStoreForm({
           <Input
             data-new-store="storeCode"
             dir="ltr"
-            maxLength={20}
+            maxLength={STORE_CODE_LENGTH}
             value={form.storeCode}
             onChange={(e) => set({ storeCode: e.target.value })}
           />
         </Field>
         <Field label={t('newStore.templateStore')} hint={t('newStore.templateHint')} error={problem('templateStore')}>
+          <Input
+            type="search"
+            data-new-store="templateSearch"
+            value={templateSearch}
+            placeholder={t('newStore.templateSearch')}
+            aria-label={t('newStore.templateSearch')}
+            onChange={(e) => setTemplateSearch(e.target.value)}
+          />
           <Select data-new-store="templateStore" value={form.templateStore} onChange={(e) => set({ templateStore: e.target.value })}>
             <option value="">{t('card.none')}</option>
-            {templates.map((s) => (
+            {templateOptions(templates, templateSearch, form.templateStore).map((s) => (
               <option key={s.storeCode} value={s.storeCode}>
                 {`${s.storeCode} · ${s.name}`}
               </option>

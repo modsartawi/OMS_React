@@ -74,6 +74,11 @@ export interface StoreCardLocation {
   storeCode: string
   latitude: number | null
   longitude: number | null
+  /**
+   * Review R2: false until `Stores:Compat:StoreAreaCard` is On - before that the daily StoreArea -> Store sync puts
+   * StoreArea's old point back overnight, so the server refuses a pin (`STORECARD-031`) and the page shows it read-only.
+   */
+  canSavePin: boolean
   /** The Google Maps part (BackOffice 3986); null when the map is off or unkeyed: the page offers the typed point alone. */
   maps: MapsAccess | null
 }
@@ -85,9 +90,16 @@ export interface StoreCardLocationSave {
   longitude: number
 }
 
+/** The template picker's list: every store of the master (the server's most), never the page's filtered list (review R9). */
+export const TEMPLATE_TAKE = 2000
+
 export const storeCardApi = {
   stores(q: string, take = 500): Promise<StoreCardView[]> {
     return api.get<StoreCardView[]>('StoreCardWeb/Stores', { q, take })
+  },
+  /** Review R9: the new store's template choices - unfiltered, not capped at the store list's 500. */
+  templates(): Promise<StoreCardView[]> {
+    return api.get<StoreCardView[]>('StoreCardWeb/Stores', { q: '', take: TEMPLATE_TAKE })
   },
   card(storeCode: string): Promise<StoreCardView> {
     return api.get<StoreCardView>('StoreCardWeb/Card', { storeCode })

@@ -10,7 +10,7 @@ import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
 import { STORE_CARD_KEY, storeCardApi, type StoreCardLocation } from './api'
-import { locationSave, pinMoved, pinOf, typedFrom, typedOf, type TypedPoint } from './location-pin'
+import { locationSave, pinEditable, pinMoved, pinOf, typedFrom, typedOf, type TypedPoint } from './location-pin'
 
 /** The pin's colour: the map's one-place pin (the sourcing simulator's customer). */
 const PIN_INK = '--map-customer'
@@ -46,8 +46,11 @@ export default function LocationPin({ storeCode, canEdit }: { storeCode: string;
   )
 }
 
-function LocationForm({ location, canEdit }: { location: StoreCardLocation; canEdit: boolean }) {
+export function LocationForm({ location, canEdit: editor }: { location: StoreCardLocation; canEdit: boolean }) {
   const { t } = useTranslation('store-card')
+  // Review R2: the pin is saved only once the server takes it; until then the editor sees it read-only, with why.
+  const canEdit = pinEditable(editor, location)
+  const notYet = editor && !location.canSavePin
   const client = useQueryClient()
   const [typed, setTyped] = useState<TypedPoint>(() => typedFrom(location))
   const [cannotDraw, setCannotDraw] = useState(false)
@@ -95,6 +98,11 @@ function LocationForm({ location, canEdit }: { location: StoreCardLocation; canE
       }}
     >
       {canEdit && <p className="text-xs text-muted-foreground">{cannotDraw ? t('location.cannotDraw') : t('location.hint')}</p>}
+      {notYet && (
+        <p className="text-xs text-muted-foreground" data-location-not-yet>
+          {t('location.notYet')}
+        </p>
+      )}
       <LazyMapPanel
         points={NO_POINTS}
         pin={pin}

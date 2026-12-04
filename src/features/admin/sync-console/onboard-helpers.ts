@@ -345,15 +345,22 @@ export interface StoreEdit {
   cr: string
 }
 
-export const STORE_EDIT_FIELDS: readonly (keyof StoreEdit)[] = ['description', 'city', 'area', 'address', 'phone', 'cr']
+/**
+ * The fields Edit store writes. The name (`description`), address and phone are the store card's (BackOffice spec 4682,
+ * review R3): changed on the store card, with its history - the door no longer writes them, so the form does not ask.
+ */
+export const STORE_EDIT_FIELDS = ['city', 'area', 'cr'] as const satisfies readonly (keyof StoreEdit)[]
 
-export const cleanStoreEdit = (e: StoreEdit): StoreEdit =>
-  Object.fromEntries(STORE_EDIT_FIELDS.map((k) => [k, e[k].trim()])) as unknown as StoreEdit
+/** What Edit store sends: the fields it writes, trimmed. */
+export type StoreEditWrite = Pick<StoreEdit, (typeof STORE_EDIT_FIELDS)[number]>
+
+export const cleanStoreEdit = (e: StoreEdit): StoreEditWrite =>
+  Object.fromEntries(STORE_EDIT_FIELDS.map((k) => [k, e[k].trim()])) as unknown as StoreEditWrite
 
 /**
- * Whether Edit store may be saved: every field filled. No door reads a store's
- * address back, so a field left blank would be sent blank and wipe it — the form
- * asks for every one rather than guess.
+ * Whether Edit store may be saved: every field it writes filled. No door reads a
+ * store's address back, so a field left blank would be sent blank and wipe it — the
+ * form asks for every one rather than guess.
  */
 export const storeEditReady = (edit: StoreEdit): boolean =>
   STORE_EDIT_FIELDS.every((k) => edit[k].trim() !== '')

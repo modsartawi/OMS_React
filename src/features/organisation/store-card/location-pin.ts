@@ -50,6 +50,12 @@ export function locationSave(storeCode: string, typed: TypedPoint): StoreCardLoc
 }
 
 /** Whether the fields' point differs from the store's saved one. */
+/**
+ * Review R2: whether this viewer may move the pin - the card editor, and only once the server takes a pin
+ * (`canSavePin`, the card switch On). Before that the location is shown read-only with a note.
+ */
+export const pinEditable = (canEdit: boolean, location: { canSavePin: boolean }): boolean => canEdit && location.canSavePin
+
 export function pinMoved(saved: { latitude: number | null; longitude: number | null }, typed: TypedPoint): boolean {
   const pin = pinOf(typed)
   if (!pin) return false

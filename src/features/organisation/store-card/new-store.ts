@@ -37,8 +37,12 @@ export interface NewStoreForm {
 
 export type NewStoreProblem = 'storeCode' | 'storeCodeInvalid' | 'name' | 'templateStore' | 'openDate' | 'location'
 
-/** A store code as the server takes it: letters and digits, at most 20. */
-const CODE = /^[A-Z0-9]{1,20}$/
+/**
+ * A store code as the server takes it (review R5): exactly four letters or digits - the sync console's format
+ * (`SyncConsoleReads.StoreCodeFormat`, `^[A-Z0-9]{4}$`), one rule for every new store.
+ */
+export const STORE_CODE_LENGTH = 4
+const CODE = /^[A-Z0-9]{4}$/
 
 export function emptyNewStore(): NewStoreForm {
   const draft = { wasfatyRefill: false } as CardDraft
@@ -95,6 +99,16 @@ export function newStoreBody(form: NewStoreForm): NewStoreRequest {
     longitude: number(form.longitude),
     card,
   }
+}
+
+/**
+ * Review R9: the template picker's choices - the whole store master, narrowed by the picker's own search (code or name),
+ * the chosen one always kept so the select never loses it.
+ */
+export function templateOptions<T extends { storeCode: string; name: string }>(all: readonly T[], search: string, chosen: string): T[] {
+  const q = search.trim().toLowerCase()
+  if (q === '') return [...all]
+  return all.filter((s) => s.storeCode === chosen || s.storeCode.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
 }
 
 /** What happened to OMS's `StoreArea` row: written (target On), reported only (Off / CompareOnly), or the run failed. */

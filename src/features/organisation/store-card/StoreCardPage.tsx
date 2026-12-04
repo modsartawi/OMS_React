@@ -81,6 +81,12 @@ function StoreCards() {
 
   // Ticket 4691: "New store" - one action creates Store, its card and OMS's StoreArea row; the new store is then opened.
   const [creating, setCreating] = useState(false)
+  // Review R9: the new store's template choices - the whole master, its own query, never the list's filtered 500.
+  const templates = useQuery({
+    queryKey: [...STORE_CARD_KEY, 'templates'],
+    queryFn: () => storeCardApi.templates(),
+    enabled: creating,
+  })
   const newStore = useMutation({
     mutationFn: (body: NewStoreRequest) => storeCardApi.newStore(body),
     onSuccess: (result) => {
@@ -140,7 +146,7 @@ function StoreCards() {
       <section className="min-w-0">
         {creating && canEdit && (
           <NewStoreForm
-            templates={stores.data ?? []}
+            templates={templates.data ?? []}
             lists={lists.data ?? []}
             saving={newStore.isPending}
             onCreate={(body) => newStore.mutate(body)}

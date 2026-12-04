@@ -103,7 +103,8 @@
     "saveFailed": "The location could not be saved.",
     "loadFailed": "The location could not be loaded.",
     "invalid": "Type both numbers: latitude from -90 to 90, longitude from -180 to 180, not 0 and 0.",
-    "none": "This store has no location yet."
+    "none": "This store has no location yet.",
+    "notYet": "The location is shown read-only until the store card owns OMS's store rows: until then the nightly StoreArea sync would put the old location back."
   },
   "closures": {
     "title": "Temporary closures",
@@ -153,11 +154,12 @@
     "createFailed": "The store could not be created.",
     "problem": {
       "storeCode": "The store code is required.",
-      "storeCodeInvalid": "A store code is letters and digits only, at most 20.",
+      "storeCodeInvalid": "A store code is exactly four letters or digits, e.g. P101.",
       "name": "The name is required.",
       "templateStore": "Pick a template store.",
       "openDate": "The planned open date is required.",
       "location": "Type both latitude (-90 to 90) and longitude (-180 to 180), or neither."
-    }
+    },
+    "templateSearch": "Search the stores"
   }
 }

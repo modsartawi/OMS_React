@@ -110,6 +110,8 @@ export const SCREEN_KEYS = [
   'DemandPlanning:03',
   'DemandPlanning:06',
   'DemandPlanning:02',
+  // Demand planning masters (BackOffice spec 4715 / 4730): propose a change request.
+  'DemandPlanningMasters:01',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

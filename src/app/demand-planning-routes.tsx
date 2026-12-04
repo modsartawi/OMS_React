@@ -48,6 +48,16 @@ export const demandPlanningRoute: RouteObject = {
       path: 'why',
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/WhyPage')).default }),
     },
+    // Masters (oms 1032, BackOffice 4729, 4726, 4730): a store's or a cluster's item list with its exceptions, and the cover
+    // settings of a store and item. Every change is a change request.
+    {
+      path: 'item-lists',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ItemListsPage')).default }),
+    },
+    {
+      path: 'cover',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/CoverPage')).default }),
+    },
     // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way to a
     // warehouse. The warehouse picked on one is the other's.
     {

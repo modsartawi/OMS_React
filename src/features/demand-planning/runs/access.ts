@@ -14,3 +14,9 @@ export const canRunDemandPlanning = (p: Permissions): boolean => p.has('DemandPl
 
 /** `DemandPlanning:02` — preview, confirm and download a release. */
 export const canReleaseDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:02')
+
+/**
+ * `DemandPlanningMasters:01` — propose a change to the masters (BackOffice 4730, `DemandPlanningMastersGrants.Propose`;
+ * roles in `Seed-DemandPlanning-Masters-Authorization.sql`). The forms that open a change request.
+ */
+export const canProposeMasters = (p: Permissions): boolean => p.has('DemandPlanningMasters:01')

@@ -278,8 +278,8 @@
       "all": "All lines"
     },
     "expected": {
-      "on": "Expected on {{date}}",
-      "onPo": "Expected on {{date}} (PO {{po}})",
+      "on": "Expected on <d>{{date}}</d>",
+      "onPo": "Expected on <d>{{date}}</d> (PO <po>{{po}}</po>)",
       "none": "No delivery expected",
       "notCovered": "Not within 4 weeks",
       "closed": "Sent again since"
@@ -352,6 +352,7 @@
     "noWarehouse": "No warehouse yet",
     "failedTitle": "Could not be read",
     "failed": "Try again in a moment.",
+    "off": "This page is not switched on on this server.",
     "jobError": "The last read failed: {{error}} The figures shown are from the last good read.",
     "built": "Written {{when}}",
     "empty": "Nothing to show for this warehouse yet."
@@ -366,7 +367,7 @@
       "planned": "SAP planned time"
     },
     "fallback": {
-      "planned": "Under 5 receipts: SAP's planned time, {{days}} days",
+      "planned": "Under 5 receipts: SAP's planned time, <n>{{days}}</n> days",
       "few": "Measured on fewer than 5 receipts"
     },
     "col": {

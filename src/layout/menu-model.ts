@@ -574,7 +574,7 @@ export const MENU: ShellMenuItem[] = [
         labelKey: 'demand-planning-runs:menu.shortages',
         icon: PackageX,
         routerLink: '/demand-planning/shortages',
-        activePrefix: '/demand-planning/shortages',
+        activePrefix: ['/demand-planning/shortages', '/demand-planning/projection'],
         requires: canOpenDemandPlanning,
       },
     ],

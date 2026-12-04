@@ -1,7 +1,7 @@
 // oms 1023 (BackOffice 4722, 4724): the Shortages and Projection pages' rules. Pure: no React, no `t`.
 import { describe, expect, it } from 'vitest'
 import type { ProjectionDay, ProjectionLocation, ShortageRow } from '@/core/models/demand-planning-projection'
-import { pickLocation, projectionHref, projectionRows, shortagesFileName, storesText } from './shortages'
+import { pickLocation, projectionAddress, projectionHref, projectionRows, shortagesFileName, storesText } from './shortages'
 
 const day = (d: string, over: Partial<ProjectionDay> = {}): ProjectionDay => ({
   day: `${d}T00:00:00`,
@@ -88,5 +88,25 @@ describe('pickLocation — the storage location the projection page shows', () =
 
   it('none projected: none', () => {
     expect(pickLocation([], 'A001')).toBeUndefined()
+  })
+})
+
+describe('projectionAddress — the item and location shown are the address’s (review of oms 1023)', () => {
+  const from = new URLSearchParams('warehouse=W001&item=100234&location=0002')
+
+  it('a new item drops the old location and keeps the warehouse', () => {
+    const next = projectionAddress(from, { item: ' 200345 ' })
+    expect(next.toString()).toBe('warehouse=W001&item=200345')
+  })
+
+  it('no item drops the item and its location', () => {
+    expect(projectionAddress(from, { item: '  ' }).toString()).toBe('warehouse=W001')
+  })
+
+  it('a location picked is written beside the item, and the address given is left alone', () => {
+    const next = projectionAddress(from, { location: '0003' })
+    expect(next.get('location')).toBe('0003')
+    expect(next.get('item')).toBe('100234')
+    expect(from.get('location')).toBe('0002')
   })
 })

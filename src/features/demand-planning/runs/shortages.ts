@@ -40,6 +40,23 @@ export function projectionHref(row: Pick<ShortageRow, 'warehouse' | 'item' | 'st
   return `/demand-planning/projection?${q.toString()}`
 }
 
+/**
+ * The projection page's address after a change: a new item (typed and shown) drops the old item's storage location; a
+ * location picked is written beside the item. The warehouse and anything else are kept; the address given is not changed.
+ * The page reads its item and location back from the address, so Back and Forward show what the address says.
+ */
+export function projectionAddress(params: URLSearchParams, change: { item: string } | { location: string }): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if ('item' in change) {
+    const item = change.item.trim()
+    if (item) next.set('item', item)
+    else next.delete('item')
+    next.delete('location')
+  } else if (change.location) next.set('location', change.location)
+  else next.delete('location')
+  return next
+}
+
 /** The storage location shown: the one asked for when the item is projected there, else the first. */
 export function pickLocation(locations: readonly ProjectionLocation[], wanted: string): ProjectionLocation | undefined {
   return locations.find((l) => l.storageLocation === wanted) ?? locations[0]

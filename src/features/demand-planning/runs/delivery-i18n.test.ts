@@ -97,4 +97,13 @@ describe('demand-planning-runs — the delivery keys exist', () => {
   it('a never-delivered line is named unmet beside the never-sent ones', () => {
     expect(String(get(en, 'delivery.unmetNote'))).toMatch(/never sent.*never delivered|never delivered.*never sent/i)
   })
+
+  it.each([
+    ['en', en],
+    ['ar', ar],
+  ])('%s: the expected date and PO sit in <Trans> slots, each isolated by the cell, never fsi()', (_, locale) => {
+    expect(String(get(locale, 'delivery.expected.on'))).toContain('<d>{{date}}</d>')
+    expect(String(get(locale, 'delivery.expected.onPo'))).toContain('<d>{{date}}</d>')
+    expect(String(get(locale, 'delivery.expected.onPo'))).toContain('<po>{{po}}</po>')
+  })
 })

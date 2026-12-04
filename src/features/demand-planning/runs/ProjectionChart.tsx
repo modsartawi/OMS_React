@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { CHART_TICK, CHART_TOOLTIP_STYLE } from '@/core/charts/chrome'
 import { CHART_BOX_DIR, chartMirror } from '@/core/charts/direction'
 import { CHART_INK, slotColour } from '@/core/charts/slots'
+import { fsi } from '@/core/util/bidi'
 import { num } from './DpGrid'
 import type { ProjectionRow } from './shortages'
 
@@ -80,7 +81,7 @@ export default function ProjectionChart({ rows, item }: { rows: readonly Project
     <div
       dir={CHART_BOX_DIR}
       role="figure"
-      aria-label={t('projection.chartAria', { item })}
+      aria-label={t('projection.chartAria', { item: fsi(item) })}
       className="flex min-w-0 flex-col gap-1"
       data-dp-projection-chart=""
       data-dp-chart-days={rows.length}

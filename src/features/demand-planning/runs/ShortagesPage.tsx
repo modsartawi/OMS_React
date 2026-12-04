@@ -10,13 +10,13 @@ import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { saveBlob } from '@/core/util/download-file'
 import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import { PROJECTION_KEY, projectionApi } from './projection-api'
 import { projectionHref, shortagesFileName, storesText } from './shortages'
-import { dayOf } from './supply'
+import { dayOf, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
 const NS = 'demand-planning-runs'
@@ -65,7 +65,7 @@ function Shortages() {
         headerName: t('shortages.col.item'),
         width: 100,
         cellClass: 'text-primary underline-offset-2 hover:underline cursor-pointer',
-        tooltipValueGetter: (p) => t('shortages.open', { item: p.value }),
+        tooltipValueGetter: (p) => t('shortages.open', { item: fsi(String(p.value ?? '')) }),
       },
       { field: 'itemName', headerName: t('shortages.col.name'), flex: 1, minWidth: 170, tooltipField: 'itemName' },
       { field: 'storageLocation', headerName: t('shortages.col.storageLocation'), width: 90 },
@@ -96,7 +96,7 @@ function Shortages() {
         headerName: t('shortages.col.supplier'),
         minWidth: 150,
         flex: 1,
-        tooltipValueGetter: (p) => (p.data?.nextSupplier ? `${p.data.nextSupplier} ${p.data.nextSupplierName}` : ''),
+        tooltipValueGetter: (p) => (p.data?.nextSupplier ? fsi(formatPair(p.data.nextSupplier, p.data.nextSupplierName)) : ''),
       },
       { field: 'nextQty', headerName: t('shortages.col.nextQty'), width: 105, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
       { field: 'overdueQty', headerName: t('shortages.col.overdueQty'), width: 105, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
@@ -108,7 +108,7 @@ function Shortages() {
         headerName: t('shortages.col.stores'),
         width: 200,
         valueGetter: (p) => (p.data ? storesText(p.data.stores) : ''),
-        tooltipValueGetter: (p) => (p.data ? storesText(p.data.stores) : ''),
+        tooltipValueGetter: (p) => (p.data ? fsi(storesText(p.data.stores)) : ''),
       },
     ],
     [t],
@@ -146,8 +146,15 @@ function Shortages() {
           {exported.isPending ? t('shortages.exporting') : t('shortages.export')}
         </Button>
       </div>
-      {answer.isError && (
-        <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+      {/* A 404 is the page's SupplyAhead switch off on this server: said plainly, never a red failure. */}
+      {switchedOff(answer.error) ? (
+        <p className="text-sm text-muted-foreground" data-dp-supply-off="">
+          {t('supply.off')}
+        </p>
+      ) : (
+        answer.isError && (
+          <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+        )
       )}
       {exported.isError && (
         <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(exported.error, t('shortages.exportFailed'))} />

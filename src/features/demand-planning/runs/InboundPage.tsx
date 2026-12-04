@@ -7,11 +7,11 @@ import type { InboundItem, InboundLine } from '@/core/models/demand-planning-sup
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import { SUPPLY_KEY, supplyApi } from './supply-api'
-import { dayOf, itemsOverdueFirst, linesOverdueFirst } from './supply'
+import { dayOf, itemsOverdueFirst, linesOverdueFirst, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
 const NS = 'demand-planning-runs'
@@ -81,7 +81,7 @@ function Inbound() {
         headerName: t('inbound.col.supplier'),
         flex: 1,
         minWidth: 140,
-        tooltipValueGetter: (p) => (p.data ? `${p.data.supplier} ${p.data.supplierName}` : ''),
+        tooltipValueGetter: (p) => (p.data ? fsi(formatPair(p.data.supplier, p.data.supplierName)) : ''),
       },
       { field: 'storageLocation', headerName: t('inbound.col.storageLocation'), width: 90, headerTooltip: t('inbound.col.storageLocation') },
       {
@@ -177,8 +177,15 @@ function Inbound() {
         other={{ to: '/demand-planning/suppliers', labelKey: 'inbound.toSuppliers' }}
       />
       <p className="text-xs text-muted-foreground">{t('inbound.note')}</p>
-      {answer.isError && (
-        <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+      {/* A 404 is the page's SupplyAhead switch off on this server: said plainly, never a red failure. */}
+      {switchedOff(answer.error) ? (
+        <p className="text-sm text-muted-foreground" data-dp-supply-off="">
+          {t('supply.off')}
+        </p>
+      ) : (
+        answer.isError && (
+          <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+        )
       )}
       {d && d.items.length === 0 && <p className="text-sm text-muted-foreground">{t('supply.empty')}</p>}
       {overdue.length > 0 && (

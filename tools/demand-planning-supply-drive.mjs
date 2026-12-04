@@ -11,7 +11,9 @@
 //   4. Inbound: the overdue lines on top, longest overdue first and marked; overdue items first and marked; an item's
 //      lines overdue first; each line says which rule gave its expected date, in words;
 //   5. RTL: the document lays out right to left; no raw locale key on either page;
-//   6. no page errors.
+//   6. no page errors;
+//   7. (review of 1022) the warehouse picked is in the address, and a reload with nothing kept in the session opens on it;
+//   8. a route switched off (404): "not switched on", never a red failure banner.
 //
 //   1. run the app:  npx vite --port 5241 --strictPort
 //   2. node tools/demand-planning-supply-drive.mjs   (PLAYWRIGHT_FROM / PLAYWRIGHT_CHANNEL as in demand-planning-runs-drive)
@@ -84,7 +86,7 @@ const inbound = (warehouse) => ({
 
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {})
 
-async function open(dir, keys) {
+async function open(dir, keys, { off = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1100 } })
   const page = await context.newPage()
   const errors = []
@@ -100,6 +102,7 @@ async function open(dir, keys) {
     const p = url.pathname.split('/api/')[1]
     if (p === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: 'P001' }))
     if (p === 'Auth/Permissions') return route.fulfill(permissions(keys))
+    if (off && p.startsWith('DemandPlanning/')) return route.fulfill(envelope(null, { status: 404, success: false, message: 'Not Found' }))
     if (p === 'DemandPlanning/LeadTimes') {
       const w = url.searchParams.get('warehouse') ?? ''
       calls.leadTimes.push(w)
@@ -161,6 +164,13 @@ for (const dir of ['ltr', 'rtl']) {
     await page.waitForSelector('[data-dp-supply-error]')
     check(`${dir} 2 the week's error is shown`, (await page.locator('[data-dp-supply-error]').innerText()).includes('HanaException'))
     check(`${dir} 3 C100 read`, calls.leadTimes.at(-1) === 'C100', JSON.stringify(calls.leadTimes))
+    // 7. (review of 1022) the pick is in the address: a reload or a shared link keeps it
+    check(`${dir} 7 the warehouse picked is in the address`, new URL(page.url()).searchParams.get('warehouse') === 'C100', page.url())
+    await page.evaluate(() => sessionStorage.clear())
+    await page.reload()
+    await page.waitForSelector('[data-dp-suppliers-grid] .ag-row[row-index="0"]')
+    check(`${dir} 7 a reload (nothing kept in the session) opens on it`, calls.leadTimes.at(-1) === 'C100' &&
+      (await page.locator('[data-dp-supply-warehouse]').inputValue()) === 'C100', JSON.stringify(calls.leadTimes))
     await page.locator('nav a[href="/demand-planning/inbound"]').click()
     await page.waitForSelector('[data-dp-inbound-items] .ag-row[row-index="1"]')
     check(`${dir} 3 Inbound opens on the warehouse picked on Suppliers`, calls.inbound[0] === 'C100', JSON.stringify(calls.inbound))
@@ -200,6 +210,19 @@ for (const dir of ['ltr', 'rtl']) {
     await page.waitForSelector('[data-dp-inbound-items] .ag-row[row-index="0"]')
     check(`${dir} 3 and Inbound again from the menu keeps it`, calls.inbound.at(-1) === 'DR01', JSON.stringify(calls.inbound))
     check(`${dir} 6 no page errors`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+
+  // 8. (review of 1022) a route switched off (404): "not switched on", never a red failure banner
+  {
+    const { context, page, errors } = await open(dir, ['DemandPlanning:03'], { off: true })
+    for (const path of ['suppliers', 'inbound']) {
+      await page.goto(`${BASE}/demand-planning/${path}`)
+      await page.waitForSelector('[data-dp-supply-off]')
+      check(`${dir} 8 ${path} off: said, no failure banner`, (await page.getByText('Could not be read').count()) === 0 &&
+        (await page.locator('[data-dp-supply-off]').innerText()).length > 10)
+    }
+    check(`${dir} 6 no page errors`, errors.filter((e) => !/404/.test(e)).length === 0, errors.join(' | '))
     await context.close()
   }
 }

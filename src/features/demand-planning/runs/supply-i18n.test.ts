@@ -21,7 +21,7 @@ describe('demand-planning-runs — the supply pages’ keys exist', () => {
       'menu.inbound',
       ...SUPPLY_STATUSES.map((s) => `supply.status.${s}`),
       'supply.status.never',
-      ...['warehouse', 'noWarehouse', 'failedTitle', 'failed', 'jobError', 'built', 'empty'].map((k) => `supply.${k}`),
+      ...['warehouse', 'noWarehouse', 'failedTitle', 'failed', 'jobError', 'built', 'empty', 'off'].map((k) => `supply.${k}`),
       ...['title', 'subtitle', 'note', 'week', 'toInbound'].map((k) => `suppliers.${k}`),
       ...LEAD_TIME_SOURCES.map((s) => `suppliers.source.${s}`),
       'suppliers.fallback.planned',
@@ -50,7 +50,7 @@ describe('demand-planning-runs — the supply pages’ keys exist', () => {
   })
 
   it('the Arabic is Arabic, not the English copied over', () => {
-    for (const key of ['menu.suppliers', 'menu.inbound', 'suppliers.title', 'inbound.title', 'suppliers.fallback.planned'])
+    for (const key of ['menu.suppliers', 'menu.inbound', 'supply.off', 'suppliers.title', 'inbound.title', 'suppliers.fallback.planned'])
       expect([key, /[؀-ۿ]/.test(String(get(ar, key)))]).toEqual([key, true])
   })
 })

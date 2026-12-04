@@ -1,5 +1,6 @@
 // The Suppliers and Inbound pages' rules (oms 1022, BackOffice 4718 / 4719). Pure: no React, no `t`.
 
+import { ApiError } from '@/core/api'
 import type { InboundItem, InboundLine, SupplierLeadTime } from '@/core/models/demand-planning-supply'
 
 /** The fewest receipts a lead time is measured on; below it the server falls back to SAP's planned delivery time. */
@@ -58,6 +59,23 @@ export function supplyWarehouse(storage: Store, search: string): string {
   } catch {
     return ''
   }
+}
+
+/**
+ * The page's address with the warehouse picked: `?warehouse=` as the code, or dropped for '' (the server's first). The
+ * other parameters are kept; the address given is not changed. A reload or a shared link then opens on the same pick.
+ */
+export function withWarehouse(params: URLSearchParams, warehouse: string): URLSearchParams {
+  const next = new URLSearchParams(params)
+  const w = code(warehouse)
+  if (w) next.set('warehouse', w)
+  else next.delete('warehouse')
+  return next
+}
+
+/** A supply route answers 404 while its `DemandPlanning:SupplyAhead:*` switch is off: "not switched on", not a failure. */
+export function switchedOff(error: unknown): boolean {
+  return error instanceof ApiError && error.statusCode === 404
 }
 
 /** `yyyy-MM-dd` of a server stamp, or '' for the server's no-date (`0001-01-01`). */

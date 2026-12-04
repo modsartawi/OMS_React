@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
@@ -7,7 +7,7 @@ import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { fsi } from '@/core/util/bidi'
 import { statusSeverity } from './runs'
-import { dayOf, rememberWarehouse, supplyWarehouse } from './supply'
+import { dayOf, rememberWarehouse, supplyWarehouse, withWarehouse } from './supply'
 
 const NS = 'demand-planning-runs'
 
@@ -16,15 +16,22 @@ const storage = (): Storage | { getItem(): null; setItem(): void } =>
 
 /**
  * The warehouse a supply page opens on and the setter that keeps it for the other page (oms 1022): the address's
- * `?warehouse=`, else the one picked on Suppliers or Inbound this session, else '' (the server's first).
+ * `?warehouse=`, else the one picked on another supply page this session, else '' (the server's first). A pick is written
+ * to the address (and kept for the other pages), so a reload, Back, or a shared link keeps it. The address is updated
+ * from its own latest value, never a copy taken earlier, so nothing older is written back over it.
  */
 export function useSupplyWarehouse(): [string, (warehouse: string) => void] {
-  const [warehouse, setWarehouse] = useState(() => supplyWarehouse(storage(), window.location.search))
+  const [params, setParams] = useSearchParams()
+  const warehouse = supplyWarehouse(storage(), `?${params.toString()}`)
+  // One opened from a link is the session's too, so the other supply pages (opened from the menu) open on it.
+  useEffect(() => {
+    if (warehouse) rememberWarehouse(storage(), warehouse)
+  }, [warehouse])
   return [
     warehouse,
     (next: string) => {
       rememberWarehouse(storage(), next)
-      setWarehouse(next)
+      setParams((prev) => withWarehouse(prev, next))
     },
   ]
 }
@@ -66,7 +73,7 @@ export default function SupplyHeader({
             {options.length === 0 && <option value="">{t('supply.noWarehouse')}</option>}
             {options.map((w) => (
               <option key={w} value={w}>
-                {w}
+                {fsi(w)}
               </option>
             ))}
           </Select>

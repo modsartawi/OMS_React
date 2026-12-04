@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { apiErrorMessage } from '@/core/api'
 import type { SupplierLeadTime } from '@/core/models/demand-planning-supply'
 import ErrorBanner from '@/core/ui/ErrorBanner'
+import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { fsi } from '@/core/util/bidi'
@@ -12,7 +13,7 @@ import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import { percent } from './runs'
 import { SUPPLY_KEY, supplyApi } from './supply-api'
-import { dayOf, leadTimeFallback } from './supply'
+import { dayOf, leadTimeFallback, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
 const NS = 'demand-planning-runs'
@@ -94,8 +95,11 @@ function Suppliers() {
           p.value === 'measured' || !p.data ? (
             <span data-dp-lead-source="measured">{t('suppliers.source.measured')}</span>
           ) : (
-            <span data-dp-lead-source={p.value} title={t(`suppliers.fallback.${p.value}`, { days: num(p.data.plannedDays, 1) })}>
-              <StatusBadge sev="warn">{t(`suppliers.fallback.${p.value}`, { days: num(p.data.plannedDays, 1) })}</StatusBadge>
+            // A cell's text carries no fsi() (it reaches Ctrl+C): the days are isolated by a <Trans> slot.
+            <span data-dp-lead-source={p.value}>
+              <StatusBadge sev="warn">
+                <Trans t={t} i18nKey={`suppliers.fallback.${p.value}`} values={{ days: num(p.data.plannedDays, 1) }} components={{ n: <Ltr /> }} />
+              </StatusBadge>
             </span>
           ),
       },
@@ -122,8 +126,15 @@ function Suppliers() {
         other={{ to: '/demand-planning/inbound', labelKey: 'suppliers.toInbound' }}
       />
       <p className="text-xs text-muted-foreground">{t('suppliers.note')}</p>
-      {answer.isError && (
-        <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+      {/* A 404 is the page's SupplyAhead switch off on this server: said plainly, never a red failure. */}
+      {switchedOff(answer.error) ? (
+        <p className="text-sm text-muted-foreground" data-dp-supply-off="">
+          {t('supply.off')}
+        </p>
+      ) : (
+        answer.isError && (
+          <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+        )
       )}
       {d && d.suppliers.length === 0 && <p className="text-sm text-muted-foreground">{t('supply.empty')}</p>}
       <DpGrid rows={d?.suppliers ?? []} columns={columns} rowId={(s) => s.supplier} marker={{ 'data-dp-suppliers-grid': '' }} />

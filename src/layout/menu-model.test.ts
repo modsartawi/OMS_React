@@ -652,3 +652,10 @@ describe('the Road distance (Shadow) leaf (ticket 859)', () => {
     expect(hiddenWhileUnsettled(leaf)).toBe(true)
   })
 })
+
+describe('demand planning — the Shortages leaf owns its projection (review of oms 1023)', () => {
+  it('stays marked on an item’s projected stock', () => {
+    expect(markedLeaf(MENU, '/demand-planning/projection')?.labelKey).toBe('demand-planning-runs:menu.shortages')
+    expect(markedLeaf(MENU, '/demand-planning/shortages')?.labelKey).toBe('demand-planning-runs:menu.shortages')
+  })
+})

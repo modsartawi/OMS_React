@@ -9,16 +9,17 @@ import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
+import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import ProjectionChart from './ProjectionChart'
 import { PROJECTION_KEY, projectionApi } from './projection-api'
-import { pickLocation, projectionRows, type ProjectionRow } from './shortages'
-import { dayOf } from './supply'
+import { pickLocation, projectionAddress, projectionRows, type ProjectionRow } from './shortages'
+import { dayOf, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
 const NS = 'demand-planning-runs'
@@ -44,9 +45,16 @@ function Projection() {
   const { t } = useTranslation(NS)
   const [params, setParams] = useSearchParams()
   const [warehouse, setWarehouse] = useSupplyWarehouse()
+  // The item and location shown are the address's, read back on every change (a Show, a location picked, Back, Forward).
   const item = (params.get('item') ?? '').trim()
+  const location = params.get('location') ?? ''
   const [typed, setTyped] = useState(item)
-  const [location, setLocation] = useState(params.get('location') ?? '')
+  // The box follows the address when the item changes there (Back, Forward, a Shortages row): never a stale item typed.
+  const [typedFor, setTypedFor] = useState(item)
+  if (typedFor !== item) {
+    setTypedFor(item)
+    setTyped(item)
+  }
   const answer = useQuery({
     queryKey: [...PROJECTION_KEY, 'item', warehouse, item],
     queryFn: () => projectionApi.projection(warehouse, item),
@@ -109,7 +117,7 @@ function Projection() {
         headerName: t('projection.col.supplier'),
         flex: 1,
         minWidth: 140,
-        tooltipValueGetter: (p) => (p.data ? `${p.data.supplier} ${p.data.supplierName}` : ''),
+        tooltipValueGetter: (p) => (p.data ? fsi(formatPair(p.data.supplier, p.data.supplierName)) : ''),
       },
       { field: 'openQty', headerName: t('projection.col.openQty'), width: 100, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
       { field: 'expectedDate', headerName: t('projection.col.expectedDate'), width: 115, valueFormatter: (p) => dayOf(String(p.value ?? '')) },
@@ -123,16 +131,12 @@ function Projection() {
     [t],
   )
 
+  // Each change is made on the address's own latest value, so a warehouse picked meanwhile is never written back over.
   const show = (e: FormEvent) => {
     e.preventDefault()
-    const next = new URLSearchParams(params)
-    const code = typed.trim()
-    if (code) next.set('item', code)
-    else next.delete('item')
-    next.delete('location')
-    setLocation('')
-    setParams(next)
+    setParams((prev) => projectionAddress(prev, { item: typed }))
   }
+  const pickStorage = (next: string) => setParams((prev) => projectionAddress(prev, { location: next }))
   const day = dayOf(d?.day ?? '')
   const stamp = day
     ? [
@@ -164,10 +168,10 @@ function Projection() {
         </Button>
         {(d?.locations.length ?? 0) > 1 && (
           <Field label={t('projection.location')}>
-            <Select value={shown?.storageLocation ?? ''} onChange={(e) => setLocation(e.target.value)} data-dp-projection-location="">
+            <Select value={shown?.storageLocation ?? ''} onChange={(e) => pickStorage(e.target.value)} data-dp-projection-location="">
               {d!.locations.map((l) => (
                 <option key={l.storageLocation} value={l.storageLocation}>
-                  {l.storageLocation}
+                  {fsi(l.storageLocation)}
                 </option>
               ))}
             </Select>
@@ -175,8 +179,15 @@ function Projection() {
         )}
       </form>
       <p className="text-xs text-muted-foreground">{t('projection.note')}</p>
-      {answer.isError && (
-        <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+      {/* A 404 is the page's SupplyAhead switch off on this server: said plainly, never a red failure. */}
+      {switchedOff(answer.error) ? (
+        <p className="text-sm text-muted-foreground" data-dp-supply-off="">
+          {t('supply.off')}
+        </p>
+      ) : (
+        answer.isError && (
+          <ErrorBanner className="p-2.5" title={t('supply.failedTitle')} message={apiErrorMessage(answer.error, t('supply.failed'))} />
+        )
       )}
       {d && !day && <p className="text-sm text-muted-foreground">{t('shortages.noProjection')}</p>}
       {d && day && !item && <p className="text-sm text-muted-foreground">{t('projection.pickItem')}</p>}
@@ -188,16 +199,20 @@ function Projection() {
       {shown && (
         <>
           <h2 className="text-sm font-semibold" data-dp-projection-heading="">
-            <bdi>{d?.item}</bdi> {d?.itemName && <bdi className="font-normal text-muted-foreground">{d.itemName}</bdi>}
+            <Ltr>{d?.item}</Ltr> {d?.itemName && <bdi className="font-normal text-muted-foreground">{d.itemName}</bdi>}
           </h2>
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-dp-projection-summary="">
             <div className="flex gap-1.5">
               <dt className="text-muted-foreground">{t('projection.stockToday')}</dt>
-              <dd className="font-medium tabular-nums">{num(shown.stockToday, 3)}</dd>
+              <dd className="font-medium tabular-nums">
+                <Ltr>{num(shown.stockToday, 3)}</Ltr>
+              </dd>
             </div>
             <div className="flex gap-1.5">
               <dt className="text-muted-foreground">{t('projection.shortQty')}</dt>
-              <dd className="font-medium tabular-nums">{num(shown.shortQty, 3)}</dd>
+              <dd className="font-medium tabular-nums">
+                <Ltr>{num(shown.shortQty, 3)}</Ltr>
+              </dd>
             </div>
             <div>
               {firstShort ? (

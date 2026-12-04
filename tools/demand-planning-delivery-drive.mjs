@@ -10,7 +10,9 @@
 //      expected" or "not within 4 weeks"; nothing on the page says promise or due; the filter and a warehouse click ask again;
 //   5. the line route switched off (404): the totals still show, the list says it is off;
 //   6. RTL: the document lays out right to left (the app's language stays English, `lng: 'en'`; the Arabic words are
-//      proven by `delivery-i18n.test.ts`); no raw locale key; no page errors (the box's ERR_ADDRESS_IN_USE is ignored).
+//      proven by `delivery-i18n.test.ts`); no raw locale key; no page errors (the box's ERR_ADDRESS_IN_USE is ignored);
+//   7. (review of 1021) the expected date and PO each an LTR isolate, no FSI in a cell, the lines' warehouse isolated;
+//   8. the Unmet page's warehouse box reads the lines once typing stops; a new box value forgets the row picked.
 //
 //   1. run the app:  npx vite --port 5241 --strictPort   (or vite preview with VITE_API_BASE=/api/)
 //   2. node tools/demand-planning-delivery-drive.mjs   (PLAYWRIGHT_FROM / PLAYWRIGHT_CHANNEL as in demand-planning-runs-drive)
@@ -142,6 +144,12 @@ for (const dir of ['ltr', 'rtl']) {
     check(`${dir} 4 no delivery expected`, kinds.some((k) => k.startsWith('none:') && /No delivery expected/.test(k)), kinds.join(' | '))
     check(`${dir} 4 not within 4 weeks`, kinds.some((k) => k.startsWith('notCovered:') && k.includes('4')), kinds.join(' | '))
     check(`${dir} 4 a line sent again says so`, kinds.some((k) => k.includes('2026-12-06') && /Sent again since/.test(k)), kinds.join(' | '))
+    // 7. (review of 1021) bidi: the date and the PO each an LTR isolate, no FSI in a cell, the warehouse in the title too
+    const onPo = page.locator('[data-dp-expected="on"]').filter({ hasText: '4500000012' }).first()
+    const isolates = await onPo.locator('bdi[dir="ltr"]').allInnerTexts()
+    const cellText = await page.locator('[data-dp-delivery-lines]').evaluate((g) => g.textContent ?? '')
+    check(`${dir} 7 the expected date and PO each in an LTR isolate, no FSI in the cells, no title`,
+      isolates.join('|') === '2026-12-09|4500000012/00010' && !/[⁦-⁩]/.test(cellText) && (await onPo.getAttribute('title')) === null, isolates.join('|'))
     const text = await page.locator('main').innerText()
     check(`${dir} 4 nothing says promise or due`, !/promis|\bdue\b|commit|وعد|مستحق|التزام/i.test(text))
     check(`${dir} 4 the never-delivered line shows its delivery state in words`, !/NotDelivered|IssuedShort/.test(await page.locator('[data-dp-delivery-lines]').innerText()))
@@ -159,6 +167,19 @@ for (const dir of ['ltr', 'rtl']) {
     await page.waitForFunction(() => true)
     await page.waitForTimeout(300)
     check(`${dir} 2 another day asks the server for it`, calls.day.at(-1) === '2026-11-30' && calls.lines.at(-1)?.day === '2026-11-30', JSON.stringify(calls.day))
+
+    check(`${dir} 7 the lines' warehouse is an LTR isolate`, (await page.locator('[data-dp-delivery-lines-title] bdi[dir="ltr"]').innerText()) === 'DR01')
+
+    // 8. (review of 1021) the page's warehouse box reads the lines once typing stops; a new box value forgets the row picked
+    const box = page.locator('[data-dp-unmet-warehouse]')
+    const before = calls.lines.length
+    await box.pressSequentially('c100', { delay: 60 })
+    await page.waitForTimeout(900)
+    const typed = calls.lines.slice(before).map((c) => c.warehouse ?? '')
+    check(`${dir} 8 typing reads the lines once, not per keystroke`, typed.filter((w) => /^(C|C1|C10)$/.test(w)).length === 0 && typed.at(-1) === 'C100', JSON.stringify(typed))
+    await box.fill('')
+    await page.waitForTimeout(900)
+    check(`${dir} 8 a cleared box does not fall back to the row picked before it`, (calls.lines.at(-1)?.warehouse ?? '') === '', JSON.stringify(calls.lines.at(-1)))
     check(`${dir} 6 no page errors`, errors.length === 0, errors.join(' | '))
     await context.close()
   }

@@ -9,7 +9,10 @@ import {
   linesOverdueFirst,
   rememberWarehouse,
   supplyWarehouse,
+  switchedOff,
+  withWarehouse,
 } from './supply'
+import { ApiError } from '@/core/api'
 
 const supplier = (over: Partial<SupplierLeadTime> = {}): SupplierLeadTime => ({
   supplier: '0000100234',
@@ -141,5 +144,39 @@ describe('dates as the pages show them', () => {
     expect(dayOf('2026-11-29T00:00:00')).toBe('2026-11-29')
     expect(dayOf('0001-01-01T00:00:00')).toBe('')
     expect(dayOf('')).toBe('')
+  })
+})
+
+describe('withWarehouse — the picked warehouse lives in the address (review of oms 1022)', () => {
+  it('writes ?warehouse= as the code, keeping the other parameters', () => {
+    const next = withWarehouse(new URLSearchParams('item=100234&location=0001&warehouse=W001'), ' w002 ')
+    expect(next.get('warehouse')).toBe('W002')
+    expect(next.get('item')).toBe('100234')
+    expect(next.get('location')).toBe('0001')
+  })
+
+  it('drops it for none (the server’s first), and leaves the address it was given alone', () => {
+    const before = new URLSearchParams('warehouse=W001&item=7')
+    const next = withWarehouse(before, '')
+    expect(next.has('warehouse')).toBe(false)
+    expect(next.get('item')).toBe('7')
+    expect(before.get('warehouse')).toBe('W001')
+  })
+
+  it('reads back as the warehouse the page opens on', () => {
+    const next = withWarehouse(new URLSearchParams(), 'w003')
+    expect(supplyWarehouse({ getItem: () => 'W001', setItem: () => {} }, `?${next.toString()}`)).toBe('W003')
+  })
+})
+
+describe('switchedOff — a 404 is the SupplyAhead switch off, not a failure', () => {
+  it('is a 404 from the server', () => {
+    expect(switchedOff(new ApiError('business', 'Not found', 404))).toBe(true)
+  })
+
+  it('is not any other refusal or error', () => {
+    expect(switchedOff(new ApiError('server', 'boom', 500))).toBe(false)
+    expect(switchedOff(new Error('404'))).toBe(false)
+    expect(switchedOff(null)).toBe(false)
   })
 })

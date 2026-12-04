@@ -14,7 +14,11 @@
 //   5. the chart reads in light and dark (its ticks and legend at 4.5:1 or more on the card) and at phone width (no page
 //      wider than the screen, the chart inside it); RTL: the document right to left, the value axis on the right;
 //      no raw locale key;
-//   6. no page errors.
+//   6. no page errors;
+//   7. (review of 1023) the address is the page's: a location picked and an item shown are written to it, Back and Forward
+//      show the item and location the address names (the item box too), a warehouse picked is in it and survives a
+//      reload, the Shortages leaf stays marked on the projection, the item in the heading is an LTR isolate;
+//   8. a route switched off (404): "not switched on", never a red failure banner.
 // Screenshots (look at them) in tools/.demand-planning-shortages-shots.
 //
 //   1. build and serve:  VITE_API_BASE=/api/ npx vite build && npx vite preview --port 5243 --strictPort
@@ -111,7 +115,7 @@ const shortages = (warehouse) => ({
 
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {})
 
-async function open(dir, keys, { width = 1600, height = 1100, dark = false } = {}) {
+async function open(dir, keys, { width = 1600, height = 1100, dark = false, off = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true })
   const page = await context.newPage()
   const errors = []
@@ -131,6 +135,7 @@ async function open(dir, keys, { width = 1600, height = 1100, dark = false } = {
     const w = url.searchParams.get('warehouse') ?? ''
     if (p === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: 'P001' }))
     if (p === 'Auth/Permissions') return route.fulfill(permissions(keys))
+    if (off && p.startsWith('DemandPlanning/')) return route.fulfill(envelope(null, { status: 404 }))
     if (p === 'DemandPlanning/Shortages') {
       calls.shortages.push(w)
       return route.fulfill(envelope(shortages(w || 'AR01')))
@@ -331,7 +336,55 @@ for (const dir of ['ltr', 'rtl']) {
     await page.locator('[data-dp-projection-location]').selectOption('A001')
     await page.waitForTimeout(200)
     check(`${dir} 4 another location: its own days`, (await tableFigures(page, 0)).stock === A001[0].stockQty)
+
+    // 7. the address is the page's
+    const q = () => Object.fromEntries(new URL(page.url()).searchParams)
+    const box = page.locator('[data-dp-projection-item]')
+    check(`${dir} 7 the location picked is in the address`, q().location === 'A001', page.url())
+    check(`${dir} 7 the Shortages leaf stays marked on the projection`,
+      (await page.locator('nav a[href="/demand-planning/shortages"]').getAttribute('aria-current')) === 'page')
+    check(`${dir} 7 the item in the heading is an LTR isolate`,
+      (await page.locator('[data-dp-projection-heading] bdi[dir="ltr"]').first().innerText()) === '470036')
+    await box.fill('470035')
+    await page.locator('[data-dp-projection-show]').click()
+    await page.waitForSelector('[data-dp-projection-none]')
+    check(`${dir} 7 a new item shown: in the address, the old location dropped, the warehouse kept`,
+      q().item === '470035' && !('location' in q()) && q().warehouse === 'C100', page.url())
+    await page.goBack()
+    await page.waitForSelector('[data-dp-projection-days] .ag-row[row-index="0"]')
+    await page.waitForTimeout(200)
+    check(`${dir} 7 Back: the item and location the address names`, q().item === '470036' && q().location === 'A001' &&
+      (await box.inputValue()) === '470036' && (await page.locator('[data-dp-projection-location]').inputValue()) === 'A001' &&
+      (await tableFigures(page, 0)).stock === A001[0].stockQty, `${page.url()} box=${await box.inputValue()}`)
+    await page.goBack()
+    await page.waitForTimeout(200)
+    check(`${dir} 7 Back again: the row's location`, q().location === 'A003' &&
+      (await page.locator('[data-dp-projection-location]').inputValue()) === 'A003' && (await tableFigures(page, 0)).stock === A003[0].stockQty, page.url())
+    await page.goForward()
+    await page.goForward()
+    await page.waitForSelector('[data-dp-projection-none]')
+    check(`${dir} 7 Forward: the item typed comes back, in the box too`, q().item === '470035' && (await box.inputValue()) === '470035', page.url())
+    await page.locator('[data-dp-supply-warehouse]').selectOption('DR01')
+    await page.waitForFunction(() => new URL(location.href).searchParams.get('warehouse') === 'DR01')
+    check(`${dir} 7 a warehouse picked is in the address, the item kept`, q().warehouse === 'DR01' && q().item === '470035', page.url())
+    await page.reload()
+    await page.waitForSelector('[data-dp-projection-none]')
+    check(`${dir} 7 a reload keeps the warehouse and item`, (await page.locator('[data-dp-supply-warehouse]').inputValue()) === 'DR01' &&
+      calls.projection.at(-1) === 'DR01|470035' && (await box.inputValue()) === '470035', JSON.stringify(calls.projection))
     check(`${dir} 6 no page errors`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+
+  // 8. switched off: "not switched on", never a failure
+  {
+    const { context, page, errors } = await open(dir, ['DemandPlanning:03'], { off: true })
+    for (const path of ['shortages', 'projection?item=470036']) {
+      await go(page, `${BASE}/demand-planning/${path}`)
+      await page.waitForSelector('[data-dp-supply-off]')
+      check(`${dir} 8 ${path.split('?')[0]} off: said, no failure banner`, (await page.getByText('Could not be read').count()) === 0 &&
+        (await page.locator('[data-dp-supply-off]').innerText()).length > 10)
+    }
+    check(`${dir} 6 no page errors`, errors.filter((e) => !/404/.test(e)).length === 0, errors.join(' | '))
     await context.close()
   }
 

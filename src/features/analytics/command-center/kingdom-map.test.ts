@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import '@/core/i18n'
+import i18n from '@/core/i18n'
 import { homeHref } from '@/core/command-center-routes'
 import { useCopilotPanel } from '@/core/copilot-panel'
 import { PERMISSIONS_KEY, type PermissionsAnswer } from '@/core/permissions'
@@ -20,6 +20,7 @@ import ar from '@/locales/ar/command-center.json'
 import CommandCenterPage from './CommandCenterPage'
 import { CC_KEYS, mapsOf, mapsQuery } from './api'
 import { withStore } from './home-url'
+import { NS } from './lang'
 import { kingdomView } from './map-view'
 import { SCORECARD_KEYS, scorecardQuery } from './scorecard-api'
 import { mapHomeFixture } from './__fixtures__/map'
@@ -90,7 +91,7 @@ describe('the kingdom map and the region table', () => {
     const home = mapHomeFixture('en')
     // The server sends a pharmacy with no coordinates as nulls (P999 in the fixture, and one more here): the page counts them.
     home.pharmacies.push({ store: 'P998', region: 'North', latitude: null, longitude: null, colour: 'green', colours: {} })
-    expect(kingdomView(home, 'all').points.map((p) => p.id)).toEqual(['P166', 'P031', 'P402', 'B002'])
+    expect(kingdomView(home, 'all', i18n.getFixedT('en', NS)).points.map((p) => p.id)).toEqual(['P166', 'P031', 'P402', 'B002'])
     const html = drawPage({ home })
     const count = html.slice(html.indexOf('data-cc-not-on-map'), html.indexOf('</span>', html.indexOf('data-cc-not-on-map')) + 30)
     expect(count).toContain('Pharmacies not on the map (no coordinates):')

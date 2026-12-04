@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import '@/core/i18n'
+import { formatRange, fsi } from '@/core/util/bidi'
 import { PERMISSIONS_KEY, type PermissionsAnswer } from '@/core/permissions'
 import type { CcCategoryProfile } from '@/core/models/command-center'
 import CategoryProfilePage from './CategoryProfilePage'
@@ -157,6 +158,8 @@ describe('the category profile', () => {
     expect(sales).toContain('11.2%')
     expect(sales).toContain('4.1%')
     expect(sales).toContain('Money figures include VAT.')
+    // Review (bidi.md): each range of the growth note is formatted to one string and isolated once — never two ends.
+    expect(sales).toContain(`the 90 days ${fsi(formatRange('2026-08-24', '2026-11-21'))} against ${fsi(formatRange('2026-05-26', '2026-08-23'))}.`)
     // Product health: its classes in the page's words, stock at cost.
     const health = sectionOf(html, 'product-health')
     expect(health).toContain('Star')

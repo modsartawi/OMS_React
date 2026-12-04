@@ -14,6 +14,7 @@
 import type { MapPoint, MapPolygon, MapSelection, MapView } from '@/core/map/map-panel'
 import type { CcColour, CcFilter, CcPharmacyPoint, CcRegionKey, CommandCenterHome } from '@/core/models/command-center'
 import { percent } from './format'
+import type { CcT } from './lang'
 import boundaries from './regions/ksa-bh-regions.json'
 
 /** A region's shape from the front end's boundary file (`tools/command-center-regions.py`; geoBoundaries, CC BY 4.0). */
@@ -73,7 +74,12 @@ export function pointColour(p: CcPharmacyPoint, filter: CcFilter): CcColour | nu
 export const shadeOf = (share: number | undefined): number => (!share || share <= 0 ? 0 : Math.min(5, Math.ceil(share * 10)))
 
 /** The map's points, shapes and the table's rows under `filter`, in the server's order. */
-export function kingdomView(home: Pick<CommandCenterHome, 'pharmacies' | 'regions'>, filter: CcFilter, shapes: readonly RegionShape[] = REGION_SHAPES): KingdomView {
+export function kingdomView(
+  home: Pick<CommandCenterHome, 'pharmacies' | 'regions'>,
+  filter: CcFilter,
+  t: CcT,
+  shapes: readonly RegionShape[] = REGION_SHAPES,
+): KingdomView {
   const points = home.pharmacies.filter(placed).map((p): MapPoint => {
     const colour = pointColour(p, filter)
     return colour
@@ -84,7 +90,7 @@ export function kingdomView(home: Pick<CommandCenterHome, 'pharmacies' | 'region
   const polygons = shapes.map((s): MapPolygon => ({ id: s.region, rings: s.rings, fill: SHADE_FILL[shade.get(s.region) ?? 0] }))
   const rows = home.regions.map((r): RegionTableRow => {
     const counts = r.filters[filter] ?? { scored: 0, flagged: 0, share: 0 }
-    return { region: r.region, scored: counts.scored, flagged: counts.flagged, share: percent(counts.share) }
+    return { region: r.region, scored: counts.scored, flagged: counts.flagged, share: percent(counts.share, t) }
   })
   return { points, polygons, rows }
 }

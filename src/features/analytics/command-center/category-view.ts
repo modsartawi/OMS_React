@@ -9,7 +9,7 @@
  * placed here.
  */
 import type { CcCategoryLine, CcCategoryProfile, CcSellingLine, CcTarget } from '@/core/models/command-center'
-import { fsi } from '@/core/util/bidi'
+import { formatRange, fsi } from '@/core/util/bidi'
 import { cellText, type ColumnView, type RowView, type TableView } from './profile-table'
 import type { CcT } from './lang'
 
@@ -18,7 +18,7 @@ export type CategoryPart = { kind: 'table'; table: TableView } | { kind: 'cluste
 
 type Raw = Record<string, string | number | boolean | null | undefined>
 
-const table = (
+const tableOf = (t: CcT) => (
   key: string,
   title: string,
   columns: ColumnView[],
@@ -31,7 +31,7 @@ const table = (
   note,
   columns,
   rows: rows.map((row, i): RowView => {
-    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[c.key] as never, c.unit)]))
+    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[c.key] as never, c.unit, t)]))
     const linked = targets?.(row, i)
     return linked ? { cells, targets: linked } : { cells }
   }),
@@ -51,6 +51,7 @@ const lineTarget = (line: CcCategoryLine): CcTarget =>
 
 export function categoryParts(profile: CcCategoryProfile, t: CcT): CategoryPart[] {
   const w = words(t)
+  const table = tableOf(t)
   const col = (key: string, unit: string, label = w(`column.${key}`)): ColumnView => ({ key, label, unit })
   const lineColumns = [col('name', 'text'), col('salesValue', 'sar'), col('units', 'number'), col('share', 'share'), col('growth', 'share')]
   const lineRows = (lines: readonly CcCategoryLine[]): Raw[] => lines.map((l) => ({ ...l, name: lineName(l) }))
@@ -81,11 +82,10 @@ export function categoryParts(profile: CcCategoryProfile, t: CcT): CategoryPart[
         parts.push({
           kind: 'table',
           table: table('sales', w('section.sales'), lineColumns, lineRows(sales.beside), {
+            // bidi.md: each range is one string, isolated once.
             note: w('salesNote', {
-              from: fsi(sales.growthFrom),
-              to: fsi(sales.growthTo),
-              previousFrom: fsi(sales.growthPreviousFrom),
-              previousTo: fsi(sales.growthPreviousTo),
+              range: fsi(formatRange(sales.growthFrom, sales.growthTo)),
+              previousRange: fsi(formatRange(sales.growthPreviousFrom, sales.growthPreviousTo)),
             }),
             targets: lineTargets(sales.beside),
           }),

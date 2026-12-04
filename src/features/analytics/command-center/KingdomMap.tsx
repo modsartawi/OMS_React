@@ -39,7 +39,7 @@ export default function KingdomMap({
   t: CcT
 }) {
   // One stable drawing per answer and filter: a new identity draws the map again.
-  const view = useMemo(() => kingdomView(home, filter), [home, filter])
+  const view = useMemo(() => kingdomView(home, filter, t), [home, filter, t])
   const notOnMap = home.pharmacies.filter((p) => !placed(p)).length
   const maps = useQuery(mapsQuery()).data
   const [selected, setSelected] = useState(NO_REGION)

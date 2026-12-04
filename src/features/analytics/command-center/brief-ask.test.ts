@@ -48,7 +48,7 @@ describe("the brief's Ask (950)", () => {
   })
 
   it('draws each line through the shared finding card', () => {
-    const line = lineView(homeFixture('en').brief.sections.find((s) => s.key === 'what-changed')!.lines[1])
+    const line = lineView(homeFixture('en').brief.sections.find((s) => s.key === 'what-changed')!.lines[1], i18n.getFixedT('en', NS))
     const card = renderToStaticMarkup(
       createElement(MemoryRouter, null, createElement(FindingCard, { line, hrefOf: (t) => targetHref(t, { lang: 'en', store: 'scorecard' }) })),
     )

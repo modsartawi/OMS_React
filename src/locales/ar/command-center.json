@@ -177,7 +177,7 @@
       "under": "دون",
       "level": "مساوٍ"
     },
-    "salesNote": "النمو: أيام الـ90 {{from}} – {{to}} مقابل {{previousFrom}} – {{previousTo}}.",
+    "salesNote": "النمو: أيام الـ90 {{range}} مقابل {{previousRange}}.",
     "healthNote": "حسب ليلة {{night}}."
   },
   "profile": {
@@ -215,7 +215,6 @@
     "dataAsOf": "البيانات حتى {{date}}",
     "notAvailable": "غير متاح هذا الصباح",
     "lastGood": "آخر نسخة سليمة: {{date}}",
-    "sar": "{{value}} ريال",
     "inclVat": "المبيعات وقيمة النقل من مبيعات الحضور شاملة الضريبة؛ والمخزون بالتكلفة.",
     "walkInOnly": "مبيعات الحضور فقط",
     "cluster": "عنقود الفرع {{cluster}}",
@@ -247,5 +246,11 @@
       "warehouseOutOfStock": "نفاد في المستودع",
       "other": "أخرى"
     }
+  },
+  "format": {
+    "sar": "{{value}} ريال",
+    "percent": "{{value}}%",
+    "points": "{{value}} نقطة",
+    "minutes": "{{value}} دقيقة"
   }
 }

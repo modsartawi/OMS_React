@@ -5,6 +5,7 @@
  */
 import type { CcAsk, CcBrief, CcHomeLine, CcLine, CcPart, CcSection, CcTarget } from '@/core/models/command-center'
 import { sar } from './format'
+import type { CcT } from './lang'
 
 export interface BriefLayout {
   /** The headline, what changed overnight, the top risks and the top opportunities — as the server ordered them. */
@@ -45,9 +46,9 @@ export function partsOf(text: string, link: CcHomeLine['link']): CcPart[] {
 export const askOf = (line: CcHomeLine): CcAsk | undefined => (line.question ? { question: line.question, findingId: line.findingId } : undefined)
 
 /** A server line as the shared finding card draws it (and the copilot draws it again, 950). */
-export const lineView = (line: CcHomeLine): CcLine => ({
+export const lineView = (line: CcHomeLine, t: CcT): CcLine => ({
   findingId: line.findingId,
   parts: partsOf(line.text, line.link),
-  money: sar(line.moneySar),
+  money: sar(line.moneySar, t),
   ...(askOf(line) ? { ask: askOf(line) } : {}),
 })

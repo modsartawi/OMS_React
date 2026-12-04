@@ -13,6 +13,7 @@ import type { AnalyticsLabel } from '@/core/models/analytics'
 import type { CcCellValue, CcLang, CcProfileSection, CcTarget } from '@/core/models/command-center'
 import { saysIn } from '@/core/rules/sentence'
 import { count, fixed, percent, points } from './format'
+import type { CcT } from './lang'
 
 /** A section's reading: filled, never fillable yet (phase 1), or failed this morning (1013's cluster-fit range). */
 export type SectionState = 'ok' | 'not-available-yet' | 'not-available'
@@ -52,15 +53,15 @@ export interface TableView {
 export const isFigure = (unit: string): boolean => unit !== 'text' && unit !== 'flag'
 
 /** A raw cell as text, by its column's unit. Money is in the column's own words (its label names SAR and VAT). */
-export function cellText(value: CcCellValue | undefined, unit: string): string {
+export function cellText(value: CcCellValue | undefined, unit: string, t: CcT): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? '✓' : ''
   if (typeof value === 'string') return value
   switch (unit) {
     case 'share':
-      return percent(value)
+      return percent(value, t)
     case 'points':
-      return points(value)
+      return points(value, t)
     case 'count':
       return count(value)
     case 'sar':
@@ -81,12 +82,12 @@ const CATEGORY_LINKED = new Set(['category-mix', 'products'])
  * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
  * category profile (`scope` the narrowing a link takes).
  */
-export function storeSectionView(section: CcProfileSection, lang: CcLang): TableView {
+export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT): TableView {
   const keys = new Set(section.columns.map((c) => c.key))
   const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
   const rows = section.rows.map((row): RowView => {
-    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[twin(c.key)], c.unit)]))
+    const cells = Object.fromEntries(columns.map((c) => [c.key, cellText(row[twin(c.key)], c.unit, t)]))
     const category = row.category
     return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
       ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }

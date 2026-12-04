@@ -14,6 +14,7 @@ import { saysIn } from '@/core/rules/sentence'
 import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { formatFigure } from '@/core/util/number-format'
+import { percent, sar } from './format'
 import type { CcT } from './lang'
 
 /**
@@ -32,12 +33,6 @@ import type { CcT } from './lang'
 
 /** Whether a block from the server is drawn at all. */
 const shown = (status: CcRangeState | undefined): boolean => !!status && status.state !== 'none'
-
-/** Money as the server stored it, rounded to the riyal (`SAR 184,250`); the words around it are the locale's. */
-const sar = (value: number, t: CcT): string => t('cluster.sar', { value: fsi(formatFigure(Math.round(value))) })
-
-/** A fraction as a percent with one decimal (`91.4%`). */
-const percent = (share: number): string => `${formatFigure(Math.round(share * 1000) / 10)}%`
 
 const box = 'flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 bg-card p-4'
 
@@ -262,7 +257,7 @@ function AvailabilityFigure({ which, figure, t }: { which: (typeof FIGURES)[numb
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-md border border-border/50 p-3" data-cc-availability-figure={which}>
       <span className="text-xs text-muted-foreground">{t(`availability.subject.${which}`)}</span>
-      <span className="text-lg font-semibold tabular-nums"><Ltr>{percent(figure.share)}</Ltr></span>
+      <span className="text-lg font-semibold tabular-nums"><Ltr>{percent(figure.share, t)}</Ltr></span>
       <span className="text-xs text-muted-foreground">
         {t('availability.lines', { available: fsi(formatFigure(figure.available)), lines: fsi(formatFigure(figure.lines)) })}
       </span>

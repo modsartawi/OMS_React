@@ -5,7 +5,8 @@
  * figure and chooses no colour.
  */
 import type { CcColour, CcMeasureLine } from '@/core/models/command-center'
-import { fixed, percent, sar } from './format'
+import { formatPair } from '@/core/util/bidi'
+import { fixed, minutes, percent, sar } from './format'
 import type { CcT } from './lang'
 
 export type MeasureState = 'scored' | 'new' | 'not-scored'
@@ -25,27 +26,27 @@ const isColour = (c: string): c is CcColour => c === 'green' || c === 'amber' ||
 export const measureState = (colour: string): MeasureState => (colour === 'new' ? 'new' : isColour(colour) ? 'scored' : 'not-scored')
 
 /** One figure of a measure, by what the measure is. */
-export function figureOf(measure: string, value: number): string {
+export function figureOf(measure: string, value: number, t: CcT): string {
   switch (measure) {
     case 'basket':
-      return sar(value, 2)
+      return sar(value, t, 2)
     case 'delivery-minutes':
-      return `${fixed(value)} min`
+      return minutes(value, t)
     case 'delivery':
     case 'orders-by-channel':
     case 'days-of-cover':
       return fixed(value)
     default:
       // The growth measures and every share are fractions.
-      return percent(value)
+      return percent(value, t)
   }
 }
 
 /** Delivery is read through its two parts: the delivered share and the minutes, side by side. */
-const twoParts = (line: CcMeasureLine, pick: (part: CcMeasureLine) => number): string | null => {
+const twoParts = (line: CcMeasureLine, pick: (part: CcMeasureLine) => number, t: CcT): string | null => {
   const share = line.parts.find((p) => p.measure === 'delivery-delivered-share')
-  const minutes = line.parts.find((p) => p.measure === 'delivery-minutes')
-  return share && minutes ? `${figureOf(share.measure, pick(share))} · ${figureOf(minutes.measure, pick(minutes))}` : null
+  const time = line.parts.find((p) => p.measure === 'delivery-minutes')
+  return share && time ? formatPair(figureOf(share.measure, pick(share), t), figureOf(time.measure, pick(time), t)) : null
 }
 
 export function measureView(line: CcMeasureLine, t: CcT): MeasureView {
@@ -55,8 +56,8 @@ export function measureView(line: CcMeasureLine, t: CcT): MeasureView {
     label: t(`scorecard.measure.${line.measure}`, { defaultValue: line.measure }),
     state: measureState(line.colour),
     colour: isColour(line.colour) ? line.colour : null,
-    own: (parts && twoParts(line, (p) => p.value)) || figureOf(line.measure, line.value),
-    peer: (parts && twoParts(line, (p) => p.peerValue)) || figureOf(line.measure, line.peerValue),
+    own: (parts && twoParts(line, (p) => p.value, t)) || figureOf(line.measure, line.value, t),
+    peer: (parts && twoParts(line, (p) => p.peerValue, t)) || figureOf(line.measure, line.peerValue, t),
   }
 }
 
@@ -64,5 +65,5 @@ export function measureView(line: CcMeasureLine, t: CcT): MeasureView {
 export const contextView = (line: CcMeasureLine, t: CcT): { key: string; label: string; value: string } => ({
   key: line.measure,
   label: t(`scorecard.context.${line.measure}`, { defaultValue: line.measure }),
-  value: figureOf(line.measure, line.value),
+  value: figureOf(line.measure, line.value, t),
 })

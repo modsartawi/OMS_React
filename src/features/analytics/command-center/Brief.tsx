@@ -117,7 +117,7 @@ function SectionBody({ section, headline, hrefOf, lang, t }: { section: CcSectio
       )}
       {section.lines.length > 0 ? (
         <ol className="flex flex-col gap-2">
-          {section.lines.map(lineView).map((line) => (
+          {section.lines.map((l) => lineView(l, t)).map((line) => (
             <li key={line.findingId}>
               <FindingCard
                 line={line}

@@ -9,6 +9,10 @@ import { describe, expect, it } from 'vitest'
 import { mapHomeFixture } from './__fixtures__/map'
 import { kingdomView, mapSelectionAction, NO_REGION, REGION_SHAPES, regionView, selectRegion } from './map-view'
 import { mapViewKey } from '@/core/map/map-panel'
+import i18n from '@/core/i18n'
+import { NS } from './lang'
+
+const t = i18n.getFixedT('en', NS)
 
 const inkOf = (view: ReturnType<typeof kingdomView>, id: string) => view.points.find((p) => p.id === id)
 const fillOf = (view: ReturnType<typeof kingdomView>, id: string) => view.polygons.find((p) => p.id === id)?.fill
@@ -18,7 +22,7 @@ describe('the filter changes the points, the shading and the table together', ()
   const home = mapHomeFixture('en')
 
   it('all issues: each point in its map colour, each region in its share step, the table its all-issues counts', () => {
-    const view = kingdomView(home, 'all')
+    const view = kingdomView(home, 'all', t)
     expect(['P166', 'P031', 'P402', 'B002'].map((id) => inkOf(view, id)?.ink)).toEqual(['--danger', '--attention', '--success', '--success'])
     expect(fillOf(view, 'Center')).toBe('--map-scale-4')
     expect(fillOf(view, 'North')).toBe('--map-scale-5')
@@ -27,7 +31,7 @@ describe('the filter changes the points, the shading and the table together', ()
   })
 
   it('stock: the same pharmacies in their stock colours, the regions in their stock steps, the table its stock counts', () => {
-    const view = kingdomView(home, 'stock')
+    const view = kingdomView(home, 'stock', t)
     expect(['P166', 'P031', 'P402', 'B002'].map((id) => inkOf(view, id)?.ink)).toEqual(['--success', '--danger', '--success', '--attention'])
     expect(fillOf(view, 'Center')).toBe('--map-scale-1')
     expect(fillOf(view, 'South')).toBe('--map-scale-4')
@@ -36,18 +40,18 @@ describe('the filter changes the points, the shading and the table together', ()
   })
 
   it('delivery: a pharmacy not scored on delivery is drawn hollow and grey, not given a colour', () => {
-    const view = kingdomView(home, 'delivery')
+    const view = kingdomView(home, 'delivery', t)
     expect(inkOf(view, 'P402')).toMatchObject({ hollow: true, ink: '--map-same' })
     expect(inkOf(view, 'P166')).toMatchObject({ ink: '--attention' })
     expect(inkOf(view, 'P166')?.hollow).toBeFalsy()
   })
 
   it('a pharmacy with no coordinates is not drawn', () => {
-    expect(kingdomView(home, 'all').points.map((p) => p.id)).toEqual(['P166', 'P031', 'P402', 'B002'])
+    expect(kingdomView(home, 'all', t).points.map((p) => p.id)).toEqual(['P166', 'P031', 'P402', 'B002'])
   })
 
   it('the rows keep the server’s order and every region and Bahrain has a shape to shade', () => {
-    const view = kingdomView(home, 'all')
+    const view = kingdomView(home, 'all', t)
     expect(view.rows.map((r) => r.region)).toEqual(['Center', 'East', 'North', 'South', 'West', 'Bahrain'])
     expect(REGION_SHAPES.map((s) => s.region).sort()).toEqual(['BH', 'Center', 'East', 'North', 'South', 'West'])
     for (const id of ['Center', 'East', 'North', 'South', 'West', 'BH']) expect(view.polygons.find((p) => p.id === id)?.rings.length).toBeGreaterThan(0)

@@ -177,7 +177,7 @@
       "under": "Under",
       "level": "Level"
     },
-    "salesNote": "Growth: the 90 days {{from}} – {{to}} against {{previousFrom}} – {{previousTo}}.",
+    "salesNote": "Growth: the 90 days {{range}} against {{previousRange}}.",
     "healthNote": "As of the night of {{night}}."
   },
   "profile": {
@@ -215,7 +215,6 @@
     "dataAsOf": "Data as of {{date}}",
     "notAvailable": "Not available this morning",
     "lastGood": "Last good copy: {{date}}",
-    "sar": "SAR {{value}}",
     "inclVat": "Sales and the worth of a move: walk-in sales, incl. VAT. Stock: at cost.",
     "walkInOnly": "Walk-in sales only",
     "cluster": "Cluster {{cluster}}",
@@ -247,5 +246,11 @@
       "warehouseOutOfStock": "Warehouse out of stock",
       "other": "Other"
     }
+  },
+  "format": {
+    "sar": "SAR {{value}}",
+    "percent": "{{value}}%",
+    "points": "{{value}} pts",
+    "minutes": "{{value}} min"
   }
 }

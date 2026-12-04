@@ -92,7 +92,7 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
         {profile.sections.map((section) => (
-          <ProfileSection key={section.key} section={storeSectionView(section, lang)} hrefOf={hrefOf} t={t} />
+          <ProfileSection key={section.key} section={storeSectionView(section, lang, t)} hrefOf={hrefOf} t={t} />
         ))}
       </div>
     </div>

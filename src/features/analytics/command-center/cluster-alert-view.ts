@@ -16,10 +16,6 @@ import {
   type ClusterDismissReason,
 } from '@/core/models/cluster-alert'
 import type { Permissions } from '@/core/permissions'
-import { canOpenCommandCenter } from './access'
-
-/** The page's gate: the command center, and the alerts' view grant (`ClusterAlerts:03`). */
-export const canViewClusterAlerts = (p: Permissions): boolean => canOpenCommandCenter(p) && p.has('ClusterAlerts:03')
 
 /** The alert's category as the reader's decision list names it; null when the list does not hold the alert. */
 export const deciderCategoryOf = (deciders: CcClusterAlertDeciders | null | undefined, alertId: string) =>

@@ -41,8 +41,9 @@ Decisions:
 - **The decide rule.** The detail carries neither the category nor `canDecide`, so the page reads `GET
   CommandCenter/ClusterAlerts/Mine?scope=all` (only with `ClusterAlerts:06`) and offers Accept/Dismiss when the alert is
   open and its category there has `canDecide` (own category, or every one with `:02`). It also names the category.
-- **Gate.** `PageFrame` takes an optional `can`; this page uses the command center's gate AND `ClusterAlerts:03`.
-  `ClusterAlerts:03/06/02` added to `SCREEN_KEYS`.
+- **Gate.** After merging 1042 the page uses 1042's gate (`canOpenClusterAlerts`: `ClusterAlerts:03` with the command
+  center on, its `clusterAlerts.access` sentences) through `PageFrame`'s `can`/`notOffered`/`gateKeys`.
+- **The list links here.** 1042's open, accepted and measured rows: the cluster move cell opens this page.
 - **Someone else decided** (`CCALERT-409`): the card says who (the server's `statusBy`, a user id) and when, and every
   command center query is invalidated so the page re-reads; `CCALERT-412` says "changed, decide again" and re-reads too.
 - Dismiss: reason required, `other` needs a note, note clamped at 500 like the server; quiet period defaults to 6 months.

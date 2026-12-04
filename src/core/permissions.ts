@@ -239,8 +239,9 @@ export const SCREEN_KEYS = [
   // `StoreCard:02` saves (STORE_CARD_EDITOR).
   'StoreCard:03',
   'StoreCard:02',
-  // Cluster alerts (BackOffice spec 4756, `CommandCenterClusterAlertGrants`; oms 1042-1043): 03 views the alerts, 06
-  // decides the reader's own categories, 02 decides every category. Seeded to nobody.
+  // Cluster alerts (BackOffice spec 4756, `CommandCenterClusterAlertGrants`; oms 1042-1043): `ClusterAlerts:03` views the
+  // lists (CLUSTER_ALERTS_VIEWER), `:06` decides in the reader's own categories (CLUSTER_ALERTS_DECIDER), `:02` decides in
+  // every category and offers the mine | all switch (CLUSTER_ALERTS_DECIDER_ALL).
   'ClusterAlerts:03',
   'ClusterAlerts:06',
   'ClusterAlerts:02',

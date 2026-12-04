@@ -1,12 +1,13 @@
-import { BadgeCheck, BadgePercent, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Library, Tags, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BadgePercent, BellRing, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Layers, Library, Tags, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 import { MY_SCHEDULES_PATH } from '@/core/analytics-routes'
 import { PROMOTION_PERFORMANCE_PATH } from '@/core/promotion-performance-routes'
 import { canOpenPromotionPerformance } from '@/features/analytics/promotion-performance/access'
-import { COMMAND_CENTER_PATH } from '@/core/command-center-routes'
+import { CLUSTER_ALERTS_PATH, COMMAND_CENTER_PATH } from '@/core/command-center-routes'
 import { canViewAnalytics } from '@/core/analytics-access'
 import { canReadHelp } from '@/core/help/help-access'
 import { MY_SCHEDULES_OFFERED_KEY, mySchedulesOffered } from '@/features/analytics/boards/access'
 import { canOpenCommandCenter } from '@/features/analytics/command-center/access'
+import { canOpenClusterAlerts } from '@/features/analytics/command-center/cluster-alerts-access'
 import { LIBRARY_PAGES, type LibraryMenuPage } from '@/features/analytics/boards/library-pages'
 import { canViewPriceWatch } from '@/features/analytics/price-command-center/access'
 import type { MenuOffer, ShellMenuItem } from './menu-model'
@@ -78,6 +79,28 @@ export const PROMOTIONS_MENU: ShellMenuItem = {
 }
 
 /**
+ * oms 1042 (BackOffice spec 4756): the command center's Range sub-group — "Cluster alerts", the category manager's list,
+ * on its own grant (`ClusterAlerts:03`) while the server offers the command center (`canOpenClusterAlerts`, the page
+ * gate's own predicate). Right after the command center home.
+ */
+export const RANGE_MENU: ShellMenuItem = {
+  labelKey: 'command-center:menu.range',
+  icon: Layers,
+  routerLink: CLUSTER_ALERTS_PATH,
+  activePrefix: CLUSTER_ALERTS_PATH,
+  requires: canOpenClusterAlerts,
+  items: [
+    {
+      labelKey: 'command-center:menu.clusterAlerts',
+      icon: BellRing,
+      routerLink: CLUSTER_ALERTS_PATH,
+      activePrefix: CLUSTER_ALERTS_PATH,
+      requires: canOpenClusterAlerts,
+    },
+  ],
+}
+
+/**
  * 839 (BackOffice spec 3437 §G): one leaf per library page, all on the one view grant. Each leaf lights only its own
  * page; Home keeps the whole `/analytics` subtree as its prefix, so an item page (`/analytics/board/:id`, `new`…)
  * lights Home and keeps the group open — the longer leaves win on their own pages (`markedLeaf`).
@@ -111,6 +134,7 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       activePrefix: COMMAND_CENTER_PATH,
       requires: canOpenCommandCenter,
     },
+    RANGE_MENU,
     // 934 (BackOffice spec 4127): the price command center, on its OWN grant (`PriceWatch:03`), not the library's —
     // a PriceWatch-only user sees the group with this one leaf (`filterMenu` keeps a group with any visible leaf).
     {

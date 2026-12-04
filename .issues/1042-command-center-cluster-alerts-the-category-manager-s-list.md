@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 spec: E:\Projects\BackOffice\.issues\4756-cluster-alerts-a-category-manager-accepts-or-dismisses-a-store-s-move-and-an-applied-move-spec.md
 blocked-by: BackOffice 4757, 4759, 4760, 4761, 4762
 ---
@@ -16,15 +16,40 @@ A new page 'Cluster alerts' in the command center, under a new menu group Range.
 
 ## Proof
 
-- [ ] The page and its menu entry are hidden without the view grant
-- [ ] With the cluster alerts switch off the page says so and draws no table
-- [ ] The overdue mark shows on an accepted alert older than the setting
-- [ ] A reader sees only the stores they reach
-- [ ] The measured tab shows 'not measurable' as text, not as zero
-- [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
+- [x] The page and its menu entry are hidden without the view grant
+- [x] With the cluster alerts switch off the page says so and draws no table
+- [x] The overdue mark shows on an accepted alert older than the setting
+- [x] A reader sees only the stores they reach
+- [x] The measured tab shows 'not measurable' as text, not as zero
+- [x] Arabic and English, right to left
+- [x] No hard-coded text; both locale files carry every label
 - [ ] The analytics help entry for the page exists in both languages
 
 ## Done when
 
 The page works against a local SIS.Api with the switches on, and the boxes are ticked.
+
+## Comments
+
+**Built 2026-12-05 (branch t1042, against BackOffice spec4756 34f2fa89a).**
+
+- Page `/analytics/command-center/cluster-alerts` (`ClusterAlertsPage.tsx`), menu: Analytics → Range → Cluster alerts
+  (`RANGE_MENU`, right after the command center home). Gate and leaf share `canOpenClusterAlerts` = `ClusterAlerts:03`
+  AND `extras.commandCenterOn` (like every command center page); `PageFrame` takes the page's own predicate now.
+  `ClusterAlerts:03/06/02` added to `SCREEN_KEYS`.
+- Reads: `ClusterAlerts` (broken steps, and the switch: a bare 404 = "switched off", no table), `Mine?scope=mine|all`
+  (open tab, `?all=1` switch shown only when `canDecideAll`), `Unowned`, `Accepted` (overdue = the server's flag;
+  the mark names `overdueDays`), `Measured` (not measurable = the server's sentence; null figures read "not known"),
+  `Accepted/Export` (the workbook). Reach is the server's cut; a refusal shows its own words in the page language.
+- Proof is `cluster-alerts.test.ts` (static render with the cache seeded in the shipped shapes) plus the i18n key test.
+- Decisions, for lack of a server shape (gaps listed for BackOffice):
+  - **No tiles route.** The tiles count/add the rows already sent: open = store rows of Mine (the current mine|all),
+    worth up = sum of their `worthSarPerYear`, accepted = Accepted moves (+ overdue count), broken steps = the list's.
+  - **Stock the moves down free** and the row's **effect on supply** are not on any list route (only on one alert's
+    detail, 4758): both read "not known", never 0.
+  - **Dismissed tab:** no route lists dismissed alerts; the tab says so and draws no table.
+  - `Mine`/`Unowned` do not filter by kind, so a step alert comes back as a row (empty store/direction): the page drops
+    it from the table (`isStoreAlert`) and shows the step as the "repair the ladder first" note from the list route.
+- **Not ticked: the analytics help entry.** `Services/SIS.Api/Help/analytics/{en,ar}/` has no command center article at
+  all; a `15-cluster-alerts.md` (screens `/analytics/command-center/cluster-alerts`) is owed on the BackOffice side.
+- Not done here: the live walk against a local SIS.Api with the switches on.

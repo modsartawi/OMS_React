@@ -583,3 +583,167 @@ export interface CcCategoryAvailability {
   chain: CcAvailabilityFigure | null
   region: CcAvailabilityFigure | null
 }
+
+// ── Cluster alerts (oms 1042-1043, BackOffice spec 4756) ─────────────────────────────────────────────────────────────
+//
+// The SHIPPED server's shapes (BackOffice spec4756 34f2fa89a, `Modules/CommandCenter/CommandCenterClusterAlert*.cs`,
+// `Endpoints/CommandCenter/CommandCenterClusterAlert*Endpoints.cs`). Every route is behind `ClusterAlerts:03` and is
+// mapped only while `CommandCenter:Home`, `:ClusterFit` and `:ClusterAlerts` are all `X` — otherwise absent (a bare 404).
+
+/** A move's direction. */
+export type CcClusterDirection = 'up' | 'down'
+
+/** An alert's state (`CcClusterAlertStatuses`). */
+export type CcClusterAlertStatus = 'open' | 'accepted' | 'applied' | 'dismissed' | 'closed'
+
+/** One store alert as a list shows it (`CommandCenterClusterAlertRow`). A step alert carries an empty `store`. */
+export interface CcClusterAlertRow {
+  alertId: string
+  status: string
+  store: string
+  storeName: string
+  region: string
+  /** `up` | `down`; empty on a step alert. */
+  direction: string
+  mark: string
+  clusterFrom: number
+  clusterTo: number
+  nightsOff: number
+  nightsCounted: number
+  /** The weeks off its cluster (nights off / 7, whole). */
+  weeks: number
+  worthSarPerYear: number
+  moveWorthSar: number
+  salesSar: number
+  ownMedianSar: number
+  proposedMedianSar: number
+  openedNight: string
+  lastNight: string
+  /** The reason in one sentence. */
+  reason: AnalyticsLabel
+  appliedNight: string
+  resolvedReason: string
+  clusterBecame: number
+  outcome: AnalyticsLabel | null
+}
+
+/** A category's broken step under repair (`CommandCenterClusterAlertStepRow`, 4761). */
+export interface CcClusterAlertStepRow {
+  alertId: string
+  status: string
+  stepFrom: number
+  stepTo: number
+  lowerMedianSar: number
+  upperMedianSar: number
+  upperClusterStores: number
+  nightsBroken: number
+  nightsCounted: number
+  openedNight: string
+  lastNight: string
+  reason: AnalyticsLabel
+}
+
+/** `GET CommandCenter/ClusterAlerts?category=` — the open alerts by category, with each category's broken steps. */
+export interface CcClusterAlertList {
+  categories: {
+    category: string
+    categoryName: string
+    division: string
+    alerts: CcClusterAlertRow[]
+    brokenSteps: CcClusterAlertStepRow[]
+  }[]
+}
+
+/** One category of `GET .../Mine` and `.../Unowned` (`CommandCenterClusterAlertOwnedCategory`, 4759). */
+export interface CcClusterAlertOwnedCategory {
+  category: string
+  categoryName: string
+  division: string
+  /** "" = no category manager. */
+  ownerUserId: string
+  canDecide: boolean
+  alerts: CcClusterAlertRow[]
+}
+
+/** `GET CommandCenter/ClusterAlerts/Mine?scope=mine|all` and `GET .../Unowned`. */
+export interface CcClusterAlertOwnedList {
+  /** `mine`, `all` (only with DecideAll) or `unowned`. */
+  scope: string
+  /** The reader holds `ClusterAlerts:02`: the page offers the mine | all switch. */
+  canDecideAll: boolean
+  categories: CcClusterAlertOwnedCategory[]
+}
+
+/** One accepted move not yet in the matrix (`CommandCenterClusterAlertAcceptedMove`, 4760). */
+export interface CcClusterAlertAcceptedMove {
+  alertId: string
+  store: string
+  storeName: string
+  region: string
+  category: string
+  categoryName: string
+  direction: string
+  clusterFrom: number
+  clusterTo: number
+  /** The user id who accepted, and when (`yyyy-MM-dd HH:mm`, local). */
+  acceptedBy: string
+  acceptedAt: string
+  daysWaiting: number
+  /** The server's judgement against `CommandCenter:ClusterAlerts:OverdueDays`. */
+  overdue: boolean
+}
+
+/** `GET CommandCenter/ClusterAlerts/Accepted` (its workbook: `.../Accepted/Export`). */
+export interface CcClusterAlertAcceptedList {
+  asOf: string
+  overdueDays: number
+  moves: CcClusterAlertAcceptedMove[]
+}
+
+/** A measure's state (`CcClusterAlertMeasureStatuses`). */
+export type CcClusterMeasureStatus = 'waiting' | 'measured' | 'not-measurable'
+
+/** One applied move's measure (`CommandCenterClusterAlertMeasureView`, 4762). A figure not known is null, never 0. */
+export interface CcClusterAlertMeasure {
+  alertId: string
+  store: string
+  storeName: string
+  region: string
+  category: string
+  categoryName: string
+  direction: string
+  clusterFrom: number
+  clusterTo: number
+  appliedNight: string
+  dueNight: string
+  /** "" while waiting. */
+  measuredNight: string
+  status: string
+  notMeasurableReason: string | null
+  /** The not-measurable sentence; null unless not measurable. */
+  notMeasurable: AnalyticsLabel | null
+  beforeFrom: string
+  beforeTo: string
+  afterFrom: string
+  afterTo: string
+  salesBeforeSar: number | null
+  salesAfterSar: number | null
+  /** In percent (12.5 = 12.5%). */
+  changePct: number | null
+  peerMedianChangePct: number | null
+  peersMeasured: number | null
+  joiningItems: number | null
+  joiningWithStock: number | null
+  joiningSold: number | null
+  leavingItems: number | null
+  leavingStockSar: number | null
+  stockBeforeSar: number | null
+  stockAfterSar: number | null
+  stockChangeSar: number | null
+  note: AnalyticsLabel
+}
+
+/** `GET CommandCenter/ClusterAlerts/Measured`. */
+export interface CcClusterAlertMeasuredList {
+  measures: CcClusterAlertMeasure[]
+}

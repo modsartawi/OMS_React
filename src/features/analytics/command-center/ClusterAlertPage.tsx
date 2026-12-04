@@ -28,8 +28,8 @@ import Textarea from '@/core/ui/Textarea'
 import { formatCount, formatPair, formatRange, fsi } from '@/core/util/bidi'
 import { CC_KEYS } from './api'
 import { clusterAlertApi, clusterAlertItemsQuery, clusterAlertQuery, decidersQuery } from './cluster-alert-api'
+import { canOpenClusterAlerts, clusterAlertsNotOffered } from './cluster-alerts-access'
 import {
-  canViewClusterAlerts,
   decidesAlert,
   decisionRefusal,
   deciderCategoryOf,
@@ -51,11 +51,17 @@ import { refusalWordsIn } from './reach'
  * category; what follows an accept; and, once applied, the eight-week measure.
  *
  * The server computes every figure and sentence; the page lays them out in the page language (`?lang=`). Behind
- * `ClusterAlerts:03` (`canViewClusterAlerts`); the decision behind `ClusterAlerts:06` and the reader's categories.
+ * `ClusterAlerts:03` (`canOpenClusterAlerts`, the list's own gate, 1042); the decision behind `ClusterAlerts:06` and the reader's categories.
  */
 export default function ClusterAlertPage() {
   return (
-    <PageFrame titleKey="clusterAlert.title" subtitleKey="clusterAlert.subtitle" can={canViewClusterAlerts}>
+    <PageFrame
+      titleKey="clusterAlert.title"
+      subtitleKey="clusterAlert.subtitle"
+      can={canOpenClusterAlerts}
+      notOffered={clusterAlertsNotOffered}
+      gateKeys="clusterAlerts.access"
+    >
       {({ lang, t }) => <Alert lang={lang} t={t} />}
     </PageFrame>
   )

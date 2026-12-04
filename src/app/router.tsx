@@ -335,6 +335,11 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),
       },
       {
+        // 1042 (BackOffice spec 4756): cluster alerts, the category manager's list. Gated in the page (`ClusterAlerts:03`).
+        path: CC_ROUTES.clusterAlerts,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/ClusterAlertsPage')).default }),
+      },
+      {
         // BackOffice spec 4504 (ticket 4509): Promotion performance, one promotion read in full. Gated in the page (the
         // view grant), and the app's not-found until the rollout switch (`promotion-performance/access`, 4519).
         path: PP_ROUTE,

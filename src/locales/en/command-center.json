@@ -363,6 +363,14 @@
       "open": "Open the alert",
       "accepted": "Accepted {{at}}",
       "overdue": "Overdue"
+    },
+    "step": {
+      "kind": "Broken step",
+      "between": "Between cluster {{from}} and cluster {{to}}",
+      "title": "The step against the cluster below it",
+      "upperStores": "Stores in cluster {{cluster}}",
+      "nights": "Broken on {{broken}} of the last {{counted}} nights.",
+      "rule": "No store is moved across a broken step: repair the ladder first. A broken step can be dismissed, not accepted."
     }
   },
   "availability": {
@@ -426,10 +434,11 @@
     "download": "Download the list",
     "downloadFailed": "The list of accepted moves could not be downloaded.",
     "notKnown": "not known",
+    "notKnownCount": "{{n}} not known",
     "empty": "No alerts here.",
-    "dismissedNotListed": "The server does not list dismissed alerts yet.",
     "categoryLabel": "Category {{name}}",
     "repairFirst": "Repair the ladder first: no store is moved across a broken step.",
+    "brokenStep": "Broken step",
     "direction": {
       "up": "Move up",
       "down": "Move down"
@@ -448,7 +457,11 @@
       "applied": "Applied",
       "result": "Measure",
       "change": "Sales change",
-      "peers": "Stores that stayed"
+      "peers": "Stores that stayed",
+      "dismissReason": "Reason",
+      "quietUntil": "Quiet until",
+      "dismissedBy": "Dismissed by",
+      "dismissedAt": "Dismissed at"
     },
     "overdue": "Overdue: not in the matrix after {{days}} days",
     "measure": {
@@ -456,6 +469,15 @@
       "measured": "Measured {{day}}",
       "notMeasurable": "Not measurable"
     },
-    "peerCount": "{{n}} stores"
+    "peerCount": "{{n}} stores",
+    "effect": {
+      "up": "{{items}} items join",
+      "down": "{{items}} items leave",
+      "firstOrder": "First order {{sar}}",
+      "storeStock": "Store stock {{sar}}",
+      "firstOrderNotKnown": "First order not known",
+      "storeStockNotKnown": "Store stock not known",
+      "estimate": "Estimate"
+    }
   }
 }

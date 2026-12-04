@@ -7,10 +7,11 @@
 import { api, apiErrorCode, ApiError, type FileResponse } from '@/core/api'
 import type {
   CcClusterAlertAcceptedList,
+  CcClusterAlertDismissedList,
   CcClusterAlertList,
   CcClusterAlertMeasuredList,
   CcClusterAlertOwnedList,
-} from '@/core/models/command-center'
+} from '@/core/models/cluster-alert'
 import { CC_KEYS } from './api'
 
 const BASE = 'CommandCenter/ClusterAlerts'
@@ -23,6 +24,7 @@ export const CLUSTER_ALERT_KEYS = {
   unowned: [...ALL, 'unowned'] as const,
   accepted: [...ALL, 'accepted'] as const,
   measured: [...ALL, 'measured'] as const,
+  dismissed: [...ALL, 'dismissed'] as const,
 }
 
 export const clusterAlertsApi = {
@@ -36,6 +38,8 @@ export const clusterAlertsApi = {
   accepted: (): Promise<CcClusterAlertAcceptedList> => api.get<CcClusterAlertAcceptedList>(`${BASE}/Accepted`),
   /** `GET .../Measured` — the applied moves and their eight-week measure (4762). */
   measured: (): Promise<CcClusterAlertMeasuredList> => api.get<CcClusterAlertMeasuredList>(`${BASE}/Measured`),
+  /** `GET .../Dismissed` — the dismissed alerts, newest first: reason, note, quiet period, who and when (fix4756). */
+  dismissed: (): Promise<CcClusterAlertDismissedList> => api.get<CcClusterAlertDismissedList>(`${BASE}/Dismissed`),
   /** `GET .../Accepted/Export` — the accepted moves as the server's workbook. */
   exportAccepted: (): Promise<FileResponse> => api.blob(`${BASE}/Accepted/Export`),
 }
@@ -48,6 +52,7 @@ export const clusterAlertQueries = {
   unowned: () => read(CLUSTER_ALERT_KEYS.unowned, clusterAlertsApi.unowned),
   accepted: () => read(CLUSTER_ALERT_KEYS.accepted, clusterAlertsApi.accepted),
   measured: () => read(CLUSTER_ALERT_KEYS.measured, clusterAlertsApi.measured),
+  dismissed: () => read(CLUSTER_ALERT_KEYS.dismissed, clusterAlertsApi.dismissed),
 }
 
 /** The cluster alerts are off on this server: the route is absent, a bare 404 with no envelope and no code. */

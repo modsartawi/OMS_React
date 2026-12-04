@@ -1,20 +1,20 @@
 /**
- * oms 1043: one cluster alert as the shipped server sends it (BackOffice spec4756 a14ccead4,
- * `CommandCenterClusterAlertDetail`, `CommandCenterClusterAlertOwnedList`, `CommandCenterClusterAlertSummary`). Sample
- * figures; the words the server writes are its own (`CommandCenterClusterAlertEffectWords`).
+ * oms 1043: one cluster alert as the server sends it (BackOffice spec4756 a1c044051, `CommandCenterClusterAlertDetail`,
+ * `CommandCenterClusterAlertSummary`). Sample figures; the words the server writes are its own
+ * (`CommandCenterClusterAlertEffectWords`).
  */
 import type {
-  CcClusterAlertDeciders,
   CcClusterAlertDetail,
-  CcClusterAlertDetailMeasure,
-  CcClusterAlertDetailRow,
   CcClusterAlertEffect,
+  CcClusterAlertMeasure,
+  CcClusterAlertRow,
+  CcClusterAlertStepRow,
   CcClusterAlertSummary,
 } from '@/core/models/cluster-alert'
 
 export const ALERT_ID = '01JDCLUSTERALERT000000P166'
 
-export const rowFixture = (over: Partial<CcClusterAlertDetailRow> = {}): CcClusterAlertDetailRow => ({
+export const rowFixture = (over: Partial<CcClusterAlertRow> = {}): CcClusterAlertRow => ({
   alertId: ALERT_ID,
   status: 'open',
   store: 'P166',
@@ -42,6 +42,29 @@ export const rowFixture = (over: Partial<CcClusterAlertDetailRow> = {}): CcClust
   resolvedReason: '',
   clusterBecame: 0,
   outcome: null,
+  effect: { night: '2026-12-04', direction: 'up', items: 37, firstOrderSar: 18420, storeStockSar: null },
+  ...over,
+})
+
+export const STEP_ID = '01JDCLUSTERALERT00STEP0712'
+
+/** A broken step of C0712: cluster 4's typical store sells less than cluster 3's. */
+export const stepRowFixture = (over: Partial<CcClusterAlertStepRow> = {}): CcClusterAlertStepRow => ({
+  alertId: STEP_ID,
+  status: 'open',
+  stepFrom: 3,
+  stepTo: 4,
+  lowerMedianSar: 38900,
+  upperMedianSar: 36100,
+  upperClusterStores: 6,
+  nightsBroken: 51,
+  nightsCounted: 56,
+  openedNight: '2026-11-25',
+  lastNight: '2026-12-04',
+  reason: {
+    en: 'The typical store of cluster 4 sells SAR 36,100, not more than SAR 38,900 in cluster 3: repair the step first.',
+    ar: 'المتجر النموذجي في العنقود 4 يبيع 36,100 ريال، ليس أكثر من 38,900 ريال في العنقود 3: أصلح الدرجة أولًا.',
+  },
   ...over,
 })
 
@@ -87,7 +110,17 @@ export const effectDown = (): CcClusterAlertEffect => ({
   topItems: [{ rank: 1, item: '100500', itemName: 'Tinted sunscreen 50 ml', grade: 3, valueSar: 820, warehouseUnits: null }],
 })
 
-export const measureFixture = (over: Partial<CcClusterAlertDetailMeasure> = {}): CcClusterAlertDetailMeasure => ({
+export const measureFixture = (over: Partial<CcClusterAlertMeasure> = {}): CcClusterAlertMeasure => ({
+  alertId: ALERT_ID,
+  store: 'P166',
+  storeName: 'Riyadh Olaya',
+  region: 'CENTER',
+  category: 'C0712',
+  categoryName: 'Sun care',
+  direction: 'up',
+  clusterFrom: 3,
+  clusterTo: 4,
+  notMeasurableReason: null,
   status: 'measured',
   appliedNight: '2026-09-01',
   dueNight: '2026-10-27',
@@ -115,28 +148,21 @@ export const measureFixture = (over: Partial<CcClusterAlertDetailMeasure> = {}):
 })
 
 export const detailFixture = (over: Partial<CcClusterAlertDetail> = {}): CcClusterAlertDetail => ({
+  kind: 'store',
+  category: 'C0712',
+  categoryName: 'Sun care',
+  canDecide: true,
   alert: rowFixture(),
+  step: null,
   effect: effectUp(),
-  events: [{ eventType: 'opened', eventAt: '2026-11-28T03:12:00', eventBy: 'CMDCENTER_AGENT', night: '2026-11-27', reason: '', note: '' }],
+  events: [{ eventType: 'opened', eventAt: '2026-11-28T03:12:00', eventBy: 'CMDCENTER_AGENT', eventByName: null, night: '2026-11-27', reason: '', note: '' }],
   measure: null,
   ...over,
 })
 
-/** `Mine?scope=all`: the alert's category, decided by the reader or not. */
-export const decidersFixture = (canDecide: boolean, alertIds: string[] = [ALERT_ID]): CcClusterAlertDeciders => ({
-  scope: 'all',
-  canDecideAll: false,
-  categories: [
-    {
-      category: 'C0712',
-      categoryName: 'Sun care',
-      division: 'C07',
-      ownerUserId: canDecide ? 'cm.sun' : 'cm.other',
-      canDecide,
-      alerts: alertIds.map((alertId) => ({ alertId })),
-    },
-  ],
-})
+/** A broken step's page: no store, no effect. */
+export const stepDetailFixture = (over: Partial<CcClusterAlertDetail> = {}): CcClusterAlertDetail =>
+  detailFixture({ kind: 'step', alert: null, step: stepRowFixture(), effect: null, ...over })
 
 export const summaryFixture = (over: Partial<CcClusterAlertSummary> = {}): CcClusterAlertSummary => ({
   asOf: '2026-12-05',

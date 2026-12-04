@@ -9,15 +9,15 @@ import {
   CLUSTER_DISMISS_REASONS,
   CLUSTER_QUIET_MONTHS,
   type CcClusterAlertDetail,
-  type CcClusterAlertDetailMeasure,
-  type CcClusterAlertDetailRow,
   type CcClusterAlertDismissBody,
   type CcClusterAlertEffect,
   type CcClusterAlertEvent,
   type CcClusterAlertItem,
+  type CcClusterAlertMeasure,
+  type CcClusterAlertRow,
+  type CcClusterAlertStepRow,
 } from '@/core/models/cluster-alert'
 import type { CcLang } from '@/core/models/command-center'
-import { usePermissions } from '@/core/permissions'
 import { saysIn } from '@/core/rules/sentence'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
@@ -27,14 +27,16 @@ import Select from '@/core/ui/Select'
 import Textarea from '@/core/ui/Textarea'
 import { formatCount, formatPair, formatRange, fsi } from '@/core/util/bidi'
 import { CC_KEYS } from './api'
-import { clusterAlertApi, clusterAlertItemsQuery, clusterAlertQuery, decidersQuery } from './cluster-alert-api'
+import { clusterAlertApi, clusterAlertItemsQuery, clusterAlertQuery } from './cluster-alert-api'
 import { canOpenClusterAlerts, clusterAlertsNotOffered } from './cluster-alerts-access'
 import {
+  alertIdOf,
   decidesAlert,
   decisionRefusal,
-  deciderCategoryOf,
   dismissProblem,
   isDismissReason,
+  statusOf,
+  whoOf,
   type DecisionRefusal,
 } from './cluster-alert-view'
 import { count, fixed, sar } from './format'
@@ -48,10 +50,12 @@ import { refusalWordsIn } from './reach'
  * store and category profiles. The store beside the typical store of its own cluster and of the proposed one; what the
  * move does to supply (every figure an estimate, warehouse stock "not known" when the server does not know it); the
  * alert's history; the decision (Accept, or Dismiss with a reason and a quiet period) for the reader who decides its
- * category; what follows an accept; and, once applied, the eight-week measure.
+ * category; what follows an accept; and, once applied, the eight-week measure. A broken step (`kind: 'step'`, 4761) reads as
+ * a step — its reason and the two typical stores — and is dismissed, never accepted (`CCALERT-424`).
  *
  * The server computes every figure and sentence; the page lays them out in the page language (`?lang=`). Behind
- * `ClusterAlerts:03` (`canOpenClusterAlerts`, the list's own gate, 1042); the decision behind `ClusterAlerts:06` and the reader's categories.
+ * `ClusterAlerts:03` (`canOpenClusterAlerts`, the list's own gate, 1042). Who may decide is the detail's own `canDecide`
+ * (fix4756: open, `ClusterAlerts:06`, and the category's manager or `:02`); the category name is the detail's too.
  */
 export default function ClusterAlertPage() {
   return (
@@ -69,24 +73,18 @@ export default function ClusterAlertPage() {
 
 function Alert({ lang, t }: { lang: CcLang; t: CcT }) {
   const { alertId = '' } = useParams()
-  const permissions = usePermissions()
   const detail = useQuery(clusterAlertQuery(alertId))
-  // The detail names neither the category nor whether the reader decides it: the reader's decision list does.
-  const deciders = useQuery({ ...decidersQuery(), enabled: permissions.has('ClusterAlerts:06') })
   return (
     <QueryState query={detail} loading={t('clusterAlert.loading')} failed={t('clusterAlert.loadFailed')} lang={lang}>
-      {(data) => {
-        const category = deciderCategoryOf(deciders.data, alertId)
-        return (
-          <AlertBody
-            detail={data}
-            category={category ? formatPair(category.category, category.categoryName) : ''}
-            canDecide={decidesAlert(permissions, deciders.data, alertId, data.alert.status)}
-            lang={lang}
-            t={t}
-          />
-        )
-      }}
+      {(data) => (
+        <AlertBody
+          detail={data}
+          category={data.category ? formatPair(data.category, data.categoryName) : ''}
+          canDecide={decidesAlert(data)}
+          lang={lang}
+          t={t}
+        />
+      )}
     </QueryState>
   )
 }
@@ -138,14 +136,16 @@ export function AlertBody({
   lang: CcLang
   t: CcT
 }) {
-  const { alert } = detail
+  const { alert, step } = detail
+  const alertId = alertIdOf(detail)
+  const status = statusOf(detail)
   return (
-    <div className="flex flex-col gap-4" data-cc-alert={alert.alertId} data-cc-alert-status={alert.status}>
-      <Header alert={alert} category={category} lang={lang} t={t} />
+    <div className="flex flex-col gap-4" data-cc-alert={alertId} data-cc-alert-status={status}>
+      {alert ? <Header alert={alert} category={category} lang={lang} t={t} /> : step && <StepHeader step={step} category={category} lang={lang} t={t} />}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Beside alert={alert} t={t} />
+        {alert ? <Beside alert={alert} t={t} /> : step && <Step step={step} t={t} />}
         <Decision detail={detail} canDecide={canDecide} lang={lang} t={t} />
-        <Effect alertId={alert.alertId} effect={detail.effect} lang={lang} t={t} />
+        {alert && <Effect alertId={alertId} effect={detail.effect} lang={lang} t={t} />}
         {detail.measure && <Measure measure={detail.measure} lang={lang} t={t} />}
         <History events={detail.events} t={t} />
       </div>
@@ -153,15 +153,78 @@ export function AlertBody({
   )
 }
 
-function Header({ alert, category, lang, t }: { alert: CcClusterAlertDetailRow; category: string; lang: CcLang; t: CcT }) {
+/** The trail back to the command center home. */
+function Trail({ lang, t }: { lang: CcLang; t: CcT }) {
+  return (
+    <nav className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" aria-label={t('clusterAlert.trail')}>
+      <Link to={homeHref({ lang })} className="text-primary underline-offset-2 hover:underline">
+        {t('title')}
+      </Link>
+    </nav>
+  )
+}
+
+/** The category, code and name, as the detail names it — to every reader. */
+function CategoryName({ category }: { category: string }) {
+  return category ? (
+    <span className="text-sm font-normal" data-cc-alert-category>
+      <Ltr>{category}</Ltr>
+    </span>
+  ) : null
+}
+
+/** A broken step's head: the category, the step, its state and the night's reason. */
+function StepHeader({ step, category, lang, t }: { step: CcClusterAlertStepRow; category: string; lang: CcLang; t: CcT }) {
+  return (
+    <header className="flex flex-col gap-1">
+      <Trail lang={lang} t={t} />
+      <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
+        <span>{t('clusterAlert.step.kind')}</span>
+        <CategoryName category={category} />
+      </h2>
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="rounded-md border border-border/60 px-2 py-0.5 text-xs font-medium" data-cc-alert-state>
+          {t(`clusterAlert.status.${step.status}`, { defaultValue: step.status })}
+        </span>
+        <span>{t('clusterAlert.step.between', { from: fsi(String(step.stepFrom)), to: fsi(String(step.stepTo)) })}</span>
+      </p>
+      <p className="text-sm" data-cc-alert-reason>
+        <bdi>{saysIn(step.reason, lang)}</bdi>
+      </p>
+    </header>
+  )
+}
+
+/** A broken step's figures: the typical store of the lower cluster against the upper one, and for how long. */
+function Step({ step, t }: { step: CcClusterAlertStepRow; t: CcT }) {
+  const cluster = (n: number) => fsi(String(n))
+  return (
+    <section className={box} data-cc-alert-step>
+      <h3 className="text-sm font-semibold tracking-tight">{t('clusterAlert.step.title')}</h3>
+      <dl className={facts}>
+        <Fact name="lower" label={t('clusterAlert.beside.typical', { cluster: cluster(step.stepFrom) })}>
+          <Figure text={sar(step.lowerMedianSar, t)} t={t} />
+        </Fact>
+        <Fact name="upper" label={t('clusterAlert.beside.typical', { cluster: cluster(step.stepTo) })}>
+          <Figure text={sar(step.upperMedianSar, t)} t={t} />
+        </Fact>
+        <Fact name="upperStores" label={t('clusterAlert.step.upperStores', { cluster: cluster(step.stepTo) })}>
+          <Figure text={count(step.upperClusterStores)} t={t} />
+        </Fact>
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        {t('clusterAlert.step.nights', { broken: fsi(count(step.nightsBroken)), counted: fsi(count(step.nightsCounted)) })}
+      </p>
+      <p className="text-xs text-muted-foreground">{t('clusterAlert.step.rule')}</p>
+    </section>
+  )
+}
+
+function Header({ alert, category, lang, t }: { alert: CcClusterAlertRow; category: string; lang: CcLang; t: CcT }) {
   const outcome = saysIn(alert.outcome, lang)
   return (
     <header className="flex flex-col gap-1">
-      <nav className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" aria-label={t('clusterAlert.trail')}>
-        <Link to={homeHref({ lang })} className="text-primary underline-offset-2 hover:underline">
-          {t('title')}
-        </Link>
-      </nav>
+      <Trail lang={lang} t={t} />
       <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
         {alert.store ? (
           <Link to={storeProfileHref(alert.store, { lang })} className="text-primary underline-offset-2 hover:underline">
@@ -173,11 +236,7 @@ function Header({ alert, category, lang, t }: { alert: CcClusterAlertDetailRow; 
             <bdi>{alert.storeName}</bdi>
           </span>
         )}
-        {category && (
-          <span className="text-sm font-normal" data-cc-alert-category>
-            <Ltr>{category}</Ltr>
-          </span>
-        )}
+        <CategoryName category={category} />
       </h2>
       <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="rounded-md border border-border/60 px-2 py-0.5 text-xs font-medium" data-cc-alert-state>
@@ -202,7 +261,7 @@ function Header({ alert, category, lang, t }: { alert: CcClusterAlertDetailRow; 
 }
 
 /** The store beside the typical store of its own cluster and of the proposed one, and how long it has been off. */
-function Beside({ alert, t }: { alert: CcClusterAlertDetailRow; t: CcT }) {
+function Beside({ alert, t }: { alert: CcClusterAlertRow; t: CcT }) {
   const cluster = (n: number) => fsi(String(n))
   return (
     <section className={box} data-cc-alert-beside>
@@ -363,7 +422,7 @@ function History({ events, t }: { events: CcClusterAlertEvent[]; t: CcT }) {
             <span className="text-xs text-muted-foreground">
               {event.eventBy === NIGHT_ACTOR || !event.eventBy
                 ? t('clusterAlert.history.byNight')
-                : t('clusterAlert.history.by', { by: fsi(event.eventBy) })}
+                : t('clusterAlert.history.by', { by: fsi(whoOf(event.eventByName, event.eventBy)) })}
             </span>
             {event.reason && <span>{reasonWords(event.reason, t)}</span>}
             {event.note && (
@@ -390,7 +449,7 @@ export function settleDecision(client: QueryClient, err: unknown | null): Decisi
 
 function Decision({ detail, canDecide, lang, t }: { detail: CcClusterAlertDetail; canDecide: boolean; lang: CcLang; t: CcT }) {
   const client = useQueryClient()
-  const alertId = detail.alert.alertId
+  const alertId = alertIdOf(detail)
   const [refusal, setRefusal] = useState<DecisionRefusal | null>(null)
   const decide = useMutation({
     mutationFn: (body: CcClusterAlertDismissBody | null) => (body ? clusterAlertApi.dismiss(alertId, body) : clusterAlertApi.accept(alertId)),
@@ -443,12 +502,13 @@ export function DecisionCard({
   initial?: { reason?: string; note?: string }
 }) {
   const { alert, events } = detail
+  const status = statusOf(detail)
   const decided = (type: string) => {
     const event = lastOf(events, type)
-    return { by: fsi(event?.eventBy ?? ''), at: fsi(event ? stamp(event.eventAt) : '') }
+    return { by: fsi(event ? whoOf(event.eventByName, event.eventBy) : ''), at: fsi(event ? stamp(event.eventAt) : '') }
   }
   return (
-    <section className={box} data-cc-alert-decision={alert.status}>
+    <section className={box} data-cc-alert-decision={status}>
       <h3 className="text-sm font-semibold tracking-tight">{t('clusterAlert.decision.title')}</h3>
       {refusal && (
         <p className="rounded-md border border-attention/40 bg-attention/10 px-3 py-2 text-sm" role="status" data-cc-alert-taken={refusal.kind}>
@@ -462,28 +522,28 @@ export function DecisionCard({
         </p>
       )}
       {failed && <ErrorBanner message={failed} />}
-      {alert.status === 'open' ? (
+      {status === 'open' ? (
         canDecide ? (
-          <DecisionForm busy={busy} onAccept={onAccept} onDismiss={onDismiss} t={t} initial={initial} />
+          <DecisionForm busy={busy} onAccept={alert ? onAccept : null} onDismiss={onDismiss} t={t} initial={initial} />
         ) : (
           <p className="text-sm text-muted-foreground" data-cc-alert-waiting>
             {t('clusterAlert.decision.waiting')}
           </p>
         )
-      ) : alert.status === 'accepted' ? (
+      ) : status === 'accepted' ? (
         <p className="text-sm" data-cc-alert-decided="accepted">
           {t('clusterAlert.decision.accepted', decided('accepted'))}
         </p>
-      ) : alert.status === 'dismissed' ? (
+      ) : status === 'dismissed' ? (
         <p className="text-sm" data-cc-alert-decided="dismissed">
           {t('clusterAlert.decision.dismissed', { ...decided('dismissed'), reason: reasonWords(lastOf(events, 'dismissed')?.reason ?? '', t) })}
         </p>
       ) : (
-        <p className="text-sm" data-cc-alert-decided={alert.status}>
-          <bdi>{saysIn(alert.outcome, lang) || t(`clusterAlert.status.${alert.status}`, { defaultValue: alert.status })}</bdi>
+        <p className="text-sm" data-cc-alert-decided={status}>
+          <bdi>{saysIn(alert?.outcome, lang) || t(`clusterAlert.status.${status}`, { defaultValue: status })}</bdi>
         </p>
       )}
-      {(alert.status === 'open' || alert.status === 'accepted') && <AfterAccept t={t} />}
+      {alert && (status === 'open' || status === 'accepted') && <AfterAccept t={t} />}
     </section>
   )
 }
@@ -513,7 +573,8 @@ export function DecisionForm({
   initial,
 }: {
   busy: boolean
-  onAccept: () => void
+  /** Null for a broken step: it is dismissed, never accepted (`CCALERT-424`). */
+  onAccept: (() => void) | null
   onDismiss: (body: CcClusterAlertDismissBody) => void
   t: CcT
   initial?: { reason?: string; note?: string }
@@ -525,13 +586,15 @@ export function DecisionForm({
   const ready = problem === null && !busy
   return (
     <div className="flex flex-col gap-3" data-cc-alert-form>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={onAccept} disabled={busy} data-cc-alert-accept>
-          {busy && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
-          {t('clusterAlert.decision.accept')}
-        </Button>
-      </div>
-      <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+      {onAccept && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={onAccept} disabled={busy} data-cc-alert-accept>
+            {busy && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
+            {t('clusterAlert.decision.accept')}
+          </Button>
+        </div>
+      )}
+      <div className={onAccept ? 'flex flex-col gap-2 border-t border-border/60 pt-3' : 'flex flex-col gap-2'}>
         <Field label={t('clusterAlert.dismiss.reasonLabel')}>
           <Select value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} required data-cc-alert-reason>
             <option value="">{t('clusterAlert.dismiss.reasonPick')}</option>
@@ -585,7 +648,7 @@ export function DecisionForm({
 }
 
 /** Once applied: the eight-week measure — waiting, measured, or not measurable (in words, never 0). */
-function Measure({ measure, lang, t }: { measure: CcClusterAlertDetailMeasure; lang: CcLang; t: CcT }) {
+function Measure({ measure, lang, t }: { measure: CcClusterAlertMeasure; lang: CcLang; t: CcT }) {
   const money = (v: number | null) => sar(v, t)
   const n = (v: number | null) => (v === null ? '' : count(v))
   return (

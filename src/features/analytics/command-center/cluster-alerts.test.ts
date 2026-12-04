@@ -23,6 +23,7 @@ import { CLUSTER_ALERT_KEYS, clusterAlertsApi } from './cluster-alerts-api'
 import ClusterAlertsPage from './ClusterAlertsPage'
 import {
   acceptedFixture,
+  dismissedFixture,
   listFixture,
   measuredFixture,
   mineFixture,
@@ -59,6 +60,7 @@ const everything: Seed = (c) => {
   c.setQueryData(CLUSTER_ALERT_KEYS.unowned, unownedFixture())
   c.setQueryData(CLUSTER_ALERT_KEYS.accepted, acceptedFixture())
   c.setQueryData(CLUSTER_ALERT_KEYS.measured, measuredFixture())
+  c.setQueryData(CLUSTER_ALERT_KEYS.dismissed, dismissedFixture())
 }
 
 /** Seeds a query as failed with `error`, as a refused read leaves it. */
@@ -81,6 +83,14 @@ const cardOf = (html: string, category: string): string => {
   expect(at, category).toBeGreaterThan(-1)
   const next = html.indexOf('data-cc-alert-category="', at + 1)
   return html.slice(at, next === -1 ? undefined : next)
+}
+
+/** The effect-on-supply cell of a store's row. */
+const effectOf = (html: string, store: string): string => {
+  const at = html.indexOf(`data-cc-alert-row="${store}"`)
+  expect(at, store).toBeGreaterThan(-1)
+  const cell = html.indexOf('data-cc-alert-effect', at)
+  return html.slice(cell, html.indexOf('</td>', cell))
 }
 
 const tile = (html: string, key: string): string => {
@@ -129,14 +139,13 @@ describe('cluster alerts — the category manager list', () => {
     expect(html).not.toContain('HTTP 404')
   })
 
-  it('the open tab: tiles, one card per category, the store rows and the broken-step note', () => {
+  it('the open tab: tiles, one card per category, the store rows, their effect on supply and the broken-step note', () => {
     const html = draw()
-    // Tiles: open in my categories (store alerts only — the step row is not a move), the worth of the moves up a year,
-    // the stock the moves down free (not sent by the list: not known, never 0), accepted waiting (1 overdue), broken steps.
+    // Tiles: open in my categories, the worth of the moves up a year, the stock the moves down free (the rows' own
+    // effect: P210's SAR 4,300), accepted waiting (1 overdue), broken steps.
     expect(tile(html, 'open')).toContain('>2<')
     expect(tile(html, 'upWorth')).toContain('SAR 48,000')
-    expect(tile(html, 'downStock')).toContain(en.clusterAlerts.notKnown)
-    expect(tile(html, 'downStock')).not.toMatch(/SAR 0\b/)
+    expect(tile(html, 'downStock')).toContain('SAR 4,300')
     expect(tile(html, 'accepted')).toContain('>2<')
     expect(tile(html, 'brokenSteps')).toContain('>1<')
 
@@ -151,7 +160,12 @@ describe('cluster alerts — the category manager list', () => {
     expect(diapers).toContain('Sold above cluster 2 on 52 of the last 56 nights: move to cluster 3.')
     expect(diapers).toContain('SAR 48,000')
     expect(diapers).toContain('>7<')
-    // The step alert the server lists among the rows is not a store row; the card leads with "repair the ladder first".
+    // The row's effect on supply: the items joining and the first order at cost, each an estimate.
+    const effect = effectOf(diapers, 'P166')
+    expect(effect).toContain('37')
+    expect(effect).toContain('SAR 18,420')
+    expect(effect).toContain(en.clusterAlerts.effect.estimate)
+    // The broken step comes with the category (Mine's own brokenSteps); the card leads with "repair the ladder first".
     expect(diapers.match(/data-cc-alert-row=/g)).toHaveLength(1)
     expect(diapers).toContain('data-cc-broken-step')
     expect(diapers).toContain(en.clusterAlerts.repairFirst)
@@ -161,9 +175,44 @@ describe('cluster alerts — the category manager list', () => {
     const cosmetics = cardOf(html, 'C0202')
     expect(cosmetics).toContain(en.clusterAlerts.direction.down)
     expect(cosmetics).not.toContain('data-cc-broken-step')
+    expect(effectOf(cosmetics, 'P210')).toContain('12')
+    expect(effectOf(cosmetics, 'P210')).toContain('SAR 4,300')
     // The workbook of accepted moves is offered.
     expect(html).toContain('data-cc-export')
     expect(html).toContain(en.clusterAlerts.download)
+  })
+
+  it('the broken steps are read from the category Mine sends, not from the list route', () => {
+    const noListSteps = listFixture()
+    for (const c of noListSteps.categories) c.brokenSteps = []
+    const html = draw({ seed: (c) => { everything(c); c.setQueryData(CLUSTER_ALERT_KEYS.list, noListSteps) } })
+    expect(cardOf(html, 'C0101')).toContain('data-cc-broken-step')
+    // A category holding only a broken step still has its card and its note, and no table of stores.
+    const onlyStep = mineFixture()
+    onlyStep.categories[0].alerts = []
+    const step = cardOf(draw({ seed: (c) => { everything(c); c.setQueryData(CLUSTER_ALERT_KEYS.mine(false), onlyStep) } }), 'C0101')
+    expect(step).toContain('data-cc-broken-step')
+    expect(step).not.toContain('data-cc-alert-row=')
+  })
+
+  it('an effect the night did not compute reads "not known", never 0, and the stock tile says how many it lacks', () => {
+    const unowned = cardOf(draw({ url: `${CLUSTER_ALERTS_PATH}?tab=unowned` }), 'C0303')
+    const p400 = effectOf(unowned, 'P400')
+    expect(p400).toContain(en.clusterAlerts.notKnown)
+    expect(p400).not.toMatch(/SAR 0\b|>0</)
+
+    // A move down whose effect is not known: the tile adds the known ones and names the rest.
+    const lacking = mineFixture()
+    lacking.categories[1].alerts.push({ ...lacking.categories[1].alerts[0], alertId: 'X', store: 'P211', effect: null })
+    const html = draw({ seed: (c) => { everything(c); c.setQueryData(CLUSTER_ALERT_KEYS.mine(false), lacking) } })
+    expect(tile(html, 'downStock')).toContain('SAR 4,300')
+    expect(tile(html, 'downStock')).toContain(en.clusterAlerts.notKnownCount.replace('{{n}}', '⁨1⁩'))
+    // Every move down not known: the tile is "not known", not SAR 0.
+    const none = mineFixture()
+    none.categories[1].alerts[0] = { ...none.categories[1].alerts[0], effect: null }
+    const blind = draw({ seed: (c) => { everything(c); c.setQueryData(CLUSTER_ALERT_KEYS.mine(false), none) } })
+    expect(tile(blind, 'downStock')).toContain(en.clusterAlerts.notKnown)
+    expect(tile(blind, 'downStock')).not.toMatch(/SAR 0\b/)
   })
 
   it('the mine | all switch shows only to a holder of decide-all, and all asks the server for every category', async () => {
@@ -225,13 +274,33 @@ describe('cluster alerts — the category manager list', () => {
     expect(card).toContain('does not show that the move caused it')
   })
 
-  it('the no-category-manager and dismissed tabs', () => {
+  it('the no-category-manager tab', () => {
     const unowned = draw({ url: `${CLUSTER_ALERTS_PATH}?tab=unowned` })
     expect(cardOf(unowned, 'C0303')).toContain('P400')
-    // The server lists no dismissed alerts yet: the tab says so and draws no table.
-    const dismissed = draw({ url: `${CLUSTER_ALERTS_PATH}?tab=dismissed` })
-    expect(dismissed).toContain(en.clusterAlerts.dismissedNotListed)
-    expect(dismissed).not.toContain('<table')
+  })
+
+  it('the dismissed tab: reason, note, quiet until, who dismissed (the name, else the user id) and when', async () => {
+    const html = draw({ url: `${CLUSTER_ALERTS_PATH}?tab=dismissed` })
+    const diapers = cardOf(html, 'C0101')
+    const at = diapers.indexOf('data-cc-alert-row="P177"')
+    const p177 = diapers.slice(at, diapers.indexOf('</tr>', at))
+    expect(p177).toContain('No shelf space')
+    expect(p177).toContain('Gondola full until the refit')
+    expect(p177).toContain('2027-06-04')
+    expect(p177).toContain('Huda Saleh')
+    expect(p177).not.toContain('cm1')
+    expect(p177).toContain('2026-12-04 10:15')
+    expect(p177).toMatch(/href="\/analytics\/command-center\/cluster-alerts\/01JCA0000000000000000P177\?lang=en"/)
+    // A broken step dismissed: the step's reason, and the user id where the server knows no name.
+    const cosmetics = cardOf(html, 'C0202')
+    expect(cosmetics).toContain('data-cc-dismissed-step')
+    expect(cosmetics).toContain('The figures are wrong')
+    expect(cosmetics).toContain('u.9931')
+    expect(cosmetics).toContain('2027-03-01')
+
+    api.get.mockResolvedValue(dismissedFixture())
+    await clusterAlertsApi.dismissed()
+    expect(api.get).toHaveBeenLastCalledWith('CommandCenter/ClusterAlerts/Dismissed')
   })
 
   it('Arabic, right to left, in the page words and the server sentences', () => {

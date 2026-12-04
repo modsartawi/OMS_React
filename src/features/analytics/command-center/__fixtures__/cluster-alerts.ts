@@ -1,16 +1,18 @@
 /**
- * Test-only (oms 1042): the cluster-alert lists in the shape BackOffice spec 4756 sends them (spec4756 34f2fa89a,
- * `CommandCenterClusterAlertReads.Row`, `...Decisions.MineAsync`, `...AcceptedReads`, `...MeasureReads`). Figures raw,
- * words `{ en, ar }`. C0101 (baby diapers) has two open moves and a broken step 2 to 3; C0202 one move down.
+ * Test-only (oms 1042): the cluster-alert lists in the shape BackOffice spec 4756 sends them (spec4756 a1c044051,
+ * `CommandCenterClusterAlertReads.Row`, `...Decisions.MineAsync` / `DismissedAsync`, `...AcceptedReads`, `...MeasureReads`).
+ * Figures raw, words `{ en, ar }`. C0101 (baby diapers) has one open move up and a broken step 2 to 3; C0202 one move down.
  */
 import type {
   CcClusterAlertAcceptedList,
+  CcClusterAlertDismissedList,
   CcClusterAlertList,
   CcClusterAlertMeasure,
   CcClusterAlertMeasuredList,
   CcClusterAlertOwnedList,
   CcClusterAlertRow,
-} from '@/core/models/command-center'
+  CcClusterAlertStepRow,
+} from '@/core/models/cluster-alert'
 
 export const row = (over: Partial<CcClusterAlertRow> = {}): CcClusterAlertRow => ({
   alertId: '01JCA0000000000000000P166',
@@ -40,6 +42,7 @@ export const row = (over: Partial<CcClusterAlertRow> = {}): CcClusterAlertRow =>
   resolvedReason: '',
   clusterBecame: 0,
   outcome: null,
+  effect: { night: '2026-12-03', direction: 'up', items: 37, firstOrderSar: 18420, storeStockSar: null },
   ...over,
 })
 
@@ -53,26 +56,40 @@ const down = row({
   clusterFrom: 4,
   clusterTo: 3,
   worthSarPerYear: 9000,
+  effect: { night: '2026-12-03', direction: 'down', items: 12, firstOrderSar: null, storeStockSar: 4300 },
   reason: {
     en: 'Sold below cluster 4 on 50 of the last 56 nights: move to cluster 3.',
     ar: 'باع دون المجموعة 4 في 50 من آخر 56 ليلة: انقله إلى المجموعة 3.',
   },
 })
 
-/** The step alert `MineAsync` lists among the rows too (no Kind filter there): an empty store and direction. */
-const stepRow = row({ alertId: '01JCA00000000000000STEP2', store: '', storeName: '', region: '', direction: '', mark: '', clusterFrom: 2, clusterTo: 3, worthSarPerYear: 0 })
-
 export const STEP_REASON = {
   en: 'The typical store of cluster 3 sells 20,000 SAR, not more than cluster 2\'s 21,000 SAR (4 stores in cluster 3): repair the step before moving stores across it.',
   ar: 'المتجر النموذجي في المجموعة 3 يبيع 20,000 ريال، ليس أكثر من 21,000 ريال في المجموعة 2 (4 متجر في المجموعة 3): أصلح الدرجة قبل نقل المتاجر عبرها.',
 }
 
+export const stepFixture = (over: Partial<CcClusterAlertStepRow> = {}): CcClusterAlertStepRow => ({
+  alertId: '01JCA00000000000000STEP2',
+  status: 'open',
+  stepFrom: 2,
+  stepTo: 3,
+  lowerMedianSar: 21000,
+  upperMedianSar: 20000,
+  upperClusterStores: 4,
+  nightsBroken: 51,
+  nightsCounted: 56,
+  openedNight: '2026-11-25',
+  lastNight: '2026-12-03',
+  reason: STEP_REASON,
+  ...over,
+})
+
 export const mineFixture = (over: Partial<CcClusterAlertOwnedList> = {}): CcClusterAlertOwnedList => ({
   scope: 'mine',
   canDecideAll: false,
   categories: [
-    { category: 'C0101', categoryName: 'Baby diapers', division: 'Baby', ownerUserId: 'cm1', canDecide: true, alerts: [row(), stepRow] },
-    { category: 'C0202', categoryName: 'Medicated cosmetics', division: 'Beauty', ownerUserId: 'cm1', canDecide: true, alerts: [down] },
+    { category: 'C0101', categoryName: 'Baby diapers', division: 'Baby', ownerUserId: 'cm1', canDecide: true, alerts: [row()], brokenSteps: [stepFixture()] },
+    { category: 'C0202', categoryName: 'Medicated cosmetics', division: 'Beauty', ownerUserId: 'cm1', canDecide: true, alerts: [down], brokenSteps: [] },
   ],
   ...over,
 })
@@ -87,7 +104,9 @@ export const unownedFixture = (): CcClusterAlertOwnedList => ({
       division: 'Baby',
       ownerUserId: '',
       canDecide: false,
-      alerts: [row({ alertId: '01JCA0000000000000000P400', store: 'P400', storeName: 'Tabuk 2', worthSarPerYear: 7000 })],
+      // The night computed no effect for this one: "not known", never 0.
+      alerts: [row({ alertId: '01JCA0000000000000000P400', store: 'P400', storeName: 'Tabuk 2', worthSarPerYear: 7000, effect: null })],
+      brokenSteps: [],
     },
   ],
 })
@@ -99,22 +118,7 @@ export const listFixture = (): CcClusterAlertList => ({
       categoryName: 'Baby diapers',
       division: 'Baby',
       alerts: [row()],
-      brokenSteps: [
-        {
-          alertId: '01JCA00000000000000STEP2',
-          status: 'open',
-          stepFrom: 2,
-          stepTo: 3,
-          lowerMedianSar: 21000,
-          upperMedianSar: 20000,
-          upperClusterStores: 4,
-          nightsBroken: 51,
-          nightsCounted: 56,
-          openedNight: '2026-11-25',
-          lastNight: '2026-12-03',
-          reason: STEP_REASON,
-        },
-      ],
+      brokenSteps: [stepFixture()],
     },
     { category: 'C0202', categoryName: 'Medicated cosmetics', division: 'Beauty', alerts: [down], brokenSteps: [] },
   ],
@@ -220,5 +224,45 @@ export const measuredFixture = (): CcClusterAlertMeasuredList => ({
       peerMedianChangePct: null,
       peersMeasured: null,
     }),
+  ],
+})
+
+/** `GET .../Dismissed`: a store alert dismissed by a named manager, and a broken step dismissed by a user with no name. */
+export const dismissedFixture = (): CcClusterAlertDismissedList => ({
+  alerts: [
+    {
+      alertId: '01JCA0000000000000000P177',
+      kind: 'store',
+      category: 'C0101',
+      categoryName: 'Baby diapers',
+      division: 'Baby',
+      alert: row({ alertId: '01JCA0000000000000000P177', store: 'P177', storeName: 'Rawdah 1', status: 'dismissed' }),
+      step: null,
+      reason: 'no-shelf-space',
+      reasonText: { en: 'No shelf space', ar: 'لا توجد مساحة على الرف' },
+      note: 'Gondola full until the refit',
+      quietMonths: 6,
+      quietUntil: '2027-06-04',
+      dismissedBy: 'cm1',
+      dismissedByName: 'Huda Saleh',
+      dismissedAt: '2026-12-04T10:15:00',
+    },
+    {
+      alertId: '01JCA00000000000000STEP9',
+      kind: 'step',
+      category: 'C0202',
+      categoryName: 'Medicated cosmetics',
+      division: 'Beauty',
+      alert: null,
+      step: stepFixture({ alertId: '01JCA00000000000000STEP9', status: 'dismissed', stepFrom: 3, stepTo: 4 }),
+      reason: 'figures-wrong',
+      reasonText: { en: 'The figures are wrong', ar: 'الأرقام خاطئة' },
+      note: '',
+      quietMonths: 3,
+      quietUntil: '2027-03-01',
+      dismissedBy: 'u.9931',
+      dismissedByName: null,
+      dismissedAt: '2026-12-01T08:00:00',
+    },
   ],
 })

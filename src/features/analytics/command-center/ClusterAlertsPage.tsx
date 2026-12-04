@@ -4,12 +4,14 @@ import { Link, useSearchParams } from 'react-router'
 import { CLUSTER_ALERT_TABS, clusterAlertHref, storeProfileHref, type ClusterAlertTab } from '@/core/command-center-routes'
 import type {
   CcClusterAlertAcceptedMove,
+  CcClusterAlertDismissedRow,
+  CcClusterAlertEffectSummary,
   CcClusterAlertMeasure,
   CcClusterAlertOwnedList,
   CcClusterAlertRow,
   CcClusterAlertStepRow,
-  CcLang,
-} from '@/core/models/command-center'
+} from '@/core/models/cluster-alert'
+import type { CcLang } from '@/core/models/command-center'
 import { saysIn } from '@/core/rules/sentence'
 import Chip from '@/core/ui/Chip'
 import Ltr from '@/core/ui/Ltr'
@@ -18,7 +20,6 @@ import {
   allOf,
   byCategory,
   clusterMove,
-  isStoreAlert,
   signedPercent,
   tabOf,
   tilesOf,
@@ -36,7 +37,8 @@ import QueryState from './QueryState'
 /**
  * Cluster alerts, the category manager's list (oms 1042, BackOffice spec 4756 "Web screens"): the tiles, five tabs
  * (open; accepted, waiting for the matrix; applied and measured; dismissed; no category manager), one card per category
- * with its table, a broken step's "repair the ladder first" note above it, the accepted moves' workbook, and — for a
+ * with its table and each row's effect on supply, a broken step's "repair the ladder first" note above it (the category's
+ * own `brokenSteps`, fix4756), the accepted moves' workbook, and — for a
  * holder of decide-all — the switch from "my categories" to all. In the command center's frame, on its own grant
  * (`ClusterAlerts:03`), in English or Arabic (`?lang=`). With the cluster alerts off the routes are absent: the page
  * says so and draws no table. Every sentence about an alert is the server's, in both languages; the page picks one.
@@ -109,7 +111,7 @@ function Alerts({ lang, t }: { lang: CcLang; t: CcT }) {
               />
             </div>
           </div>
-          <TabBody tab={tab} mine={mine} steps={Object.fromEntries(steps.categories.map((c) => [c.category, c.brokenSteps]))} lang={lang} t={t} />
+          <TabBody tab={tab} mine={mine} lang={lang} t={t} />
         </div>
       )}
     </QueryState>
@@ -128,47 +130,39 @@ function Tiles({ tiles, t }: { tiles: ReturnType<typeof tilesOf>; t: CcT }) {
     <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
       {tile('open', <Ltr>{count(tiles.open)}</Ltr>)}
       {tile('upWorth', <Ltr>{sar(tiles.upWorthSarPerYear, t)}</Ltr>, t('clusterAlerts.perYear'))}
-      {tile('downStock', tiles.downStockSar === null ? t('clusterAlerts.notKnown') : <Ltr>{sar(tiles.downStockSar, t)}</Ltr>)}
+      {tile(
+        'downStock',
+        tiles.downStockSar === null ? t('clusterAlerts.notKnown') : <Ltr>{sar(tiles.downStockSar, t)}</Ltr>,
+        tiles.downStockUnknown > 0 && tiles.downStockSar !== null ? t('clusterAlerts.notKnownCount', { n: fsi(count(tiles.downStockUnknown)) }) : undefined,
+      )}
       {tile('accepted', <Ltr>{count(tiles.accepted)}</Ltr>, tiles.overdue > 0 ? t('clusterAlerts.overdueCount', { n: fsi(count(tiles.overdue)) }) : undefined)}
       {tile('brokenSteps', <Ltr>{count(tiles.brokenSteps)}</Ltr>)}
     </div>
   )
 }
 
-function TabBody({
-  tab,
-  mine,
-  steps,
-  lang,
-  t,
-}: {
-  tab: ClusterAlertTab
-  mine: UseQueryResult<CcClusterAlertOwnedList>
-  steps: Record<string, CcClusterAlertStepRow[]>
-  lang: CcLang
-  t: CcT
-}) {
+function TabBody({ tab, mine, lang, t }: { tab: ClusterAlertTab; mine: UseQueryResult<CcClusterAlertOwnedList>; lang: CcLang; t: CcT }) {
   switch (tab) {
     case 'open':
-      return <Owned query={mine} steps={steps} lang={lang} t={t} />
+      return <Owned query={mine} lang={lang} t={t} />
     case 'unowned':
-      return <UnownedTab steps={steps} lang={lang} t={t} />
+      return <UnownedTab lang={lang} t={t} />
     case 'accepted':
       return <AcceptedTab lang={lang} t={t} />
     case 'applied':
       return <MeasuredTab lang={lang} t={t} />
     case 'dismissed':
-      // 🚩 spec4756 34f2fa89a has no route listing dismissed alerts: the tab says so rather than draw an empty table.
-      return <p className="text-sm text-muted-foreground" data-cc-alerts-dismissed>{t('clusterAlerts.dismissedNotListed')}</p>
+      return <DismissedTab lang={lang} t={t} />
   }
 }
 
-function UnownedTab({ steps, lang, t }: { steps: Record<string, CcClusterAlertStepRow[]>; lang: CcLang; t: CcT }) {
+function UnownedTab({ lang, t }: { lang: CcLang; t: CcT }) {
   const unowned = useQuery(clusterAlertQueries.unowned())
-  return <Owned query={unowned} steps={steps} lang={lang} t={t} />
+  return <Owned query={unowned} lang={lang} t={t} />
 }
 
-function Owned({ query, steps, lang, t }: { query: UseQueryResult<CcClusterAlertOwnedList>; steps: Record<string, CcClusterAlertStepRow[]>; lang: CcLang; t: CcT }) {
+/** Mine / Unowned: each category's store alerts, and its broken steps (step alerts) as the note above them. */
+function Owned({ query, lang, t }: { query: UseQueryResult<CcClusterAlertOwnedList>; lang: CcLang; t: CcT }) {
   return (
     <QueryState query={query} loading={t('clusterAlerts.loading')} failed={t('clusterAlerts.loadFailed')} lang={lang}>
       {(data) =>
@@ -177,8 +171,8 @@ function Owned({ query, steps, lang, t }: { query: UseQueryResult<CcClusterAlert
         ) : (
           <div className="flex flex-col gap-4">
             {data.categories.map((c) => (
-              <Card key={c.category} category={c.category} name={c.categoryName} t={t} before={<BrokenSteps steps={steps[c.category] ?? []} lang={lang} t={t} />}>
-                <OpenTable rows={c.alerts.filter(isStoreAlert)} lang={lang} t={t} />
+              <Card key={c.category} category={c.category} name={c.categoryName} t={t} before={<BrokenSteps steps={c.brokenSteps} lang={lang} t={t} />}>
+                {(c.alerts.length > 0 || c.brokenSteps.length === 0) && <OpenTable rows={c.alerts} lang={lang} t={t} />}
               </Card>
             ))}
           </div>
@@ -278,13 +272,35 @@ function OpenTable({ rows, lang, t }: { rows: CcClusterAlertRow[]; lang: CcLang;
             <td className={td}><Direction direction={r.direction} t={t} /></td>
             <td className={td}><bdi>{saysIn(r.reason, lang)}</bdi></td>
             <td className={td}><Ltr>{sar(r.worthSarPerYear, t)}</Ltr></td>
-            {/* 🚩 The list carries no effect on supply (it is on one alert's own route, 1043): not known, never 0. */}
-            <td className={`${td} text-muted-foreground`}>{t('clusterAlerts.notKnown')}</td>
+            <td className={td} data-cc-alert-effect><EffectCell effect={r.effect} t={t} /></td>
             <td className={td}><Ltr>{count(r.weeks)}</Ltr></td>
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+
+/**
+ * A row's effect on supply, in short: the items joining (up) or leaving (down), and the first order at cost (up) or the
+ * store's stock of the leaving items at cost (down). An estimate; a figure not sent is "not known", never 0.
+ */
+function EffectCell({ effect, t }: { effect: CcClusterAlertEffectSummary | null; t: CcT }) {
+  if (!effect) return <span className="text-muted-foreground">{t('clusterAlerts.notKnown')}</span>
+  const up = effect.direction === 'up'
+  const money = up ? effect.firstOrderSar : effect.storeStockSar
+  return (
+    <span className="flex flex-col">
+      <span>{t(up ? 'clusterAlerts.effect.up' : 'clusterAlerts.effect.down', { items: fsi(count(effect.items)) })}</span>
+      <span>
+        {money === null ? (
+          <span className="text-muted-foreground">{t(up ? 'clusterAlerts.effect.firstOrderNotKnown' : 'clusterAlerts.effect.storeStockNotKnown')}</span>
+        ) : (
+          t(up ? 'clusterAlerts.effect.firstOrder' : 'clusterAlerts.effect.storeStock', { sar: fsi(sar(money, t)) })
+        )}
+      </span>
+      <span className="text-xs text-muted-foreground">{t('clusterAlerts.effect.estimate')}</span>
+    </span>
   )
 }
 
@@ -400,6 +416,70 @@ function MeasuredTable({ measures, lang, t }: { measures: CcClusterAlertMeasure[
                 )}
               </span>
             </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** A server stamp (`yyyy-MM-ddTHH:mm:ss`, local) to the minute. */
+const stamp = (at: string): string => at.replace('T', ' ').slice(0, 16)
+
+/** The dismissed alerts (fix4756 `GET .../Dismissed`), by category, newest dismissal first as the server orders them. */
+function DismissedTab({ lang, t }: { lang: CcLang; t: CcT }) {
+  const dismissed = useQuery(clusterAlertQueries.dismissed())
+  return (
+    <QueryState query={dismissed} loading={t('clusterAlerts.loading')} failed={t('clusterAlerts.loadFailed')} lang={lang}>
+      {(data) =>
+        data.alerts.length === 0 ? (
+          <Empty t={t} />
+        ) : (
+          <div className="flex flex-col gap-4">
+            {byCategory(data.alerts).map((g) => (
+              <Card key={g.category} category={g.category} name={g.categoryName} t={t}>
+                <DismissedTable rows={g.rows} lang={lang} t={t} />
+              </Card>
+            ))}
+          </div>
+        )
+      }
+    </QueryState>
+  )
+}
+
+function DismissedTable({ rows, lang, t }: { rows: CcClusterAlertDismissedRow[]; lang: CcLang; t: CcT }) {
+  return (
+    <table className="w-full text-sm">
+      <Head columns={['store', 'cluster', 'dismissReason', 'quietUntil', 'dismissedBy', 'dismissedAt']} t={t} />
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.alertId} className="border-b border-border/40" data-cc-alert-row={r.alert?.store ?? r.alertId}>
+            <td className={td}>
+              {r.alert ? (
+                <Store code={r.alert.store} name={r.alert.storeName} lang={lang} />
+              ) : (
+                <span data-cc-dismissed-step>{t('clusterAlerts.brokenStep')}</span>
+              )}
+            </td>
+            <td className={td}>
+              <AlertLink alertId={r.alertId} lang={lang}>
+                {r.alert ? clusterMove(r.alert.clusterFrom, r.alert.clusterTo) : r.step ? clusterMove(r.step.stepFrom, r.step.stepTo) : r.alertId}
+              </AlertLink>
+            </td>
+            <td className={td}>
+              <span className="flex flex-col">
+                <bdi>{saysIn(r.reasonText, lang) || r.reason}</bdi>
+                {r.note && (
+                  <span className="text-xs text-muted-foreground">
+                    <bdi>{r.note}</bdi>
+                  </span>
+                )}
+              </span>
+            </td>
+            <td className={td}>{r.quietUntil ? <Ltr>{r.quietUntil}</Ltr> : ''}</td>
+            <td className={td}>{r.dismissedByName ? <bdi>{r.dismissedByName}</bdi> : <Ltr>{r.dismissedBy}</Ltr>}</td>
+            <td className={td}><Ltr>{stamp(r.dismissedAt)}</Ltr></td>
           </tr>
         ))}
       </tbody>

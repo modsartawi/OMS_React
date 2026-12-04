@@ -2,17 +2,16 @@
  * The cluster alerts list's view (oms 1042, BackOffice spec 4756): what the URL asks for, the tiles over the server's
  * lists, and the accepted and measured moves grouped by category. Pure — the page lays these out.
  *
- * 🚩 The server sends no tile figures (no summary route on spec4756 34f2fa89a). The tiles count and add up the rows the
- * server already sent, and nothing else: the stock the moves down free is on one alert's effect only (1043's route), so
- * its tile is "not known" (null) — never a 0 the server did not say.
+ * The server sends no tile figures (no summary route). The tiles count and add up the rows the server already sent, and
+ * nothing else: the stock the moves down free adds the rows' own effect (`effect.storeStockSar`, fix4756), and a move down
+ * whose effect the night did not compute is counted as "not known" — never a 0 the server did not say.
  */
 import { CLUSTER_ALERT_TABS, type ClusterAlertTab } from '@/core/command-center-routes'
 import type {
   CcClusterAlertAcceptedList,
   CcClusterAlertList,
   CcClusterAlertOwnedList,
-  CcClusterAlertRow,
-} from '@/core/models/command-center'
+} from '@/core/models/cluster-alert'
 
 /** The tab the URL names; anything else is the first (open). */
 export const tabOf = (params: URLSearchParams): ClusterAlertTab =>
@@ -36,19 +35,15 @@ export const withAll = (params: URLSearchParams, all: boolean): URLSearchParams 
   return next
 }
 
-/**
- * A store alert, not a category's broken step: `.../Mine` and `.../Unowned` list a step alert among the rows (they do not
- * filter by kind), and a step proposes no move — its note stands above the table instead (4761).
- */
-export const isStoreAlert = (row: CcClusterAlertRow): boolean => row.store !== '' && (row.direction === 'up' || row.direction === 'down')
-
 export interface ClusterAlertTiles {
   /** Open store alerts in the categories shown (mine, or all). */
   open: number
   /** The yearly worth of those that move up. */
   upWorthSarPerYear: number
-  /** The stock the moves down free: not sent by the list (null = not known). */
+  /** The stock the moves down free, at cost: the sum of the rows' known figures; null when none of them is known. */
   downStockSar: number | null
+  /** Moves down whose stock is not known (no effect yet): left out of the sum, and said. */
+  downStockUnknown: number
   /** Accepted and waiting for the matrix, and how many of them are overdue. */
   accepted: number
   overdue: number
@@ -57,11 +52,15 @@ export interface ClusterAlertTiles {
 }
 
 export function tilesOf(mine: CcClusterAlertOwnedList, accepted: CcClusterAlertAcceptedList, list: CcClusterAlertList): ClusterAlertTiles {
-  const rows = mine.categories.flatMap((c) => c.alerts).filter(isStoreAlert)
+  const rows = mine.categories.flatMap((c) => c.alerts)
+  const downs = rows.filter((r) => r.direction === 'down')
+  const known = downs.flatMap((r) => (typeof r.effect?.storeStockSar === 'number' ? [r.effect.storeStockSar] : []))
   return {
     open: rows.length,
     upWorthSarPerYear: rows.filter((r) => r.direction === 'up').reduce((sum, r) => sum + r.worthSarPerYear, 0),
-    downStockSar: null,
+    // No move down at all frees nothing (a true 0); moves down none of which is known are "not known".
+    downStockSar: downs.length > 0 && known.length === 0 ? null : known.reduce((sum, v) => sum + v, 0),
+    downStockUnknown: downs.length - known.length,
     accepted: accepted.moves.length,
     overdue: accepted.moves.filter((m) => m.overdue).length,
     brokenSteps: list.categories.reduce((n, c) => n + c.brokenSteps.length, 0),

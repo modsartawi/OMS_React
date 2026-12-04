@@ -23,7 +23,7 @@ A new page 'Cluster alerts' in the command center, under a new menu group Range.
 - [x] The measured tab shows 'not measurable' as text, not as zero
 - [x] Arabic and English, right to left
 - [x] No hard-coded text; both locale files carry every label
-- [ ] The analytics help entry for the page exists in both languages
+- [x] The analytics help entry for the page exists in both languages
 
 ## Done when
 
@@ -53,3 +53,25 @@ The page works against a local SIS.Api with the switches on, and the boxes are t
 - **Not ticked: the analytics help entry.** `Services/SIS.Api/Help/analytics/{en,ar}/` has no command center article at
   all; a `15-cluster-alerts.md` (screens `/analytics/command-center/cluster-alerts`) is owed on the BackOffice side.
 - Not done here: the live walk against a local SIS.Api with the switches on.
+
+**Adapted to the BackOffice fix4756 wire (2026-12-05, branch fixweb4756, against BackOffice spec4756 a1c044051).** The
+workarounds above are gone:
+
+- **Broken steps come with their category.** `Mine`/`Unowned` send step alerts in each category's `brokenSteps[]`, never
+  as store rows: the open and no-category-manager tabs read the note from there (a category holding only a broken step
+  keeps its card and note, no table). The empty-store filter (`isStoreAlert`) is deleted.
+- **Effect on supply on every row.** The `effect` column draws `{ items, firstOrderSar | storeStockSar }` with the word
+  estimate; a missing effect or figure reads "not known", never 0. The **stock the moves down free** tile now adds the
+  rows' `storeStockSar`, says how many moves down are not known, and is "not known" only when none is.
+- **Dismissed tab.** `GET CommandCenter/ClusterAlerts/Dismissed`, by category: store or broken step, reason (the server's
+  words) and note, quiet until, dismissed by (`dismissedByName`, else the user id) and when; the cluster move opens the alert.
+- **One module for the shapes.** Every cluster-alert wire type (rows, steps, measures, lists, detail, decisions, dismissed,
+  summaries) now lives in `@/core/models/cluster-alert`; the duplicates in `./command-center` are gone.
+- **Help.** The catalog article's `#cluster-alerts` section now lists `screens: /analytics/command-center/cluster-alerts`,
+  so the page's help button opens it (the catalog article, at its top: the drawer matches by screen, not by anchor). Its
+  words match the page: the Arabic page now says **تنبيهات العناقيد** (menu, title, gate, loading) as the article, the
+  brief, the store profile and the weekly notice do (it said تنبيهات العنقود). Proof box ticked. The help snapshot
+  (`src/features/help/screens.snapshot.json`) is written by the capture script; it picks up the new screen on its next run.
+- Proof: `cluster-alerts.test.ts` (the effect cells and tile, steps from Mine, the dismissed tab, "not known" never 0;
+  mutation-checked: summing the stock tile without its "not known" rule went red).
+- Still not done: the live walk against a local SIS.Api with the switches on.

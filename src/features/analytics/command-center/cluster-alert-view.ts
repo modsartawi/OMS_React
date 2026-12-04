@@ -3,7 +3,7 @@
  * dismissal may be sent, and what a refused decision says. Pure, so the tests read them without a page.
  *
  * Not the security boundary: the server refuses a decision without `ClusterAlerts:06`, outside the reader's categories
- * (`CCALERT-403`) and on an alert no longer open (`CCALERT-409`). The page only keeps the buttons away from a reader who
+ * (`CCALERT-403`), on an alert no longer open (`CCALERT-409`) and an accept of a broken step (`CCALERT-424`). The page only keeps the buttons away from a reader who
  * would be refused.
  */
 import { apiErrorCode, apiErrorData } from '@/core/api'
@@ -11,24 +11,23 @@ import {
   CLUSTER_ALERT_CODES,
   CLUSTER_DISMISS_NOTE_MAX,
   CLUSTER_DISMISS_REASONS,
-  type CcClusterAlertDeciders,
+  type CcClusterAlertDetail,
   type CcClusterAlertNotOpen,
   type ClusterDismissReason,
 } from '@/core/models/cluster-alert'
-import type { Permissions } from '@/core/permissions'
 
-/** The alert's category as the reader's decision list names it; null when the list does not hold the alert. */
-export const deciderCategoryOf = (deciders: CcClusterAlertDeciders | null | undefined, alertId: string) =>
-  deciders?.categories.find((c) => c.alerts.some((a) => a.alertId === alertId)) ?? null
+/** The alert's id and state, whichever kind it is (a store alert's row, or a broken step's). */
+export const alertIdOf = (detail: CcClusterAlertDetail): string => detail.alert?.alertId ?? detail.step?.alertId ?? ''
+export const statusOf = (detail: CcClusterAlertDetail): string => detail.alert?.status ?? detail.step?.status ?? ''
 
 /**
- * Accept and Dismiss are offered only on an open alert, to a reader holding `ClusterAlerts:06` whose decision list
- * (`Mine?scope=all`) puts the alert in a category they decide — their own, or every one with `ClusterAlerts:02`.
+ * Accept and Dismiss are offered when the server says this reader decides the alert (`canDecide`: open, `ClusterAlerts:06`,
+ * and the category's manager or `:02`) and the alert is still open as the page shows it.
  */
-export function decidesAlert(p: Permissions, deciders: CcClusterAlertDeciders | null | undefined, alertId: string, status: string): boolean {
-  if (status !== 'open' || !p.has('ClusterAlerts:06')) return false
-  return deciderCategoryOf(deciders, alertId)?.canDecide === true
-}
+export const decidesAlert = (detail: CcClusterAlertDetail): boolean => detail.canDecide && statusOf(detail) === 'open'
+
+/** A person as the server names them: the display name, or the user id when it knows none. */
+export const whoOf = (name: string | null | undefined, userId: string): string => (name && name.trim() ? name : userId)
 
 /** Why a dismissal may not be sent yet: no reason, `other` without a note, a note past the server's width. */
 export type DismissProblem = 'reason' | 'note' | 'noteTooLong'
@@ -57,7 +56,7 @@ export function decisionRefusal(err: unknown): DecisionRefusal | null {
   return {
     kind: 'taken',
     status: text(data.status),
-    by: text(data.statusBy),
+    by: whoOf(text(data.statusByName), text(data.statusBy)),
     // The server stamps `yyyy-MM-ddTHH:mm:ss`, local: shown to the minute.
     at: text(data.statusAt).replace('T', ' ').slice(0, 16),
     message: data.message && typeof data.message === 'object' ? data.message : null,

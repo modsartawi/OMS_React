@@ -18,7 +18,6 @@ import {
   CLUSTER_ALERT_EVENTS,
   CLUSTER_ALERT_STATUSES,
   CLUSTER_DISMISS_REASONS,
-  type CcClusterAlertDeciders,
   type CcClusterAlertDetail,
   type CcClusterAlertSummary,
 } from '@/core/models/cluster-alert'
@@ -28,14 +27,14 @@ import ar from '@/locales/ar/command-center.json'
 import type { CcCategoryProfile, CcCellValue, CcLang, CcProfileSection } from '@/core/models/command-center'
 import { formatPair } from '@/core/util/bidi'
 import ClusterAlertPage, { DecisionCard, settleDecision } from './ClusterAlertPage'
-import { clusterAlertApi, clusterAlertQuery, decidersQuery } from './cluster-alert-api'
+import { clusterAlertApi, clusterAlertQuery } from './cluster-alert-api'
 import { dismissProblem, type DecisionRefusal } from './cluster-alert-view'
 import CategoryProfilePage from './CategoryProfilePage'
 import StoreProfilePage from './StoreProfilePage'
 import { categoryProfileQuery } from './category-profile-api'
 import { storeSectionView } from './profile-table'
 import { storeProfileQuery } from './store-profile-api'
-import { ALERT_ID, decidersFixture, detailFixture, effectDown, effectUp, measureFixture, rowFixture, summaryFixture } from './__fixtures__/cluster-alert'
+import { ALERT_ID, STEP_ID, detailFixture, effectDown, effectUp, measureFixture, rowFixture, stepDetailFixture, summaryFixture } from './__fixtures__/cluster-alert'
 import { categoryFixture } from './__fixtures__/category'
 import { categoryClusterFit } from './__fixtures__/cluster-fit'
 import { storeFixture } from './__fixtures__/store'
@@ -63,21 +62,20 @@ const answer = (screens: string[]): PermissionsAnswer => ({
 /** The alert's page in `lang`, the reader holding `screens`, the answers seeded. */
 const draw = ({
   detail = detailFixture(),
-  deciders = decidersFixture(true),
   screens = DECIDE,
   lang = 'en',
-}: { detail?: CcClusterAlertDetail; deciders?: CcClusterAlertDeciders | null; screens?: string[]; lang?: CcLang } = {}) => {
+  alertId = ALERT_ID,
+}: { detail?: CcClusterAlertDetail; screens?: string[]; lang?: CcLang; alertId?: string } = {}) => {
   const client = new QueryClient()
   client.setQueryData(PERMISSIONS_KEY, answer(screens))
-  client.setQueryData(clusterAlertQuery(ALERT_ID).queryKey, detail)
-  if (deciders) client.setQueryData(decidersQuery().queryKey, deciders)
+  client.setQueryData(clusterAlertQuery(alertId).queryKey, detail)
   return renderToStaticMarkup(
     createElement(
       QueryClientProvider,
       { client },
       createElement(
         MemoryRouter,
-        { initialEntries: [clusterAlertHref(ALERT_ID, { lang })] },
+        { initialEntries: [clusterAlertHref(alertId, { lang })] },
         createElement(Routes, null, createElement(Route, { path: CLUSTER_ALERT_PATTERN, element: createElement(ClusterAlertPage) })),
       ),
     ),
@@ -85,17 +83,47 @@ const draw = ({
 }
 
 describe('the decision', () => {
-  it('Accept and Dismiss are absent without the decide grant, and for a category that is not the reader’s', () => {
+  it('Accept and Dismiss follow the server’s canDecide for this reader, and only on an open alert', () => {
     const mine = draw()
     expect(mine).toContain('data-cc-alert-accept')
     expect(mine).toContain('data-cc-alert-dismiss')
 
-    for (const html of [draw({ screens: VIEW }), draw({ deciders: decidersFixture(false) }), draw({ deciders: decidersFixture(true, ['another']) })]) {
+    for (const html of [
+      draw({ detail: detailFixture({ canDecide: false }) }),
+      draw({ screens: VIEW, detail: detailFixture({ canDecide: false }) }),
+      draw({ detail: detailFixture({ alert: rowFixture({ status: 'accepted' }) }) }),
+    ]) {
       expect(html).not.toContain('data-cc-alert-accept')
       expect(html).not.toContain('data-cc-alert-dismiss')
       // The card still says what the alert is waiting for.
       expect(html).toContain('data-cc-alert-decision')
     }
+  })
+
+  it('every reader sees the category’s name, from the detail itself', () => {
+    for (const html of [draw({ screens: VIEW, detail: detailFixture({ canDecide: false }) }), draw()]) {
+      const category = html.slice(html.indexOf('data-cc-alert-category'))
+      expect(category).toContain('Sun care')
+      expect(category).toContain('C0712')
+    }
+  })
+})
+
+describe('a broken step', () => {
+  it('reads as a step: its reason and the medians, no store, and it is dismissed, never accepted', () => {
+    const html = draw({ detail: stepDetailFixture(), alertId: STEP_ID })
+    expect(html).toContain(`data-cc-alert="${STEP_ID}"`)
+    expect(html).toContain('data-cc-alert-step')
+    expect(html).toContain('The typical store of cluster 4 sells SAR 36,100')
+    const step = blockOf(html, 'data-cc-alert-step')
+    expect(step).toContain('SAR 38,900')
+    expect(step).toContain('SAR 36,100')
+    expect(html).not.toContain('data-cc-alert-beside')
+    expect(html).toContain('Sun care')
+    // Dismiss only: the server refuses to accept a step (CCALERT-424).
+    expect(html).not.toContain('data-cc-alert-accept')
+    expect(html).toContain('data-cc-alert-dismiss')
+    expect(html).not.toContain('data-cc-alert-after-accept')
   })
 })
 
@@ -158,20 +186,29 @@ describe('a decision someone else took first', () => {
     const lost = new ApiError('business', 'That alert is already accepted', 409, [{ errorCode: 'CCALERT-409', internalErrorCode: '', errorMessage: 'x' }], {
       status: 'accepted',
       statusBy: 'cm.sun',
+      statusByName: 'Sara Qahtani',
       statusAt: '2026-12-05T09:14:22',
       message: { en: 'That alert is already accepted (by cm.sun at 2026-12-05 09:14).', ar: 'هذا التنبيه لم يعد مفتوحًا.' },
     })
     const client = new QueryClient()
     client.setQueryData(clusterAlertQuery(ALERT_ID).queryKey, detailFixture())
     const refusal = settleDecision(client, lost)
-    expect(refusal).toEqual(expect.objectContaining({ kind: 'taken', by: 'cm.sun', at: '2026-12-05 09:14', status: 'accepted' }))
+    expect(refusal).toEqual(expect.objectContaining({ kind: 'taken', by: 'Sara Qahtani', at: '2026-12-05 09:14', status: 'accepted' }))
     // The alert is read again: its cached answer is stale.
     expect(client.getQueryState(clusterAlertQuery(ALERT_ID).queryKey)?.isInvalidated).toBe(true)
 
     const html = drawCard({}, refusal)
     const taken = html.slice(html.indexOf('data-cc-alert-taken="taken"'))
-    expect(taken).toContain('cm.sun')
+    expect(taken).toContain('Sara Qahtani')
     expect(taken).toContain('2026-12-05 09:14')
+    // No name known: the user id stands in.
+    const noName = new ApiError('business', 'x', 409, [{ errorCode: 'CCALERT-409', internalErrorCode: '', errorMessage: 'x' }], {
+      status: 'accepted',
+      statusBy: 'cm.sun',
+      statusByName: null,
+      statusAt: '2026-12-05T09:14:22',
+    })
+    expect(settleDecision(new QueryClient(), noName)).toEqual(expect.objectContaining({ by: 'cm.sun' }))
     expect(taken).toContain('Accepted, waiting for the matrix')
 
     // The night changed it (-412): read again, decide again. Any other refusal is shown as it came, and reads nothing.
@@ -190,12 +227,23 @@ describe('a decision someone else took first', () => {
         alert: rowFixture({ status: 'accepted' }),
         events: [
           ...detailFixture().events,
-          { eventType: 'accepted', eventAt: '2026-12-05T09:14:22', eventBy: 'cm.sun', night: '', reason: '', note: '' },
+          { eventType: 'accepted', eventAt: '2026-12-05T09:14:22', eventBy: 'cm.sun', eventByName: 'Sara Qahtani', night: '', reason: '', note: '' },
         ],
       }),
     })
     expect(accepted).not.toContain('data-cc-alert-accept')
-    expect(plain(accepted)).toContain('Accepted by cm.sun on 2026-12-05 09:14')
+    expect(plain(accepted)).toContain('Accepted by Sara Qahtani on 2026-12-05 09:14')
+    const history = blockOf(accepted, 'data-cc-alert-history')
+    expect(plain(history)).toContain('by Sara Qahtani')
+    expect(history).not.toContain('cm.sun')
+    // An event whose name is not known: the user id.
+    const unnamed = draw({
+      detail: detailFixture({
+        alert: rowFixture({ status: 'accepted' }),
+        events: [{ eventType: 'accepted', eventAt: '2026-12-05T09:14:22', eventBy: 'u.4410', eventByName: null, night: '', reason: '', note: '' }],
+      }),
+    })
+    expect(plain(blockOf(unnamed, 'data-cc-alert-history'))).toContain('by u.4410')
   })
 
   it('the decisions go to the server’s routes', async () => {
@@ -204,9 +252,12 @@ describe('a decision someone else took first', () => {
     expect(api.post).toHaveBeenLastCalledWith(`CommandCenter/ClusterAlerts/${ALERT_ID}/Accept`, {})
     await clusterAlertApi.dismiss(ALERT_ID, { reason: 'other', note: 'Refit', quietMonths: 6 })
     expect(api.post).toHaveBeenLastCalledWith(`CommandCenter/ClusterAlerts/${ALERT_ID}/Dismiss`, { reason: 'other', note: 'Refit', quietMonths: 6 })
-    api.get.mockResolvedValue({})
-    await decidersQuery().queryFn()
-    expect(api.get).toHaveBeenLastCalledWith('CommandCenter/ClusterAlerts/Mine', { scope: 'all' })
+    // The page reads one alert and nothing else to decide who may decide it.
+    api.get.mockClear()
+    api.get.mockResolvedValue(detailFixture())
+    await clusterAlertQuery(ALERT_ID).queryFn()
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(api.get).toHaveBeenLastCalledWith(`CommandCenter/ClusterAlerts/${ALERT_ID}`)
   })
 })
 

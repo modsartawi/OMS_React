@@ -58,3 +58,22 @@ Server gaps (BackOffice):
   `/analytics/command-center/...`; and the web notification center does not open any notification's link today (a click
   only marks it read; `NotificationItem` has no params/link). Both need a follow-up.
 - Not driven against a live SIS.Api on this box (grants seeded to nobody, switches off); proved by component tests.
+
+**Adapted to the BackOffice fix4756 wire (2026-12-05, branch fixweb4756, against BackOffice spec4756 a1c044051).** The
+workarounds above are gone:
+
+- **The decide rule is the server's.** The detail carries `category`, `categoryName` and `canDecide`: Accept/Dismiss show
+  when `canDecide` and the alert is open; the `Mine?scope=all` lookup (`decidersQuery`, `deciderCategoryOf`) is deleted.
+  Every reader sees the category's code and name (not only a holder of `:06`).
+- **Store or step.** The detail's `kind` picks `alert` (the store beside its cluster, the effect) or `step` (a broken step:
+  its reason, the two typical stores, the stores in the upper cluster, the nights broken). A step is dismissed, never
+  accepted (`CCALERT-424`): its card offers Dismiss alone and no "after an accept".
+- **Names.** "Someone else decided" names `statusByName`, the history `eventByName`, the accepted/dismissed line the
+  event's name — each falling back to the user id when the server sends null.
+- **One module for the shapes** (`@/core/models/cluster-alert`, shared with 1042): one row (`CcClusterAlertRow`, now with
+  its `effect` summary), one measure (`CcClusterAlertMeasure`) for the list and this page.
+- Weekly notice: the server's link is now `/analytics/command-center/cluster-alerts`, a route of the app. The web
+  notification center still does not open a notification's link (unchanged, the follow-up stands).
+- Proof: `cluster-alert.test.ts` (canDecide from the detail, the category to every reader, the step page, names with
+  the id fallback; mutation-checked: dropping the name fallback went red).
+- Still not done: the live walk against a local SIS.Api with the switches on.

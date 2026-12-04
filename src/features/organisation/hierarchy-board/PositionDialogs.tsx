@@ -7,7 +7,7 @@ import { localizedName } from '@/core/util/localized-name'
 import ActionDialog, { NameFields } from './ActionDialog'
 import { ORG_DOORS } from './api'
 import { findNode, flatten, type BoardNode } from './board-tree'
-import { childLevel, holderAbove, parentChoices, type DialogCtx } from './dialog-ctx'
+import { childLevel, holderAbove, lineChildLevel, lineTopLevel, openInLineBody, parentChoices, seedStillPossible, type DialogCtx, type OpenParent } from './dialog-ctx'
 import { latinNameProblem } from './dialog-form'
 import { LevelLabel } from './PositionBits'
 
@@ -72,7 +72,7 @@ export function VacateDialog({ ctx, positionId, onClose }: PositionDialogProps) 
 }
 
 export function OpenPositionDialog({ ctx, positionId, onClose }: PositionDialogProps) {
-  const { t, i18n } = useTranslation('hierarchy-board')
+  const { t } = useTranslation('hierarchy-board')
   const node = findNode(ctx.roots, positionId)
   const [names, setNames] = useState({ nameEn: '', nameAr: '' })
   const [personId, setPersonId] = useState('')
@@ -94,16 +94,82 @@ export function OpenPositionDialog({ ctx, positionId, onClose }: PositionDialogP
         <span className="text-muted-foreground">{t('dialog.open.level')}</span> <LevelLabel levelCode={level} />
       </p>
       <NameFields nameEn={names.nameEn} nameAr={names.nameAr} onChange={(p) => setNames((n) => ({ ...n, ...p }))} />
-      <Field label={t('dialog.open.person')}>
-        <Select value={personId} onChange={(e) => setPersonId(e.target.value)} data-open-person="">
-          <option value="">{t('dialog.open.vacant')}</option>
-          {(ctx.people ?? []).map((x) => (
-            <option key={x.personId} value={x.personId}>
-              {fsi(formatPair(x.employeeNumber, localizedName(x, i18n.language)))}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <OpenPersonField ctx={ctx} value={personId} onChange={setPersonId} />
+    </ActionDialog>
+  )
+}
+
+/** "Seat a person (optional)": the People list, blank = opens vacant. */
+function OpenPersonField({ ctx, value, onChange }: { ctx: DialogCtx; value: string; onChange: (personId: string) => void }) {
+  const { t, i18n } = useTranslation('hierarchy-board')
+  return (
+    <Field label={t('dialog.open.person')}>
+      <Select value={value} onChange={(e) => onChange(e.target.value)} data-open-person="">
+        <option value="">{t('dialog.open.vacant')}</option>
+        {(ctx.people ?? []).map((x) => (
+          <option key={x.personId} value={x.personId}>
+            {fsi(formatPair(x.employeeNumber, localizedName(x, i18n.language)))}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  )
+}
+
+/**
+ * Ticket 1041: open a position on a line — at its top (an empty Operations tree; OPX; Pro, whose every position is a top
+ * one) or under an OPX row. While the Operations tree is empty it says that the BusinessMonitor seed then can no longer run.
+ */
+export function OpenInLineDialog({
+  ctx,
+  lineCode,
+  parent,
+  onClose,
+}: {
+  ctx: DialogCtx
+  lineCode: string
+  parent: (OpenParent & { nameEn: string; nameAr: string }) | null
+  onClose: () => void
+}) {
+  const { t, i18n } = useTranslation('hierarchy-board')
+  const [names, setNames] = useState({ nameEn: '', nameAr: '' })
+  const [personId, setPersonId] = useState('')
+  const level = parent ? lineChildLevel(parent.levelCode) : lineTopLevel(lineCode)
+  if (!level) return null
+  return (
+    <ActionDialog
+      hook="openIn"
+      title={parent ? t('dialog.open.title') : t('dialog.openTop.title')}
+      door={ORG_DOORS.open}
+      defaultDate={ctx.defaultDate}
+      today={ctx.today}
+      blocked={latinNameProblem(names.nameEn) !== null || !names.nameAr.trim()}
+      body={(dated) => openInLineBody(lineCode, parent, names, personId, dated)}
+      onClose={onClose}
+    >
+      {parent ? (
+        <p className="flex flex-wrap items-baseline gap-1.5 text-sm" data-dialog-subject={parent.positionId}>
+          <span className="text-muted-foreground">{t('dialog.open.under')}</span>
+          <bdi className="font-semibold">{localizedName(parent, i18n.language)}</bdi>
+          <span className="text-xs text-muted-foreground">
+            <LevelLabel levelCode={parent.levelCode} />
+          </span>
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground" data-open-at-top={lineCode}>
+          {t('dialog.openTop.atTop')}
+        </p>
+      )}
+      <p className="text-sm">
+        <span className="text-muted-foreground">{t('dialog.open.level')}</span> <LevelLabel levelCode={level} />
+      </p>
+      {seedStillPossible(ctx.roots) && (
+        <p className="rounded-md border border-attention-border bg-attention-050 px-2 py-1.5 text-xs text-attention-800" data-open-seed-note="">
+          {t('dialog.openTop.seedNote')}
+        </p>
+      )}
+      <NameFields nameEn={names.nameEn} nameAr={names.nameAr} onChange={(p) => setNames((n) => ({ ...n, ...p }))} />
+      <OpenPersonField ctx={ctx} value={personId} onChange={setPersonId} />
     </ActionDialog>
   )
 }

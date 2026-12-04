@@ -19,7 +19,11 @@
       "OPS_DIRECTOR": "Director",
       "OPS_DISTRICT": "District",
       "OPS_SENIOR": "Senior area",
-      "OPS_SUPERVISOR": "Patch"
+      "OPS_SUPERVISOR": "Patch",
+      "OPX_REGIONAL": "Regional Operation Manager",
+      "OPX_SENIOR": "Operation Senior",
+      "OPX_SUPERVISOR": "Operation Supervisor",
+      "PRO_SUPERVISOR": "Project Supervisor"
     },
     "vacant": "Vacant",
     "acting": "Acting:",
@@ -206,6 +210,11 @@
       "person": "Seat a person (optional)",
       "vacant": "Opens vacant"
     },
+    "openTop": {
+      "title": "Open a top position",
+      "atTop": "At the top of the line, with no position above it.",
+      "seedNote": "The organisation is empty. The BusinessMonitor import runs only on an empty organisation: once you open a position by hand, the import can no longer run, and the board is built from this screen."
+    },
     "close": {
       "title": "Close the position",
       "closes": "Closes:",
@@ -326,6 +335,11 @@
     "selectAll": "Select all",
     "select": "Select {{code}}",
     "selected": "Selected"
+  },
+  "openTop": {
+    "emptyHint": "Start the Operations tree with its top position. Every other position then opens under one on the board.",
+    "ops": "Open the top position…",
+    "line": "Open a top position…"
   },
   "lines": {
     "markTitle": "Reached by the {{line}} line",

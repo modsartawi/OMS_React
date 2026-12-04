@@ -17,6 +17,7 @@ import AsOfDate from './AsOfDate'
 import BoardDialogs from './BoardDialogs'
 import BoardTree from './BoardTree'
 import ChangeLogDialog from './ChangeLogDialog'
+import EmptyTreeStart from './EmptyTreeStart'
 import LineView, { LineSwitcher } from './LineView'
 import PositionBar from './PositionBar'
 import ReadOnlyBanner from './ReadOnlyBanner'
@@ -130,6 +131,7 @@ function Board() {
           ) : (
             <div className="grid min-h-0 grid-cols-1 gap-3 rounded-lg border border-border bg-card md:grid-cols-[minmax(18rem,38%)_minmax(0,1fr)]">
               <div className="max-h-[70vh] overflow-auto border-b border-border p-2 md:border-e md:border-b-0">
+                {roots.length === 0 && <EmptyTreeStart />}
                 <BoardTree roots={roots} focusId={focusId} day={boardDay} onFocus={setFocus} hits={hits.positions} marks={marks} />
               </div>
               <div className="flex min-w-0 flex-col gap-2 p-2">

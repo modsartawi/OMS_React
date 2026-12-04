@@ -1717,3 +1717,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **open** · blocked by: BackOffice 4749, 4750, 4752, 4753
 - [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **open** · blocked by: BackOffice 4747, 4754
+- [1041](1041-an-editor-opens-a-line-s-top-position-and-positions-on-the-opx-and-pro-lines.md) — An editor opens a line's top position, and opens positions on the OPX and Pro lines · **open** (built on t1041; HITL walk pending) · spec BackOffice 4456 · found on production 2026-12-04: an empty board had no way to start, and OPX/Pro had no open action at all

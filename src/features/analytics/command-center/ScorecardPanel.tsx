@@ -12,6 +12,7 @@ import SideSheet from '@/core/ui/SideSheet'
 import SideSheetHeader from '@/core/ui/SideSheetHeader'
 import { fsi } from '@/core/util/bidi'
 import type { CcT } from './lang'
+import { ScorecardClusterFit } from './ClusterFit'
 import { scorecardQuery } from './scorecard-api'
 import { refusalWordsIn } from './reach'
 
@@ -99,6 +100,8 @@ function Scorecard({ card, lang, t, action }: { card: CcScorecard; lang: CcLang;
           ))}
         </dl>
       )}
+      {/* 1013: cluster fit under the measures — information, no colour, no part in the flag. */}
+      <ScorecardClusterFit block={card.clusterFit} lang={lang} t={t} />
       <div className="flex flex-wrap items-center gap-2" data-cc-scorecard-actions>
         <Link to={storeProfileHref(card.storeCode, { lang })} className={buttonClass('secondary')} data-cc-open-profile>
           {t('scorecard.openProfile')}

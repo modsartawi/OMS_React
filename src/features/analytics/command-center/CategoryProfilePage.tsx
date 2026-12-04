@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { categoryProfileHref, homeHref, pickPeriod, targetHref, withPeriod, withScope } from '@/core/command-center-routes'
+import { categoryProfileHref, homeHref, pickPeriod, storeProfileHref, targetHref, withPeriod, withScope } from '@/core/command-center-routes'
 import type { HrefOf } from '@/core/findings/finding-card'
 import type { CcCategoryProfile, CcScope } from '@/core/models/command-center'
 import Ltr from '@/core/ui/Ltr'
 import { formatRange } from '@/core/util/bidi'
 import { categoryRequestOf, type CategoryProfileRequest } from './category-profile'
+import { CategoryAvailability, CategoryClusterFit, availabilityShown } from './ClusterFit'
 import { categoryExportName, categoryProfileApi, categoryProfileQuery } from './category-profile-api'
 import ExportButton from './ExportButton'
 import type { CcT } from './lang'
@@ -66,6 +67,12 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
   // On a profile a pharmacy opens its store profile (948); a category opens its own profile, narrowed as the server
   // says or else as this page is; both over the period shown, in the page language.
   const hrefOf: HrefOf = (target) => targetHref(target, { lang, store: 'profile', period, scope })
+  // 1013: once a cluster-fit night is held, the cluster and availability sections stand before the "not available yet"
+  // ones, and availability leaves that list.
+  const filled = profile.sections.filter((section) => section.state !== 'not-available-yet')
+  const notYet = profile.sections.filter(
+    (section) => section.state === 'not-available-yet' && !(section.key === 'availability' && availabilityShown(profile.availability)),
+  )
   return (
     <div className="flex flex-col gap-4" data-cc-category-level={profile.level}>
       <header className="flex flex-col gap-1">
@@ -125,7 +132,12 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
         </section>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        {profile.sections.map((section) => (
+        {filled.map((section) => (
+          <ProfileSection key={section.key} section={section} hrefOf={hrefOf} t={t} />
+        ))}
+        <CategoryClusterFit fit={profile.clusterFit} lang={lang} t={t} storeHref={(storeCode) => storeProfileHref(storeCode, { lang, ...period })} />
+        <CategoryAvailability availability={profile.availability} lang={lang} t={t} />
+        {notYet.map((section) => (
           <ProfileSection key={section.key} section={section} hrefOf={hrefOf} t={t} />
         ))}
       </div>

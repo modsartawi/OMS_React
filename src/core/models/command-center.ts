@@ -212,7 +212,8 @@ export interface CcTable {
 export interface CcProfileSection {
   key: string
   title: string
-  state: 'ok' | 'not-available-yet'
+  /** `not-available` (1013): "not available this morning", the server's sentence as `reason` and its `lastGood` day. */
+  state: 'ok' | 'not-available-yet' | 'not-available'
   reason?: string
   tables: CcTable[]
   sentences?: CcPart[][]
@@ -322,4 +323,171 @@ export interface CcStoreProfile {
    *  hour; basket shape; customers; discounts; sales by insurer and credit customer; the product list; observations.
    *  Private label is `not-available-yet` with its reason until the item dimension carries the flag. */
   sections: CcProfileSection[]
+}
+
+// ── 1013: cluster fit and availability (BackOffice spec 4672, ticket 4680 — built; shapes from its `## Comments`) ───────
+//
+// Unlike the blocks above these are NOT proposals: BO 4680 is built (branch `t4680`) and these are its JSON names
+// (`Modules/CommandCenter/CommandCenterClusterFit.cs`). Figures arrive as raw numbers; the page formats them and computes
+// nothing. Every block is `null` while no cluster-fit night is held (switch `CommandCenter:ClusterFit` off), and the
+// pages then render as before.
+
+/** A cluster-fit section's state: the latest night stored it, "not available this morning", or no night held. */
+export const CC_RANGE_STATES = ['available', 'not-available', 'none'] as const
+export type CcRangeStateKey = (typeof CC_RANGE_STATES)[number]
+
+/** What a section reading the cluster-fit night says about itself. */
+export interface CcRangeState {
+  state: CcRangeStateKey
+  /** The cluster-fit night read (`yyyy-MM-dd`); empty when none. */
+  night: string
+  /** The figures' own day (the cluster-fit window's last day; the supply chain's day for availability). */
+  dataAsOf: string
+  /** Not available: the last good copy's day or the last good night; empty when there is none. */
+  lastGood: string
+  /** Not available: why, in the run's own words (not shown; `message` is the sentence). */
+  reason: string
+  /** Not available: the server's "not available this morning" sentence (or, for a restricted reader, why chain-wide
+   *  figures are withheld), in both languages. Null when available. */
+  message: AnalyticsLabel | null
+}
+
+/** A subject's stored cluster-fit counts. `moveUpWorthSar`: walk-in sales incl. VAT, 13 weeks. */
+export interface CcClusterFitCounts {
+  places: number
+  judged: number
+  fit: number
+  under: number
+  over: number
+  tooFewDays: number
+  moveUpWorthSar: number
+}
+
+/** `under` = the cluster is narrower than the sales (worth moving up); `over` = deeper than the sales. */
+export type CcClusterFitMark = 'under' | 'over'
+
+/** One stored cluster-fit place: a pharmacy in a matrix category. */
+export interface CcClusterFitLine {
+  findingId: string
+  rank: number
+  store: string
+  storeName: string
+  region: string
+  category: string
+  categoryName: string
+  division: string
+  /** عنقود الفرع: the pharmacy's cluster in this category. */
+  cluster: number
+  mark: CcClusterFitMark | string
+  markLabel: AnalyticsLabel
+  moveWorthSar: number
+  moveUpWorthSar: number
+  salesSar: number
+  deepestGradeSalesSar: number
+  deepestGradeStockSar: number
+  rangedLines: number
+  rangedLinesNoStock: number
+  /** Stock figures are at cost (the server's column words), not incl. VAT. */
+  stockInRangeSar: number
+  stockDeeperSar: number
+  stockNotRangedSar: number
+  /** Pharma rows: the server's "walk-in sales only" sentence; empty otherwise. */
+  walkInOnly: string
+}
+
+/** The scorecard's cluster-fit block: information only — `colour` is always `""` and `inFlag` always false. */
+export interface CcClusterFitBlock {
+  status: CcRangeState
+  colour: ''
+  inFlag: false
+  counts: CcClusterFitCounts | null
+  pharma: CcClusterFitCounts | null
+  salesBasis: string
+  note: AnalyticsLabel
+  /** At most 20, largest money first. */
+  lines: CcClusterFitLine[]
+}
+
+/** One stored availability figure: available master lines over master lines, and the causes of the rest. */
+export interface CcAvailabilityFigure {
+  subjectType: string
+  key: string
+  /** A fraction. */
+  share: number
+  lines: number
+  available: number
+  outOfStock: number
+  supplierService: number
+  neverImplemented: number
+  recentlyReceived: number
+  replenishmentUnderWay: number
+  warehouseOutOfStock: number
+  otherCause: number
+  dataAsOf: string
+}
+
+/** The five causes the availability section names, in the server's order. */
+export const CC_AVAILABILITY_CAUSES = ['supplierService', 'neverImplemented', 'recentlyReceived', 'replenishmentUnderWay', 'warehouseOutOfStock'] as const
+export type CcAvailabilityCause = (typeof CC_AVAILABILITY_CAUSES)[number]
+
+/** One broken step of a matrix category's ladder (the deeper grade sells less than the one below it). */
+export interface CcBrokenStep {
+  category: string
+  categoryName: string
+  stepFrom: number
+  stepTo: number
+  lowerMedianSar: number
+  upperMedianSar: number
+  walkInOnly: string
+}
+
+/** A matrix category's stored counts. */
+export interface CcMatrixCategoryCounts {
+  category: string
+  categoryName: string
+  counts: CcClusterFitCounts
+  walkInOnly: string
+}
+
+/** The category profile's cluster section. `counts` is null for a reader restricted to their stores. */
+export interface CcCategoryClusterFit {
+  status: CcRangeState
+  counts: CcClusterFitCounts | null
+  categories: CcMatrixCategoryCounts[]
+  brokenSteps: CcBrokenStep[]
+  lines: CcClusterFitLine[]
+  salesBasis: string
+  note: AnalyticsLabel
+}
+
+/** The category profile's availability section. `category`/`chain` are null for a restricted reader. */
+export interface CcCategoryAvailability {
+  status: CcRangeState
+  category: CcAvailabilityFigure | null
+  chain: CcAvailabilityFigure | null
+  region: CcAvailabilityFigure | null
+}
+
+/** 1013 widens the earlier answers (interface merging keeps the blocks above as they were). */
+export interface CcScorecard {
+  /** Null (or absent) while no cluster-fit night is held. */
+  clusterFit?: CcClusterFitBlock | null
+}
+
+export interface CcCategoryProfile {
+  /** Null (or absent) while no cluster-fit night is held. */
+  clusterFit?: CcCategoryClusterFit | null
+  /** Null (or absent) while no cluster-fit night is held; the phase-1 "not available yet" line then stands. */
+  availability?: CcCategoryAvailability | null
+}
+
+export interface CcSection {
+  /** Sentences that are not lines (BO `notes`): 4680 adds the cluster-fit sentence to the products-and-stock section. */
+  notes?: string[]
+}
+
+/** A profile section's third state (1013): "not available this morning" — the server's sentence and its last good day. */
+export interface CcProfileSection {
+  /** With `state: 'not-available'`: the last good day. */
+  lastGood?: string
 }

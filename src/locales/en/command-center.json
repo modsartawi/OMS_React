@@ -108,7 +108,9 @@
   "profile": {
     "notAvailableYet": "Not available yet",
     "inclVat": "Money figures include VAT.",
-    "cut80": "The products above the line make 80% of sales."
+    "cut80": "The products above the line make 80% of sales.",
+    "notAvailable": "Not available this morning",
+    "lastGood": "Last good copy: {{date}}"
   },
   "ask": {
     "button": "Ask",
@@ -134,5 +136,43 @@
     "from": "From",
     "to": "To",
     "apply": "Apply"
+  },
+  "cluster": {
+    "title": "Cluster fit",
+    "dataAsOf": "Data as of {{date}}",
+    "notAvailable": "Not available this morning",
+    "lastGood": "Last good copy: {{date}}",
+    "sar": "SAR {{value}}",
+    "inclVat": "Sales and the worth of a move: walk-in sales, incl. VAT. Stock: at cost.",
+    "walkInOnly": "Walk-in sales only",
+    "cluster": "Cluster {{cluster}}",
+    "pharma": "Of these, pharma categories (walk-in sales only): {{fit}} fit, {{under}} below their cluster, {{over}} above it.",
+    "count": {
+      "fit": "Fit",
+      "under": "Cluster narrower than its sales",
+      "over": "Cluster deeper than its sales",
+      "tooFewDays": "Too few days",
+      "moveUpWorth": "Worth of moving up"
+    },
+    "categoryCounts": "{{fit}} fit, {{under}} below their cluster, {{over}} above it",
+    "brokenSteps": "Broken steps (a deeper cluster that sells less)",
+    "step": "Cluster {{from}} to {{to}}: median walk-in sales {{lower}} below, {{upper}} above"
+  },
+  "availability": {
+    "title": "Availability",
+    "lines": "{{available}} of {{lines}} ranged lines available",
+    "subject": {
+      "category": "This category, chain-wide",
+      "chain": "The chain",
+      "region": "The region in view"
+    },
+    "cause": {
+      "supplierService": "Supplier service",
+      "neverImplemented": "Never implemented",
+      "recentlyReceived": "Recently received",
+      "replenishmentUnderWay": "Replenishment under way",
+      "warehouseOutOfStock": "Warehouse out of stock",
+      "other": "Other"
+    }
   }
 }

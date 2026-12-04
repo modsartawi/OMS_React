@@ -132,11 +132,22 @@ function SectionBody({ section, hrefOf, lang, t }: { section: CcSection; hrefOf:
           ))}
         </ol>
       ) : (
-        !section.headline && (
+        !section.headline &&
+        !section.notes?.length && (
           <p className="text-sm text-muted-foreground">
             {section.startsOn ? t('brief.startsOn', { date: fsi(section.startsOn) }) : t('brief.empty')}
           </p>
         )
+      )}
+      {/* The server's sentences that are not lines (1013: the cluster-fit line in products and stock), as written. */}
+      {section.notes && section.notes.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-muted-foreground" data-cc-notes>
+          {section.notes.map((note, i) => (
+            <li key={i}>
+              <bdi>{note}</bdi>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

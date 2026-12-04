@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/command-center.json'
 import ar from '@/locales/ar/command-center.json'
-import { CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS } from '@/core/models/command-center'
+import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS } from '@/core/models/command-center'
 import { hasLocaleKey } from '@/core/test/locale'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
@@ -25,6 +25,10 @@ describe('command-center — en and ar', () => {
       ...CC_LANGS.map((l) => `lang.${l}`),
       ...gate.map((g) => `access.${g}`),
       'menu.commandCenter',
+      // 1013: the availability causes and the cluster-fit counts the page builds from data.
+      ...CC_AVAILABILITY_CAUSES.map((c) => `availability.cause.${c}`),
+      ...['fit', 'under', 'over', 'tooFewDays', 'moveUpWorth'].map((k) => `cluster.count.${k}`),
+      ...['category', 'chain', 'region'].map((k) => `availability.subject.${k}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })
@@ -33,5 +37,11 @@ describe('command-center — en and ar', () => {
     expect(ar.brief.notAvailable).toMatch(/[؀-ۿ]/)
     expect(ar.brief.more).toMatch(/[؀-ۿ]/)
     expect(ar.title).toMatch(/[؀-ۿ]/)
+    // 1013: the help's terms (ملاءمة العنقود، عنقود الفرع، ملائم، عنقوده أضيق/أعمق من مبيعاته).
+    expect(ar.cluster.title).toBe('ملاءمة العنقود')
+    expect(ar.cluster.cluster).toContain('عنقود الفرع')
+    expect(ar.cluster.count.fit).toBe('ملائم')
+    expect(ar.cluster.count.under).toBe('عنقوده أضيق من مبيعاته')
+    expect(ar.cluster.count.over).toBe('عنقوده أعمق من مبيعاته')
   })
 })

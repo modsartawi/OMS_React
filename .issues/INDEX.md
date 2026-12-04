@@ -1674,4 +1674,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## The matrix in the command center (BackOffice spec 4672, filed 2026-12-04)
 
-- [1013](1013-the-scorecard-store-profile-category-profile-and-brief-show-cluster-fit-and-availability.md) — The scorecard, store profile, category profile and brief show cluster fit and availability · *(ticket · BackOffice spec 4672)* · **open** · blocked by: BO 4680
+- [1013](1013-the-scorecard-store-profile-category-profile-and-brief-show-cluster-fit-and-availability.md) — The scorecard, store profile, category profile and brief show cluster fit and availability · *(ticket · BackOffice spec 4672)* · **done 2026-12-04 (stubbed; live walk owed)** · blocked by: BO 4680

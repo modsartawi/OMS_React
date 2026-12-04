@@ -3,6 +3,7 @@ import type { HrefOf } from '@/core/findings/finding-card'
 import Sentence from '@/core/findings/Sentence'
 import type { CcCell, CcProfileSection, CcTable } from '@/core/models/command-center'
 import Ltr from '@/core/ui/Ltr'
+import { fsi } from '@/core/util/bidi'
 import type { CcT } from './lang'
 
 /**
@@ -29,6 +30,8 @@ export default function ProfileSection({ section, hrefOf, t }: { section: CcProf
       </h3>
       {section.state === 'not-available-yet' ? (
         <NotAvailableYet reason={section.reason} t={t} />
+      ) : section.state === 'not-available' ? (
+        <NotAvailableThisMorning reason={section.reason} lastGood={section.lastGood} t={t} />
       ) : (
         <>
           {section.tables.map((table, i) => (
@@ -64,6 +67,24 @@ export function NotAvailableYet({ reason, t }: { reason?: string; t: CcT }) {
       {reason && (
         <p className="text-xs text-muted-foreground" data-cc-reason>
           <bdi>{reason}</bdi>
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A section that failed THIS MORNING (1013: the store profile's cluster-fit `range` section when the cluster-fit copy was
+ * stale or its run did not finish): the server's sentence, which names its last good day, and no figure. Unlike
+ * `NotAvailableYet` it carries a date; the last good day gets its own line only when the sentence does not say it.
+ */
+export function NotAvailableThisMorning({ reason, lastGood, t }: { reason?: string; lastGood?: string; t: CcT }) {
+  return (
+    <div className="flex flex-col gap-1 text-sm" data-cc-not-available>
+      <p>{reason ? <bdi>{reason}</bdi> : t('profile.notAvailable')}</p>
+      {lastGood && !reason?.includes(lastGood) && (
+        <p className="text-xs text-muted-foreground" data-cc-last-good>
+          {t('profile.lastGood', { date: fsi(lastGood) })}
         </p>
       )}
     </div>

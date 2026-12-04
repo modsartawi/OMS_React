@@ -614,11 +614,29 @@ export const MENU: ShellMenuItem[] = [
         ],
       },
       {
-        // Masters (oms 1032, BackOffice spec 4715): what the order is calculated from, each change a change request.
+        // Masters (oms 1032, BackOffice spec 4715): what the order is calculated from, each change a change request. In the
+        // spec's order — Change requests, Blocks and uplifts, Item lists, Cover settings — and the header opens Change requests.
         labelKey: 'demand-planning-runs:menu.masters',
         icon: BookOpen,
-        routerLink: '/demand-planning/item-lists',
+        routerLink: '/demand-planning/changes',
         items: [
+          {
+            // Change requests (oms 1033, BackOffice 4730 / 4731 / 4734): every change to the masters, waiting, decided and
+            // measured; a request's page lights the same leaf.
+            labelKey: 'demand-planning-runs:menu.changes',
+            icon: GitPullRequest,
+            routerLink: '/demand-planning/changes',
+            activePrefix: '/demand-planning/changes',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): each with a place, a period and a reason.
+            labelKey: 'demand-planning-runs:menu.blocks',
+            icon: Ban,
+            routerLink: '/demand-planning/blocks',
+            activePrefix: '/demand-planning/blocks',
+            requires: canOpenDemandPlanning,
+          },
           {
             // Item lists (oms 1032, BackOffice 4729): a store's list, the matrix plus the exceptions added and removed.
             labelKey: 'demand-planning-runs:menu.itemLists',
@@ -633,23 +651,6 @@ export const MENU: ShellMenuItem[] = [
             icon: SlidersHorizontal,
             routerLink: '/demand-planning/cover',
             activePrefix: '/demand-planning/cover',
-            requires: canOpenDemandPlanning,
-          },
-          {
-            // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): each with a place, a period and a reason.
-            labelKey: 'demand-planning-runs:menu.blocks',
-            icon: Ban,
-            routerLink: '/demand-planning/blocks',
-            activePrefix: '/demand-planning/blocks',
-            requires: canOpenDemandPlanning,
-          },
-          {
-            // Change requests (oms 1033, BackOffice 4730 / 4731 / 4734): every change to the masters, waiting, decided and
-            // measured; a request's page lights the same leaf.
-            labelKey: 'demand-planning-runs:menu.changes',
-            icon: GitPullRequest,
-            routerLink: '/demand-planning/changes',
-            activePrefix: '/demand-planning/changes',
             requires: canOpenDemandPlanning,
           },
         ],

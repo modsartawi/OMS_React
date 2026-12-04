@@ -12,7 +12,7 @@ import { BLOCK_TABS, type DraftField, type RowState } from './blocks'
 const has = (locale: unknown, key: string) =>
   typeof key.split('.').reduce<unknown>((n, part) => (n as Record<string, unknown> | undefined)?.[part], locale) === 'string'
 
-const STATES: RowState[] = ['inForce', 'ending', 'review', 'waiting']
+const STATES: RowState[] = ['inForce', 'ending', 'review', 'waiting', 'ended']
 const FIELDS: DraftField[] = ['itemKey', 'storeKey', 'from', 'to', 'percent', 'reason']
 
 describe('Blocks and uplifts — the keys exist in both locales', () => {
@@ -62,7 +62,7 @@ describe('Blocks and uplifts — the keys exist in both locales', () => {
         'nothingInForce',
       ].map((k) => `blocks.form.${k}`),
       ...FIELDS.map((f) => `blocks.form.error.${f}`),
-      // The request a proposal opened is said by the masters' one message (`masterChange.*`, oms 1033).
+      // The request a proposal opened is said by the masters' one toast (`masterChange.opened`), then its page opens.
     ]
     for (const key of keys) expect([key, has(locale, key)]).toEqual([key, true])
   })

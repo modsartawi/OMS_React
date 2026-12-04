@@ -75,3 +75,14 @@ once 1033 is built.
 N", to `/demand-planning/changes/{id}`), and the grid's Request column links each request (`RequestLink`, `changeHref` in
 `changes.test.ts`); the waiting row was already proven (`waitingRows`, `blocks.test.ts`). Box ticked on those tests and the typecheck;
 the live walk still owes it a look. Gap 2 above is closed. The change-request types are now `core/models/demand-planning-changes.ts`.
+
+**2026-12-05 (review fixes, branch t4715-review)**:
+- **Ended tab** (gap 1 closed): `GET Masters/Rules?kind=Block|Uplift&ended=true&day=&storeKey=&itemKey=&page=&pageSize=`
+  (BackOffice review fix 7), one kind per call as the route takes it (the Blocks / Uplifts chips choose), the store and item
+  filter on the rule's own keys, paged by the server. Each row reads "Ended", with its last day and its request
+  (`endedParams`, `endedRows` in `blocks.ts`; `blocks.test.ts`).
+- **Submit opens its request**: after the server opens it, a toast names the request, its approver and the stores it reaches,
+  and the page goes to `/demand-planning/changes/{id}` (`useOpenRequest` in `MasterChange.tsx`, shared with 1032's forms). Back on
+  the list, the waiting row still shows with its request (`waitingRows`).
+- The sentinel days are read through `rule-days.ts`.
+Still left: the live walk, the Arabic page right to left.

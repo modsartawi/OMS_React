@@ -47,6 +47,8 @@ export interface DpRule {
   addedTime: string
   /** 0 = store and item … 15 = the company default (`DpRuleResolver.Rank`). */
   rank: number
+  /** The change request that proposed it (ticket 4730); `''` = none (imported, or written before 4730). */
+  requestId: string
 }
 
 /** A setting in force: the rule that won, or none (`rule` null, `value` null). */
@@ -90,7 +92,29 @@ export interface DpLastLine {
   sapDocument: string
   sapQty: number
   deliveryState: string
+  /**
+   * Ticket 4730: the quantity needed before rounding to packs (the fill-up level less the stock and what was on the way);
+   * null for a desktop line (its history keeps no fill-up level).
+   */
+  need: number | null
+  /** Ticket 4730: issued by the warehouse so far (4720). */
+  issuedQty: number
+  /** Ticket 4730: received by the store so far (4720). */
+  receivedQty: number
+  /** Ticket 4730: still owed (4723); 0 until the promise night has looked at the line. */
+  owedQty: number
+  /** Ticket 4730: `DpExpectedStates` — `Expected` | `NoDeliveryExpected` | `NotCovered`; `''` not calculated. */
+  expectedStatus: string
+  /** Ticket 4730: the day the rest is expected; null when none is. */
+  expectedOn: string | null
 }
+
+/** Ticket 4730 (`DpNoLineReasons`): why a store and item has no line. */
+export const NO_LINE_REASONS = ['blocked', 'not-in-list', 'no-run-line'] as const
+export type NoLineReason = (typeof NO_LINE_REASONS)[number]
+
+/** `DpExpectedStates` (ticket 4723), without the "not calculated" `''`. */
+export const EXPECTED_STATES = ['Expected', 'NoDeliveryExpected', 'NotCovered'] as const
 
 export interface DpWhyView {
   store: string
@@ -104,4 +128,10 @@ export interface DpWhyView {
   settings: DpWhySetting[]
   /** Null when no line was ever calculated for the store and item. */
   lastLine: DpLastLine | null
+  /** Ticket 4727: the block in force for the store and item on the day; null = not blocked. */
+  block: DpRule | null
+  /** Ticket 4728: the uplift in force on the day (its `value` is the percent); null = none, or blocked. */
+  uplift: DpRule | null
+  /** Ticket 4730: with no line, why (`NO_LINE_REASONS`); `''` when there is a line. */
+  noLineReason: string
 }

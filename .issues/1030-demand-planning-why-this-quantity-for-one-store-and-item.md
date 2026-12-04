@@ -19,8 +19,8 @@ The routes come from: BackOffice 4726 (Tracer: the rules in force for a store an
 
 - [x] The page is hidden without the view grant
 - [ ] The steps of the calculation add up to the quantity shown on the order line
-- [ ] A setting shows the rule that set it and its rank, and links to its change request when it has one
-- [ ] A store and item with no line says why nothing was ordered
+- [x] A setting shows the rule that set it and its rank, and links to its change request when it has one
+- [x] A store and item with no line says why nothing was ordered
 - [x] The Order page's line opens this page for that store, item and run
 - [ ] Arabic and English, right to left
 - [x] No hard-coded text; both locale files carry every label
@@ -63,3 +63,20 @@ Built 2026-12-04 (branch t1030), test-first. Not yet walked against a local SIS.
 
 Left: the server fields above (then the two open logic boxes), and the live walk with `DemandPlanning:Home` and
 `DemandPlanning:Masters` on and the import run, checking the page right to left in Arabic.
+
+**2026-12-05 (review fixes, branch t4715-review)**: the page reads the 4730 fields.
+- **Need**: `DpLastLine.need` is the Need step; null (a desktop line) is "the desktop calculated this line", never 0.
+- **How far the line got**: a followed delivery shows the quantities issued and received; once the promise night has looked at
+  the line (`expectedStatus` not empty), an "owed" stage shows what is still owed, Expected / No delivery expected / Not covered,
+  and the expected day. Before that there is no owed stage (never "0 owed").
+- **No line**: `noLineReason` (blocked / not-in-list / no-run-line) is said in a line of its own (`noLineReason` in `why.ts`).
+- **Change request**: each setting's rule carries `requestId`; the settings table's Request column links it (`RequestLink`) or
+  says "imported". The "linked once change requests are on the server" notes are gone. The why-model `DpRule` now has
+  `requestId`, `DpWhyView` has `block`, `uplift`, `noLineReason`.
+- Tests: `why.test.ts` (need, requestId, noLineReason, the delivery and owed stages), `why-i18n.test.ts`. The sentinel days are
+  read through the one helper `rule-days.ts` (`sinceDay` / `untilDay`).
+- Two boxes ticked on those tests (the live walk still owes them a look). **Still open**: "the steps add up to the quantity". The
+  page now shows fill-up level, stock, ordered not yet issued, need, pack, rounding and the quantity, but the pack rounding (seven
+  modes) is the engine's, and checking the sum here would be working it out on the web. The uplift step is still not on the line
+  (`DpLastLine.Uplift`; the view's `uplift` is the rule in force on the asked day, not the line's). Proving the box needs the live
+  walk on a run's line, or the line's uplift on the server.

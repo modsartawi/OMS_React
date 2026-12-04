@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { DpLastLine, DpRule, DpWhySetting, DpWhyView } from '@/core/models/demand-planning-why'
-import { calculationSteps, lineState, progressStages, settingRows, whyHref, whyQuery } from './why'
+import { calculationSteps, lineState, noLineReason, progressStages, settingRows, whyHref, whyQuery } from './why'
 
 // A desktop line: no run wrote it, so the server has no run figures for it (it writes them as 0 / '').
 const DESKTOP: DpLastLine = {
@@ -35,6 +35,12 @@ const DESKTOP: DpLastLine = {
   sapDocument: '',
   sapQty: 0,
   deliveryState: '',
+  need: null,
+  issuedQty: 0,
+  receivedQty: 0,
+  owedQty: 0,
+  expectedStatus: '',
+  expectedOn: null,
 }
 // The same line written by a server run counting the open orders on trial.
 const RUN: DpLastLine = {
@@ -47,6 +53,7 @@ const RUN: DpLastLine = {
   openOrderQty: 12,
   desktopQty: 24,
   reducedQty: 12,
+  need: 27.6,
 }
 const step = (line: DpLastLine, key: string) => calculationSteps(line).find((s) => s.key === key)
 
@@ -123,9 +130,16 @@ describe('calculationSteps — the line, step by step, from the server’s figur
     expect(step(RUN, 'reducedQty')).toEqual({ key: 'reducedQty', value: 12 })
   })
 
-  it('the uplift and the need are named as not carried by the server — never worked out here', () => {
+  it('the uplift is named as not carried by the server — never worked out here', () => {
     expect(step(RUN, 'uplift')).toEqual({ key: 'uplift', value: null, gap: 'notCarried' })
-    expect(step(RUN, 'need')).toEqual({ key: 'need', value: null, gap: 'notCarried' })
+  })
+
+  // BackOffice 4730: `DpLastLine.Need`, the quantity before pack rounding; null for a desktop line (its history keeps no
+  // fill-up level).
+  it('the need is the server’s, before rounding to packs; a desktop line has none — absent, never zero', () => {
+    expect(step(RUN, 'need')).toEqual({ key: 'need', value: 27.6 })
+    expect(step(DESKTOP, 'need')).toEqual({ key: 'need', value: null, gap: 'desktopLine' })
+    expect(step({ ...RUN, need: 0 }, 'need')).toEqual({ key: 'need', value: 0 })
   })
 })
 
@@ -144,6 +158,7 @@ const rule = (r: Partial<DpRule>): DpRule => ({
   createdBy: 'planner1',
   addedTime: '2026-11-10T09:00:00',
   rank: 1,
+  requestId: '01REQ',
   ...r,
 })
 
@@ -165,8 +180,14 @@ describe('settingRows — each setting, its value, the rule that set it, its ran
         origin: '',
         reason: 'Winter season',
         by: 'planner1',
+        requestId: '01REQ',
       },
     })
+  })
+
+  it('an imported rule has no change request to link', () => {
+    const [row] = settingRows([{ kind: 'PackSize', value: 12, rule: rule({ origin: 'imported', requestId: '' }) }])
+    expect(row.set?.requestId).toBe('')
   })
 
   it('an imported rule is in force since always; a rule with an end shows its last day', () => {
@@ -195,6 +216,9 @@ const view = (lastLine: DpLastLine | null): DpWhyView => ({
   warehouses: ['C100'],
   settings: [],
   lastLine,
+  block: null,
+  uplift: null,
+  noLineReason: '',
 })
 
 describe('lineState — which line the page explains', () => {
@@ -216,6 +240,18 @@ describe('lineState — which line the page explains', () => {
   })
 })
 
+describe('noLineReason — a store and item with no line says why nothing was ordered', () => {
+  it.each(['blocked', 'not-in-list', 'no-run-line'] as const)('the server’s %s', (reason) => {
+    expect(noLineReason({ ...view(null), noLineReason: reason })).toBe(reason)
+  })
+
+  it('a line, an empty reason (a server before 4730) or one the page does not know: no reason drawn', () => {
+    expect(noLineReason({ ...view(RUN), noLineReason: '' })).toBeNull()
+    expect(noLineReason({ ...view(null), noLineReason: '' })).toBeNull()
+    expect(noLineReason({ ...view(null), noLineReason: 'something-new' })).toBeNull()
+  })
+})
+
 describe('progressStages — how far the line got, from the server’s parts only', () => {
   it('a line not yet judged: calculated, then waiting for the night', () => {
     expect(progressStages(RUN)).toEqual([
@@ -228,8 +264,39 @@ describe('progressStages — how far the line got, from the server’s parts onl
     const line = { ...RUN, outcome: 'SentReduced', reason: 'SharedShortStock', sapDocument: '4500123456', sapQty: 12, deliveryState: 'Issued' }
     expect(progressStages(line).slice(1)).toEqual([
       { stage: 'outcome', outcome: 'SentReduced', reason: 'SharedShortStock', qty: 12, sapDocument: '4500123456' },
-      { stage: 'delivery', state: 'Issued' },
+      { stage: 'delivery', state: 'Issued', issued: 0, received: 0 },
     ])
+  })
+
+  // BackOffice 4730: the quantities issued and received (4720) once the delivery is followed, and what is still owed with its
+  // expected date (4723) once the promise night has looked at the line.
+  it('a followed delivery says what was issued and received; what is owed comes with its expected date', () => {
+    const line = {
+      ...RUN,
+      outcome: 'Sent',
+      sapDocument: '4500123456',
+      sapQty: 24,
+      deliveryState: 'IssuedShort',
+      issuedQty: 20,
+      receivedQty: 0,
+      owedQty: 4,
+      expectedStatus: 'Expected',
+      expectedOn: '2026-12-08T00:00:00',
+    }
+    expect(progressStages(line).slice(2)).toEqual([
+      { stage: 'delivery', state: 'IssuedShort', issued: 20, received: 0 },
+      { stage: 'owed', qty: 4, status: 'Expected', on: '2026-12-08' },
+    ])
+  })
+
+  it('nothing expected: the owed stage says so, with no day', () => {
+    const line = { ...RUN, outcome: 'Sent', sapQty: 24, deliveryState: 'Issued', issuedQty: 24, owedQty: 0, expectedStatus: 'NoDeliveryExpected', expectedOn: null }
+    expect(progressStages(line).at(-1)).toEqual({ stage: 'owed', qty: 0, status: 'NoDeliveryExpected', on: '' })
+  })
+
+  it('not looked at by the promise night: no owed stage — never "0 owed"', () => {
+    const line = { ...RUN, outcome: 'Sent', sapQty: 24, deliveryState: 'Issued', issuedQty: 24 }
+    expect(progressStages(line).map((s) => s.stage)).toEqual(['calculated', 'outcome', 'delivery'])
   })
 
   it('not sent: the reason, no quantity and no delivery', () => {

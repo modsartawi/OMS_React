@@ -1,4 +1,4 @@
-import { dayOf } from './supply'
+import { sinceDay, untilDay } from './rule-days'
 import type { DpProposal, DpRuleDraft } from '@/core/models/demand-planning-changes'
 import type { DpListException, DpListItem, DpMasterRule } from '@/core/models/demand-planning-masters'
 
@@ -102,9 +102,7 @@ export function endProposal(rule: DpMasterRule, endDate: string, reason: string)
 
 /** A rule's period as the page shows it: `from` `always` for a rule in force since always (imported), `to` `''` for no end. */
 export function periodOf(rule: DpMasterRule): { from: string; to: string } {
-  const from = dayOf(rule.fromDate)
-  const to = dayOf(rule.toDate)
-  return { from: from === '' || from <= '1900-01-01' ? 'always' : from, to: to.startsWith('9999-') ? '' : to }
+  return { from: sinceDay(rule.fromDate) || 'always', to: untilDay(rule.toDate) }
 }
 
 /** The local wall-clock day of a moment, `yyyy-MM-dd` (the estate keeps one local clock; never UTC). */

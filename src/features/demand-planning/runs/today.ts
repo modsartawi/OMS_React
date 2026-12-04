@@ -123,6 +123,14 @@ export function countLinks(count: TodayCount): CountLink[] {
   }))
 }
 
+/**
+ * The number a count draws. With one link the number IS the link, so it is that list's own rows (`opens[0].count`): the
+ * number equals what the click opens. With several (each drawn with its own count beside it) or none, the server's count.
+ */
+export function countShown(count: TodayCount): number {
+  return count.opens.length === 1 ? count.opens[0].count : count.count
+}
+
 export const WAITING_KEYS = ['changeRequests', 'oldOpenOrders', 'failedStores'] as const
 export type WaitingKey = (typeof WAITING_KEYS)[number]
 

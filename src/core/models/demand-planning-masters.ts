@@ -4,11 +4,32 @@
 // - `GET DemandPlanning/Masters/ItemList?store=&day=&source=&page=&pageSize=` (`DpStoreListView`), view grant, 404 where
 //   `DemandPlanning:Masters` is off;
 // - `GET DemandPlanning/Masters/Exceptions?store=|cluster=&day=` (`DpListExceptionsView`), the same;
+// - `GET DemandPlanning/Masters/Rules?kind=&storeScope=&storeKey=&itemScope=&itemKey=&store=&item=&day=&waiting=&ended=&page=&pageSize=`
+//   (`DpRuleListView`, the 4726 follow-up; Block, Uplift, ActivityFloor, ActivityCap and List kinds by review fix 7), the same;
 // The change requests that change them are `./demand-planning-changes` (one model for every masters page).
 import type { DpRule } from './demand-planning-why'
 
-/** A rule as 4730 ships it: with the change request that proposed it (`''` = none, an imported rule). */
-export type DpMasterRule = DpRule & { requestId: string }
+/** A rule as the masters routes ship it: `DpRule`, with the change request that proposed it (`''` = none, imported). */
+export type DpMasterRule = DpRule
+
+/** A rule as the rules list shows it (`DpListedRule`): the rule, its rank, whether it is in force on the day, its request's state. */
+export interface DpListedRule extends DpRule {
+  /** `''` (no request), `waiting` or `approved`. */
+  requestState: string
+  /** On the day, and its request (if any) approved. */
+  inForce: boolean
+  /** Place mode only (null otherwise): the rule the resolver puts in force for the store and item. */
+  wins: boolean | null
+}
+
+/** `DpRuleListView`: a page of the rules list. */
+export interface DpRuleListView {
+  day: string
+  total: number
+  page: number
+  pageSize: number
+  rules: DpListedRule[]
+}
 
 /** Where an item of a store's list comes from (`DpListSources`). */
 export const LIST_SOURCES = ['matrix', 'added', 'removed'] as const

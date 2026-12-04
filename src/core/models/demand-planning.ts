@@ -278,6 +278,8 @@ export interface MasterDifference {
   mastersQty: number
   /** The rule that made the difference; `''` when the matrix decided, or none explains it. */
   ruleId: string
+  /** The rule's change request (BackOffice review fix 6); `''` for an imported rule, or no rule. */
+  requestId: string
   /** A rule kind (`CoverDays`…, `Block`, `Uplift`, `List`), `failed` or `excluded-list`. */
   ruleKind: string
   note: string

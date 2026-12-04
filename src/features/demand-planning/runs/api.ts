@@ -170,11 +170,6 @@ export const runsApi = {
     }
   },
 
-  /** A difference's rule, read on the route that lists it (`requestLookup`); the answer as the server sends it. */
-  ruleAnswer(path: string, params: Record<string, string | number>): Promise<unknown> {
-    return api.get<unknown>(path, params)
-  },
-
   /** `GET DemandPlanning/Unmet` → unmet demand by warehouse and day, and the top items with their stores. */
   async unmet(query: { from: string; to: string; warehouse?: string; top?: number }): Promise<UnmetSummary> {
     const answer = await api.get<UnmetSummary>('DemandPlanning/Unmet', query)

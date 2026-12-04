@@ -18,7 +18,7 @@ import { num } from './DpGrid'
 import { progress, statusSeverity, today } from './runs'
 import { projectionHref } from './shortages'
 import { dayOf, switchedOff } from './supply'
-import { countLinks, nextStep, todayColumns, totalTiles, waitingRows } from './today'
+import { countLinks, countShown, nextStep, todayColumns, totalTiles, waitingRows } from './today'
 import { TODAY_KEY, todayApi } from './today-api'
 
 const NS = 'demand-planning-runs'
@@ -100,7 +100,7 @@ function CountCell({ count, testId }: { count: TodayCount; testId: string }) {
   const { t } = useTranslation(NS)
   const links = countLinks(count)
   const only = links.length === 1 ? links[0] : null
-  const number = <Ltr>{num(count.count)}</Ltr>
+  const number = <Ltr>{num(countShown(count))}</Ltr>
   return (
     <span className="inline-flex flex-col items-end gap-0.5" data-dp-today-count={testId}>
       {only?.href ? (

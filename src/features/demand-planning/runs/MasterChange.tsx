@@ -1,41 +1,42 @@
+import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { apiErrorMessage } from '@/core/api'
 import type { DpChangeRequest } from '@/core/models/demand-planning-changes'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import { fsi } from '@/core/util/bidi'
-import RequestLink from './RequestLink'
+import { changeHref } from './changes'
 import { switchedOff } from './supply'
 
 const NS = 'demand-planning-runs'
 
 /**
- * What a change made on a masters page answers (oms 1032, BackOffice 4730): the change request it opened, waiting for
- * approval — nothing is in force until it is approved — with a link to its page (oms 1033), or why none was opened. The ONE
- * "request opened" message of every masters page (item lists, cover settings, blocks and uplifts). A 404 is `DemandPlanning:Masters:Changes`
- * off on the server: said plainly, never a red failure.
+ * Every change made on a masters page opens its change request (spec 4715; oms 1031, 1032, 1033): once the server has opened
+ * it, the page says so in a toast — the request, its approver and the stores it reaches; nothing is in force until it is
+ * approved — and goes to the request's page (`/demand-planning/changes/{id}`). The ONE "request opened" path of every masters
+ * page (item lists, cover settings, blocks and uplifts).
  */
-export default function MasterChangeResult({ request, error }: { request: DpChangeRequest | undefined; error: unknown }) {
+export function useOpenRequest(): (request: DpChangeRequest) => void {
   const { t } = useTranslation(NS)
-  if (request)
-    return (
-      <div
-        className="flex flex-col gap-1 rounded-lg border border-border bg-card p-2.5 text-sm"
-        role="status"
-        data-dp-change-request={request.requestId}
-        data-dp-change-state={request.state}
-      >
-        <p>
-          {t('masterChange.opened', {
-            id: fsi(request.requestId),
-            approver: t(`masterChange.approver.${request.approver}`, { defaultValue: request.approver }),
-            count: request.storesInScope,
-          })}
-        </p>
-        <p>
-          <RequestLink id={request.requestId}>{t('masterChange.openRequest', { id: fsi(request.requestId) })}</RequestLink>
-        </p>
-      </div>
+  const navigate = useNavigate()
+  return (request) => {
+    toast.success(
+      t('masterChange.opened', {
+        id: fsi(request.requestId),
+        approver: t(`masterChange.approver.${request.approver}`, { defaultValue: request.approver }),
+        count: request.storesInScope,
+      }),
     )
+    navigate(changeHref(request.requestId))
+  }
+}
+
+/**
+ * Why a change made on a masters page opened no change request. A 404 is `DemandPlanning:Masters:Changes` off on the server:
+ * said plainly, never a red failure.
+ */
+export default function MasterChangeResult({ error }: { error: unknown }) {
+  const { t } = useTranslation(NS)
   if (!error) return null
   if (switchedOff(error))
     return (

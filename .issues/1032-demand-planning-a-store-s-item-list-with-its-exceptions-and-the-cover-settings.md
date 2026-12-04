@@ -21,7 +21,7 @@ The routes come from: BackOffice 4729 (The item list of a store), 4726 (the rule
 - [x] The page is hidden without the view grant
 - [x] Each item of a list says matrix, added or removed, with the rule for the last two
 - [x] Adding an item already in the list is refused before it is sent
-- [ ] A cover setting shows its scope and rank, most specific first
+- [x] A cover setting shows its scope and rank, most specific first
 - [x] Every change made here opens its change request
 - [ ] Arabic and English, right to left
 - [x] No hard-coded text; both locale files carry every label
@@ -85,3 +85,22 @@ the pages right to left in Arabic.
 
 **2026-12-05 (oms 1033)**: the change-request types moved to the shared `core/models/demand-planning-changes.ts`; a rule's request on
 Item lists and Cover settings, and the opened message, now link to the request's page (`RequestLink`).
+
+**2026-12-05 (review fixes, branch t4715-review)**:
+- **Cover list on `GET Masters/Rules`** (the route asked for above, built as the 4726 follow-up): a "Rules by place" section,
+  filtered by a store, a cluster, a category or an item (filter mode: the rules whose own scope is that, with that key), one
+  setting or all nine, paged (200). Each row: setting, value, stores, items, rank, since, until, state (in force / waiting approval
+  / starts later), reason, request. Most specific first: the server's order, and the page keeps it (`mostSpecificFirst`: by
+  setting, then lower rank, later start, later added, larger id). The address carries `by`, `key`, `kind`, `page` beside the
+  store and item of the second part (`rulesListQuery` / `rulesListSearch` / `rulesParams` / `rulesListRows` in `cover.ts`,
+  `cover.test.ts`; the ordering test is mutation-checked: inverting the rank compare fails it). The box is ticked.
+- **Every change opens its request**: adding or removing an item, ending an exception and changing a cover value go to the
+  request's page once the server has opened it (`useOpenRequest`), with a toast naming it.
+- **Rule cell, bidi**: the item list's rule cell is a cell renderer, so it no longer uses `fsi`; each value is isolated through a
+  `<Trans>` slot (`<v>` = `Ltr`, keys `itemLists.storeScope.*`, `itemLists.from|until|request`), the reason in `<bdi>`
+  (`masters-i18n.test.ts` checks each sentence keeps its slot).
+- **The whole list is still read** (`pageSize=100000`): `GET Masters/ItemList` takes `store`, `day`, `source`, `page` and
+  `pageSize` only, with no item filter, so a narrow read for "is this item in the list" does not exist. The page also shows the
+  whole list itself (the source chips and the item search work on it), so one read serves both the grid and the refusal of a
+  duplicate add. A narrow `item=` on the route would only help the refusal.
+Still left: the live walk, the Arabic pages right to left.

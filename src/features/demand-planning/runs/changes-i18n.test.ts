@@ -24,7 +24,6 @@ describe('Change requests — the keys exist in both locales', () => {
   ])('%s', (_, locale) => {
     const keys = [
       'menu.changes',
-      'masterChange.openRequest',
       ...['title', 'subtitle', 'tabsLabel', 'loading', 'off', 'failedTitle', 'failed', 'empty', 'by', 'changeOf', 'period', 'always', 'noEnd'].map(
         (k) => `changes.${k}`,
       ),

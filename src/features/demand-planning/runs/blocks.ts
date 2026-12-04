@@ -10,6 +10,7 @@ import {
   type DpRule,
 } from '@/core/models/demand-planning-blocks'
 import type { DpChangeRequest, DpProposal } from '@/core/models/demand-planning-changes'
+import { sinceDay, untilDay } from './rule-days'
 import { dayOf } from './supply'
 
 /** The server's "this week": the seven days from the day, that day included (`DpBlocks.WeekDays`). */
@@ -19,17 +20,16 @@ export const REVIEW_AFTER_DAYS = 90
 /** A page of the block lists (the server's default; at most 1000). */
 export const BLOCKS_PAGE = 200
 
-const OPEN_END = '9999-12-31'
-const SINCE_ALWAYS = '1900-01-01'
-
-/**
- * The tabs. "Ended" is not among them: the server has no route for rules that have ended (BackOffice 4727 serves in force,
- * ending and review only), so the page does not draw one.
- */
-export const BLOCK_TABS = ['inForce', 'ending', 'review'] as const
+/** The tabs. "Ended" reads `GET Masters/Rules?kind=&ended=true` (BackOffice review fix 7), one kind at a time like "In force". */
+export const BLOCK_TABS = ['inForce', 'ending', 'review', 'ended'] as const
 export type BlockTab = (typeof BLOCK_TABS)[number]
 
-export type RuleState = { state: 'inForce' } | { state: 'ending'; days: number } | { state: 'review' } | { state: 'waiting' }
+export type RuleState =
+  | { state: 'inForce' }
+  | { state: 'ending'; days: number }
+  | { state: 'review' }
+  | { state: 'waiting' }
+  | { state: 'ended' }
 export type RowState = RuleState['state']
 
 /** One row of the grid. Days `yyyy-MM-dd`; `''` = since always / no end. */
@@ -61,8 +61,8 @@ function daysBetween(a: string, b: string): number {
 /** What the State column says of a rule in force on `day`. */
 export function ruleState(rule: DpRule, day: string): RuleState {
   const from = dayOf(rule.fromDate)
-  const to = dayOf(rule.toDate)
-  const open = to === '' || to === OPEN_END
+  const to = untilDay(rule.toDate)
+  const open = to === ''
   if (!open) {
     const left = daysBetween(day, to)
     if (left >= 0 && left < WEEK_DAYS) return { state: 'ending', days: left }
@@ -72,8 +72,6 @@ export function ruleState(rule: DpRule, day: string): RuleState {
 }
 
 function row(rule: DpRule, state: RuleState, requestId: string, to?: string): RuleRow {
-  const from = dayOf(rule.fromDate)
-  const end = to ?? dayOf(rule.toDate)
   return {
     id: rule.ruleId,
     kind: rule.kind,
@@ -81,8 +79,8 @@ function row(rule: DpRule, state: RuleState, requestId: string, to?: string): Ru
     storeKey: rule.storeKey,
     itemScope: rule.itemScope,
     itemKey: rule.itemKey,
-    from: from === SINCE_ALWAYS ? '' : from,
-    to: end === OPEN_END ? '' : end,
+    from: sinceDay(rule.fromDate),
+    to: untilDay(to ?? rule.toDate),
     raise: rule.kind === 'Uplift' ? rule.value : null,
     reason: rule.reason,
     origin: rule.origin,
@@ -95,6 +93,28 @@ function row(rule: DpRule, state: RuleState, requestId: string, to?: string): Ru
 /** The server's rules in force on `day`, as rows. */
 export function ruleRows(rules: readonly DpRule[], day: string): RuleRow[] {
   return rules.map((r) => row(r, ruleState(r, day), r.requestId))
+}
+
+/** The rules that ended before the day, as rows: each reads ended, with its last day and its request. */
+export function endedRows(rules: readonly DpRule[]): RuleRow[] {
+  const ended: RuleState = { state: 'ended' }
+  return rules.map((r) => row(r, ended, r.requestId))
+}
+
+/**
+ * The query of the Ended tab (`GET Masters/Rules`): one kind, `ended=true`, the day, and the store and item filters on the
+ * rule's own keys (any scope), a page.
+ */
+export function endedParams(ask: BlocksAsk, day: string, pageSize: number): Record<string, string | number | boolean> {
+  return {
+    kind: ask.kind,
+    ended: true,
+    day,
+    ...(ask.store ? { storeKey: ask.store } : {}),
+    ...(ask.item ? { itemKey: ask.item } : {}),
+    page: ask.page,
+    pageSize,
+  }
 }
 
 /**
@@ -187,7 +207,7 @@ export const isItemScope = (s: string): s is BlockItemScope => (BLOCK_ITEM_SCOPE
 
 export interface BlocksAsk {
   tab: BlockTab
-  /** On the in-force tab: blocks or uplifts (two server lists). */
+  /** On the in-force and ended tabs: blocks or uplifts. */
   kind: BlockKind
   page: number
   store: string

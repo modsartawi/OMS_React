@@ -20,7 +20,7 @@ The routes come from: BackOffice 4732 (The engine reads the new masters) and 473
 
 - [x] The page is hidden without the view grant
 - [x] A run with no difference says so in one line
-- [ ] A difference names its rule and links to the rule's change request
+- [x] A difference names its rule and links to the rule's change request
 - [x] With masters off for the warehouse the section is not shown
 - [x] The export has the rows as filtered
 - [ ] Arabic and English, right to left
@@ -65,3 +65,10 @@ Built 2026-12-05 (branch t1034, on spec4715 e0ebe540), test-first. Not yet walke
 Left: the live walk with `DemandPlanning:Home`, `DemandPlanning:Masters` = `X` and `DemandPlanning:Masters:Mode:<warehouse>` =
 `Shadow` (a run with differences, a run with none, a Shadow release in warehouse mode for the excluded-list rows, a warehouse Off),
 the Arabic page right to left, and the backend's `requestId` on the difference row.
+
+**2026-12-05 (review fixes, branch t4715-review)**: each `MasterDifferences` row carries `requestId` (BackOffice review fix 6:
+the rule's request, `''` for an imported rule or a row with no rule). The Request column links it directly
+(`differenceRequest` in `master-differences.ts`): a request, "Imported, no request", or nothing without a rule. The four
+per-kind lookups (`requestLookup` / `requestOf`, `runsApi.ruleAnswer`) and their "loading / not found / failed" states are
+gone, so the two "Not found" cases above (a cluster's list exception, an uplift that did not win) now link too. A row from a
+server before the field reads as imported. Box ticked on `master-differences.test.ts`; the live walk still owes it a look.

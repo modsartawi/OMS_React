@@ -414,10 +414,7 @@
         "none": "No rule"
       },
       "request": {
-        "loading": "Finding…",
-        "imported": "Imported, no request",
-        "notFound": "Not found",
-        "failed": "Could not be read"
+        "imported": "Imported, no request"
       }
     }
   },
@@ -745,13 +742,13 @@
       "none": "No rule sets it",
       "always": "always",
       "until": "until {{day}}",
-      "changeRequest": "A rule's change request is linked once change requests are on the server.",
       "col": {
         "setting": "Setting",
         "value": "Value",
         "setBy": "Set by",
         "rank": "Rank",
-        "since": "Since"
+        "since": "Since",
+        "request": "Request"
       }
     },
     "kind": {
@@ -787,7 +784,20 @@
       "units": "{{qty}} units",
       "document": "SAP document {{document}}",
       "delivery": "Delivery",
-      "notCarried": "The quantities issued and received, what is still owed and its expected date are not on the server yet."
+      "issued": "Issued: {{qty}}",
+      "received": "Received: {{qty}}",
+      "owed": "Still owed: {{qty}}",
+      "expectedOn": "expected {{day}}"
+    },
+    "noLine": {
+      "blocked": "Nothing was ordered: a block is in force for this store and item.",
+      "not-in-list": "Nothing was ordered: the item is not on this store's item list.",
+      "no-run-line": "Nothing was ordered: the item is on the list and not blocked, so its stock was above the reorder point, or no run has read it yet."
+    },
+    "expected": {
+      "Expected": "Expected",
+      "NoDeliveryExpected": "No delivery expected",
+      "NotCovered": "Not covered by what is on its way"
     }
   },
   "masterChange": {
@@ -800,8 +810,7 @@
     "off": "Change requests are not switched on on this server.",
     "failedTitle": "The change request was not opened",
     "failed": "The server did not open the change request.",
-    "noGrant": "You can read the masters; proposing a change needs the propose grant.",
-    "openRequest": "Open request {{id}}"
+    "noGrant": "You can read the masters; proposing a change needs the propose grant."
   },
   "itemLists": {
     "title": "Item lists",
@@ -850,9 +859,9 @@
       "later": "Starts later"
     },
     "always": "since always",
-    "from": "from {{day}}",
+    "from": "from <v>{{day}}</v>",
     "noEnd": "no end",
-    "request": "request {{id}}",
+    "request": "request <v>{{id}}</v>",
     "imported": "imported",
     "exceptions": {
       "store": "Exceptions of store {{key}}",
@@ -891,7 +900,14 @@
         "day": "Give the last day.",
         "reason": "Give a reason."
       }
-    }
+    },
+    "storeScope": {
+      "store": "Store <v>{{key}}</v>",
+      "cluster": "Cluster <v>{{key}}</v>",
+      "warehouse": "Warehouse <v>{{key}}</v>'s stores",
+      "all": "All stores"
+    },
+    "until": "until <v>{{day}}</v>"
   },
   "cover": {
     "title": "Cover settings",
@@ -900,7 +916,6 @@
     "item": "Item",
     "day": "On",
     "show": "Show",
-    "onlyOne": "Shown for one store and item: a list of the rules by store, cluster, category or item waits on the server.",
     "ask": "Give a store and an item.",
     "loading": "Reading the settings…",
     "off": "The masters are not switched on on this server.",
@@ -930,6 +945,40 @@
         "reason": "Give a reason.",
         "sameValue": "This is already the value at this place: nothing to change."
       }
+    },
+    "one": {
+      "title": "In force for one store and item"
+    },
+    "list": {
+      "title": "Rules by place, most specific first",
+      "by": "Rules of",
+      "key": "Code",
+      "kind": "Setting",
+      "allKinds": "Every setting",
+      "filter": {
+        "store": "A store",
+        "cluster": "A cluster",
+        "category": "A category",
+        "item": "An item"
+      },
+      "error": {
+        "key": "Give the code.",
+        "cluster": "A cluster is its number."
+      },
+      "ask": "Pick a store, a cluster, a category or an item to list its own rules.",
+      "empty": "No rule is set for this place.",
+      "col": {
+        "where": "Stores",
+        "what": "Items",
+        "to": "Until",
+        "state": "State",
+        "reason": "Reason"
+      },
+      "state": {
+        "inForce": "In force",
+        "waiting": "Waiting approval",
+        "later": "Starts later"
+      }
     }
   },
   "blocks": {
@@ -947,12 +996,14 @@
     "tab": {
       "inForce": "In force",
       "ending": "Ending this week",
-      "review": "To review"
+      "review": "To review",
+      "ended": "Ended"
     },
     "hint": {
       "inForce": "The rules in force today, and the ones waiting approval.",
       "ending": "Blocks and uplifts whose last day is in the next seven days, today included.",
-      "review": "Blocks with no end date, in force 90 days or more, the oldest first."
+      "review": "Blocks with no end date, in force 90 days or more, the oldest first.",
+      "ended": "Blocks or uplifts whose last day was before today."
     },
     "kind": {
       "Block": "Block",
@@ -985,7 +1036,8 @@
       "endsToday": "Ends today",
       "endsTomorrow": "Ends tomorrow",
       "review": "To review",
-      "waiting": "Waiting approval"
+      "waiting": "Waiting approval",
+      "ended": "Ended"
     },
     "value": {
       "always": "Since always",

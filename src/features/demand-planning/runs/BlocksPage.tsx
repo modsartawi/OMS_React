@@ -32,6 +32,8 @@ import {
   blocksQuery,
   draftErrors,
   EMPTY_DRAFT,
+  endedParams,
+  endedRows,
   proposalOf,
   ruleRows,
   waitingRows,
@@ -42,7 +44,7 @@ import {
 } from './blocks'
 import { BLOCKS_KEY, blocksApi, UPLIFTS_TOP } from './blocks-api'
 import DpGrid, { num } from './DpGrid'
-import MasterChangeResult from './MasterChange'
+import { useOpenRequest } from './MasterChange'
 import RequestLink from './RequestLink'
 import { today } from './runs'
 import { switchedOff } from './supply'
@@ -52,10 +54,9 @@ const NS = 'demand-planning-runs'
 /**
  * Demand planning — blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): what may not be ordered and what is
  * ordered more of, each with a place, a period and a reason. Tabs: in force (with the rules waiting approval), ending this
- * week, and the blocks with no end older than 90 days (paged by the server: the imported ones are millions). The form
- * proposes a new block or uplift as a change request; nothing is in force until another person approves it.
- *
- * No "ended" tab: the server has no route for rules that have ended. A request links to its page (oms 1033).
+ * week, the blocks with no end older than 90 days (paged by the server: the imported ones are millions), and the blocks or
+ * uplifts that ended (`Masters/Rules?ended=true`). The form proposes a new block or uplift as a change request and opens
+ * it; nothing is in force until another person approves it. A request links to its page (oms 1033).
  *
  * Behind `DemandPlanning:03`; the form on `DemandPlanningMasters:01` (the one permissions answer).
  */
@@ -87,7 +88,7 @@ function Blocks() {
   const permissions = usePermissions()
   const canPropose = canProposeMasters(permissions)
   const [formOpen, setFormOpen] = useState(false)
-  const [sent, setSent] = useState<DpChangeRequest | null>(null)
+  const openRequest = useOpenRequest()
 
   const pagedList = ask.tab !== 'inForce' || ask.kind === 'Block'
   const list = useQuery({
@@ -95,6 +96,7 @@ function Blocks() {
     queryFn: async () => {
       if (ask.tab === 'review') return blocksApi.review(day, ask.page, BLOCKS_PAGE)
       if (ask.tab === 'ending') return blocksApi.ending(day, ask.page, BLOCKS_PAGE)
+      if (ask.tab === 'ended') return blocksApi.ended(endedParams(ask, day, BLOCKS_PAGE))
       if (ask.kind === 'Block') return blocksApi.blocks(day, ask.store, ask.item, ask.page, BLOCKS_PAGE)
       const rules = await blocksApi.uplifts(day, UPLIFTS_TOP)
       return { total: rules.length, page: 1, pageSize: rules.length, rules }
@@ -105,6 +107,7 @@ function Blocks() {
   const waiting = useQuery({ queryKey: [...BLOCKS_KEY, 'waiting'], queryFn: blocksApi.waiting, retry: false, enabled: ask.tab === 'inForce' })
 
   const rows = useMemo<RuleRow[]>(() => {
+    if (ask.tab === 'ended') return endedRows(list.data?.rules ?? [])
     const listed = ruleRows(list.data?.rules ?? [], day)
     if (ask.tab !== 'inForce') return listed
     const pending = waitingRows(waiting.data ?? []).filter((r) => r.kind === ask.kind)
@@ -136,21 +139,12 @@ function Blocks() {
         <ProposeForm
           day={day}
           onCancel={() => setFormOpen(false)}
-          onSent={(request) => {
-            setSent(request)
-            setFormOpen(false)
-            go({ tab: 'inForce', kind: request.changeKind === 'Uplift' ? 'Uplift' : 'Block', store: '', item: '' })
-          }}
+          onSent={openRequest}
         />
-      )}
-      {sent && (
-        <div data-dp-blocks-sent={sent.requestId}>
-          <MasterChangeResult request={sent} error={null} />
-        </div>
       )}
 
       <p className="text-sm text-muted-foreground">{t(`blocks.hint.${ask.tab}`)}</p>
-      {ask.tab === 'inForce' && (
+      {(ask.tab === 'inForce' || ask.tab === 'ended') && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex gap-2" data-dp-blocks-kinds="">
             {BLOCK_KINDS.map((kind) => (
@@ -159,7 +153,9 @@ function Blocks() {
               </Chip>
             ))}
           </div>
-          {ask.kind === 'Block' && <BlockFilter store={ask.store} item={ask.item} onApply={(store, item) => go({ store, item })} />}
+          {(ask.kind === 'Block' || ask.tab === 'ended') && (
+            <BlockFilter store={ask.store} item={ask.item} onApply={(store, item) => go({ store, item })} />
+          )}
         </div>
       )}
       {ask.tab === 'inForce' && rows.some((r) => r.state === 'waiting') && (
@@ -274,7 +270,11 @@ function RulesGrid({ rows }: { rows: RuleRow[] }) {
         cellRenderer: (p: { data?: RuleRow; value?: string }) =>
           p.data ? (
             <span data-dp-blocks-state={p.data.state}>
-              <StatusBadge sev={p.data.state === 'waiting' ? 'warn' : p.data.state === 'review' ? 'bad' : p.data.state === 'ending' ? 'go' : 'ok'}>
+              <StatusBadge
+                sev={
+                  p.data.state === 'waiting' ? 'warn' : p.data.state === 'review' ? 'bad' : p.data.state === 'ending' ? 'go' : p.data.state === 'ended' ? 'mute' : 'ok'
+                }
+              >
                 {p.value}
               </StatusBadge>
             </span>

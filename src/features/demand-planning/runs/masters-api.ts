@@ -5,7 +5,7 @@
  */
 import { api } from '@/core/api'
 import type { DpChangeRequest, DpProposal } from '@/core/models/demand-planning-changes'
-import type { DpListExceptionsView, DpStoreListView } from '@/core/models/demand-planning-masters'
+import type { DpListExceptionsView, DpRuleListView, DpStoreListView } from '@/core/models/demand-planning-masters'
 import { RUNS_KEY } from './api'
 import type { ListPlace } from './item-lists'
 
@@ -26,6 +26,12 @@ export const mastersApi = {
   /** `GET DemandPlanning/Masters/Exceptions?store=|cluster=&day=` → the exceptions not ended before the day. */
   exceptions(place: ListPlace, day: string): Promise<DpListExceptionsView> {
     return api.get<DpListExceptionsView>('DemandPlanning/Masters/Exceptions', { [place.scope]: place.key, day })
+  },
+
+  /** `GET DemandPlanning/Masters/Rules` (the 4726 follow-up) → a page of the rules, filtered (`rulesParams`). */
+  async rules(params: Record<string, string | number>): Promise<DpRuleListView> {
+    const answer = await api.get<DpRuleListView>('DemandPlanning/Masters/Rules', params)
+    return { day: answer?.day ?? '', total: answer?.total ?? 0, page: answer?.page ?? 1, pageSize: answer?.pageSize ?? 0, rules: answer?.rules ?? [] }
   },
 
   /** `POST DemandPlanning/Masters/Changes` → the change request, waiting for approval. */

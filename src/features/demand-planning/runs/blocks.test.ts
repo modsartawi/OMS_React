@@ -7,7 +7,7 @@ import type { DpRule } from '@/core/models/demand-planning-blocks'
 import type { DpChangeRequest } from '@/core/models/demand-planning-changes'
 import { permissionsOf } from '@/core/permissions'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
-import { blocksQuery, draftErrors, EMPTY_DRAFT, proposalOf, ruleRows, ruleState, waitingRows, type RuleDraft } from './blocks'
+import { blocksQuery, draftErrors, EMPTY_DRAFT, endedParams, endedRows, proposalOf, ruleRows, ruleState, waitingRows, type RuleDraft } from './blocks'
 
 const rule = (over: Partial<DpRule> = {}): DpRule => ({
   ruleId: '01RULE',
@@ -161,8 +161,37 @@ describe('blocksQuery — the tab, the page and the filters read back off the ad
 
   it('a known tab and kind are kept; anything else falls back', () => {
     expect(blocksQuery('tab=review&page=3&store=B001&item=100200')).toEqual({ tab: 'review', kind: 'Block', page: 3, store: 'B001', item: '100200' })
-    expect(blocksQuery('tab=ended&kind=Uplift')).toEqual({ tab: 'inForce', kind: 'Uplift', page: 1, store: '', item: '' })
+    expect(blocksQuery('tab=ended&kind=Uplift&store=B001')).toEqual({ tab: 'ended', kind: 'Uplift', page: 1, store: 'B001', item: '' })
+    expect(blocksQuery('tab=over&kind=Uplift')).toEqual({ tab: 'inForce', kind: 'Uplift', page: 1, store: '', item: '' })
     expect(blocksQuery('kind=List&page=-2')).toEqual({ tab: 'inForce', kind: 'Block', page: 1, store: '', item: '' })
+  })
+})
+
+// BackOffice review fix 7: `GET Masters/Rules?kind=Block|Uplift&ended=true` — the rules that ended before the day, the same
+// answer as the cover settings' list.
+describe('the Ended tab — blocks or uplifts that ended before the day', () => {
+  it('asks the rules list for one kind, ended before the day, the filters on the rule’s own keys, a page', () => {
+    expect(endedParams({ tab: 'ended', kind: 'Uplift', page: 2, store: 'B001', item: '' }, DAY, 200)).toEqual({
+      kind: 'Uplift',
+      ended: true,
+      day: DAY,
+      storeKey: 'B001',
+      page: 2,
+      pageSize: 200,
+    })
+    expect(endedParams({ tab: 'ended', kind: 'Block', page: 1, store: '', item: '100200' }, DAY, 200)).toEqual({
+      kind: 'Block',
+      ended: true,
+      day: DAY,
+      itemKey: '100200',
+      page: 1,
+      pageSize: 200,
+    })
+  })
+
+  it('an ended rule reads ended, with its last day and its request', () => {
+    const [row] = endedRows([rule({ toDate: '2026-11-30T00:00:00', requestId: '01REQ' })])
+    expect(row).toMatchObject({ state: 'ended', days: null, to: '2026-11-30', requestId: '01REQ' })
   })
 })
 

@@ -1,7 +1,9 @@
 // The change-request pages' rules (oms 1033, BackOffice 4730 / 4731 / 4734). Pure: no React, no `t`.
 
 import { apiErrorCode, isBareDenial } from '@/core/api'
+import { formatRange } from '@/core/util/bidi'
 import type { DpChangeRequest, DpMeasuredRequest } from '@/core/models/demand-planning-changes'
+import { sinceDay, untilDay } from './rule-days'
 import { dayOf } from './supply'
 
 /** The reader, as far as deciding goes: who they are and their approve grants (`DemandPlanningMasters:02`, `:06`). */
@@ -14,19 +16,24 @@ export interface Decider {
 /** Why the approve and refuse buttons are not drawn; null when they are. */
 export type NoDecision = 'decided' | 'noGrant' | 'noGrantAbove' | 'author'
 
-const sameUser = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** The width the server stores a user name in (`DpChangeRequest.CreatedBy`, `Dp.Clamp(user, 30)`: trimmed, then cut). */
+export const USER_WIDTH = 30
+
+const storedUser = (name: string): string => name.trim().slice(0, USER_WIDTH).toLowerCase()
+const sameUser = (reader: string, createdBy: string): boolean => storedUser(reader) === storedUser(createdBy)
 
 /**
- * May the reader approve or refuse the request? Only a waiting request; only with 02, and 06 too for a request whose
- * approver is the category manager (the routes need 02 and the category level adds 06); and never the author — the server
- * refuses an author's approval (`DP-CR-OWN-REQUEST`), and the ticket hides both buttons from them. An unknown reader is
- * treated as the author: nothing is offered before the session says who reads.
+ * May the reader approve or refuse the request? Only a waiting request; a lead-level request with 02 or 06, a category-level
+ * one with 06 (spec 4715 D5: a category manager holding only 06 decides both); and never the author — the server refuses an
+ * author's approval (`DP-CR-OWN-REQUEST`) comparing the name as it stores it (trimmed, cut to 30, case ignored), and the
+ * ticket hides both buttons from them. An unknown reader is treated as the author: nothing is offered before the session says
+ * who reads.
  */
 export function decisionRights(request: DpChangeRequest, reader: Decider): { canDecide: boolean; why: NoDecision | null } {
   const no = (why: NoDecision) => ({ canDecide: false, why })
   if (request.state !== 'waiting') return no('decided')
   if (!reader.user.trim() || sameUser(reader.user, request.createdBy)) return no('author')
-  if (!reader.canApprove) return no('noGrant')
+  if (!reader.canApprove && !reader.canApproveAbove) return no('noGrant')
   if (request.approver === 'category' && !reader.canApproveAbove) return no('noGrantAbove')
   return { canDecide: true, why: null }
 }
@@ -173,9 +180,6 @@ export function changesSearch(ask: ChangesAsk): string {
   return q.toString()
 }
 
-const OPEN_END = '9999-12-31'
-const SINCE_ALWAYS = '1900-01-01'
-
 /** One row of the list. Days `yyyy-MM-dd`, `''` = since always / no end. */
 export interface RequestRow {
   id: string
@@ -203,8 +207,6 @@ export interface RequestRow {
 /** A request as the list shows it: its first rule (an `end`, its target ending on the asked day). */
 export function requestRow(request: DpChangeRequest): RequestRow {
   const rule = request.rules[0] ?? request.target
-  const from = dayOf(rule?.fromDate ?? '')
-  const to = request.action === 'end' ? dayOf(request.endDate) : dayOf(rule?.toDate ?? '')
   const effect = effectView(request)
   return {
     id: request.requestId,
@@ -215,8 +217,8 @@ export function requestRow(request: DpChangeRequest): RequestRow {
     storeKey: rule?.storeKey ?? '',
     itemScope: rule?.itemScope ?? '',
     itemKey: rule?.itemKey ?? '',
-    from: from === SINCE_ALWAYS ? '' : from,
-    to: to === OPEN_END ? '' : to,
+    from: sinceDay(rule?.fromDate ?? ''),
+    to: untilDay(request.action === 'end' ? request.endDate : (rule?.toDate ?? '')),
     value: rule?.value ?? 0,
     state: request.state,
     effect: effect.status,
@@ -252,7 +254,7 @@ export interface MeasuredRow extends RequestRow {
 
 /** An approved change measured eight weeks on against peer stores of the same cluster (BackOffice 4734). */
 export function measuredRow({ request, measure: m }: DpMeasuredRequest): MeasuredRow {
-  const span = (a: string, b: string) => (dayOf(a) ? `${dayOf(a)} – ${dayOf(b)}` : '')
+  const span = (a: string, b: string) => (dayOf(a) ? formatRange(dayOf(a), dayOf(b)) : '')
   return {
     ...requestRow(request),
     effectiveDay: dayOf(m.effectiveDay),

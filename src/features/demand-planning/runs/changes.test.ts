@@ -84,15 +84,30 @@ describe('decisionRights — approve and refuse only with the grant of the level
     expect(decisionRights(request(), { ...lead, canApprove: false })).toEqual({ canDecide: false, why: 'noGrant' })
   })
 
-  it('a category-level request also needs 06; 06 alone is not enough (the routes need 02)', () => {
+  it('a category-level request needs 06; 02 alone is not enough', () => {
     expect(decisionRights(request({ approver: 'category' }), lead)).toEqual({ canDecide: false, why: 'noGrantAbove' })
     expect(decisionRights(request({ approver: 'category' }), manager)).toEqual({ canDecide: true, why: null })
-    expect(decisionRights(request({ approver: 'category' }), { ...manager, canApprove: false })).toEqual({ canDecide: false, why: 'noGrant' })
+  })
+
+  // Spec 4715 D5 (review fix 3 on BackOffice): the routes no longer require 02 at the filter, so a category manager holding
+  // only 06 decides both levels.
+  it('a category manager holding only 06 decides a lead-level request and a category-level one', () => {
+    const only06 = { user: 'sara', canApprove: false, canApproveAbove: true }
+    expect(decisionRights(request(), only06)).toEqual({ canDecide: true, why: null })
+    expect(decisionRights(request({ approver: 'category' }), only06)).toEqual({ canDecide: true, why: null })
   })
 
   it('the author never sees the buttons, whatever their grants and however the name is spelled', () => {
     expect(decisionRights(request(), { ...manager, user: 'ali' })).toEqual({ canDecide: false, why: 'author' })
     expect(decisionRights(request({ createdBy: 'ALI ' }), { ...manager, user: 'ali' })).toEqual({ canDecide: false, why: 'author' })
+  })
+
+  // The server stores the author clamped to 30 characters (`Dp.Clamp(user, 30)`, trimmed first) and refuses on that.
+  it('the author with a name longer than 30 characters is still the author', () => {
+    const long = '  Abdulrahman.Alsartawi.Pharmacy.Lead  '
+    const stored = long.trim().slice(0, 30)
+    expect(decisionRights(request({ createdBy: stored }), { ...manager, user: long })).toEqual({ canDecide: false, why: 'author' })
+    expect(decisionRights(request({ createdBy: stored.toUpperCase() }), { ...manager, user: long })).toEqual({ canDecide: false, why: 'author' })
   })
 
   it('an unknown reader (no session yet) is never offered the decision', () => {
@@ -329,6 +344,13 @@ describe('measuredRow — sales and days of stock against peer stores, and the r
       salesVsPeers: 25,
       stockDaysVsPeers: 2,
       reading: 'sold-more',
+    })
+  })
+
+  it('a window with no last day is its first day alone, never a dangling dash', () => {
+    expect(measuredRow({ request: request(), measure: measure({ afterTo: '0001-01-01T00:00:00' }) })).toMatchObject({
+      before: '2026-08-06 – 2026-09-30',
+      after: '2026-10-01',
     })
   })
 

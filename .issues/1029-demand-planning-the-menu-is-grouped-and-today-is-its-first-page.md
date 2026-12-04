@@ -63,3 +63,11 @@ workstation, so the "works against a local SIS.Api" Done-when and the two layout
 
 Left: the live walk with the switches on (`DemandPlanning:Home`, `RunWorker`, `Release:<warehouse>`, `SupplyAhead:Projection`),
 checking the phone-width scroll and the stacked menu, and the Arabic page right to left.
+
+**2026-12-05 (review fixes, branch t4715-review)**:
+- **Masters menu order** is the spec's: Change requests, Blocks and uplifts, Item lists, Cover settings; the group header opens
+  Change requests (`layout/menu-model.ts`, `layout/menu-demand-planning.test.ts`).
+- **One link shows its own count**: a Today count with one link draws that list's own rows (`countShown` in `today.ts`, used by
+  `TodayPage`'s `CountCell`), so the number equals what the click opens; with several links the server's count stays, each link
+  with its own beside it (`today.test.ts`).
+Still left: the live walk (phone width, right to left).

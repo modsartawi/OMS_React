@@ -1,44 +1,66 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ColDef } from 'ag-grid-community'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/core/api'
 import type { DpRule, DpWhySetting, DpWhyView } from '@/core/models/demand-planning-why'
-import { ROUND_TYPES } from '@/core/models/demand-planning-why'
+import { ROUND_TYPES, RULE_KINDS } from '@/core/models/demand-planning-why'
 import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
+import GridPager from '@/core/ui/GridPager'
 import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
 import Modal from '@/core/ui/Modal'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
+import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
 import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
-import { num } from './DpGrid'
-import MasterChangeResult from './MasterChange'
+import DpGrid, { num } from './DpGrid'
+import MasterChangeResult, { useOpenRequest } from './MasterChange'
 import RequestLink from './RequestLink'
 import { MASTERS_KEY, mastersApi } from './masters-api'
-import { checkSetting, coverHref, coverQuery, coverRows, outranks, rankOf, scopeChoices, settingProposal, type ScopeChoice, type SettingChange, type SettingRefusal } from './cover'
+import {
+  checkSetting,
+  coverHref,
+  coverQuery,
+  coverRows,
+  outranks,
+  rankOf,
+  RULES_FILTERS,
+  RULES_PAGE,
+  rulesListError,
+  rulesListQuery,
+  rulesListRows,
+  rulesListSearch,
+  rulesParams,
+  scopeChoices,
+  settingProposal,
+  type RulesFilter,
+  type RulesListAsk,
+  type RulesListRow,
+  type ScopeChoice,
+  type SettingChange,
+  type SettingRefusal,
+} from './cover'
 import { localDay, periodOf } from './item-lists'
 import { switchedOff } from './supply'
 import { WHY_KEY, whyApi } from './why-api'
 
 const NS = 'demand-planning-runs'
 
-/** The rule's change request (ticket 4730 ships it on every rule; `''` = imported). */
-const requestOf = (rule: DpRule): string => (rule as DpRule & { requestId?: string }).requestId ?? ''
-
 /**
- * Demand planning — cover settings (oms 1032, BackOffice 4726, 4730): for one store and item, the cover days, minimum cover,
- * lead time, safety days, pack and rounding in force, each with the rule that set it — its scope and its rank — and a new
- * value proposed at a place of the reader's choosing (the store or its cluster or warehouse or all stores; the item or its
- * category or supplier or all items), as a change request. The page says whether the new rule would outrank the one in force.
- *
- * The server has no route listing the rules by store, cluster, category or item yet (named in the ticket's Comments), so the
- * page reads `GET DemandPlanning/Masters/Why` for one store and item.
+ * Demand planning — cover settings (oms 1032, BackOffice 4726, 4730). Two parts:
+ * - the rules by place: a store's, a cluster's, a category's or an item's own rules (`GET Masters/Rules`, filter mode), each
+ *   with its scope and rank, most specific first, its period, state and change request;
+ * - for one store and item, the cover days, minimum cover, lead time, safety days, pack and rounding in force
+ *   (`GET Masters/Why`), each with the rule that set it, and a new value proposed at a place of the reader's choosing (the
+ *   store or its cluster or warehouse or all stores; the item or its category or supplier or all items), as a change request
+ *   that then opens. The page says whether the new rule would outrank the one in force.
  *
  * Behind `DemandPlanning:03`; the change on `DemandPlanningMasters:01`.
  */
@@ -76,6 +98,8 @@ function Cover() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-dp-cover="">
+      <RulesList />
+      <h3 className="text-sm font-semibold">{t('cover.one.title')}</h3>
       <form className="flex flex-wrap items-end gap-3" onSubmit={show}>
         <Field label={t('cover.store')} className="w-32">
           <Input value={typed.store} onChange={(e) => setTyped({ ...typed, store: e.target.value })} data-dp-cover-store="" />
@@ -90,7 +114,6 @@ function Cover() {
           {t('cover.show')}
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">{t('cover.onlyOne')}</p>
       {!asked && <p className="text-sm text-muted-foreground">{t('cover.ask')}</p>}
       {asked && answer.isPending && <p className="text-sm text-muted-foreground">{t('cover.loading')}</p>}
       {switchedOff(answer.error) ? (
@@ -103,6 +126,151 @@ function Cover() {
       {answer.data && <Settings view={answer.data} />}
     </div>
   )
+}
+
+/** The rules by place: filtered by a store, a cluster, a category or an item, most specific first (`Masters/Rules`). */
+function RulesList() {
+  const { t } = useTranslation(NS)
+  const [params, setParams] = useSearchParams()
+  const ask = rulesListQuery(params.toString())
+  const day = params.get('day') ?? ''
+  const [typed, setTyped] = useState(ask)
+  const [typedFor, setTypedFor] = useState(params.toString())
+  const [tried, setTried] = useState(false)
+  if (typedFor !== params.toString()) {
+    setTypedFor(params.toString())
+    setTyped(ask)
+  }
+  const asked = rulesListError(ask) === null
+  const list = useQuery({
+    queryKey: [...MASTERS_KEY, 'rules', ask.by, ask.key, ask.kind, ask.page, day],
+    queryFn: () => mastersApi.rules(rulesParams(ask, day, RULES_PAGE)),
+    enabled: asked,
+    retry: false,
+  })
+  const go = (next: RulesListAsk) => setParams(new URLSearchParams(rulesListSearch(next, params.toString())))
+  const apply = (e: FormEvent) => {
+    e.preventDefault()
+    setTried(true)
+    if (rulesListError(typed) === null) go({ ...typed, page: 1 })
+  }
+  const typedError = tried ? rulesListError(typed) : null
+  const rows = useMemo(() => rulesListRows(list.data?.rules ?? []), [list.data])
+  return (
+    <section className="flex flex-col gap-2" data-dp-cover-rules="">
+      <h3 className="text-sm font-semibold">{t('cover.list.title')}</h3>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={apply} noValidate>
+        <Field label={t('cover.list.by')} className="w-36">
+          <Select value={typed.by} onChange={(e) => setTyped({ ...typed, by: e.target.value as RulesFilter })} data-dp-cover-rules-by="">
+            {RULES_FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`cover.list.filter.${f}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('cover.list.key')} className="w-36" error={typedError ? t(`cover.list.error.${typedError}`) : undefined}>
+          <Input value={typed.key} onChange={(e) => setTyped({ ...typed, key: e.target.value })} data-dp-cover-rules-key="" />
+        </Field>
+        <Field label={t('cover.list.kind')} className="w-52">
+          <Select value={typed.kind} onChange={(e) => setTyped({ ...typed, kind: e.target.value })} data-dp-cover-rules-kind="">
+            <option value="">{t('cover.list.allKinds')}</option>
+            {RULE_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t(`why.kind.${k}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Button type="submit" className="mb-0.5" data-dp-cover-rules-show="">
+          {t('cover.show')}
+        </Button>
+      </form>
+      {!asked && <p className="text-sm text-muted-foreground">{t('cover.list.ask')}</p>}
+      {asked && list.isPending && <p className="text-sm text-muted-foreground">{t('cover.loading')}</p>}
+      {switchedOff(list.error) ? (
+        <p className="text-sm text-muted-foreground">{t('cover.off')}</p>
+      ) : (
+        list.isError && <ErrorBanner className="p-2.5" title={t('cover.failedTitle')} message={apiErrorMessage(list.error, t('cover.failed'))} />
+      )}
+      {list.data &&
+        (rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('cover.list.empty')}</p>
+        ) : (
+          <>
+            <RulesGrid rows={rows} />
+            <p className="text-xs text-muted-foreground">{t('why.settings.order')}</p>
+            {list.data.total > RULES_PAGE && (
+              <GridPager page={ask.page} pageSize={RULES_PAGE} totalMatches={list.data.total} busy={list.isFetching} onPage={(page) => go({ ...ask, page })} />
+            )}
+          </>
+        ))}
+    </section>
+  )
+}
+
+const RULE_STATE_SEV = { inForce: 'ok', waiting: 'warn', later: 'go' } as const
+
+function RulesGrid({ rows }: { rows: RulesListRow[] }) {
+  const { t } = useTranslation(NS)
+  const columns = useMemo<ColDef<RulesListRow>[]>(
+    () => [
+      { colId: 'kind', headerName: t('cover.col.setting'), width: 170, valueGetter: (p) => (p.data ? t(`why.kind.${p.data.kind}`, { defaultValue: p.data.kind }) : '') },
+      {
+        colId: 'value',
+        headerName: t('cover.col.value'),
+        width: 130,
+        valueGetter: (p) => {
+          if (!p.data) return ''
+          const name = ROUND_TYPES[p.data.value]
+          return (p.data.kind === 'Rounding' || p.data.kind === 'ZeroStockRounding') && name ? t(`why.rounding.${name}`) : num(p.data.value, 3)
+        },
+      },
+      {
+        colId: 'where',
+        headerName: t('cover.list.col.where'),
+        width: 170,
+        valueGetter: (p) => (p.data ? t(`why.storeScope.${p.data.storeScope}`, { key: p.data.storeKey, defaultValue: p.data.storeScope }) : ''),
+      },
+      {
+        colId: 'what',
+        headerName: t('cover.list.col.what'),
+        width: 160,
+        valueGetter: (p) => (p.data ? t(`why.itemScope.${p.data.itemScope}`, { key: p.data.itemKey, defaultValue: p.data.itemScope }) : ''),
+      },
+      { field: 'rank', headerName: t('cover.col.rank'), width: 80, type: 'numericColumn' },
+      { colId: 'from', headerName: t('cover.col.since'), width: 115, valueGetter: (p) => (p.data ? p.data.from || t('why.settings.always') : '') },
+      { colId: 'to', headerName: t('cover.list.col.to'), width: 115, valueGetter: (p) => (p.data ? p.data.to || t('itemLists.noEnd') : '') },
+      {
+        colId: 'state',
+        headerName: t('cover.list.col.state'),
+        width: 150,
+        valueGetter: (p) => (p.data ? t(`cover.list.state.${p.data.state}`) : ''),
+        cellRenderer: (p: { data?: RulesListRow; value?: string }) =>
+          p.data ? (
+            <span data-dp-cover-rule-state={p.data.state}>
+              <StatusBadge sev={RULE_STATE_SEV[p.data.state]}>{p.value}</StatusBadge>
+            </span>
+          ) : null,
+      },
+      {
+        colId: 'reason',
+        headerName: t('cover.list.col.reason'),
+        flex: 1,
+        minWidth: 160,
+        valueGetter: (p) => (p.data ? p.data.reason || t(`why.origin.${p.data.origin}`, { defaultValue: p.data.origin }) : ''),
+      },
+      {
+        colId: 'request',
+        headerName: t('cover.col.request'),
+        width: 150,
+        valueGetter: (p) => p.data?.requestId ?? '',
+        cellRenderer: (p: { data?: RulesListRow }) => (p.data ? p.data.requestId ? <RequestLink id={p.data.requestId} /> : t('itemLists.imported') : null),
+      },
+    ],
+    [t],
+  )
+  return <DpGrid rows={rows} columns={columns} rowId={(r) => r.id} marker={{ 'data-dp-cover-rules-grid': '' }} />
 }
 
 function Settings({ view }: { view: DpWhyView }) {
@@ -154,7 +322,7 @@ function Settings({ view }: { view: DpWhyView }) {
                   </td>
                   <td className="py-1 pe-3">{row.rule && <Period rule={row.rule} />}</td>
                   <td className="py-1 pe-3">
-                    {row.rule && (requestOf(row.rule) ? <RequestLink id={requestOf(row.rule)} /> : t('itemLists.imported'))}
+                    {row.rule && (row.rule.requestId ? <RequestLink id={row.rule.requestId} /> : t('itemLists.imported'))}
                   </td>
                   {propose && (
                     <td className="py-1 text-end">
@@ -194,7 +362,7 @@ function ScopeText({ rule }: { rule: DpRule }) {
 
 function Period({ rule }: { rule: DpRule }) {
   const { t } = useTranslation(NS)
-  const p = periodOf({ ...rule, requestId: requestOf(rule) })
+  const p = periodOf(rule)
   return (
     <div>
       {p.from === 'always' ? t('why.settings.always') : <Ltr>{p.from}</Ltr>}
@@ -220,9 +388,13 @@ function ChangeDialog({ view, setting, onClose }: { view: DpWhyView; setting: Dp
   const [to, setTo] = useState('')
   const [reason, setReason] = useState('')
   const [refused, setRefused] = useState<SettingRefusal | null>(null)
+  const openRequest = useOpenRequest()
   const propose = useMutation({
     mutationFn: () => mastersApi.propose(settingProposal(change, current)),
-    onSuccess: () => client.invalidateQueries({ queryKey: [...MASTERS_KEY] }),
+    onSuccess: async (request) => {
+      await client.invalidateQueries({ queryKey: [...MASTERS_KEY] })
+      openRequest(request)
+    },
   })
   const change: SettingChange = {
     kind: setting.kind,
@@ -321,7 +493,7 @@ function ChangeDialog({ view, setting, onClose }: { view: DpWhyView; setting: Dp
             {t(`cover.change.refusal.${refused}`)}
           </p>
         )}
-        <MasterChangeResult request={propose.data} error={propose.error} />
+        <MasterChangeResult error={propose.error} />
       </div>
     </Modal>
   )

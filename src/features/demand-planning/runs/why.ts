@@ -1,4 +1,5 @@
-import type { DpLastLine, DpWhySetting, DpWhyView } from '@/core/models/demand-planning-why'
+import { NO_LINE_REASONS, type DpLastLine, type DpWhySetting, type DpWhyView, type NoLineReason } from '@/core/models/demand-planning-why'
+import { sinceDay, untilDay } from './rule-days'
 import { dayOf } from './supply'
 
 // Why this quantity's rules (oms 1030, BackOffice spec 4715 / ticket 4726). Pure: no React, no `t`.
@@ -69,7 +70,6 @@ export interface Step {
 /** The server field each `notCarried` step would need (for the page and the ticket's gap list). */
 export const NOT_CARRIED: Partial<Record<StepKey, string>> = {
   uplift: 'DpLastLine.Uplift',
-  need: 'DpLastLine.Need',
 }
 
 /** The open-order switch values under which a run counted what is ordered and not yet issued. */
@@ -92,7 +92,7 @@ export function calculationSteps(line: DpLastLine): Step[] {
     run('fillUpLevel', line.fillUpLevel),
     { key: 'stock', value: line.stock },
     counted ? { key: 'openOrderQty', value: line.openOrderQty } : { key: 'openOrderQty', value: null, gap: 'notCounted' },
-    missing('need'),
+    line.need === null ? { key: 'need', value: null, gap: 'desktopLine' } : { key: 'need', value: line.need },
     { key: 'packSize', value: line.packSize },
     { key: 'rounding', value: line.rounding },
     ...(counted
@@ -107,7 +107,7 @@ export function calculationSteps(line: DpLastLine): Step[] {
 
 // ---- the rules in force ----------------------------------------------------------------------------------------------
 
-/** The rule that set a setting, as the page shows it. The change request it came from is not on the server yet (4730). */
+/** The rule that set a setting, as the page shows it, with the change request it came from (4730). */
 export interface SetBy {
   ruleId: string
   storeScope: string
@@ -123,6 +123,8 @@ export interface SetBy {
   origin: string
   reason: string
   by: string
+  /** The change request that proposed it; `''` = none (imported). */
+  requestId: string
 }
 
 export interface SettingRow {
@@ -132,15 +134,10 @@ export interface SettingRow {
   set: SetBy | null
 }
 
-const ALWAYS = '1900-01-01'
-const NO_END = '9999-12-31'
-
 /** Each setting with the rule that set it, in the server's order. */
 export function settingRows(settings: DpWhySetting[]): SettingRow[] {
   return settings.map(({ kind, value, rule }) => {
     if (!rule) return { kind, value: null, set: null }
-    const from = dayOf(rule.fromDate)
-    const to = dayOf(rule.toDate)
     return {
       kind,
       value,
@@ -151,11 +148,12 @@ export function settingRows(settings: DpWhySetting[]): SettingRow[] {
         itemScope: rule.itemScope,
         itemKey: rule.itemKey,
         rank: rule.rank,
-        since: from === '' || from <= ALWAYS ? 'always' : from,
-        until: to === NO_END ? '' : to,
+        since: sinceDay(rule.fromDate) || 'always',
+        until: untilDay(rule.toDate),
         origin: rule.origin,
         reason: rule.reason,
         by: rule.createdBy,
+        requestId: rule.requestId ?? '',
       },
     }
   })
@@ -183,12 +181,13 @@ export type Stage =
   | { stage: 'calculated'; qty: number; day: string; order: string }
   | { stage: 'notJudged' }
   | { stage: 'outcome'; outcome: string; reason: string; qty: number | null; sapDocument: string }
-  | { stage: 'delivery'; state: string }
+  | { stage: 'delivery'; state: string; issued: number; received: number }
+  | { stage: 'owed'; qty: number; status: string; on: string }
 
 /**
  * How far the line got: calculated; then sent, reduced or removed with its reason (once the night has judged it); then
- * where its delivery got to (once it is followed). The quantities issued and received, what is still owed and its expected
- * date are not on the server's answer: they are not drawn.
+ * where its delivery got to, with the quantities issued and received (once it is followed); then what is still owed and the
+ * day it is expected (once the promise night has looked at it — before that there is no owed stage, never "0 owed").
  */
 export function progressStages(line: DpLastLine): Stage[] {
   const stages: Stage[] = [{ stage: 'calculated', qty: line.quantity, day: dayOf(line.day), order: line.orderNumber }]
@@ -200,6 +199,13 @@ export function progressStages(line: DpLastLine): Stage[] {
     qty: SENT.includes(line.outcome) ? line.sapQty : null,
     sapDocument: line.sapDocument,
   })
-  if (line.deliveryState !== '') stages.push({ stage: 'delivery', state: line.deliveryState })
+  if (line.deliveryState !== '') stages.push({ stage: 'delivery', state: line.deliveryState, issued: line.issuedQty, received: line.receivedQty })
+  if (line.expectedStatus !== '') stages.push({ stage: 'owed', qty: line.owedQty, status: line.expectedStatus, on: dayOf(line.expectedOn ?? '') })
   return stages
+}
+
+/** With no line, why nothing was ordered — the server's reason (4730); null with a line, or a reason the page does not know. */
+export function noLineReason(view: DpWhyView): NoLineReason | null {
+  if (view.lastLine) return null
+  return (NO_LINE_REASONS as readonly string[]).includes(view.noLineReason) ? (view.noLineReason as NoLineReason) : null
 }

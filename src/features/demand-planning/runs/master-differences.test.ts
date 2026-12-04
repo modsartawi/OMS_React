@@ -1,11 +1,11 @@
 /**
  * oms 1034 (BackOffice 4732 / 4733): a run on the new masters beside the old — the masters mode as the page says it, when the
- * section is drawn, which run of the warehouse it reads, the rows as filtered (on screen and in the export), and how a
- * difference's rule finds its change request.
+ * section is drawn, which run of the warehouse it reads, the rows as filtered (on screen and in the export), and a
+ * difference's change request (the row's own `requestId`, BackOffice review fix 6).
  */
 import { describe, expect, it } from 'vitest'
 import type { MasterDifference, MasterDifferenceView, Run } from '@/core/models/demand-planning'
-import { sectionOf, differenceSheet, filterDifferences, ruleLabel, requestLookup, requestOf, mastersModeOf, runsOf, sectionShown, type DifferenceFilter } from './master-differences'
+import { sectionOf, differenceSheet, differenceRequest, filterDifferences, ruleLabel, mastersModeOf, runsOf, sectionShown, type DifferenceFilter } from './master-differences'
 
 const row = (over: Partial<MasterDifference> = {}): MasterDifference => ({
   store: 'A003',
@@ -14,6 +14,7 @@ const row = (over: Partial<MasterDifference> = {}): MasterDifference => ({
   desktopQty: 12,
   mastersQty: 0,
   ruleId: '01RULE',
+  requestId: '',
   ruleKind: 'Block',
   note: '',
   onExcludedList: false,
@@ -170,69 +171,27 @@ describe('differenceSheet', () => {
   })
 })
 
-describe('requestLookup', () => {
-  const day = '2026-12-04T00:00:00'
-
-  it("a cover setting: the store and item's rules of that kind on the run's day", () => {
-    const l = requestLookup(row({ ruleKind: 'CoverDays', ruleId: 'R1' }), day)
-    expect(l && { path: l.path, params: l.params }).toEqual({
-      path: 'DemandPlanning/Masters/Rules',
-      params: { store: 'A003', item: '100200', day: '2026-12-04', kind: 'CoverDays', pageSize: 1000 },
-    })
-    expect(requestLookup(row({ ruleKind: 'HistoryDaysLastYear' }), day)?.params.kind).toBe('HistoryDaysLastYear')
-  })
-
-  it('a block: the check of the store and item', () => {
-    const l = requestLookup(row({ ruleKind: 'Block' }), day)
-    expect(l && { path: l.path, params: l.params }).toEqual({
-      path: 'DemandPlanning/Masters/Blocks/Check',
-      params: { store: 'A003', item: '100200', day: '2026-12-04' },
-    })
-  })
-
-  it("an uplift: the store and item's uplift; a list exception: the store's exceptions", () => {
-    expect(requestLookup(row({ ruleKind: 'Uplift' }), day)?.path).toBe('DemandPlanning/Masters/Uplifts/For')
-    const l = requestLookup(row({ ruleKind: 'List' }), day)
-    expect(l && { path: l.path, params: l.params }).toEqual({
-      path: 'DemandPlanning/Masters/Exceptions',
-      params: { store: 'A003', day: '2026-12-04' },
-    })
-  })
-
-  it('nothing to look up without a rule: the matrix decided, the store failed, the excluded list', () => {
-    expect(requestLookup(row({ ruleKind: 'List', ruleId: '' }), day)).toBeNull()
-    expect(requestLookup(row({ ruleKind: 'failed', ruleId: '' }), day)).toBeNull()
-    expect(requestLookup(row({ ruleKind: 'excluded-list', ruleId: '' }), day)).toBeNull()
-    expect(requestLookup(row({ ruleKind: 'Something', ruleId: 'R1' }), day)).toBeNull()
-  })
-})
-
-describe('requestOf', () => {
-  const day = '2026-12-04'
-  const r = (ruleId: string, requestId: string) => ({ ruleId, requestId, kind: 'x' })
-
-  it("finds the difference's rule in each answer and reads its request", () => {
-    const cover = requestLookup(row({ ruleKind: 'CoverDays', ruleId: 'R2' }), day)!
-    expect(requestOf(cover, { rules: [r('R1', 'Q1'), r('R2', 'Q2')] }, 'R2')).toEqual({ state: 'request', requestId: 'Q2' })
-    const block = requestLookup(row({ ruleKind: 'Block', ruleId: 'R3' }), day)!
-    expect(requestOf(block, { blocked: true, block: r('R3', 'Q3'), uplift: null }, 'R3')).toEqual({ state: 'request', requestId: 'Q3' })
-    const uplift = requestLookup(row({ ruleKind: 'Uplift', ruleId: 'R4' }), day)!
-    expect(requestOf(uplift, { uplift: { kind: 'Uplift', value: 20, rule: r('R4', 'Q4') } }, 'R4')).toEqual({ state: 'request', requestId: 'Q4' })
-    const list = requestLookup(row({ ruleKind: 'List', ruleId: 'R5' }), day)!
-    expect(requestOf(list, { exceptions: [{ rule: r('R5', 'Q5'), added: true, inForce: true }] }, 'R5')).toEqual({ state: 'request', requestId: 'Q5' })
+describe('differenceRequest — a difference links its rule’s change request off the row itself', () => {
+  it('a rule with a request: its number, whatever its kind (a cluster exception and an uplift that did not win included)', () => {
+    expect(differenceRequest(row({ ruleKind: 'CoverDays', ruleId: 'R1', requestId: 'Q1' }))).toEqual({ state: 'request', requestId: 'Q1' })
+    expect(differenceRequest(row({ ruleKind: 'List', ruleId: 'R5', requestId: 'Q5' }))).toEqual({ state: 'request', requestId: 'Q5' })
+    expect(differenceRequest(row({ ruleKind: 'Uplift', ruleId: 'R4', requestId: 'Q4' }))).toEqual({ state: 'request', requestId: 'Q4' })
   })
 
   it('a rule with no request is an imported one', () => {
-    const cover = requestLookup(row({ ruleKind: 'CoverDays', ruleId: 'R1' }), day)!
-    expect(requestOf(cover, { rules: [r('R1', '')] }, 'R1')).toEqual({ state: 'imported' })
+    expect(differenceRequest(row({ ruleKind: 'Block', ruleId: 'R3', requestId: '' }))).toEqual({ state: 'imported' })
   })
 
-  it('a rule the answer does not carry is not found (a cluster exception, an uplift that did not win)', () => {
-    const list = requestLookup(row({ ruleKind: 'List', ruleId: 'R9' }), day)!
-    expect(requestOf(list, { exceptions: [] }, 'R9')).toEqual({ state: 'notFound' })
-    const uplift = requestLookup(row({ ruleKind: 'Uplift', ruleId: 'R9' }), day)!
-    expect(requestOf(uplift, { uplift: { rule: null } }, 'R9')).toEqual({ state: 'notFound' })
-    expect(requestOf(uplift, null, 'R9')).toEqual({ state: 'notFound' })
+  it('no rule, no request: the matrix decided, the store failed, the excluded list', () => {
+    expect(differenceRequest(row({ ruleKind: 'List', ruleId: '' }))).toBeNull()
+    expect(differenceRequest(row({ ruleKind: 'failed', ruleId: '' }))).toBeNull()
+    expect(differenceRequest(row({ ruleKind: 'excluded-list', ruleId: '' }))).toBeNull()
+  })
+
+  it('a server before the field: no requestId is read as none, never a crash', () => {
+    const old = { ...row({ ruleId: 'R7' }) } as Partial<MasterDifference>
+    delete old.requestId
+    expect(differenceRequest(old as MasterDifference)).toEqual({ state: 'imported' })
   })
 })
 

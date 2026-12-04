@@ -9,7 +9,6 @@ import {
 } from '@/core/models/demand-planning'
 import { RULE_KINDS } from '@/core/models/demand-planning-why'
 import type { XlsxSheet } from '@/core/util/grid-xlsx'
-import { dayOf } from './supply'
 
 /** The masters mode as the page says it: `Shadow` is a trial. */
 export type MastersMode = 'off' | 'trial' | 'on'
@@ -110,70 +109,16 @@ export function differenceSheet(name: string, rows: MasterDifference[], filter: 
   }
 }
 
-/** A rule as the lookups' answers carry it: enough to find the difference's rule and read its request. */
-interface RuleRef {
-  ruleId: string
-  requestId: string
-}
+/** A difference's request: its number, or none (an imported rule). */
+export type RuleRequest = { state: 'request'; requestId: string } | { state: 'imported' }
 
 /**
- * Where a difference's rule is found with its change request. The row carries `ruleId`, not `requestId` (BackOffice 4732), and
- * no route reads a rule by its id, so each kind asks the route that lists it for the store and item on the run's day:
- * a cover setting `Masters/Rules` in place mode (every rule that applies, not only the winner), a block `Masters/Blocks/Check`,
- * an uplift `Masters/Uplifts/For` (the one in force), a list exception `Masters/Exceptions?store=` (the store's own).
- * Null when there is no rule to find: the matrix decided, the store failed, the excluded list.
+ * A difference's change request, read off the row (`requestId`, BackOffice review fix 6: the rule's request, `''` for an
+ * imported rule). Null when there is no rule: the matrix decided, the store failed, the excluded list.
  */
-export interface RequestLookup {
-  path: string
-  params: Record<string, string | number>
-  rules: (answer: unknown) => RuleRef[]
-}
-
-const COVER_KINDS: readonly string[] = RULE_KINDS
-/** The most rules one place has: few (4726 follow-up), so one page holds every one. */
-const PLACE_RULES = 1000
-
-const list = (value: unknown): RuleRef[] => (Array.isArray(value) ? value : []).filter((r) => r && typeof r === 'object')
-const one = (value: unknown): RuleRef[] => (value && typeof value === 'object' ? [value as RuleRef] : [])
-const field = (answer: unknown, name: string): unknown => (answer && typeof answer === 'object' ? (answer as Record<string, unknown>)[name] : undefined)
-
-export function requestLookup(row: MasterDifference, runDay: string): RequestLookup | null {
+export function differenceRequest(row: MasterDifference): RuleRequest | null {
   if (!row.ruleId) return null
-  const day = dayOf(runDay)
-  const place = { store: row.store, item: row.item, day }
-  if (COVER_KINDS.includes(row.ruleKind))
-    return {
-      path: 'DemandPlanning/Masters/Rules',
-      params: { ...place, kind: row.ruleKind, pageSize: PLACE_RULES },
-      rules: (a) => list(field(a, 'rules')),
-    }
-  switch (row.ruleKind) {
-    case 'Block':
-      return {
-        path: 'DemandPlanning/Masters/Blocks/Check',
-        params: place,
-        rules: (a) => [...one(field(a, 'block')), ...one(field(a, 'uplift'))],
-      }
-    case 'Uplift':
-      return { path: 'DemandPlanning/Masters/Uplifts/For', params: place, rules: (a) => one(field(field(a, 'uplift'), 'rule')) }
-    case 'List':
-      return {
-        path: 'DemandPlanning/Masters/Exceptions',
-        params: { store: row.store, day },
-        rules: (a) => list(field(a, 'exceptions')).flatMap((e) => one(field(e, 'rule'))),
-      }
-    default:
-      return null
-  }
-}
-
-/** A difference's request: its number; none (an imported rule); or the rule is not in the answer. */
-export type RuleRequest = { state: 'request'; requestId: string } | { state: 'imported' } | { state: 'notFound' }
-
-export function requestOf(lookup: RequestLookup, answer: unknown, ruleId: string): RuleRequest {
-  const rule = lookup.rules(answer).find((r) => r.ruleId === ruleId)
-  if (!rule) return { state: 'notFound' }
-  return rule.requestId ? { state: 'request', requestId: rule.requestId } : { state: 'imported' }
+  return row.requestId ? { state: 'request', requestId: row.requestId } : { state: 'imported' }
 }
 
 /** The labels a difference's rule is named by (`comparison.masters.rule.<label>`). */

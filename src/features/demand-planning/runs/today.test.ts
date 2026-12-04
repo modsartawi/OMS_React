@@ -9,6 +9,7 @@ import { changesQuery } from './changes'
 import { supplyWarehouse } from './supply'
 import {
   countLinks,
+  countShown,
   deliveryQuery,
   nextStep,
   oldOpenOrderReason,
@@ -121,6 +122,18 @@ describe('countLinks — the number drawn is the server’s, each open with its 
       { key: '01RUNA', warehouse: 'C100', runId: '01RUNA', count: 2, href: openHref(RUN) },
       { key: '01RUNB', warehouse: 'C100', runId: '01RUNB', count: 1, href: openHref(second) },
     ])
+  })
+})
+
+describe('countShown — the number a count draws is the rows of the list it opens', () => {
+  it('one link: the link’s own count, so the number equals the rows the link opens', () => {
+    expect(countShown({ count: 5, units: 0, opens: [RUN] })).toBe(2)
+  })
+
+  it('several links, or none: the server’s count, each link with its own beside it', () => {
+    const second = open({ ...RUN, runId: '01RUNB', api: 'DemandPlanning/Runs/01RUNB', count: 1 })
+    expect(countShown({ count: 3, units: 0, opens: [RUN, second] })).toBe(3)
+    expect(countShown({ count: 4, units: 0, opens: [] })).toBe(4)
   })
 })
 

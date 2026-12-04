@@ -3,8 +3,25 @@
  * its scope and its rank — and a changed value proposed as a change request.
  */
 import { describe, expect, it } from 'vitest'
+import type { DpListedRule } from '@/core/models/demand-planning-masters'
 import type { DpRule, DpWhyView } from '@/core/models/demand-planning-why'
-import { checkSetting, coverHref, coverQuery, coverRows, outranks, rankOf, scopeChoices, settingProposal, type SettingChange } from './cover'
+import {
+  checkSetting,
+  coverHref,
+  coverQuery,
+  coverRows,
+  mostSpecificFirst,
+  outranks,
+  rankOf,
+  rulesListError,
+  rulesListQuery,
+  rulesListRows,
+  rulesListSearch,
+  rulesParams,
+  scopeChoices,
+  settingProposal,
+  type SettingChange,
+} from './cover'
 
 const rule = (over: Partial<DpRule>): DpRule => ({
   ruleId: 'R1',
@@ -21,6 +38,7 @@ const rule = (over: Partial<DpRule>): DpRule => ({
   createdBy: 'import',
   addedTime: '2026-12-03T00:00:00',
   rank: 3,
+  requestId: '',
   ...over,
 })
 
@@ -44,6 +62,9 @@ const view = (over: Partial<DpWhyView> = {}): DpWhyView => ({
     { kind: 'HistoryDaysLastYear', value: 0, rule: null },
   ],
   lastLine: null,
+  block: null,
+  uplift: null,
+  noLineReason: '',
   ...over,
 })
 
@@ -168,5 +189,83 @@ describe('refused before it is sent', () => {
     const at = { storeScope: 'store', storeKey: 'S001', itemScope: 'all', itemKey: '' }
     expect(checkSetting(change({ scope: at, value: '21' }), current)).toBe('sameValue')
     expect(checkSetting(change({ value: '21' }), current)).toBeNull()
+  })
+})
+
+// ---- the rules by place (`GET Masters/Rules`, the 4726 follow-up) --------------------------------------------------------
+
+const listed = (over: Partial<DpListedRule>): DpListedRule => ({
+  ...rule({}),
+  requestState: '',
+  inForce: true,
+  wins: null,
+  ...over,
+})
+
+describe('the rules list — filtered by store, cluster, category or item', () => {
+  it('the filter, the setting and the page round trip through the address, beside the store and item', () => {
+    const ask = { by: 'cluster' as const, key: '4', kind: 'LeadTime', page: 2 }
+    expect(rulesListQuery(rulesListSearch(ask, 'store=S001&item=1001'))).toEqual(ask)
+    expect(new URLSearchParams(rulesListSearch(ask, 'store=S001&item=1001')).get('store')).toBe('S001')
+    expect(rulesListQuery('')).toEqual({ by: 'store', key: '', kind: '', page: 1 })
+    expect(rulesListQuery('by=shelf&key=X&kind=Nope&page=0')).toEqual({ by: 'store', key: 'X', kind: '', page: 1 })
+  })
+
+  it.each([
+    ['store', 'S001', { storeScope: 'store', storeKey: 'S001' }],
+    ['cluster', '4', { storeScope: 'cluster', storeKey: '4' }],
+    ['category', 'C10', { itemScope: 'category', itemKey: 'C10' }],
+    ['item', '1001', { itemScope: 'item', itemKey: '1001' }],
+  ] as const)('by %s: the rules whose own scope is that, with that key', (by, key, scope) => {
+    expect(rulesParams({ by, key, kind: '', page: 1 }, '', 200)).toEqual({ ...scope, page: 1, pageSize: 200 })
+  })
+
+  it('a setting and a day narrow it; a store key is sent upper case', () => {
+    expect(rulesParams({ by: 'store', key: ' s001 ', kind: 'PackSize', page: 3 }, '2026-12-04', 200)).toEqual({
+      storeScope: 'store',
+      storeKey: 'S001',
+      kind: 'PackSize',
+      day: '2026-12-04',
+      page: 3,
+      pageSize: 200,
+    })
+  })
+
+  it('a filter needs its key; a cluster is its number', () => {
+    expect(rulesListError({ by: 'store', key: ' ', kind: '', page: 1 })).toBe('key')
+    expect(rulesListError({ by: 'cluster', key: 'north', kind: '', page: 1 })).toBe('cluster')
+    expect(rulesListError({ by: 'cluster', key: '4', kind: '', page: 1 })).toBeNull()
+  })
+
+  it('most specific first within a setting: the lower rank, then the later start, the later added, the larger id', () => {
+    const a = listed({ ruleId: 'A', kind: 'CoverDays', rank: 3 })
+    const b = listed({ ruleId: 'B', kind: 'CoverDays', rank: 0 })
+    const c = listed({ ruleId: 'C', kind: 'CoverDays', rank: 3, fromDate: '2026-12-01T00:00:00' })
+    const d = listed({ ruleId: 'D', kind: 'CoverDays', rank: 3, fromDate: '2026-12-01T00:00:00', addedTime: '2026-12-04T00:00:00' })
+    const e = listed({ ruleId: 'E', kind: 'CoverDays', rank: 3, fromDate: '2026-12-01T00:00:00', addedTime: '2026-12-04T00:00:00' })
+    const lead = listed({ ruleId: 'L', kind: 'LeadTime', rank: 0 })
+    expect(mostSpecificFirst([lead, a, e, c, b, d]).map((r) => r.ruleId)).toEqual(['B', 'E', 'D', 'C', 'A', 'L'])
+  })
+
+  it('a row says its scope, rank, period, state and request', () => {
+    const [row] = rulesListRows([listed({ ruleId: 'R9', requestId: 'Q9', requestState: 'approved', toDate: '2027-01-31T00:00:00' })])
+    expect(row).toEqual({
+      id: 'R9',
+      kind: 'CoverDays',
+      value: 14,
+      storeScope: 'store',
+      storeKey: 'S001',
+      itemScope: 'all',
+      itemKey: '',
+      rank: 3,
+      from: '',
+      to: '2027-01-31',
+      state: 'inForce',
+      requestId: 'Q9',
+      origin: 'imported',
+      reason: '',
+    })
+    expect(rulesListRows([listed({ inForce: false, requestState: 'waiting' })])[0].state).toBe('waiting')
+    expect(rulesListRows([listed({ inForce: false, fromDate: '2027-01-01T00:00:00' })])[0].state).toBe('later')
   })
 })

@@ -20,6 +20,7 @@ import { useChangeText } from './change-text'
 import { decisionRefusal, decisionRights, effectPollMs, effectView, refusalError, stampOf, type EffectView } from './changes'
 import { CHANGES_KEY, changesApi } from './changes-api'
 import { num } from './DpGrid'
+import { sinceDay, untilDay } from './rule-days'
 import { switchedOff, dayOf } from './supply'
 
 const NS = 'demand-planning-runs'
@@ -138,21 +139,16 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const OPEN_END = '9999-12-31'
-const SINCE_ALWAYS = '1900-01-01'
-
 function RuleText({ rule }: { rule: DpRequestRule }) {
   const text = useChangeText()
-  const from = dayOf(rule.fromDate)
-  const to = dayOf(rule.toDate)
   const shape = {
     kind: rule.kind,
     storeScope: rule.storeScope,
     storeKey: rule.storeKey,
     itemScope: rule.itemScope,
     itemKey: rule.itemKey,
-    from: from === SINCE_ALWAYS ? '' : from,
-    to: to === OPEN_END ? '' : to,
+    from: sinceDay(rule.fromDate),
+    to: untilDay(rule.toDate),
     value: rule.value,
   }
   const value = text.value(shape)

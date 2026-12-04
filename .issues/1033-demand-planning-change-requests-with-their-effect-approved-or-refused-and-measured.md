@@ -71,3 +71,15 @@ Left: the live walk with `DemandPlanning:Home`, `DemandPlanning:Masters` and `De
 see the effect computed, approve and refuse as a lead and a category manager, open the page in two tabs and decide in both), and the
 Arabic page right to left. Open for the owner (4731): should a sampled effect be scaled up to the whole scope? The page says "on N of
 M stores" and shows the sample's units.
+
+**2026-12-05 (review fixes, branch t4715-review)**:
+- **Author check against the stored name**: `decisionRights` compares the session user and `createdBy` as the server stores them,
+  trimmed, then cut to 30 characters (`USER_WIDTH`, `Dp.Clamp(user, 30)`), case ignored. Test with a 37-character name,
+  mutation-checked (a 300 width fails it).
+- **D5, a category manager holding only 06**: a lead-level request is decided with 02 or 06, a category-level one with 06
+  (BackOffice review fix 3: the routes need only the view grant at the filter, and the handler decides). Tests in `changes.test.ts`.
+- **Measured windows**: built with `formatRange`, so a window with no last day is its first day alone, not "a – ".
+- **One sentinel helper**: `rule-days.ts` (`SINCE_ALWAYS`, `OPEN_END`, `sinceDay`, `untilDay`) replaces the copies in
+  `blocks.ts`, `changes.ts`, `ChangePage.tsx`, `why.ts` and `item-lists.ts` (`rule-days.test.ts`).
+- The masters menu now opens on Change requests (1029).
+Still left: the live walk, the Arabic page right to left.

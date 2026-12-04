@@ -9,7 +9,6 @@ import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
-import Ltr from '@/core/ui/Ltr'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { fsi } from '@/core/util/bidi'
@@ -19,11 +18,10 @@ import { stampOf } from './changes'
 import DpGrid, { num } from './DpGrid'
 import {
   DIFFERENCE_SHOWS,
+  differenceRequest,
   differenceSheet,
   filterDifferences,
   mastersModeOf,
-  requestLookup,
-  requestOf,
   ruleLabel,
   runsOf,
   sectionOf,
@@ -96,7 +94,7 @@ export default function MasterDifferences({ warehouse, day, released }: { wareho
         headerName: t(`${K}.col.request`),
         width: 170,
         sortable: false,
-        cellRenderer: (p: { data?: MasterDifference }) => (p.data ? <RuleRequest row={p.data} day={v?.day ?? day} /> : null),
+        cellRenderer: (p: { data?: MasterDifference }) => (p.data ? <RuleRequest row={p.data} /> : null),
       },
       {
         colId: 'excludedList',
@@ -217,34 +215,11 @@ export default function MasterDifferences({ warehouse, day, released }: { wareho
   )
 }
 
-/**
- * A difference's change request: its number linked to its page, "imported, no request", or "not found" where the route that
- * lists the rule does not carry it (a cluster's list exception, an uplift that did not win). Read as the row comes into view.
- */
-function RuleRequest({ row, day }: { row: MasterDifference; day: string }) {
+/** A difference's change request: its number linked to its page, or "imported, no request"; nothing without a rule. */
+function RuleRequest({ row }: { row: MasterDifference }) {
   const { t } = useTranslation(NS)
-  const lookup = requestLookup(row, day)
-  const answer = useQuery({
-    queryKey: [...RUNS_KEY, 'rule-request', lookup?.path ?? '', lookup?.params ?? {}],
-    queryFn: () => runsApi.ruleAnswer(lookup!.path, lookup!.params),
-    enabled: lookup !== null,
-    staleTime: 5 * 60_000,
-    retry: false,
-  })
-  if (!lookup) return null
-  if (answer.isPending) return <span className="text-muted-foreground">{t(`${K}.request.loading`)}</span>
-  if (answer.isError) return <span className="text-muted-foreground">{t(`${K}.request.failed`)}</span>
-  const found = requestOf(lookup, answer.data, row.ruleId)
+  const found = differenceRequest(row)
+  if (!found) return null
   if (found.state === 'request') return <RequestLink id={found.requestId} />
-  return (
-    <span className="text-muted-foreground">
-      {t(`${K}.request.${found.state}`)}
-      {found.state === 'notFound' && (
-        <>
-          {' '}
-          <Ltr>{row.ruleId}</Ltr>
-        </>
-      )}
-    </span>
-  )
+  return <span className="text-muted-foreground">{t(`${K}.request.imported`)}</span>
 }

@@ -6,6 +6,7 @@
 import { api } from '@/core/api'
 import type { DpRule, DpRulePage } from '@/core/models/demand-planning-blocks'
 import type { DpChangeRequest, DpChangeRequestPage, DpProposal } from '@/core/models/demand-planning-changes'
+import type { DpRuleListView } from '@/core/models/demand-planning-masters'
 import { RUNS_KEY } from './api'
 
 export const BLOCKS_KEY = [...RUNS_KEY, 'blocks'] as const
@@ -36,6 +37,11 @@ export const blocksApi = {
   /** `GET Masters/Ending`: blocks and uplifts whose last day is in the seven days from the day, a page. */
   async ending(day: string, pageNo: number, pageSize: number): Promise<DpRulePage> {
     return page(await api.get<DpRulePage>('DemandPlanning/Masters/Ending', { day, page: pageNo, pageSize }))
+  },
+
+  /** `GET Masters/Rules?kind=Block|Uplift&ended=true` (review fix 7): the rules of the kind that ended before the day, a page. */
+  async ended(params: Record<string, string | number | boolean>): Promise<DpRulePage> {
+    return page(await api.get<DpRuleListView>('DemandPlanning/Masters/Rules', params))
   },
 
   /** `GET Masters/Uplifts`: the uplifts in force on the day, the first `top` (not paged on the server). */

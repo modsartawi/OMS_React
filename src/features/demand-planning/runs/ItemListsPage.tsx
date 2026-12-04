@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useSearchParams } from 'react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/core/api'
 import type { DpProposal } from '@/core/models/demand-planning-changes'
 import type { DpListException, DpListItem, DpMasterRule } from '@/core/models/demand-planning-masters'
@@ -13,6 +13,7 @@ import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
+import Ltr from '@/core/ui/Ltr'
 import Modal from '@/core/ui/Modal'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
@@ -21,7 +22,7 @@ import Textarea from '@/core/ui/Textarea'
 import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canProposeMasters } from './access'
 import DpGrid from './DpGrid'
-import MasterChangeResult from './MasterChange'
+import MasterChangeResult, { useOpenRequest } from './MasterChange'
 import RequestLink from './RequestLink'
 import { MASTERS_KEY, mastersApi } from './masters-api'
 import {
@@ -131,12 +132,16 @@ function ItemLists() {
   )
 }
 
-/** Opens a change request; the place's list and exceptions are read again after it. */
+/** Opens a change request, then its page (the masters' reads are stale after it). */
 function usePropose() {
   const client = useQueryClient()
+  const openRequest = useOpenRequest()
   return useMutation({
     mutationFn: (proposal: DpProposal) => mastersApi.propose(proposal),
-    onSuccess: () => client.invalidateQueries({ queryKey: MASTERS_KEY }),
+    onSuccess: async (request) => {
+      await client.invalidateQueries({ queryKey: MASTERS_KEY })
+      openRequest(request)
+    },
   })
 }
 
@@ -161,7 +166,7 @@ function ChangeForm({ place, known }: { place: ListPlace; known: ListKnown }) {
     const why = checkListChange({ ...change, place }, known)
     setRefused(why)
     if (why) return
-    propose.mutate(listProposal({ ...change, place }), { onSuccess: () => setChange(empty()) })
+    propose.mutate(listProposal({ ...change, place }))
   }
   return (
     <section className="rounded-lg border border-border bg-card p-3" data-dp-lists-change="">
@@ -197,22 +202,29 @@ function ChangeForm({ place, known }: { place: ListPlace; known: ListKnown }) {
         </p>
       )}
       <div className="mt-2">
-        <MasterChangeResult request={propose.data} error={propose.error} />
+        <MasterChangeResult error={propose.error} />
       </div>
     </section>
   )
 }
 
+/**
+ * A list exception's rule: its place, period, reason and request. Mounted as a cell renderer, so no `fsi` (bidi.md): each value
+ * is isolated through a `<Trans>` slot (`<v>` = `Ltr`), the reason in `<bdi>`.
+ */
 function RuleCell({ rule }: { rule: DpMasterRule }) {
   const { t } = useTranslation(NS)
   const period = periodOf(rule)
+  const slot = { v: <Ltr /> }
   return (
     <span data-dp-list-rule={rule.ruleId}>
-      <bdi>{t(`why.storeScope.${rule.storeScope}`, { key: fsi(rule.storeKey), defaultValue: rule.storeScope })}</bdi>
+      <bdi>
+        <Trans t={t} i18nKey={`itemLists.storeScope.${rule.storeScope}`} values={{ key: rule.storeKey }} components={slot} defaults={rule.storeScope} />
+      </bdi>
       {' · '}
-      {period.from === 'always' ? t('itemLists.always') : t('itemLists.from', { day: fsi(period.from) })}
+      {period.from === 'always' ? t('itemLists.always') : <Trans t={t} i18nKey="itemLists.from" values={{ day: period.from }} components={slot} />}
       {' · '}
-      {period.to === '' ? t('itemLists.noEnd') : t('why.settings.until', { day: fsi(period.to) })}
+      {period.to === '' ? t('itemLists.noEnd') : <Trans t={t} i18nKey="itemLists.until" values={{ day: period.to }} components={slot} />}
       {rule.reason && (
         <>
           {' · '}
@@ -220,7 +232,13 @@ function RuleCell({ rule }: { rule: DpMasterRule }) {
         </>
       )}
       {' · '}
-      {rule.requestId ? <RequestLink id={rule.requestId}>{t('itemLists.request', { id: fsi(rule.requestId) })}</RequestLink> : t('itemLists.imported')}
+      {rule.requestId ? (
+        <RequestLink id={rule.requestId}>
+          <Trans t={t} i18nKey="itemLists.request" values={{ id: rule.requestId }} components={slot} />
+        </RequestLink>
+      ) : (
+        t('itemLists.imported')
+      )}
     </span>
   )
 }
@@ -386,7 +404,7 @@ function EndDialog({ rule, onClose }: { rule: DpMasterRule; onClose: () => void 
           <Textarea rows={2} maxLength={400} value={reason} onChange={(e) => setReason(e.target.value)} data-dp-end-reason="" />
         </Field>
         {refused && <p className="text-sm text-danger-800">{t(`itemLists.end.refusal.${refused}`)}</p>}
-        <MasterChangeResult request={propose.data} error={propose.error} />
+        <MasterChangeResult error={propose.error} />
       </div>
     </Modal>
   )

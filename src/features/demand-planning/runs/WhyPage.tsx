@@ -15,8 +15,9 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning } from './access'
 import { num } from './DpGrid'
+import RequestLink from './RequestLink'
 import { dayOf, switchedOff } from './supply'
-import { calculationSteps, lineState, NOT_CARRIED, progressStages, settingRows, whyHref, whyQuery, type SetBy, type Stage, type Step } from './why'
+import { calculationSteps, lineState, noLineReason, NOT_CARRIED, progressStages, settingRows, whyHref, whyQuery, type SetBy, type Stage, type Step } from './why'
 import { WHY_KEY, whyApi } from './why-api'
 
 const NS = 'demand-planning-runs'
@@ -98,6 +99,7 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
   const { t } = useTranslation(NS)
   const state = lineState(view, run)
   const line = view.lastLine
+  const noLine = noLineReason(view)
   const unknown = t('why.place.unknown')
   return (
     <>
@@ -110,6 +112,11 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
       <p className="text-sm" data-dp-why-line={state}>
         {t(`why.line.${state}`, { order: fsi(line?.orderNumber ?? ''), day: fsi(dayOf(line?.day ?? '')) })}
       </p>
+      {noLine && (
+        <p className="text-sm font-medium" data-dp-why-no-line={noLine}>
+          {t(`why.noLine.${noLine}`)}
+        </p>
+      )}
       <div className="flex flex-wrap items-start gap-3">
         {line && (
           <section className="min-w-0 flex-[1_1_22rem] rounded-lg border border-border bg-card p-3" data-dp-why-steps="">
@@ -129,7 +136,7 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-start text-xs text-muted-foreground">
-                  {(['setting', 'value', 'setBy', 'rank', 'since'] as const).map((c) => (
+                  {(['setting', 'value', 'setBy', 'rank', 'since', 'request'] as const).map((c) => (
                     <th key={c} className="pb-1 pe-3 text-start font-medium">
                       {t(`why.settings.col.${c}`)}
                     </th>
@@ -150,13 +157,15 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
                     <td className="py-1 pe-3">{row.set ? <SetByCell set={row.set} /> : null}</td>
                     <td className="py-1 pe-3 tabular-nums">{row.set ? <Ltr>{String(row.set.rank)}</Ltr> : null}</td>
                     <td className="py-1 pe-3">{row.set ? <Since set={row.set} /> : null}</td>
+                    <td className="py-1 pe-3">
+                      {row.set && (row.set.requestId ? <RequestLink id={row.set.requestId} /> : t('itemLists.imported'))}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{t('why.settings.order')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t('why.settings.changeRequest')}</p>
         </section>
       </div>
       {line && (
@@ -167,7 +176,6 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
               <StageCell key={s.stage} stage={s} />
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">{t('why.progress.notCarried')}</p>
         </section>
       )}
     </>
@@ -286,6 +294,16 @@ function StageCell({ stage }: { stage: Stage }) {
             {t(`delivery.state.${stage.state}`, { defaultValue: stage.state })}
           </StatusBadge>
           <div className="mt-1 text-xs text-muted-foreground">{t('why.progress.delivery')}</div>
+          <div className="text-sm">{t('why.progress.issued', { qty: fsi(num(stage.issued, 3)) })}</div>
+          <div className="text-sm">{t('why.progress.received', { qty: fsi(num(stage.received, 3)) })}</div>
+        </div>
+      )
+    case 'owed':
+      return (
+        <div className="min-w-36" data-dp-why-stage="owed" data-dp-why-expected={stage.status}>
+          <StatusBadge sev={stage.status === 'Expected' ? 'go' : 'warn'}>{t(`why.expected.${stage.status}`, { defaultValue: stage.status })}</StatusBadge>
+          <div className="mt-1 text-sm font-medium">{t('why.progress.owed', { qty: fsi(num(stage.qty, 3)) })}</div>
+          {stage.on && <div className="text-xs text-muted-foreground">{t('why.progress.expectedOn', { day: fsi(stage.on) })}</div>}
         </div>
       )
   }

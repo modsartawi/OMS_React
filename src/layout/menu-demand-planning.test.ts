@@ -22,7 +22,8 @@ describe('demand planning menu — grouped', () => {
       `${NS}:menu.today`,
       { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
-      { [`${NS}:menu.masters`]: [`${NS}:menu.itemLists`, `${NS}:menu.cover`, `${NS}:menu.blocks`, `${NS}:menu.changes`] },
+      // Spec 4715 and oms 1029: Change requests, Blocks and uplifts, Item lists, Cover settings.
+      { [`${NS}:menu.masters`]: [`${NS}:menu.changes`, `${NS}:menu.blocks`, `${NS}:menu.itemLists`, `${NS}:menu.cover`] },
     ])
   })
 
@@ -37,7 +38,7 @@ describe('demand planning menu — grouped', () => {
     const [, order, supply, masters] = group.items!
     expect(order.routerLink).toBe('/demand-planning/runs')
     expect(supply.routerLink).toBe('/demand-planning/shortages')
-    expect(masters.routerLink).toBe('/demand-planning/item-lists')
+    expect(masters.routerLink).toBe('/demand-planning/changes')
   })
 
   it('every leaf is on the view grant: without it the whole group is hidden', () => {

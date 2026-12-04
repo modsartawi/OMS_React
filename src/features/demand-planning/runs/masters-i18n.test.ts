@@ -7,8 +7,8 @@ import en from '@/locales/en/demand-planning-runs.json'
 import ar from '@/locales/ar/demand-planning-runs.json'
 import { APPROVERS } from '@/core/models/demand-planning-changes'
 import { LIST_SOURCES } from '@/core/models/demand-planning-masters'
-import { ITEM_SCOPES, ROUND_TYPES, STORE_SCOPES } from '@/core/models/demand-planning-why'
-import { COVER_KINDS, type SettingRefusal } from './cover'
+import { ITEM_SCOPES, ROUND_TYPES, RULE_KINDS, STORE_SCOPES } from '@/core/models/demand-planning-why'
+import { COVER_KINDS, RULES_FILTERS, type SettingRefusal } from './cover'
 import type { ListRefusal } from './item-lists'
 
 const has = (locale: unknown, key: string) =>
@@ -42,7 +42,12 @@ describe('Item lists and Cover settings — the keys exist in both locales', () 
       ...['action', 'add', 'remove', 'item', 'from', 'to', 'toHint', 'reason'].map((k) => `itemLists.change.${k}`),
       ...LIST_REFUSALS.map((r) => `itemLists.change.refusal.${r}`),
       ...['button', 'title', 'close', 'day', 'refusal.day', 'refusal.reason'].map((k) => `itemLists.end.${k}`),
-      ...['title', 'subtitle', 'store', 'item', 'day', 'show', 'onlyOne', 'ask', 'loading', 'off', 'failedTitle', 'failed'].map((k) => `cover.${k}`),
+      ...['title', 'subtitle', 'store', 'item', 'day', 'show', 'ask', 'loading', 'off', 'failedTitle', 'failed', 'one.title'].map((k) => `cover.${k}`),
+      ...['title', 'by', 'key', 'kind', 'allKinds', 'ask', 'empty', 'error.key', 'error.cluster'].map((k) => `cover.list.${k}`),
+      ...RULES_FILTERS.map((f) => `cover.list.filter.${f}`),
+      ...['where', 'what', 'to', 'state', 'reason'].map((c) => `cover.list.col.${c}`),
+      ...['inForce', 'waiting', 'later'].map((s) => `cover.list.state.${s}`),
+      ...RULE_KINDS.map((k) => `why.kind.${k}`),
       ...['setting', 'value', 'setBy', 'rank', 'since', 'request'].map((c) => `cover.col.${c}`),
       ...['button', 'title', 'storeScope', 'itemScope', 'value', 'rank', 'wins', 'loses'].map((k) => `cover.change.${k}`),
       ...SETTING_REFUSALS.map((r) => `cover.change.refusal.${r}`),
@@ -55,5 +60,25 @@ describe('Item lists and Cover settings — the keys exist in both locales', () 
       ...['none', 'always', 'until', 'order'].map((k) => `why.settings.${k}`),
     ]
     for (const key of keys) expect([key, has(locale, key)]).toEqual([key, true])
+  })
+})
+
+// bidi.md: a cell renderer never uses `fsi`; the item list's rule cell isolates each value through a `<Trans>` slot
+// (`<v>` = `Ltr`), so each sentence it builds carries its value inside `<v>…</v>`.
+const at = (locale: unknown, key: string) => key.split('.').reduce<unknown>((n, part) => (n as Record<string, unknown> | undefined)?.[part], locale)
+
+describe('Item lists — the rule cell’s sentences isolate their values through a slot', () => {
+  it.each([
+    ['en', en],
+    ['ar', ar],
+  ])('%s', (_, locale) => {
+    const slotted = [
+      ...['store', 'cluster', 'warehouse'].map((s) => ['itemLists.storeScope.' + s, 'key']),
+      ['itemLists.from', 'day'],
+      ['itemLists.until', 'day'],
+      ['itemLists.request', 'id'],
+    ]
+    for (const [key, value] of slotted) expect([key, String(at(locale, key))]).toEqual([key, expect.stringContaining(`<v>{{${value}}}</v>`)])
+    expect(at(locale, 'itemLists.storeScope.all')).toEqual(expect.any(String))
   })
 })

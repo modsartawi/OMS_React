@@ -20,7 +20,7 @@ describe('Comparison, on the new masters — the keys exist in both locales', ()
       ...['off', 'trial', 'on'].map((m) => `modes.${m}`),
       ...DIFFERENCE_SHOWS.map((s) => `shows.${s}`),
       ...RULE_LABELS.map((r) => `rule.${r}`),
-      ...['loading', 'imported', 'notFound', 'failed'].map((r) => `request.${r}`),
+      'request.imported',
       ...['store', 'item', 'description', 'desktop', 'masters', 'rule', 'ruleId', 'request', 'excludedList', 'stock', 'note'].map((c) => `col.${c}`),
     ].map((k) => `comparison.masters.${k}`)
     for (const key of keys) expect([key, has(locale, key)]).toEqual([key, true])

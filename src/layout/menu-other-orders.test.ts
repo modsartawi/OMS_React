@@ -32,4 +32,31 @@ describe('the Other orders group (oms 1035)', () => {
     expect(visible(OTHER_ORDERS_MENU, 'DemandPlanning:03', 'DemandPlanning:02', 'DemandPlanningOtherOrders:01')).toHaveLength(0)
     expect(visible(OTHER_ORDERS_MENU)).toHaveLength(0)
   })
+
+  // oms 1038: the urgent requests, two leaves on two grants.
+  const leaf = (key: string) => (OTHER_ORDERS_MENU.items ?? []).find((i) => i.labelKey === `demand-planning-other-orders:${key}`)!
+
+  it('holds the store’s Urgent request page and the planner’s Urgent requests, each gated and lit on its own page', () => {
+    expect(leaf('menu.urgentStore').routerLink).toBe('/demand-planning/other-orders/urgent/store')
+    expect(leaf('menu.urgent').routerLink).toBe('/demand-planning/other-orders/urgent')
+    expect(isGated(leaf('menu.urgentStore'))).toBe(true)
+    expect(isGated(leaf('menu.urgent'))).toBe(true)
+    expect(markedLeaf(MENU, '/demand-planning/other-orders/urgent/store')?.labelKey).toBe('demand-planning-other-orders:menu.urgentStore')
+    expect(markedLeaf(MENU, '/demand-planning/other-orders/urgent')?.labelKey).toBe('demand-planning-other-orders:menu.urgent')
+  })
+
+  it('🚩 a store user (raise only) sees the urgent-request page alone: no planner list, nothing else of demand planning', () => {
+    const shown = resolveMenu(MENU, permissionsOf({ screens: ['DemandPlanningUrgent:01'] })).items
+    const leaves = (items: ShellMenuItem[]): string[] => items.flatMap((i) => (i.items ? leaves(i.items) : i.routerLink ? [i.routerLink] : []))
+    const dp = shown.find((g) => g.labelKey === 'demand-planning-runs:menu.demandPlanning')
+    expect(leaves(dp?.items ?? [])).toEqual(['/demand-planning/other-orders/urgent/store'])
+    expect(visible(OTHER_ORDERS_MENU, 'DemandPlanningUrgent:01').map((i) => i.labelKey)).toEqual(['demand-planning-other-orders:menu.group'])
+  })
+
+  it('🚩 the planner’s list is hidden without the view grant', () => {
+    const planner = (...screens: string[]) =>
+      resolveMenu([OTHER_ORDERS_MENU], permissionsOf({ screens })).items.flatMap((g) => g.items ?? []).map((i) => i.routerLink)
+    expect(planner('DemandPlanningUrgent:03')).toEqual(['/demand-planning/other-orders/urgent'])
+    expect(planner('DemandPlanningUrgent:02', 'DemandPlanningUrgent:06', 'DemandPlanningOtherOrders:03')).not.toContain('/demand-planning/other-orders/urgent')
+  })
 })

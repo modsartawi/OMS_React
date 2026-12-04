@@ -3,7 +3,9 @@
   "subtitle": "Lines a planner enters with a reason. Once another planner approves them, each line goes into its store's next release.",
   "menu": {
     "group": "Other orders",
-    "manual": "Manual orders"
+    "manual": "Manual orders",
+    "urgent": "Urgent requests",
+    "urgentStore": "Urgent request"
   },
   "access": {
     "checking": "Checking your access…",
@@ -124,5 +126,178 @@
     "waiting": "Waiting for the store's next release",
     "draft": "Waiting for approval",
     "cancelled": "Not sent: the order was cancelled"
+  },
+  "urgentStoreAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to urgent requests",
+    "deniedHint": "Ask for the role DEMAND_PLANNING_URGENT_STORE.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Try again in a moment."
+  },
+  "urgentAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the urgent requests list",
+    "deniedHint": "Ask for the role DEMAND_PLANNING_URGENT_PLANNER.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Try again in a moment."
+  },
+  "urgentState": {
+    "Open": "Waiting for the planner",
+    "Approved": "Approved",
+    "Refused": "Refused"
+  },
+  "urgentAnswer": {
+    "open": "Waiting for the planner",
+    "approved": "Approved: {{qty}}",
+    "reduced": "Approved, reduced to {{qty}}",
+    "refused": "Refused",
+    "expected": "Expected on {{date}}",
+    "drawn": "In the release of {{date}}"
+  },
+  "urgentStore": {
+    "title": "Urgent request",
+    "subtitle": "Ask for an item outside your store's wave. The planner answers the same day; the answer and the day it is expected show here.",
+    "store": "Store",
+    "noStore": "No store is listed for you yet. Ask your admin to add your store to your user.",
+    "off": "Urgent requests are not switched on on this server.",
+    "failedTitle": "The page could not be read",
+    "failed": "Try again in a moment.",
+    "week": "Requests left this week: {{left}} of {{limit}}",
+    "weekRange": "The week runs from {{from}} to {{to}}.",
+    "closed": "This store has made its {{limit}} requests this week. The form opens again on {{date}}.",
+    "form": {
+      "title": "New urgent request",
+      "item": "Item",
+      "itemHint": "The item number, as on the shelf label.",
+      "qty": "Quantity",
+      "reason": "Reason",
+      "pickReason": "Pick a reason",
+      "note": "Note",
+      "noteHint": "Optional: anything the planner should know.",
+      "send": "Send the request",
+      "sent": "Sent. The planner answers it today.",
+      "refusedTitle": "The request was not sent",
+      "block": {
+        "store": "Pick the store.",
+        "limit": "The weekly limit is reached.",
+        "item": "Give the item.",
+        "qty": "Give a whole quantity above zero.",
+        "reason": "Pick a reason from the list.",
+        "noteTooLong": "The note is longer than 400 characters."
+      }
+    },
+    "list": {
+      "title": "Your store's requests",
+      "empty": "No urgent request in the last 8 weeks.",
+      "col": {
+        "raised": "Asked on",
+        "store": "Store",
+        "item": "Item",
+        "description": "Description",
+        "qty": "Asked",
+        "reason": "Reason",
+        "answer": "Answer",
+        "expected": "Expected",
+        "why": "Why"
+      }
+    }
+  },
+  "urgent": {
+    "title": "Urgent requests",
+    "subtitle": "What the stores asked for outside their wave. Answer each the same day: approve, reduce or refuse with a reason.",
+    "day": "Day",
+    "warehouse": "Warehouse",
+    "allWarehouses": "All",
+    "refresh": "Read again",
+    "off": "Urgent requests are not switched on on this server.",
+    "failedTitle": "The requests could not be read",
+    "failed": "Try again in a moment.",
+    "sapDown": "SAP could not be read: the stock figures are missing.",
+    "tabs": {
+      "aria": "Urgent requests",
+      "toAnswer": "To answer ({{n}})",
+      "answered": "Answered ({{n}})",
+      "storeUsers": "Store users"
+    },
+    "toAnswerEmpty": "Nothing to answer on this day.",
+    "answeredEmpty": "Nothing answered on this day yet.",
+    "pick": "Pick a request to answer it.",
+    "col": {
+      "raised": "Asked",
+      "store": "Store",
+      "item": "Item",
+      "description": "Description",
+      "reason": "Reason",
+      "qty": "Asks",
+      "storeStock": "Store stock",
+      "onTheWay": "On the way",
+      "warehouse": "Warehouse",
+      "warehouseStock": "Warehouse stock",
+      "lastOrder": "Last order",
+      "answer": "Answer",
+      "answeredBy": "Answered by",
+      "expected": "Expected"
+    },
+    "last": {
+      "never": "Never ordered",
+      "pending": "{{qty}} ordered {{on}}, waiting for the night",
+      "notSent": "{{qty}} ordered {{on}}, not sent",
+      "sent": "{{qty}} sent {{on}}",
+      "issued": "{{qty}} issued {{on}}, on the way",
+      "issuedShort": "{{qty}} issued {{on}}, short",
+      "received": "{{qty}} received {{on}}",
+      "notDelivered": "{{qty}} sent {{on}}, never delivered"
+    },
+    "answer": {
+      "heading": "Request {{id}}",
+      "raisedBy": "Asked by {{by}} on {{at}}",
+      "answeredBy": "Answered by {{by}} on {{at}}",
+      "note": "The store's note",
+      "own": "You raised this request: another planner answers it.",
+      "answeredMeanwhile": "This request was answered meanwhile by another planner.",
+      "qty": "Quantity to give",
+      "qtyHint": "Empty: all {{qty}} asked. Less to reduce it.",
+      "warehouse": "Supplying warehouse",
+      "warehouseHint": "No warehouse was found for this item: name the one that supplies it.",
+      "approve": "Approve",
+      "reduce": "Approve {{qty}}",
+      "refuse": "Refuse",
+      "refuseReason": "Why it is refused",
+      "refuseReasonHint": "The store reads this. A refusal cannot be sent without a reason.",
+      "sendRefusal": "Send the refusal",
+      "back": "Back",
+      "approved": "Approved. It goes into the warehouse's next release.",
+      "refused": "Refused. The store reads the reason on its page.",
+      "elsewhere": "Another planner answered this request meanwhile: its answer is shown.",
+      "refusedTitle": "Not done",
+      "block": {
+        "qty": "Give a whole quantity above zero, or leave it empty for all.",
+        "more": "No more than was asked.",
+        "warehouse": "Name the supplying warehouse.",
+        "reason": "Give a reason: a refusal cannot be sent without one.",
+        "tooLong": "The reason is longer than 400 characters."
+      }
+    },
+    "users": {
+      "note": "A store user raises urgent requests only for the stores listed here for them.",
+      "user": "User",
+      "store": "Store",
+      "add": "Add",
+      "added": "Added.",
+      "remove": "Remove",
+      "removed": "Removed.",
+      "empty": "No store user yet.",
+      "failedTitle": "Not done",
+      "failed": "Try again in a moment.",
+      "col": {
+        "user": "User",
+        "userName": "Name",
+        "store": "Store",
+        "storeName": "Store name",
+        "addedBy": "Added by",
+        "addedTime": "Added on",
+        "remove": "Remove"
+      }
+    }
   }
 }

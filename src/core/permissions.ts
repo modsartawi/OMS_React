@@ -114,6 +114,11 @@ export const SCREEN_KEYS = [
   'DemandPlanningOtherOrders:03',
   'DemandPlanningOtherOrders:01',
   'DemandPlanningOtherOrders:02',
+  // Demand planning's urgent requests (BackOffice spec 4716 / 4743): raise (store user), view, answer, admin (store users)
+  'DemandPlanningUrgent:01',
+  'DemandPlanningUrgent:03',
+  'DemandPlanningUrgent:02',
+  'DemandPlanningUrgent:06',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

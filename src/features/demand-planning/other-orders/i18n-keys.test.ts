@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/demand-planning-other-orders.json'
 import ar from '@/locales/ar/demand-planning-other-orders.json'
 import { EXTRA_ORDER_STATES, ORDER_TYPES } from '@/core/models/demand-planning-other-orders'
+import { URGENT_STATES } from '@/core/models/demand-planning-urgent'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]
@@ -47,6 +48,16 @@ describe('demand-planning-other-orders — the keys the pages build exist', () =
       ...['drawn', 'waiting', 'draft', 'cancelled'].map((w) => `where.${w}`),
       ...['type', 'regularQty', 'extraQty'].map((c) => `typeCol.${c}`),
       ...['label', 'all'].map((k) => `typeFilter.${k}`),
+      // oms 1038: the urgent requests' words built from data (a state, an answer, a block, how far the last order got).
+      'menu.urgent',
+      'menu.urgentStore',
+      ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].flatMap((k) => [`urgentAccess.${k}`, `urgentStoreAccess.${k}`]),
+      ...URGENT_STATES.map((s) => `urgentState.${s}`),
+      ...['open', 'approved', 'reduced', 'refused', 'expected'].map((k) => `urgentAnswer.${k}`),
+      ...['store', 'limit', 'item', 'qty', 'reason', 'noteTooLong'].map((b) => `urgentStore.form.block.${b}`),
+      ...['qty', 'more', 'warehouse', 'reason', 'tooLong'].map((b) => `urgent.answer.block.${b}`),
+      ...['never', 'pending', 'notSent', 'sent', 'issued', 'issuedShort', 'received', 'notDelivered'].map((k) => `urgent.last.${k}`),
+      ...['toAnswer', 'answered', 'storeUsers'].map((k) => `urgent.tabs.${k}`),
     ]
     for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
   })

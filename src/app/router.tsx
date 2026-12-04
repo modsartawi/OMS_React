@@ -612,6 +612,16 @@ export const router = createBrowserRouter([
         path: 'demand-planning/other-orders/manual',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/ManualOrdersPage')).default }),
       },
+      // Urgent requests (oms 1038, BackOffice 4743): the planner's list (`DemandPlanningUrgent:03`), and the store's own page
+      // (`:01`), where a store user raises a request for the stores listed for them and reads the answers.
+      {
+        path: 'demand-planning/other-orders/urgent',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/UrgentRequestsPage')).default }),
+      },
+      {
+        path: 'demand-planning/other-orders/urgent/store',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/UrgentStorePage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

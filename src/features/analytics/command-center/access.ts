@@ -14,3 +14,10 @@ export const canOpenCommandCenter = (p: Permissions): boolean => canViewAnalytic
 
 /** The grant is held but the server does not offer the command center: the page is absent (the app's not-found, `./PageFrame`). */
 export const commandCenterNotOffered = (p: Permissions): boolean => canViewAnalytics(p) && !p.extras.commandCenterOn
+
+/**
+ * The supply room's links into demand planning's own pages (oms 1045, BackOffice spec 4765): each page is behind
+ * `DemandPlanning:03`, so a figure links there only for a reader who holds it, and is plain text otherwise. Read here, not
+ * imported from `features/demand-planning` (no cross-feature imports, `.claude/rules/feature-structure.md`).
+ */
+export const canOpenDemandPlanningPages = (p: Permissions): boolean => p.has('DemandPlanning:03')

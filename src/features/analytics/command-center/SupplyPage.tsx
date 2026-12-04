@@ -15,7 +15,9 @@ import QueryState from './QueryState'
 import { CcBand } from './reach'
 import { supplyRoomQuery, supplySeriesQuery, supplyStoresQuery } from './supply-api'
 import SupplyLine from './SupplyLine'
+import { InboundSection, OwedSection, ShortagesSection, SupplyCards } from './SupplySections'
 import {
+  cardsToDraw,
   categoryName,
   isSwitchedOff,
   lineFromValue,
@@ -26,6 +28,7 @@ import {
   openOf,
   reasonRows,
   regionName,
+  sectionsOf,
   subjectName,
   withLine,
   withOpen,
@@ -42,6 +45,9 @@ import {
  * - **No colour for good or poor**: no limits are set, so every figure is drawn in ink.
  * - **A restricted reader**: the band "your N stores", no warehouse tile (a warehouse serves stores not theirs), and the
  *   chain, regions and categories over their own stores, as the server counted them.
+ *
+ * oms 1045 adds, below it, the cards the route returned (transfers, pushes, urgent), what is owed, the shortages coming
+ * and inbound (`./SupplySections`); a restricted reader gets what is owed only.
  *
  * In the command center's frame (`./PageFrame`): behind the analytics view grant, in English or Arabic (`?lang=`).
  */
@@ -81,6 +87,7 @@ function Room({ lang, t }: { lang: CcLang; t: CcT }) {
 
 function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT }) {
   const restricted = !!room.band
+  const sections = sectionsOf(room)
   return (
     <div className="flex flex-col gap-6" data-cc-supply>
       <CcBand band={room.band} lang={lang} />
@@ -106,8 +113,12 @@ function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT 
         <GroupTable by="region" levels={room.regions} lang={lang} t={t} />
         <GroupTable by="category" levels={room.categories} lang={lang} t={t} />
       </div>
-      {/* oms 1045: what is owed, the shortages coming, inbound and the three cards stand here, below the service level
-          (`room.owed`, `room.shortages`, `room.inbound`, `room.cards`; modelled in `@/core/models/command-center`). */}
+      {/* oms 1045: below the service level, the cards the route returned, what is owed, the shortages coming and inbound.
+          A restricted reader gets what is owed only (spec 4765): a warehouse has no store. */}
+      <SupplyCards cards={cardsToDraw(room)} t={t} />
+      {sections.owed && room.owed && <OwedSection owed={room.owed} t={t} />}
+      {sections.shortages && room.shortages && <ShortagesSection shortages={room.shortages} t={t} />}
+      {sections.inbound && room.inbound && <InboundSection inbound={room.inbound} t={t} />}
     </div>
   )
 }

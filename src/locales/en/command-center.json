@@ -3,7 +3,7 @@
   "subtitle": "Last night's picture of the chain: the morning brief, and the pharmacies and regions behind it.",
   "menu": {
     "commandCenter": "Command center",
-    "supply": "Supply room"
+    "supply": "Supply"
   },
   "access": {
     "checking": "Checking your access…",
@@ -260,7 +260,7 @@
     "minutes": "{{value}} min"
   },
   "supply": {
-    "title": "Supply room",
+    "title": "Supply",
     "subtitle": "Last night's service level from the warehouses to the pharmacies, by warehouse, region and category.",
     "dataAsOf": "Data as of {{date}}",
     "loading": "Loading the supply room…",
@@ -340,6 +340,125 @@
       "loading": "Loading the pharmacies…",
       "loadFailed": "The pharmacies could not be loaded.",
       "empty": "No pharmacy had an order line judged this night."
+    },
+    "owed": {
+      "title": "What is owed",
+      "note": "Asked for over the last {{days}} days ({{from}} to {{to}}), not sent and still needed. Value at retail price.",
+      "notAvailable": "What is owed is not available yet.",
+      "units": "Units owed",
+      "lines": "Order lines owed",
+      "value": "Value at retail price",
+      "expectedShare": "Units with an expected date",
+      "expectedOff": "No dates",
+      "expectedOffNote": "Expected dates are not available yet.",
+      "nothingOwed": "Nothing owed",
+      "noDate": "No date",
+      "none": "Nothing is owed.",
+      "by": {
+        "warehouse": "By warehouse",
+        "region": "By region",
+        "category": "By category"
+      },
+      "caption": {
+        "warehouse": "What is owed per supplying warehouse",
+        "region": "What is owed per region",
+        "category": "What is owed per category"
+      },
+      "head": {
+        "warehouse": "Warehouse",
+        "region": "Region",
+        "category": "Category",
+        "units": "Units",
+        "value": "Value at retail price",
+        "expectedShare": "With a date"
+      },
+      "items": {
+        "title": "The items with the most units owed",
+        "caption": "The items with the most units owed, with their earliest expected date",
+        "item": "Item",
+        "stores": "Pharmacies",
+        "expectedOn": "Expected on"
+      }
+    },
+    "shortages": {
+      "title": "Shortages coming",
+      "note": "The items each warehouse is projected to run out of in the next {{days}} days.",
+      "notAvailable": "Shortages coming are not available yet.",
+      "none": "Nothing runs out in the next {{days}} days.",
+      "count": "Items running out: {{items}}, projected from {{day}}",
+      "caption": "The items this warehouse runs out of, with the day and whether a delivery is expected",
+      "noDelivery": "No delivery expected",
+      "nextDelivery": "Delivery expected {{date}}",
+      "head": {
+        "item": "Item",
+        "runsOutOn": "Runs out on",
+        "daysAway": "Days away",
+        "delivery": "Delivery",
+        "units": "Units short",
+        "stores": "Pharmacies short"
+      }
+    },
+    "inbound": {
+      "title": "Inbound",
+      "note": "Open purchase order lines: due in the seven days from {{today}}, and late. Value at retail price.",
+      "notAvailable": "Inbound is not available yet.",
+      "none": "No open purchase order line is due or late.",
+      "caption": "Inbound per supplying warehouse: due this week and late",
+      "head": {
+        "warehouse": "Warehouse",
+        "dueLines": "Lines due this week",
+        "dueUnits": "Units due",
+        "dueValue": "Value due",
+        "lateLines": "Lines late",
+        "lateValue": "Value late"
+      },
+      "late": {
+        "title": "Late lines",
+        "caption": "Purchase order lines past their expected date, longest late first",
+        "order": "Order and line",
+        "supplier": "Supplier",
+        "item": "Item",
+        "expected": "Expected on",
+        "daysLate": "Days late",
+        "openQty": "Open quantity",
+        "value": "Value at retail price",
+        "storesOwed": "Pharmacies owed",
+        "overdue": "overdue"
+      }
+    },
+    "slipped": {
+      "title": "Suppliers whose lead time slipped",
+      "notAvailable": "Supplier lead times are not available yet.",
+      "notEnoughHistory": "Not enough history yet.",
+      "none": "No supplier's lead time slipped.",
+      "caption": "Suppliers whose lead time grew against their own earlier measure, week of {{week}}",
+      "supplier": "Supplier",
+      "warehouse": "Warehouse",
+      "earlier": "Before",
+      "now": "Now",
+      "slip": "Slipped by",
+      "receipts": "Receipts",
+      "days": "{{value}} days"
+    },
+    "card": {
+      "transfers": {
+        "title": "Transfer proposals",
+        "trips": "Trips",
+        "lines": "Lines",
+        "qty": "Units",
+        "value": "Value",
+        "heldBack": "Lines held back",
+        "heldBackValue": "Value held back"
+      },
+      "pushes": {
+        "title": "Pushes",
+        "waiting": "Waiting",
+        "measuredShare": "Sold through"
+      },
+      "urgent": {
+        "title": "Urgent requests",
+        "waitingToday": "Waiting for an answer today"
+      }
     }
   }
 }

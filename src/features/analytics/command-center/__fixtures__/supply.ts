@@ -5,7 +5,17 @@
  * one of the eight present, shares as fractions with six decimals, null when nothing was judged.
  */
 import type { AnalyticsLabel } from '@/core/models/analytics'
-import type { CcSupplyLevel, CcSupplyRoom, CcSupplySeries, CcSupplyStores } from '@/core/models/command-center'
+import type {
+  CcSupplyCard,
+  CcSupplyInbound,
+  CcSupplyLevel,
+  CcSupplyOwed,
+  CcSupplyOwedFigure,
+  CcSupplyRoom,
+  CcSupplySeries,
+  CcSupplyShortages,
+  CcSupplyStores,
+} from '@/core/models/command-center'
 
 const REASONS = {
   Blocked: 0,
@@ -126,4 +136,136 @@ export function storesFixture(): CcSupplyStores {
     band: null,
     stores: [level('P166', 40, 2, 34, 3), level('P412', 25, 0, 25, 0)],
   }
+}
+
+// ── oms 1045: the sections below service level (BackOffice 4768, 4769, 4770) ──────────────────────────────────────
+
+const owedFigure = (key: string, lines: number, units: number, value: number, expectedUnits: number): CcSupplyOwedFigure => ({
+  key,
+  lines,
+  units,
+  value,
+  expectedLines: Math.round(lines / 2),
+  expectedUnits,
+  expectedShare: units > 0 ? Math.round((expectedUnits / units) * 1e6) / 1e6 : null,
+})
+
+/** What is owed over 14 days (`CommandCenterSupplyOwed`), valued at retail; head office sees warehouses too. */
+export function owedFixture(): CcSupplyOwed {
+  return {
+    available: true,
+    needsSwitch: '',
+    from: '2026-11-21',
+    to: '2026-12-04',
+    days: 14,
+    valueBasis: 'retail',
+    expectedAvailable: true,
+    expectedNeedsSwitch: '',
+    total: owedFigure('all', 320, 4200, 186500.5, 1680),
+    warehouses: [owedFigure('DR01', 200, 2600, 120000, 1300), owedFigure('DR02', 120, 1600, 66500.5, 380)],
+    regions: [owedFigure('Center', 180, 2400, 101000, 1000), owedFigure('(none)', 4, 40, 900, 0)],
+    categories: [owedFigure('Skin care', 90, 1100, 52000, 500)],
+    items: [
+      { item: '100234', description: 'Panadol Extra 24 tabs', lines: 40, stores: 31, units: 520, value: 9100, expectedOn: '2026-12-09', expectedLines: 20 },
+      { item: '100877', description: 'Bepanthen cream 30g', lines: 22, stores: 18, units: 300, value: 7350, expectedOn: '', expectedLines: 0 },
+    ],
+  }
+}
+
+/** Shortages coming in 14 days (`CommandCenterSupplyShortages`). */
+export function shortagesFixture(): CcSupplyShortages {
+  return {
+    available: true,
+    needsSwitch: '',
+    days: 14,
+    warehouses: [
+      {
+        warehouse: 'DR01',
+        day: '2026-12-04',
+        status: 'Done',
+        count: 2,
+        items: [
+          {
+            storageLocation: '0001',
+            item: '100234',
+            itemName: 'Panadol Extra 24 tabs',
+            runsOutOn: '2026-12-08',
+            daysAway: 4,
+            noDeliveryExpected: true,
+            nextDeliveryOn: '',
+            daysWithoutStock: 10,
+            unitsAffected: 640,
+            stores: [{ store: 'P166', qty: 40, firstDay: '2026-12-08' }],
+          },
+          {
+            storageLocation: '0002',
+            item: '100877',
+            itemName: 'Bepanthen cream 30g',
+            runsOutOn: '2026-12-12',
+            daysAway: 8,
+            noDeliveryExpected: false,
+            nextDeliveryOn: '2026-12-15',
+            daysWithoutStock: 3,
+            unitsAffected: 90,
+            stores: [],
+          },
+        ],
+      },
+    ],
+  }
+}
+
+/** Inbound (`CommandCenterSupplyInbound`): two warehouses, one late line, one supplier slipped. */
+export function inboundFixture(): CcSupplyInbound {
+  return {
+    available: true,
+    needsSwitch: '',
+    valueBasis: 'retail',
+    night: '2026-12-04',
+    today: '2026-12-05',
+    warehouses: [
+      { warehouse: 'DR01', dueLines: 42, dueUnits: 8800, dueValue: 310000, lateLines: 3, lateValue: 12500 },
+      { warehouse: 'DR02', dueLines: 18, dueUnits: 2400, dueValue: 95000, lateLines: 0, lateValue: 0 },
+    ],
+    late: [
+      {
+        warehouse: 'DR01',
+        document: '4500012345',
+        line: '00010',
+        supplier: 'S1001',
+        supplierName: 'Gulf Pharma Supplies',
+        item: '100234',
+        itemName: 'Panadol Extra 24 tabs',
+        openQty: 600,
+        expected: '2026-11-28',
+        daysLate: 7,
+        value: 10500,
+        overdue: true,
+        storesOwed: 12,
+      },
+    ],
+    slipped: {
+      available: true,
+      needsSwitch: '',
+      enoughHistory: true,
+      week: '2026-11-29',
+      suppliers: [
+        { supplier: 'S1001', supplierName: 'Gulf Pharma Supplies', warehouse: 'DR01', medianDays: 9, p80Days: 14, receipts: 22, earlierMedianDays: 6, earlierWeek: '2026-09-06', slipDays: 3 },
+      ],
+    },
+  }
+}
+
+/** The three cards as 4770 sends them (`cards: [{key, figures}]`), in order. */
+export function cardsFixture(): CcSupplyCard[] {
+  return [
+    { key: 'transfers', figures: { heldBack: 4, heldBackValue: 1200, lines: 85, qty: 940, trips: 6, value: 22500 } },
+    { key: 'pushes', figures: { measuredShare: 0.62, waiting: 3 } },
+    { key: 'urgent', figures: { waitingToday: 5 } },
+  ]
+}
+
+/** Head office's room with every 1045 section and card. */
+export function fullRoomFixture(): CcSupplyRoom {
+  return { ...roomFixture(), owed: owedFixture(), shortages: shortagesFixture(), inbound: inboundFixture(), cards: cardsFixture() }
 }

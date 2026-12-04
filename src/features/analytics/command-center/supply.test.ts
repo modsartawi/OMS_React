@@ -213,7 +213,7 @@ describe('the supply room', () => {
     expect(html).toContain(ar.supply.reason.NoStockAnywhere)
     expect(html).toContain('<bdi>الوسطى</bdi>')
     expect(html).toContain(`<bdi>${ar.supply.noRegion}</bdi>`)
-    expect(html).not.toContain(en.supply.title)
+    expect(html).not.toContain(`>${en.supply.title}<`)
     expect(html).not.toContain('No stock anywhere')
     expect(draw()).toMatch(/^<div dir="ltr" lang="en"/)
   })

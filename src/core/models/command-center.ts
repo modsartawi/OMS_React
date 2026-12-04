@@ -636,6 +636,17 @@ export interface CcSupplyLevel {
   last28Days?: CcSupplyLevel | null
 }
 
+/** The cards the room may carry, in the order the server sends and the page draws them (`CommandCenterSupplyCardKeys`). */
+export const CC_SUPPLY_CARDS = ['transfers', 'pushes', 'urgent'] as const
+export type CcSupplyCardKey = (typeof CC_SUPPLY_CARDS)[number]
+
+/** Each card's figures by name, in the order drawn (`CommandCenterSupplyCardKeys`' summaries). */
+export const CC_SUPPLY_CARD_FIGURES: Record<CcSupplyCardKey, readonly string[]> = {
+  transfers: ['trips', 'lines', 'qty', 'value', 'heldBack', 'heldBackValue'],
+  pushes: ['waiting', 'measuredShare'],
+  urgent: ['waitingToday'],
+}
+
 /** An optional card of the room (ticket 4770; drawn by 1045): `transfers`, `pushes`, `urgent`, figures by name. */
 export interface CcSupplyCard {
   key: string
@@ -675,7 +686,7 @@ export interface CcSupplyOwed {
   valueBasis: string
   expectedAvailable: boolean
   expectedNeedsSwitch: string
-  total: CcSupplyOwedFigure | null
+  total: CcSupplyOwedFigure
   warehouses: CcSupplyOwedFigure[]
   regions: CcSupplyOwedFigure[]
   categories: CcSupplyOwedFigure[]
@@ -739,7 +750,7 @@ export interface CcSupplyInbound {
       medianDays: number
       p80Days: number
       receipts: number
-      earlierMedianDays: number | null
+      earlierMedianDays: number
       earlierWeek: string
       slipDays: number
     }[]

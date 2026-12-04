@@ -4,10 +4,13 @@
  */
 import { ApiError, apiErrorCode } from '@/core/api'
 import {
+  CC_SUPPLY_CARD_FIGURES,
+  CC_SUPPLY_CARDS,
   CC_SUPPLY_NO_CATEGORY,
   CC_SUPPLY_NO_REGION,
   CC_SUPPLY_REASONS,
   type CcSupplyBy,
+  type CcSupplyCardKey,
   type CcSupplyLevel,
   type CcSupplyReason,
   type CcSupplyRoom,
@@ -161,4 +164,64 @@ export function withOpen(params: URLSearchParams, row: { by: CcSupplyStoresBy; k
     next.set(OPEN_KEY, row.key)
   }
   return next
+}
+
+// ── oms 1045: what is owed, shortages coming, inbound and the cards ─────────────────────────────────────────────────
+
+/**
+ * Demand planning's own pages a figure links to (paths only: no import from `features/demand-planning`, feature-structure).
+ * The warehouse rides along as `?warehouse=`, the item's projection as `?warehouse=&item=&location=`, as those pages read them.
+ */
+export const DP_PAGES = {
+  unmet: '/demand-planning/unmet',
+  shortages: '/demand-planning/shortages',
+  inbound: '/demand-planning/inbound',
+  suppliers: '/demand-planning/suppliers',
+  projection: '/demand-planning/projection',
+} as const
+
+export type DpPage = keyof typeof DP_PAGES
+
+/** A demand-planning page's address, its query pairs kept in the order given and the empty ones dropped. */
+export function dpHref(page: DpPage, query: Record<string, string> = {}): string {
+  const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== ''))
+  const search = q.toString()
+  return search ? `${DP_PAGES[page]}?${search}` : DP_PAGES[page]
+}
+
+/** One card as drawn: its key and its known figures in order. A figure the server did not send is not drawn. */
+export interface SupplyCardView {
+  key: CcSupplyCardKey
+  figures: { name: string; value: number }[]
+}
+
+/**
+ * The cards to draw: only those the route returned, in the page's order; a card key the page does not know is left out,
+ * and so is a card with none of its known figures. A restricted reader gets none (spec 4765: owed only).
+ */
+export function cardsToDraw(room: Pick<CcSupplyRoom, 'cards' | 'band'>): SupplyCardView[] {
+  if (room.band) return []
+  const byKey = new Map((room.cards ?? []).map((c) => [c.key, c]))
+  return CC_SUPPLY_CARDS.flatMap((key) => {
+    const card = byKey.get(key)
+    if (!card) return []
+    const figures = CC_SUPPLY_CARD_FIGURES[key]
+      .filter((name) => typeof card.figures?.[name] === 'number')
+      .map((name) => ({ name, value: card.figures[name] }))
+    return figures.length > 0 ? [{ key, figures }] : []
+  })
+}
+
+/** How a card figure is written: money, a share, or a count. */
+export const cardFigureKind = (name: string): 'money' | 'share' | 'count' =>
+  name === 'value' || name === 'heldBackValue' ? 'money' : name === 'measuredShare' ? 'share' : 'count'
+
+/** The sections a reader gets beyond service level: a restricted reader gets what is owed only (spec 4765). */
+export function sectionsOf(room: CcSupplyRoom): { owed: boolean; shortages: boolean; inbound: boolean } {
+  const restricted = !!room.band
+  return {
+    owed: !!room.owed,
+    shortages: !restricted && !!room.shortages,
+    inbound: !restricted && !!room.inbound,
+  }
 }

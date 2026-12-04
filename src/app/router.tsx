@@ -11,6 +11,7 @@ import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
 import { posRoute } from './pos-routes'
+import { TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
 // routes are chromeless and have no palette.
@@ -605,6 +606,13 @@ export const router = createBrowserRouter([
       {
         path: 'demand-planning/projection',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProjectionPage')).default }),
+      },
+      // Transfer proposals (oms 1039, BackOffice spec 4717; routes 4749, 4750, 4752): the night's trips from store to store,
+      // approved or refused, and followed to the receipt. Behind `DemandPlanningTransfers:01`. The path is oms 1040's
+      // `TRANSFER_PROPOSALS_PATH` (the unmet-demand and command-center links open it), read with `?day=&store=&region=&trip=`.
+      {
+        path: TRANSFER_PROPOSALS_PATH.slice(1),
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProposalsPage')).default }),
       },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.

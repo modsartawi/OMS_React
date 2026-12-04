@@ -63,3 +63,89 @@ export interface TransferDay {
   nightError: string
   stores: TransferStore[]
 }
+
+/**
+ * `DpTransferTrip.State` (BackOffice 4749, 4750): the night's `proposed` | `belowminimum`, a person's `approved` | `refused`,
+ * the send's `sent` | `sendfailed`, then DRS's `waiting` | `storerefused` | `expired` | `confirmed` | `issued` | `received`.
+ */
+export const TRIP_STATES = [
+  "proposed",
+  "belowminimum",
+  "approved",
+  "refused",
+  "sent",
+  "sendfailed",
+  "waiting",
+  "storerefused",
+  "expired",
+  "confirmed",
+  "issued",
+  "received",
+] as const;
+
+/** A trip's line (4749 `DpTransferLine` + 4750's DRS quantities; 0 until the state reaches them). */
+export interface TransferTripLine extends TransferLine {
+  drsLine?: number;
+  confirmedQty?: number;
+  issuedQty?: number;
+  receivedQty?: number;
+}
+
+/** One trip: the proposals of one giver to one receiver on a day (BackOffice 4749 `DpTransferTripView`, + 4750). */
+export interface TransferTrip {
+  tripId: string;
+  /** 1 = the day's most valuable trip of its case. */
+  rank: number;
+  case: string;
+  giver: string;
+  giverCity: string;
+  receiver: string;
+  receiverCity: string;
+  region: string;
+  /** `city` | `region`. */
+  pairedBy: string;
+  rows: number;
+  qty: number;
+  value: number;
+  tripCost: number;
+  /** What the trip had to reach: the greater of the region's minimum and its trip cost. */
+  minValue: number;
+  isBelowMinimum: boolean;
+  hasCostMissing: boolean;
+  /** One of `TRIP_STATES`. */
+  state: string;
+  /** The server's approve/refuse gate (state `proposed`, not below the minimum). */
+  canApprove: boolean;
+  decidedBy?: string;
+  decidedAt?: string | null;
+  decisionReason?: string;
+  sentAt?: string | null;
+  draftId?: number | null;
+  drsState?: string;
+  drsStateTime?: string | null;
+  sapDocument?: string;
+  receiptDocument?: string;
+  storeRefusalReason?: string;
+  sendError?: string;
+  sendAttempts?: number;
+  sendLastError?: string;
+  pollError?: string;
+  polledAt?: string | null;
+  lines: TransferTripLine[];
+}
+
+/** `GET DemandPlanning/Transfers/Trips?day=&store=&region=&case=` (BackOffice 4749 / 4752 `DpTransferTripDayView`). */
+export interface TransferTripDay {
+  day: string;
+  store: string;
+  region: string;
+  /** The case asked for; '' = every case. */
+  case?: string;
+  nightStatus: string;
+  nightError: string;
+  count: number;
+  /** The trips worth their minimum, in any state, and their value. */
+  proposed: number;
+  value: number;
+  trips: TransferTrip[];
+}

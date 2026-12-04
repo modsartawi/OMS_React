@@ -29,6 +29,8 @@ import { SIMULATOR_PATH } from '@/core/sourcing-advisor/simulator-path'
 import { canOpenStockHealth } from '@/features/stock/stock-health/access'
 import { canOpenStockConsole } from '@/features/stock/stock-console/access'
 import { canOpenDemandPlanning } from '@/features/demand-planning/runs/access'
+import { canViewTransfers } from '@/core/demand-planning-transfers'
+import { TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
 import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
@@ -576,6 +578,23 @@ export const MENU: ShellMenuItem[] = [
         routerLink: '/demand-planning/shortages',
         activePrefix: ['/demand-planning/shortages', '/demand-planning/projection'],
         requires: canOpenDemandPlanning,
+      },
+    ],
+  },
+  {
+    // Transfers (oms 1039, BackOffice spec 4717): a new group after Demand planning, under the same `/demand-planning/*`
+    // prefix and folder. Its own grant, `DemandPlanningTransfers:01` (role DEMAND_PLANNING_TRANSFERS_VIEWER), not
+    // demand planning's `DemandPlanning:03`.
+    labelKey: 'demand-planning-runs:menu.transfers',
+    icon: ArrowLeftRight,
+    items: [
+      {
+        // Proposals (oms 1039, BackOffice 4749 / 4750 / 4752): the night's trips by case, approved or refused, followed to the receipt.
+        labelKey: 'demand-planning-runs:menu.proposals',
+        icon: ArrowLeftRight,
+        routerLink: TRANSFER_PROPOSALS_PATH,
+        activePrefix: TRANSFER_PROPOSALS_PATH,
+        requires: canViewTransfers,
       },
     ],
   },

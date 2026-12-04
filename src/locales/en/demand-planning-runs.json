@@ -6,7 +6,9 @@
     "comparison": "Comparison",
     "suppliers": "Supplier lead times",
     "inbound": "Inbound",
-    "shortages": "Shortages"
+    "shortages": "Shortages",
+    "transfers": "Transfers",
+    "proposals": "Proposals"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -535,6 +537,136 @@
     "sameCity": "same city",
     "sameRegion": "same region",
     "failed": "The stores that can give these lines could not be read."
+  },
+  "proposals": {
+    "title": "Transfer proposals",
+    "subtitle": "A store's need met from another store's excess, when the warehouse cannot send it in time. A person approves every trip.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to the transfer proposals",
+      "deniedHint": "Ask for the role DEMAND_PLANNING_TRANSFERS_VIEWER.",
+      "unreachableTitle": "Your access could not be checked",
+      "unreachableHint": "Try again in a moment."
+    },
+    "off": "Store transfers are switched off on this server.",
+    "day": "Day",
+    "store": "Store",
+    "allStores": "Every store",
+    "region": "Region",
+    "allRegions": "Every region",
+    "night": "Transfer night: {{status}}",
+    "nightStatus": {
+      "none": "not started",
+      "waiting": "waiting",
+      "running": "running",
+      "done": "done",
+      "failed": "failed"
+    },
+    "tabsAria": "Proposals by case",
+    "tab": {
+      "shortage": "Shortage · {{lines}} lines in {{trips}} trips",
+      "deadstock": "Dead stock · {{lines}} lines in {{trips}} trips",
+      "deadstockOff": "Dead stock · switched off",
+      "approved": "Approved · {{trips}} trips",
+      "measured": "Measured after 8 weeks"
+    },
+    "deadstockOff": "Dead-stock proposals are switched off on this server.",
+    "measuredSoon": "Not yet available: the share of each transfer the receiving store sold within eight weeks comes with a later release.",
+    "loading": "Reading the trips…",
+    "empty": {
+      "shortage": "No shortage trips this day.",
+      "deadstock": "No dead-stock trips this day. None are made while the dead-stock switch is off.",
+      "approved": "No approved trips this day."
+    },
+    "failedTitle": "The trips could not be read",
+    "failed": "Try again in a moment.",
+    "card": {
+      "title": "Store <g>{{giver}}</g> gives to store <r>{{receiver}}</r>",
+      "sameCity": "same city",
+      "sameRegion": "same region",
+      "figures": "<n>{{items}}</n> items · value at cost <v>{{value}}</v> · trip cost <c>{{cost}}</c> · rank <k>{{rank}}</k>",
+      "approve": "Approve the trip",
+      "refuse": "Refuse",
+      "below": "Below the minimum for a trip (<v>{{min}}</v>): shown for information, it cannot be approved.",
+      "costMissing": "Some items have no cost price, so the trip's value is short of what it moves.",
+      "approvedBy": "Approved by <w>{{who}}</w> at <a>{{at}}</a>",
+      "refusedBy": "Refused by <w>{{who}}</w> at <a>{{at}}</a>",
+      "sent": "sent to DRS at <a>{{at}}</a> (draft <d>{{draft}}</d>)",
+      "sap": "SAP document <d>{{doc}}</d>",
+      "receipt": "receipt <d>{{doc}}</d>",
+      "pollError": "DRS could not be read:",
+      "cities": "<g>{{from}}</g> to <r>{{to}}</r>"
+    },
+    "state": {
+      "proposed": "Proposed",
+      "belowminimum": "Below the minimum",
+      "approved": "Approved, being sent to the store",
+      "refused": "Refused",
+      "sent": "Sent to the store",
+      "sendfailed": "Not sent",
+      "waiting": "Waiting for the store",
+      "storerefused": "Refused by the store",
+      "expired": "Expired at the store",
+      "confirmed": "Confirmed by the store",
+      "issued": "Issued by the giving store",
+      "received": "Received",
+      "unknown": "Unknown state"
+    },
+    "reason": {
+      "refused": "Reason:",
+      "sendfailed": "Why:",
+      "storerefused": "The store's reason:",
+      "approved": "The last try failed:"
+    },
+    "col": {
+      "item": "Item",
+      "needs": "<s>{{store}}</s> needs",
+      "warehouse": "From the warehouse",
+      "runsOut": "store runs out <d>{{date}}</d>",
+      "holds": "<s>{{store}}</s> holds",
+      "days": "(<d>{{days}}</d> days)",
+      "sellsNone": "(sells none)",
+      "keeps": "<s>{{store}}</s> keeps",
+      "move": "Move",
+      "confirmed": "Confirmed",
+      "lowered": "The store confirmed less than proposed",
+      "issued": "Issued",
+      "received": "Received"
+    },
+    "decide": {
+      "approved": "The trip from {{giver}} to {{receiver}} is approved. It goes to the giving store in DRS.",
+      "refused": "Trip refused.",
+      "decided": "Someone else decided trip {{trip}} first. It is shown as it stands now.",
+      "notApprovable": "Trip {{trip}} is below its minimum and cannot be approved. It is shown as it stands now.",
+      "notFound": "Trip {{trip}} is no longer there. The list is read again.",
+      "off": "Approving and refusing trips is switched off on this server.",
+      "failed": "The decision could not be saved. Try again."
+    },
+    "refuse": {
+      "title": "Refuse the trip from {{giver}} to {{receiver}}",
+      "reason": "Reason",
+      "hint": "Required, at most {{max}} characters. The night will not propose this trip again today.",
+      "required": "Write the reason.",
+      "tooLong": "At most {{max}} characters.",
+      "cancel": "Cancel",
+      "confirm": "Refuse the trip"
+    },
+    "onApproval": {
+      "title": "What happens on approval",
+      "one": "A proposed transfer appears in DRS for the giving store, with the pick list.",
+      "two": "The giving store confirms it, perhaps for less, and issues it. SAP gets the usual store-to-store order.",
+      "three": "The receiving store receives it in DRS, as it does today.",
+      "four": "The store can refuse it, and it expires if nobody acts. This card follows each step."
+    },
+    "rules": {
+      "title": "The rules",
+      "keeps": "The giving store keeps its own cover plus a margin.",
+      "cover": "The receiving store is never lifted above its own cover.",
+      "pairs": "Stores are paired in the same city first, then in the same region.",
+      "minimum": "A trip must be worth more than its trip cost and the region's minimum; a trip below it is shown for information only.",
+      "excluded": "Excluded material groups are left out.",
+      "deadstock": "Shortages are served first; dead stock is moved only to a store that sells the item."
+    }
   },
   "orderTransfers": {
     "col": "From another store",

@@ -87,6 +87,24 @@
     "auditTitle": "Audit timeline",
     "auditPending": "The till's audit events will be shown here, in time order."
   },
+  "connected": {
+    "none": "Nothing else is connected to this transaction.",
+    "unavailable": "could not be read",
+    "askNphies": "Ask for Nphies access to open the undispense of {{authId}}",
+    "kind": {
+      "original": "Original sale",
+      "return": "Return",
+      "exchange": "Exchange leg",
+      "delivery": "Delivery",
+      "order": "Order",
+      "shadow": "Shadow RetailTrx",
+      "sap": "SAP IDoc",
+      "billing": "Billing document",
+      "shift": "Shift",
+      "insurance": "Insurance",
+      "nphies": "Nphies undispense"
+    }
+  },
   "tabs": {
     "label": "Transaction tabs",
     "refresh": "Refresh",

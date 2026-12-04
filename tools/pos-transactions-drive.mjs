@@ -12,12 +12,20 @@
 //   3. a row opens the console (layout B): the header card, the timeline pinned at 1440, folded into an Audit tab at 1024;
 //      the Lines, Conditions and Tenders tabs open by ?tab=, every line's conditions add up, the lines grid has no
 //      sideways scroll; Back returns to the same search; no page errors.
+// 1015 (door 4699, stubbed the same way):
+//   GET PosTransactionConsole/{id}          → … + connected[] (sale B's SAP answered `unavailable`)
+//   GET PosTransactionConsole/ByDelivery    → the transactions that billed the delivery
+//   GET SdDocumentWeb/Delivery/8007012345   → a captured delivery (`.issues/assets/078-document-payloads`), renumbered
+//   4. the connected rail on sale B: one card per document, each kind's route, the unreadable SAP greyed with no link, no
+//      sideways overflow; insured sale C's Nphies card is a tooltip without `Nphies:03`, a link with it;
+//   5. B's delivery card opens the delivery page, whose header carries B's Invoice link back to the console; without
+//      `PosTransactionConsole:03` the delivery page neither asks nor shows it.
 // It saves a screenshot of each state to `tools/.pos-transactions-shots/`.
 //
 //   1. run the app:  npx vite --port 5216 --strictPort
 //   2. DRIVE_PORT=5216 node tools/pos-transactions-drive.mjs
 import { createRequire } from 'node:module'
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -32,7 +40,13 @@ mkdirSync(SHOTS, { recursive: true })
 
 const out = join(mkdtempSync(join(tmpdir(), 'pos-trx-drive-')), 'door.mjs')
 execFileSync(process.execPath, ['node_modules/rolldown/bin/cli.mjs', 'src/features/pos/transactions/__fixtures__/door.ts', '--format', 'esm', '--file', out], { stdio: 'inherit' })
-const { TRANSACTIONS, consoleAnswer, fixture, searchAnswer } = await import(pathToFileURL(out).href)
+const { TRANSACTIONS, byDeliveryAnswer, consoleAnswer, fixture, searchAnswer } = await import(pathToFileURL(out).href)
+const B = fixture('B')
+const C = fixture('C')
+/** Sale B is served with its SAP source unreadable (4699: `state: "unavailable"`, never a failed console). */
+const UNAVAILABLE = { [B.header.transactionId]: ['sap'] }
+const DELIVERY_NO = B.order.deliveryNo
+const DELIVERY = { ...JSON.parse(readFileSync('.issues/assets/078-document-payloads/8000000253-delivery.json', 'utf8')).data, documentNo: DELIVERY_NO }
 
 const results = []
 const check = (name, pass, detail = '') => {
@@ -62,10 +76,12 @@ async function open(dir, keys, width) {
     if (p === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: 'P001' }))
     if (p === 'Auth/Permissions') return route.fulfill(permissions(['DocumentList:03', ...keys]))
     if (p === 'PosTransactionConsole') return route.fulfill(envelope(searchAnswer(MOBILE_ROWS, ['mobile'], url.searchParams.get('q') === '0551234567')))
+    if (p === 'PosTransactionConsole/ByDelivery') return route.fulfill(envelope(byDeliveryAnswer(url.searchParams.get('deliveryNo'))))
     if (p.startsWith('PosTransactionConsole/')) {
       const t = TRANSACTIONS.find((x) => x.header.transactionId === p.slice('PosTransactionConsole/'.length))
-      return t ? route.fulfill(envelope(consoleAnswer(t))) : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ statusCode: 404, success: false, message: 'No such transaction.', errors: [] }) })
+      return t ? route.fulfill(envelope(consoleAnswer(t, UNAVAILABLE[t.header.transactionId] ?? []))) : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ statusCode: 404, success: false, message: 'No such transaction.', errors: [] }) })
     }
+    if (/^SdDocumentWeb\/(Document|Delivery)\/\d+$/.test(p)) return route.fulfill(envelope(p.endsWith('/' + DELIVERY_NO) ? DELIVERY : null))
     return route.fulfill(envelope([]))
   })
   return { context, page, errors, calls }
@@ -91,7 +107,7 @@ for (const dir of ['ltr', 'rtl']) {
   }
 
   for (const width of [1440, 1024]) {
-    const { context, page, errors, calls } = await open(dir, ['PosTransactionConsole:03'], width)
+    const { context, page, errors, calls } = await open(dir, ['PosTransactionConsole:03', 'DocumentDetails:03'], width)
     await page.goto(`${BASE}/pos/transactions`)
     await page.locator('[data-testid="pos-trx-prompt"]').waitFor({ timeout: 10000 })
     // The rail collapses to icons on a narrow screen, so the leaf is read where it is drawn as a link.
@@ -162,8 +178,81 @@ for (const dir of ['ltr', 'rtl']) {
     await page.locator('[data-testid="pos-trx-grid"] .ag-row').first().waitFor({ timeout: 10000 })
     const back = new URL(page.url())
     check(`${dir}@${width} 3 Back returns to the same search`, back.pathname === '/pos/transactions' && back.searchParams.get('q') === '0551234567', back.search)
+
+    // 4. the connected rail (1015) on sale B
+    await page.goto(`${BASE}/pos/transactions/${B.header.transactionId}`)
+    await page.locator('[data-pos-connected="rail"]').waitFor({ timeout: 10000 })
+    const served = consoleAnswer(B, ['sap']).connected
+    check(`${dir}@${width} 4 one card per connected document`, (await page.locator('[data-connected-kind]').count()) === served.length, `${served.length}`)
+    const hrefOf = async (kind) => page.locator(`[data-connected-kind="${kind}"] a`).first().getAttribute('href')
+    check(`${dir}@${width} 4 the returns open inside the console`, (await hrefOf('return')) === `/pos/transactions/${fixture('D').header.transactionId}`)
+    check(`${dir}@${width} 4 the delivery and the order open their OMS pages`, (await hrefOf('delivery')) === `/oms/delivery/${DELIVERY_NO}` && (await hrefOf('order')) === `/oms/document/${B.order.orderNo}`)
+    check(`${dir}@${width} 4 the shadow trx opens Retail Invoice`, (await hrefOf('shadow')) === `/reports/invoice?store=P001&trx=${B.header.receiptNumber}`)
+    const sap = page.locator('[data-connected-kind="sap"]')
+    check(
+      `${dir}@${width} 4 the unreadable SAP is greyed, says so, and links nowhere`,
+      (await sap.getAttribute('data-unavailable')) === 'yes' && (await sap.locator('a').count()) === 0 && (dir === 'rtl' || (await sap.innerText()).includes('could not be read')),
+    )
+    check(`${dir}@${width} 4 the shift has no link`, (await page.locator('[data-connected-kind="shift"] a').count()) === 0)
+    const overflow = await page.evaluate(() => {
+      const rail = document.querySelector('[data-pos-connected]')
+      const box = rail.getBoundingClientRect()
+      return [...rail.querySelectorAll('[data-connected-kind]')]
+        .filter((c) => {
+          const r = c.getBoundingClientRect()
+          const out = (el) => {
+            const b = el.getBoundingClientRect()
+            return b.left < r.left - 1 || b.right > r.right + 1
+          }
+          // the card itself, and its kind word and state badge, each whole inside it
+          return c.scrollWidth > c.clientWidth + 1 || r.left < box.left - 1 || r.right > box.right + 1 || [...c.querySelectorAll('[data-connected-state] > span, [data-connected-word]')].some(out)
+        })
+        .map((c) => c.getAttribute('data-connected-kind'))
+    })
+    check(`${dir}@${width} 4 no card runs out of the rail`, overflow.length === 0, JSON.stringify(overflow))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-rail-B.png`, fullPage: true })
+
+    await page.goto(`${BASE}/pos/transactions/${C.header.transactionId}`)
+    await page.locator('[data-connected-kind="nphies"]').waitFor({ timeout: 10000 })
+    const hint = await page.locator('[data-connected-kind="nphies"] [data-testid="pos-connected-hint"]').getAttribute('title')
+    check(`${dir}@${width} 4 Nphies without the grant: a tooltip naming the authorization, no link`, (hint ?? '').includes('230045871') && (await page.locator('[data-connected-kind="nphies"] a').count()) === 0, hint)
+    check(`${dir}@${width} 4 insurance opens the insurance invoices`, (await hrefOf('insurance')) === '/insurance/invoices?q=230045871')
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-rail-C.png`, fullPage: true })
+
+    // 5. from B's delivery card to the delivery page, and back by its Invoice link
+    await page.goto(`${BASE}/pos/transactions/${B.header.transactionId}`)
+    await page.locator('[data-connected-kind="delivery"] a').click()
+    await page.locator('[data-pos-invoice]').first().waitFor({ timeout: 20000 })
+    check(`${dir}@${width} 5 the delivery page opened`, new URL(page.url()).pathname === `/oms/delivery/${DELIVERY_NO}`)
+    const inv = page.locator('[data-pos-invoice]')
+    check(
+      `${dir}@${width} 5 the delivery shows Invoice, to the transaction that billed it`,
+      (await inv.count()) === 1 && (await inv.getAttribute('href')) === `/pos/transactions/${B.header.transactionId}` && (dir === 'rtl' || (await inv.innerText()).includes('Invoice')),
+    )
+    check(`${dir}@${width} 5 the door was asked by delivery number`, calls.some((c) => c.p === 'PosTransactionConsole/ByDelivery' && c.q.get('deliveryNo') === DELIVERY_NO))
+    await page.screenshot({ path: `${SHOTS}/${dir}-${width}-delivery-invoice.png` })
+    await inv.click()
+    await page.locator('[data-pos-header]').waitFor({ timeout: 10000 })
+    check(`${dir}@${width} 5 Invoice opens the console on B`, (await page.locator('[data-pos-header]').innerText()).includes(B.header.receiptNumber))
+
     check(`${dir}@${width} no page errors`, errors.length === 0, errors.join(' | '))
     await context.close()
+  }
+
+  {
+    // 4/5 by grant: Nphies:03 opens the undispense page; without PosTransactionConsole:03 the delivery page shows no Invoice.
+    const withNphies = await open(dir, ['PosTransactionConsole:03', 'DocumentDetails:03', 'Nphies:03'], 1440)
+    await withNphies.page.goto(`${BASE}/pos/transactions/${C.header.transactionId}`)
+    await withNphies.page.locator('[data-connected-kind="nphies"] a').waitFor({ timeout: 10000 })
+    check(`${dir} 4 Nphies with the grant: the undispense page`, (await withNphies.page.locator('[data-connected-kind="nphies"] a').getAttribute('href')) === '/nphies/undispense?authId=230045871')
+    await withNphies.context.close()
+
+    const noConsole = await open(dir, ['DocumentDetails:03'], 1440)
+    await noConsole.page.goto(`${BASE}/oms/delivery/${DELIVERY_NO}`)
+    await noConsole.page.locator('[data-now-step]').waitFor({ timeout: 20000 })
+    await noConsole.page.waitForTimeout(500)
+    check(`${dir} 5 without PosTransactionConsole:03: no Invoice, no ByDelivery call`, (await noConsole.page.locator('[data-pos-invoice]').count()) === 0 && !noConsole.calls.some((c) => c.p === 'PosTransactionConsole/ByDelivery'))
+    await noConsole.context.close()
   }
 }
 

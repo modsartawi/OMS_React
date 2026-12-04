@@ -11,8 +11,9 @@
  * Every search and every open is AUDITED by the server before it answers (spec 4695 §Audit), so the screen asks only on
  * a person's action: Search, a row opened, Refresh.
  *
- * 1014 adds `raw(transactionId)` (`GET PosTransactionConsole/{transactionId}/Raw`, `:06`) here; 1015 adds
- * `byDelivery(deliveryNo)` (`GET PosTransactionConsole/ByDelivery?deliveryNo=`) for the delivery page's back-link.
+ * 1014 adds `raw(transactionId)` (`GET PosTransactionConsole/{transactionId}/Raw`, `:06`) here. The delivery page's
+ * back-link (`GET PosTransactionConsole/ByDelivery?deliveryNo=`, 1015) lives in `@/core/pos-transactions/by-delivery`:
+ * another feature draws it.
  */
 import { api } from '@/core/api'
 import type { SearchQuery } from './filter'

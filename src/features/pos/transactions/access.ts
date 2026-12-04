@@ -7,9 +7,11 @@
  * 🚩 Fails closed: a pending, failed or malformed answer grants nothing. The gate hides; the door still refuses.
  */
 import type { Permissions } from '@/core/permissions'
+import { canViewPosTransactions } from '@/core/pos-transactions/access'
 
-/** `PosTransactionConsole:03` (View): the search, the console and the menu leaf. */
-export const canViewPosTransactions = (p: Permissions): boolean => p.has('PosTransactionConsole:03')
+/** `PosTransactionConsole:03` (View): the search, the console and the menu leaf. In `core/` since 1015: the OMS delivery
+ *  page's Invoice link reads it too. */
+export { canViewPosTransactions }
 
 /**
  * `PosTransactionConsole:06` (Raw): the Raw tab (ticket 1014). Read only beside the view key — the tab lives inside the

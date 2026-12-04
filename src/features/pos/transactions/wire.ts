@@ -11,6 +11,7 @@
  * The codes arrive as strings (the server's `const string`s, not enums): `kind`, `state`, `origin`, `returned`,
  * `matchedAs`. A code outside the lists below is kept raw and shown raw (`./words`).
  */
+import { readConnected, type ConnectedDocument } from './connected'
 
 /** `matchedAs`: the keys the server matched the box against (spec 4695 §Search). */
 export const MATCHED_AS = ['transactionId', 'mobile', 'receipt', 'zatca', 'delivery', 'order'] as const
@@ -183,6 +184,8 @@ export interface ConsoleAnswer {
   /** Every condition, line 0 (the header) included. */
   conditions: ConsoleCondition[]
   tenders: ConsoleTender[]
+  /** The connected documents (1015, door 4699); null while the door serves none. */
+  connected: ConnectedDocument[] | null
 }
 
 type Obj = Record<string, unknown>
@@ -356,5 +359,5 @@ function readHeader(v: unknown): ConsoleHeader {
 
 export function readConsole(v: unknown): ConsoleAnswer {
   const o = obj(v)
-  return { header: readHeader(o.header), lines: list(o.lines, readLine), conditions: list(o.conditions, readCondition), tenders: list(o.tenders, readTender) }
+  return { header: readHeader(o.header), lines: list(o.lines, readLine), conditions: list(o.conditions, readCondition), tenders: list(o.tenders, readTender), connected: readConnected(o.connected) }
 }

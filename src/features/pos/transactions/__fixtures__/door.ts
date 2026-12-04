@@ -7,6 +7,7 @@
  */
 import { TRANSACTIONS, byId, storeName, OPERATORS } from './transactions'
 import type { PosHeader, PosTransaction } from './model'
+import { connectedOf } from './connected'
 
 const KIND = (h: PosHeader) => (h.exchangeGroupId ? (h.isReturn ? 'ExchangeReturn' : 'ExchangeSale') : h.isReturn ? 'Return' : 'Sale')
 const STATE: Record<string, string> = { COMPLETED: 'Invoiced', OPEN: 'OpenAtStore', SUSPENDED: 'OpenAtStore', VOIDED: 'Voided' }
@@ -51,8 +52,9 @@ export function searchAnswer(ts: PosTransaction[], matchedAs: string[], truncate
 }
 
 /** The console answer, as `GET PosTransactionConsole/{transactionId}` serves it: header, lines (each with its
- *  conditions), every condition (line 0 included) and the tenders. */
-export function consoleAnswer(t: PosTransaction) {
+ *  conditions), every condition (line 0 included) and the tenders; 1015: and its connected documents (`unavailable` names
+ *  the sources 4699 answers as unreadable). */
+export function consoleAnswer(t: PosTransaction, unavailable: string[] = []) {
   const h = t.header
   return {
     header: {
@@ -73,6 +75,7 @@ export function consoleAnswer(t: PosTransaction) {
     lines: t.lines.map((l) => ({ ...l, conditions: t.conditions.filter((c) => c.lineNumber === l.lineNumber) })),
     conditions: t.conditions,
     tenders: t.tenders,
+    connected: connectedOf(t, unavailable),
   }
 }
 
@@ -82,3 +85,4 @@ export const fixture = (key: 'A' | 'B' | 'C' | 'CR' | 'D' | 'EXR' | 'EXS' | 'F' 
 }
 
 export { TRANSACTIONS, byId }
+export { byDeliveryAnswer } from './connected'

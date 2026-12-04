@@ -28,6 +28,7 @@ import Textarea from '@/core/ui/Textarea'
 import { formatCount, formatPair, formatRange, fsi } from '@/core/util/bidi'
 import { CC_KEYS } from './api'
 import { clusterAlertApi, clusterAlertItemsQuery, clusterAlertQuery } from './cluster-alert-api'
+import { isSwitchedOff } from './cluster-alerts-api'
 import { canOpenClusterAlerts, clusterAlertsNotOffered } from './cluster-alerts-access'
 import {
   alertIdOf,
@@ -35,6 +36,7 @@ import {
   decisionRefusal,
   dismissProblem,
   isDismissReason,
+  isNightActor,
   statusOf,
   whoOf,
   type DecisionRefusal,
@@ -74,6 +76,14 @@ export default function ClusterAlertPage() {
 function Alert({ lang, t }: { lang: CcLang; t: CcT }) {
   const { alertId = '' } = useParams()
   const detail = useQuery(clusterAlertQuery(alertId))
+  // The routes are absent while the cluster alerts (or cluster fit) are off: a bare 404 says so, as the list does — not
+  // "could not be loaded" (an unknown alert is `CCALERT-404`, a refusal with its own words).
+  if (detail.isError && isSwitchedOff(detail.error))
+    return (
+      <p className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-sm" data-cc-alerts-off>
+        {t('clusterAlerts.off')}
+      </p>
+    )
   return (
     <QueryState query={detail} loading={t('clusterAlert.loading')} failed={t('clusterAlert.loadFailed')} lang={lang}>
       {(data) => (
@@ -405,9 +415,6 @@ const reasonWords = (reason: string, t: CcT): string =>
     ? t(`clusterAlert.dismiss.reason.${reason}`)
     : t(`clusterAlert.endReason.${reason}`, { defaultValue: reason })
 
-/** The night writes as this actor (`CommandCenterClusterAlertNight.NightActor`). */
-const NIGHT_ACTOR = 'CMDCENTER_AGENT'
-
 function History({ events, t }: { events: CcClusterAlertEvent[]; t: CcT }) {
   return (
     <section className={`${box} lg:col-span-2`} data-cc-alert-history>
@@ -420,7 +427,7 @@ function History({ events, t }: { events: CcClusterAlertEvent[]; t: CcT }) {
             </span>
             <span className="font-medium">{t(`clusterAlert.event.${event.eventType}`, { defaultValue: event.eventType })}</span>
             <span className="text-xs text-muted-foreground">
-              {event.eventBy === NIGHT_ACTOR || !event.eventBy
+              {isNightActor(event.eventBy)
                 ? t('clusterAlert.history.byNight')
                 : t('clusterAlert.history.by', { by: fsi(whoOf(event.eventByName, event.eventBy)) })}
             </span>
@@ -513,7 +520,7 @@ export function DecisionCard({
       {refusal && (
         <p className="rounded-md border border-attention/40 bg-attention/10 px-3 py-2 text-sm" role="status" data-cc-alert-taken={refusal.kind}>
           {refusal.kind === 'taken'
-            ? t('clusterAlert.decision.taken', {
+            ? t(refusal.byNight ? 'clusterAlert.decision.takenByNight' : 'clusterAlert.decision.taken', {
                 by: fsi(refusal.by),
                 at: fsi(refusal.at),
                 status: t(`clusterAlert.status.${refusal.status}`, { defaultValue: refusal.status }),

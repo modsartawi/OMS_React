@@ -246,6 +246,31 @@ describe('a decision someone else took first', () => {
     expect(plain(blockOf(unnamed, 'data-cc-alert-history'))).toContain('by u.4410')
   })
 
+  it('an alert the night ended first is not "decided by CMDCENTER_AGENT": the card says the night ended it', () => {
+    // The night closes an open alert (fits again, changed otherwise, a ladder under repair) under its own actor; a decision
+    // that loses to it is refused CCALERT-409 with `statusBy` = the actor and no name.
+    const night = new ApiError('business', 'x', 409, [{ errorCode: 'CCALERT-409', internalErrorCode: '', errorMessage: 'x' }], {
+      status: 'closed',
+      statusBy: 'CMDCENTER_AGENT',
+      statusByName: null,
+      statusAt: '2026-12-05T03:10:00',
+      message: { en: 'That alert is already closed.', ar: 'هذا التنبيه لم يعد مفتوحًا.' },
+    })
+    const refusal = settleDecision(new QueryClient(), night)
+    expect(refusal).toEqual(expect.objectContaining({ kind: 'taken', byNight: true, by: '', at: '2026-12-05 03:10', status: 'closed' }))
+    const taken = blockOf(drawCard({}, refusal), 'data-cc-alert-taken', 'p')
+    expect(taken).not.toContain('CMDCENTER_AGENT')
+    expect(plain(taken)).toContain('The night already ended this alert (Closed')
+    expect(plain(taken)).toContain('2026-12-05 03:10')
+    // A person is still named.
+    const person = settleDecision(new QueryClient(), new ApiError('business', 'x', 409, [{ errorCode: 'CCALERT-409', internalErrorCode: '', errorMessage: 'x' }], {
+      status: 'accepted', statusBy: 'cm.sun', statusByName: 'Sara Qahtani', statusAt: '2026-12-05T09:14:22',
+    }))
+    expect(person).toEqual(expect.objectContaining({ byNight: false, by: 'Sara Qahtani' }))
+    expect(hasLocaleKey(en, 'clusterAlert.decision.takenByNight')).toBe(true)
+    expect(hasLocaleKey(ar, 'clusterAlert.decision.takenByNight')).toBe(true)
+  })
+
   it('the decisions go to the server’s routes', async () => {
     api.post.mockResolvedValue({})
     await clusterAlertApi.accept(ALERT_ID)
@@ -496,5 +521,38 @@ describe('the words', () => {
   it('the Arabic is Arabic', () => {
     const leaves = (node: unknown): string[] => (typeof node === 'string' ? [node] : Object.values(node as object).flatMap(leaves))
     for (const text of leaves(ar.clusterAlert)) if (text !== '#') expect(text).toMatch(/[؀-ۿ]/)
+  })
+})
+
+describe('the cluster alerts switched off', () => {
+  it('one alert’s page says the alerts are off (the bare 404 of an absent route), not "could not be loaded"', () => {
+    const render = (error: Error) => {
+      const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } })
+      client.setQueryData(PERMISSIONS_KEY, answer(VIEW))
+      client.getQueryCache().build(client, { queryKey: clusterAlertQuery(ALERT_ID).queryKey }).setState({ status: 'error', error, errorUpdatedAt: 1, fetchStatus: 'idle' })
+      return renderToStaticMarkup(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [clusterAlertHref(ALERT_ID, { lang: 'en' })] },
+            createElement(Routes, null, createElement(Route, { path: CLUSTER_ALERT_PATTERN, element: createElement(ClusterAlertPage) })),
+          ),
+        ),
+      )
+    }
+    const off = render(new ApiError('unknown', 'Unexpected API error (HTTP 404)', 404))
+    expect(off).toContain('data-cc-alerts-off')
+    expect(off).toContain(en.clusterAlerts.off)
+    expect(off).not.toContain('HTTP 404')
+    // An unknown alert (CCALERT-404, a refusal with a code) is not "switched off": its own words stand.
+    const unknown = render(
+      new ApiError('business', 'No such alert.', 404, [{ errorCode: 'CCALERT-404', internalErrorCode: '', errorMessage: 'No such alert.' }], {
+        message: { en: 'No such alert.', ar: 'لا يوجد هذا التنبيه.' },
+      }),
+    )
+    expect(unknown).not.toContain('data-cc-alerts-off')
+    expect(unknown).toContain('No such alert.')
   })
 })

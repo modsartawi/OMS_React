@@ -42,9 +42,19 @@ export function dismissProblem(reason: string, note: string): DismissProblem | n
   return null
 }
 
-/** A decision the server refused because the alert moved on: someone else decided it (who, when), or the night changed it. */
+/** The night writes as this actor (`CommandCenterClusterAlertNight.NightActor`): its events and the alerts it ends. */
+export const NIGHT_ACTOR = 'CMDCENTER_AGENT'
+
+/** The night (its actor, or no one) rather than a person. */
+export const isNightActor = (userId: string | null | undefined): boolean => !userId || userId === NIGHT_ACTOR
+
+/**
+ * A decision the server refused because the alert moved on: someone else decided it (who, when), or the night changed it.
+ * `byNight`: the night ended it (fits again, changed otherwise, applied, a ladder under repair) — no person to name, so the
+ * card never says "CMDCENTER_AGENT already decided".
+ */
 export type DecisionRefusal =
-  | { kind: 'taken'; status: string; by: string; at: string; message: CcClusterAlertNotOpen['message'] | null }
+  | { kind: 'taken'; status: string; by: string; byNight: boolean; at: string; message: CcClusterAlertNotOpen['message'] | null }
   | { kind: 'changed' }
 
 export function decisionRefusal(err: unknown): DecisionRefusal | null {
@@ -53,10 +63,12 @@ export function decisionRefusal(err: unknown): DecisionRefusal | null {
   if (code !== CLUSTER_ALERT_CODES.notOpen) return null
   const data = (apiErrorData(err) ?? {}) as Partial<CcClusterAlertNotOpen>
   const text = (v: unknown) => (typeof v === 'string' ? v : '')
+  const byNight = isNightActor(text(data.statusBy))
   return {
     kind: 'taken',
     status: text(data.status),
-    by: whoOf(text(data.statusByName), text(data.statusBy)),
+    by: byNight ? '' : whoOf(text(data.statusByName), text(data.statusBy)),
+    byNight,
     // The server stamps `yyyy-MM-ddTHH:mm:ss`, local: shown to the minute.
     at: text(data.statusAt).replace('T', ' ').slice(0, 16),
     message: data.message && typeof data.message === 'object' ? data.message : null,

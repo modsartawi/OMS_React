@@ -312,6 +312,7 @@
       "accepted": "Accepted by {{by}} on {{at}}. Waiting for the matrix.",
       "dismissed": "Dismissed by {{by}} on {{at}}: {{reason}}.",
       "taken": "{{by}} already decided this alert ({{status}}, {{at}}). The page now shows it as it stands.",
+      "takenByNight": "The night already ended this alert ({{status}}, {{at}}). The page now shows it as it stands.",
       "changed": "The alert changed while you were deciding. The page now shows it as it stands: decide again.",
       "failed": "The decision could not be saved."
     },

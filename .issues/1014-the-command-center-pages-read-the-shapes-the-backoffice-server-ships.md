@@ -151,3 +151,20 @@ tests) green.
 
 **Dev walk owed:** on dev, open the home, a pharmacy's scorecard, its store profile and a category profile in English
 and Arabic against the real SIS.Api.
+
+**2026-12-04 — review fixes (BackOffice spec 4672 review, branch `t4672-review`).**
+
+- **W1 (bidi):** the category profile's growth note builds each range with `formatRange` and isolates it once
+  (`{{range}} against {{previousRange}}`), never two isolated ends.
+- **W2 (i18n-zero-literal):** `format.ts` is the feature's one set of figure helpers; "SAR", the percent sign, "pts" and
+  "min" come from `command-center` `format.*` through `t()`. The cluster-fit blocks dropped their own `sar` / `percent`, so
+  money is isolated once (`Ltr` outside, nothing inside). Views that format figures take the page translator.
+- **W3 (the server's new shapes, BO 4672 R3/R4/R5/R9):** `walkInOnly` is a `{ en, ar }` label (null off pharma), shown as
+  sent; the store profile is asked with `?language=` (read and export; one cache entry per language) and its range rows
+  list every matrix category with the mark in that language; each section's `state` (`available` / `not-available` /
+  `not-yet`) and `lastGood` come from the server, so `profile-table` no longer guesses from the `range` key; the cluster
+  blocks show the server's sentence when the stock is older than the night (`stock: { asOf, current, message }`); the
+  category profile lists the `tooFewDays` places apart (story 8). The three gaps listed above are closed on both sides.
+- **W4:** the analytics model's `maps` part has one parser, `@/core/map/maps-access` `readMapsAccess`, used by the map
+  chart's `readModel` and the command center's `mapsOf`.
+- The live/dev walk above is still owed, now against BackOffice `t4672-review`.

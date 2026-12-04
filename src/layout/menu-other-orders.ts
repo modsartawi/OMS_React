@@ -1,6 +1,6 @@
-import { ClipboardList, PackagePlus, Siren, Store } from 'lucide-react'
+import { BellRing, ClipboardList, PackagePlus, Siren, Store } from 'lucide-react'
 // The Other orders pages' grant (BackOffice 4738's seed, `DemandPlanningOtherOrders:03`).
-import { canViewOtherOrders } from '@/features/demand-planning/other-orders/access'
+import { canViewOpening, canViewOtherOrders } from '@/features/demand-planning/other-orders/access'
 // The urgent requests' grants (BackOffice 4743's seed: raise `DemandPlanningUrgent:01`, view `:03`).
 import { canRaiseUrgent, canViewUrgent } from '@/features/demand-planning/other-orders/urgent-access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
@@ -27,6 +27,14 @@ export const OTHER_ORDERS_MENU: ShellMenuItem = {
       activePrefix: '/demand-planning/other-orders/manual',
       requires: canViewOtherOrders,
     },
+    // oms 1037 · Opening orders (`/demand-planning/other-orders/opening`): a new store's first stock, released in parts.
+    {
+      labelKey: 'demand-planning-other-orders:opening.menu',
+      icon: Store,
+      routerLink: '/demand-planning/other-orders/opening',
+      activePrefix: '/demand-planning/other-orders/opening',
+      requires: canViewOpening,
+    },
     // oms 1038 · Urgent requests (`/demand-planning/other-orders/urgent`): the planner's list of the day; approve, reduce, refuse.
     {
       labelKey: 'demand-planning-other-orders:menu.urgent',
@@ -39,7 +47,7 @@ export const OTHER_ORDERS_MENU: ShellMenuItem = {
     // oms 1038 · Urgent request (`…/urgent/store`): a store user raises one for their own store and reads the answer.
     {
       labelKey: 'demand-planning-other-orders:menu.urgentStore',
-      icon: Store,
+      icon: BellRing,
       routerLink: '/demand-planning/other-orders/urgent/store',
       activePrefix: '/demand-planning/other-orders/urgent/store',
       requires: canRaiseUrgent,

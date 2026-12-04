@@ -8,6 +8,8 @@ import en from '@/locales/en/demand-planning-other-orders.json'
 import ar from '@/locales/ar/demand-planning-other-orders.json'
 import { EXTRA_ORDER_STATES, ORDER_TYPES } from '@/core/models/demand-planning-other-orders'
 import { URGENT_STATES } from '@/core/models/demand-planning-urgent'
+import { OPENING_REFUSALS, OPENING_STATES } from '@/core/models/demand-planning-opening'
+import { EXTRA_ORDER_REFUSALS } from '@/core/models/demand-planning-other-orders'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]
@@ -58,6 +60,28 @@ describe('demand-planning-other-orders — the keys the pages build exist', () =
       ...['qty', 'more', 'warehouse', 'reason', 'tooLong'].map((b) => `urgent.answer.block.${b}`),
       ...['never', 'pending', 'notSent', 'sent', 'issued', 'issuedShort', 'received', 'notDelivered'].map((k) => `urgent.last.${k}`),
       ...['toAnswer', 'answered', 'storeUsers'].map((k) => `urgent.tabs.${k}`),
+    ]
+    for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
+  })
+})
+
+describe('demand-planning-other-orders — the opening order keys the page builds exist (oms 1037)', () => {
+  it.each([
+    ['en', en],
+    ['ar', ar],
+  ])('%s', (_, locale) => {
+    const keys = [
+      'opening.menu',
+      'opening.title',
+      'opening.subtitle',
+      ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((k) => `opening.access.${k}`),
+      ...OPENING_STATES.map((s) => `opening.state.${s}`),
+      ...EXTRA_ORDER_STATES.map((s) => `state.${s}`),
+      ...[...OPENING_REFUSALS, ...EXTRA_ORDER_REFUSALS].map((c) => `opening.refusal.${c}`),
+      ...['free', 'released', 'drawn', 'removed', 'zero'].map((w) => `opening.where.${w}`),
+      ...['empty', 'whole', 'negative', 'tooBig', 'pack'].map((b) => `opening.qtyBlock.${b}`),
+      ...['store', 'warehouse', 'cover'].map((b) => `opening.generate.block.${b}`),
+      ...['button', 'ask', 'yes', 'no', 'done', 'finished'].map((k) => `opening.finish.${k}`),
     ]
     for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
   })

@@ -127,6 +127,179 @@
     "draft": "Waiting for approval",
     "cancelled": "Not sent: the order was cancelled"
   },
+  "opening": {
+    "menu": "Opening orders",
+    "title": "Opening orders",
+    "subtitle": "A new store's first stock, built from its cluster: review it by category and release it in parts. Each part is approved by another planner and goes into the store's next release.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to opening orders",
+      "deniedHint": "Ask for the role DEMAND_PLANNING_OPENING_ENTRY or DEMAND_PLANNING_OPENING_APPROVER.",
+      "unreachableTitle": "Your access could not be checked",
+      "unreachableHint": "Try again in a moment."
+    },
+    "state": {
+      "Open": "Open",
+      "Finished": "Finished"
+    },
+    "list": {
+      "store": "Store",
+      "allStores": "All",
+      "state": "State",
+      "allStates": "All states",
+      "new": "New opening order",
+      "count": "{{n}} opening orders",
+      "more": "The first {{shown}} of {{total}} opening orders.",
+      "empty": "No opening order yet.",
+      "off": "Opening orders are not switched on on this server.",
+      "failedTitle": "The opening orders could not be read",
+      "pick": "Pick an opening order to see its lines.",
+      "col": {
+        "added": "Built",
+        "store": "Store",
+        "warehouse": "Warehouse",
+        "cluster": "Cluster",
+        "state": "State",
+        "lines": "Lines",
+        "units": "Units",
+        "released": "Lines released",
+        "author": "Built by"
+      }
+    },
+    "generate": {
+      "title": "New opening order",
+      "hint": "The order holds the items of the store's cluster that its grades take and the warehouse supplies, at the cluster's average sale times the cover days, in whole packs. A store with sales history is ordered for by the regular order.",
+      "store": "New store",
+      "warehouse": "Supplying warehouse",
+      "coverDays": "Cover days",
+      "coverHint": "Empty: the setting (30 days).",
+      "build": "Build the order",
+      "close": "Close",
+      "built": "The opening order is built. Review it, then release it in parts.",
+      "refusedTitle": "The order was not built",
+      "block": {
+        "store": "Give the new store.",
+        "warehouse": "Give the supplying warehouse.",
+        "cover": "Cover days are a whole number from 1 to {{max}}, or empty."
+      }
+    },
+    "detail": {
+      "heading": "Opening order of store {{store}}",
+      "meta": "from {{warehouse}} · cluster {{cluster}}",
+      "basis": "{{cover}} days of cover at the average sale of {{stores}} trading stores of the cluster over {{days}} days",
+      "by": "built by {{author}} on {{at}}",
+      "summary": "{{lines}} lines, {{units}} units, {{released}} lines released",
+      "noLines": "This order has no line.",
+      "loading": "Loading…",
+      "refusedTitle": "Not done",
+      "failed": "Try again in a moment."
+    },
+    "finish": {
+      "button": "Finish the opening order",
+      "ask": "Finish this opening order? From the next run, the regular order orders for store {{store}}. Lines not released are not sent.",
+      "yes": "Yes, finish it",
+      "no": "No",
+      "done": "Finished: the regular order takes over for this store.",
+      "finished": "Finished by {{by}} on {{at}}: the regular order orders for this store."
+    },
+    "parts": {
+      "heading": "Parts released",
+      "none": "No part released yet.",
+      "own": "You released this part: another planner approves it.",
+      "approve": "Approve",
+      "cancel": "Cancel the part",
+      "cancelAsk": "Cancel this part? Its lines not drawn are free again.",
+      "yes": "Yes, cancel it",
+      "no": "No",
+      "approved": "Approved. The part goes into the store's next release.",
+      "cancelled": "The part is cancelled.",
+      "col": {
+        "part": "Part",
+        "added": "Released",
+        "author": "Released by",
+        "state": "State",
+        "lines": "Lines",
+        "units": "Units",
+        "drawn": "Lines drawn"
+      },
+      "number": "Part {{n}}"
+    },
+    "release": {
+      "none": "Choose lines to release them as one part, or release a whole category.",
+      "chosen": "{{n}} lines chosen",
+      "clear": "Clear",
+      "releaseChosen": "Release the chosen lines",
+      "released": "Part released: it waits for another planner's approval.",
+      "notFree": "Already in a part, removed or at 0: it cannot be chosen."
+    },
+    "category": {
+      "none": "No category",
+      "summary": "{{lines}} lines · {{units}} units · {{released}} released",
+      "release": "Release this category ({{n}})",
+      "nothingFree": "Every line of this category is released, removed or at 0."
+    },
+    "col": {
+      "choose": "Choose",
+      "line": "#",
+      "item": "Item",
+      "description": "Description",
+      "grade": "Grade",
+      "averageSale": "Average sale a day",
+      "pack": "Pack",
+      "proposed": "Proposed",
+      "qty": "Quantity",
+      "days": "Days covered",
+      "where": "Where it is"
+    },
+    "line": {
+      "save": "Save",
+      "saved": "The line is changed.",
+      "remove": "Remove the line",
+      "restore": "Restore"
+    },
+    "qtyBlock": {
+      "empty": "Give a quantity (0 keeps the line out).",
+      "whole": "A whole number.",
+      "negative": "0 or more.",
+      "tooBig": "Too large.",
+      "pack": "Whole packs of {{pack}}."
+    },
+    "days": {
+      "noSale": "no sale"
+    },
+    "where": {
+      "free": "Not released yet",
+      "released": "In part {{part}} ({{state}})",
+      "drawn": "Drawn into run {{run}} (part {{part}})",
+      "removed": "Removed",
+      "zero": "At 0: not sent"
+    },
+    "refusal": {
+      "DP-OPEN-HISTORY": "This store has sales history: the regular order orders for it, not an opening order.",
+      "DP-OPEN-CLUSTER": "This store is in no cluster of the matrix: an opening order cannot be built for it.",
+      "DP-OPEN-STORE": "This is not an MRP store.",
+      "DP-OPEN-WAREHOUSE": "This is not an active supplying warehouse.",
+      "DP-OPEN-COVER": "Cover days are 1 to 365.",
+      "DP-OPEN-OPEN": "This store already has an open opening order from this warehouse.",
+      "DP-OPEN-NOT-FOUND": "The opening order or the line is not there any more: read the order again.",
+      "DP-OPEN-STATE": "The opening order is finished: it cannot be changed.",
+      "DP-OPEN-LINES": "Nothing to release: choose lines, or a category that still has a line to release.",
+      "DP-OPEN-LINE": "A line is removed or at 0, or its quantity is not whole packs.",
+      "DP-OPEN-RELEASED": "A line is already released (perhaps by another planner meanwhile): read the order again.",
+      "DP-OPEN-PART": "This part is not a part of this opening order.",
+      "DP-OPEN-MATRIX": "The cluster matrix is not available on this server yet.",
+      "DP-XO-NOT-FOUND": "The part is not there any more.",
+      "DP-XO-TYPE": "This is not an opening part.",
+      "DP-XO-WAREHOUSE": "The warehouse of the part is not active.",
+      "DP-XO-REASON": "The part has no reason.",
+      "DP-XO-LINES": "The part has no line.",
+      "DP-XO-LINE": "A line of the part is not valid.",
+      "DP-XO-STORE": "The store of the part is not an MRP store.",
+      "DP-XO-ITEM": "An item of the part is not known.",
+      "DP-XO-STATE": "The part has moved on meanwhile (approved, drawn or cancelled): read the order again.",
+      "DP-XO-OWN-APPROVAL": "You released this part: another planner approves it."
+    }
+  },
   "urgentStoreAccess": {
     "checking": "Checking your access…",
     "deniedTitle": "No access to urgent requests",

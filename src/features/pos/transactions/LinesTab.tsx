@@ -11,7 +11,7 @@ import { OMS_GRID_HEADER_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme
 import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
 import type { ConsoleAnswer, ConsoleLine, ReturnDoc } from './wire'
-import { formatAmount } from './words'
+import { deductionText, formatAmount } from './words'
 import { AddsUp, ConditionTable } from './ConditionTable'
 import { Amount, Card, Empty, Facts, Mono, Td, Th, stamp } from './parts'
 import { TrxLink } from './ReturnsTab'
@@ -80,7 +80,7 @@ function buildLineColumns(t: TFunction, currency: string): ColDef<ConsoleLine>[]
     minWidth,
     flex: 0.7,
     valueGetter: (p) => (p.data ? read(p.data) : 0),
-    valueFormatter: (p) => (neg ? ((p.value as number) ? '-' + formatAmount(p.value as number, currency) : '') : formatAmount(p.value as number, currency)),
+    valueFormatter: (p) => (neg ? ((p.value as number) ? deductionText(p.value as number, currency) : '') : formatAmount(p.value as number, currency)),
     ...end,
   })
   return [

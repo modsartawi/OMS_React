@@ -57,7 +57,7 @@ describe('insurance: the claim, deductible groups and coupons', () => {
     const a = readConsole(consoleAnswer(fixture('A')))
     expect(a.insurance).toBeNull()
     expect(a.deductibleGroups).toEqual([])
-    expect(a.coupons).toEqual([{ couponNumber: 1, couponCode: 'DAWAA15', materialNumber: a.lines[2].materialNumber, lineNumber: 3, discount: 15, redeemState: 'REDEEMED' }])
+    expect(a.coupons).toEqual([{ couponNumber: 1, couponCode: 'DAWAA15', materialNumber: a.lines[2].materialNumber, lineNumber: 3, discount: -15, redeemState: 'REDEEMED' }])
   })
 })
 

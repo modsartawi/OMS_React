@@ -4,15 +4,15 @@
  */
 import type { ReactNode } from 'react'
 import Ltr from '@/core/ui/Ltr'
-import { formatAmount } from './words'
+import { deductionText, formatAmount } from './words'
 
-/** A money amount in its currency's decimals, isolated; `neg` prints a deduction with its minus sign. */
+/** A money amount in its currency's decimals, isolated; `neg` prints a deduction with one minus sign whatever the sign of
+ *  `v` (the mirror stores discounts negative). */
 export function Amount({ v, currency, strong, neg }: { v: number; currency: string; strong?: boolean; neg?: boolean }) {
   return (
     <span className={(strong ? 'font-semibold ' : '') + 'tabular-nums'}>
       <Ltr>
-        {neg && v !== 0 ? '-' : ''}
-        {formatAmount(v, currency)}
+        {neg ? deductionText(v, currency) : formatAmount(v, currency)}
       </Ltr>
     </span>
   )

@@ -212,6 +212,14 @@ const pickOf = (p: PosTransaction['picks'][number]) => ({
   rsdState: p.rsdState,
 })
 
+/** The mirror stores a discount NEGATIVE (spec 4695 walk: promotionDiscount -8.95); the fixture's story keeps it positive. */
+const minus = (x: number) => (x ? -Math.abs(x) : 0)
+const deductions = (x: { salesDiscount: number; promotionDiscount: number; promotionCouponDiscount: number }) => ({
+  salesDiscount: minus(x.salesDiscount),
+  promotionDiscount: minus(x.promotionDiscount),
+  promotionCouponDiscount: minus(x.promotionCouponDiscount),
+})
+
 /** 4698's rule units: what the unit cost, its discount, what was paid. The mirror holds no rule id or role per unit. */
 const ruleUnitOf = (t: PosTransaction) => (u: PosTransaction['ruleUnits'][number]) => {
   const line = t.lines.find((l) => l.lineNumber === u.lineNumber)
@@ -318,6 +326,7 @@ export function consoleAnswer(t: PosTransaction, unavailable: string[] = []) {
   return {
     header: {
       ...h,
+      ...deductions(h),
       status: h.status,
       kind: KIND(h),
       state: STATE[h.status] ?? h.status,
@@ -335,6 +344,7 @@ export function consoleAnswer(t: PosTransaction, unavailable: string[] = []) {
       const returned = t.header.isReturn ? 0 : leftToRefund(t).find((r) => r.lineNumber === l.lineNumber)?.returned ?? 0
       return {
         ...l,
+        ...deductions(l),
         returnedQuantity: returned,
         conditions: t.conditions.filter((c) => c.lineNumber === l.lineNumber),
         picks: t.picks.filter((p) => p.lineNumber === l.lineNumber).map(pickOf),
@@ -357,7 +367,7 @@ export function consoleAnswer(t: PosTransaction, unavailable: string[] = []) {
       isRedeemed: x.redeemState === 'REDEEMED',
       redeemState: x.redeemState,
       lineNumber: x.lineNumber,
-      discount: x.discount,
+      discount: minus(x.discount),
     })),
     insurance: insuranceOf(t),
     deductibleGroups: t.deductibleGroups.map(({ description: _description, ...g }) => g),

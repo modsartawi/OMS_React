@@ -5,7 +5,8 @@
     "unmet": "Unmet demand",
     "comparison": "Comparison",
     "suppliers": "Supplier lead times",
-    "inbound": "Inbound"
+    "inbound": "Inbound",
+    "shortages": "Shortages"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -380,6 +381,78 @@
       "issuedQty": "Issued",
       "openQty": "Not yet issued",
       "reason": "Why not counted"
+    }
+  },
+  "shortages": {
+    "title": "Shortages",
+    "subtitle": "The items that run out before their next delivery, with the stores and units affected.",
+    "note": "From the warehouse's stock projected by day for 28 days: today's SAP stock, the deliveries expected and the stores' orders. Overdue lines are not counted as expected. Items with no delivery expected come first, then the most units affected.",
+    "day": "Projected from {{day}}",
+    "builtBy": {
+      "night": "Built by the night's job",
+      "release": "Rebuilt after release {{release}}"
+    },
+    "export": "Export to Excel",
+    "exporting": "Exporting…",
+    "exportFailed": "The export could not be made.",
+    "empty": "No item runs out before its next delivery at this warehouse.",
+    "noProjection": "This warehouse has no projection yet.",
+    "noDelivery": "No delivery expected",
+    "open": "Open the projection of item {{item}}",
+    "col": {
+      "item": "Item",
+      "name": "Name",
+      "storageLocation": "Location",
+      "stockToday": "Stock today",
+      "runsOutOn": "Runs out on",
+      "nextDeliveryOn": "Next delivery expected on",
+      "document": "Purchase order",
+      "supplier": "Supplier",
+      "nextQty": "Expected qty",
+      "overdueQty": "Overdue qty",
+      "daysWithoutStock": "Days without stock",
+      "shortQty": "Short",
+      "unitsAffected": "Units affected",
+      "stores": "Stores affected"
+    }
+  },
+  "projection": {
+    "title": "Projected stock",
+    "subtitle": "An item's stock at a warehouse, projected by day for 28 days.",
+    "note": "Stock at the end of each day: today's SAP stock, plus what is expected to arrive, less what the stores order. When the orders are more than the stock, the part not covered is shown as short. Overdue lines are not counted.",
+    "item": "Item",
+    "show": "Show",
+    "pickItem": "Enter an item to see its projected stock.",
+    "notProjected": "Item {{item}} is not projected at this warehouse.",
+    "location": "Location",
+    "stockToday": "Stock today",
+    "shortQty": "Short in the 28 days",
+    "firstShortDay": "First short on {{day}}",
+    "neverShort": "Not short in the 28 days",
+    "chartAria": "Projected stock of item {{item}} by day, with what arrives and what the stores order",
+    "stockPane": "Stock at the end of the day",
+    "flowPane": "Arrives and ordered by the stores",
+    "daysTitle": "By day",
+    "shortfallsTitle": "Stores short",
+    "inboundTitle": "Open purchase order lines",
+    "overdueBadge": "Overdue, not counted",
+    "toShortages": "Shortages at {{warehouse}}",
+    "series": {
+      "stock": "Stock",
+      "inbound": "Arrives",
+      "draw": "Stores order",
+      "short": "Short"
+    },
+    "col": {
+      "day": "Day",
+      "store": "Store",
+      "drawQty": "Ordered",
+      "document": "Purchase order",
+      "supplier": "Supplier",
+      "openQty": "Open qty",
+      "expectedDate": "Expected on",
+      "rule": "Expected by",
+      "state": "State"
     }
   }
 }

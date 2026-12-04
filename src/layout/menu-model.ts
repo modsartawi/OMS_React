@@ -568,6 +568,15 @@ export const MENU: ShellMenuItem[] = [
         activePrefix: '/demand-planning/inbound',
         requires: canOpenDemandPlanning,
       },
+      {
+        // Shortages (oms 1023, BackOffice 4724): the items that run out before their next delivery; a row opens the item's
+        // projected stock (4722), which is under the same leaf.
+        labelKey: 'demand-planning-runs:menu.shortages',
+        icon: PackageX,
+        routerLink: '/demand-planning/shortages',
+        activePrefix: '/demand-planning/shortages',
+        requires: canOpenDemandPlanning,
+      },
     ],
   },
   {

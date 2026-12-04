@@ -596,6 +596,16 @@ export const router = createBrowserRouter([
         path: 'demand-planning/inbound',
         lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/InboundPage')).default }),
       },
+      // Supply ahead (oms 1023, BackOffice spec 4714 / 4722, 4724): the items that run out before their next delivery, and an
+      // item's stock projected by day for 28 days.
+      {
+        path: 'demand-planning/shortages',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ShortagesPage')).default }),
+      },
+      {
+        path: 'demand-planning/projection',
+        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProjectionPage')).default }),
+      },
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

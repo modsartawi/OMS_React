@@ -25,10 +25,17 @@ const NS = 'demand-planning-runs'
  * day's lines in a state, each unsent or undelivered one with its EXPECTED date (a forecast) and the purchase order it
  * relies on. `warehouse` is the page's filter; a click on a warehouse row narrows the lines to it.
  */
-export default function DeliverySection({ warehouse }: { warehouse: string }) {
+export default function DeliverySection({
+  warehouse,
+  opened = null,
+}: {
+  warehouse: string
+  /** oms 1029: the day and state Today's unmet count opened the page on; null = the section's defaults. */
+  opened?: { day: string; state: string } | null
+}) {
   const { t } = useTranslation(NS)
-  const [day, setDay] = useState(() => daysBefore(2))
-  const [state, setState] = useState<string>('Unmet')
+  const [day, setDay] = useState(() => opened?.day ?? daysBefore(2))
+  const [state, setState] = useState<string>(opened?.state ?? 'Unmet')
   const [picked, setPicked] = useState('')
   // A row picked belongs to the page's warehouse filter it was picked under: a new filter forgets it.
   const [pickedUnder, setPickedUnder] = useState(warehouse)

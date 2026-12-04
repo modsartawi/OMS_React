@@ -1,0 +1,38 @@
+/**
+ * oms 1029 (BackOffice spec 4715): the demand planning area's routes live in one file. Today is its first page, and every
+ * address the area had before keeps opening its page.
+ */
+import { matchRoutes, type RouteObject } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { demandPlanningRoute } from '@/app/demand-planning-routes'
+
+const routes: RouteObject[] = [{ path: '/', children: [demandPlanningRoute] }]
+const leaf = (url: string) => matchRoutes(routes, url)?.at(-1)
+
+describe('demand planning routes', () => {
+  it.each([
+    ['/demand-planning/runs', 'runs'],
+    ['/demand-planning/runs/01RUN/order', 'runs/:runId/order'],
+    ['/demand-planning/runs/01RUN/release', 'runs/:runId/release'],
+    ['/demand-planning/unmet', 'unmet'],
+    ['/demand-planning/comparison', 'comparison'],
+    ['/demand-planning/suppliers', 'suppliers'],
+    ['/demand-planning/inbound', 'inbound'],
+    ['/demand-planning/shortages', 'shortages'],
+    ['/demand-planning/projection', 'projection'],
+  ])('the old address %s still opens its page', (url, path) => {
+    const hit = leaf(url)
+    expect(hit?.route.path).toBe(path)
+    expect(typeof hit?.route.lazy).toBe('function')
+  })
+
+  it('Today answers at /demand-planning/today, and the bare area opens it', () => {
+    expect(leaf('/demand-planning/today')?.route.path).toBe('today')
+    expect(typeof leaf('/demand-planning/today')?.route.lazy).toBe('function')
+    expect(leaf('/demand-planning')?.route.index).toBe(true)
+  })
+
+  it('a run id is read back whole', () => {
+    expect(leaf('/demand-planning/runs/01JABC/order')?.params.runId).toBe('01JABC')
+  })
+})

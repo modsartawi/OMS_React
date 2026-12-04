@@ -18,15 +18,17 @@ const NS = 'demand-planning-runs'
  * with its reason (SAP made no delivery after the day it was created, or older than the limit), for the planner to check
  * in SAP. `old=true` returns both reasons.
  */
-export default function OpenOrdersList({ runId, store }: { runId: string; store: string }) {
+export default function OpenOrdersList({ runId, store, reason = '' }: { runId: string; store: string; reason?: string }) {
   const { t } = useTranslation(NS)
   const lines = useQuery({
-    queryKey: [...RUNS_KEY, 'open-orders', runId, store],
-    queryFn: () => openOrdersApi.notCounted(runId, store),
+    queryKey: [...RUNS_KEY, 'open-orders', runId, store, reason],
+    queryFn: () => openOrdersApi.notCounted(runId, store, reason),
     retry: false,
   })
   const columns = useMemo<ColDef<RunOpenOrder>[]>(
     () => [
+      // oms 1029: the whole run's list (store '') names each line's store.
+      ...(store === '' ? [{ field: 'store', headerName: t('delivery.col.store'), width: 80 } as ColDef<RunOpenOrder>] : []),
       { field: 'item', headerName: t('openOrders.col.item'), width: 110 },
       { field: 'description', headerName: t('openOrders.col.description'), flex: 1, minWidth: 160, tooltipField: 'description' },
       { field: 'document', headerName: t('openOrders.col.document'), width: 140 },
@@ -47,14 +49,14 @@ export default function OpenOrdersList({ runId, store }: { runId: string; store:
         tooltipValueGetter: (p) => (p.data ? t(`openOrders.reason.${notCountedReason(p.data)}`, { defaultValue: '' }) : ''),
       },
     ],
-    [t],
+    [t, store],
   )
   if (lines.isError) return <ErrorBanner className="p-2.5" title={t('openOrders.listTitle')} message={apiErrorMessage(lines.error, t('openOrders.failed'))} />
   const rows = lines.data ?? []
   return (
     <section className="flex flex-col gap-1.5" data-dp-open-orders={store}>
       <h3 className="text-sm font-semibold">
-        {t('openOrders.listTitle')}
+        {store === '' && reason ? t('openOrders.oldTitle') : t('openOrders.listTitle')}
         {lines.data && <span className="ms-2 text-xs font-normal text-muted-foreground">{t('openOrders.listCount', { n: fsi(String(rows.length)) })}</span>}
       </h3>
       <p className="text-xs text-muted-foreground">{t('openOrders.listNote')}</p>
@@ -66,7 +68,7 @@ export default function OpenOrdersList({ runId, store }: { runId: string; store:
         <DpGrid<RunOpenOrder>
           rows={rows}
           columns={columns}
-          rowId={(r) => `${r.document}/${r.line}`}
+          rowId={(r) => `${r.store}|${r.document}/${r.line}`}
           height="h-[14rem]"
           marker={{ 'data-dp-open-orders-grid': store }}
         />

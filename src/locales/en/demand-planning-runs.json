@@ -6,7 +6,10 @@
     "comparison": "Comparison",
     "suppliers": "Supplier lead times",
     "inbound": "Inbound",
-    "shortages": "Shortages"
+    "shortages": "Shortages",
+    "today": "Today",
+    "order": "Order",
+    "supply": "Supply"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -81,7 +84,9 @@
       "attempts": "Attempts",
       "error": "Why it failed"
     },
-    "openOrder": "Open the order"
+    "openOrder": "Open the order",
+    "failedOnly": "The failed stores only",
+    "showAll": "Show every store"
   },
   "lists": {
     "pick": "Saved list",
@@ -451,7 +456,9 @@
       "issuedQty": "Issued",
       "openQty": "Not yet issued",
       "reason": "Why not counted"
-    }
+    },
+    "oldTitle": "Open orders too old to count, every store of the run",
+    "oldBack": "Back to the stores"
   },
   "shortages": {
     "title": "Shortages",
@@ -523,6 +530,75 @@
       "expectedDate": "Expected on",
       "rule": "Expected by",
       "state": "State"
+    }
+  },
+  "today": {
+    "title": "Today",
+    "subtitle": "Every warehouse's order for a day, from the calculation to the shelf.",
+    "day": "Day",
+    "refresh": "Refresh",
+    "loading": "Loading the day…",
+    "off": "Demand planning is not switched on on this server.",
+    "failedTitle": "Today could not be read",
+    "failed": "The day could not be read. Try again.",
+    "open": "Open the list",
+    "notBuilt": "Its list comes with a later page.",
+    "vendorDirect": "Vendor direct",
+    "noRun": "No run",
+    "moreRuns": "and {{n}} more",
+    "released": "released",
+    "total": {
+      "warehouses": "warehouses with a run or a wave",
+      "runs": "runs",
+      "failedStores": "stores failed",
+      "linesSent": "lines sent",
+      "unmetLines": "lines unmet",
+      "shortages": "items running short"
+    },
+    "warehouses": {
+      "title": "Warehouses",
+      "none": "No warehouse ran or released on this day.",
+      "col": {
+        "warehouse": "Warehouse",
+        "wave": "Wave",
+        "run": "Run",
+        "release": "Release",
+        "sent": "Sent",
+        "unmet": "Unmet",
+        "next": "Next step"
+      }
+    },
+    "next": {
+      "watch": "Watch the run",
+      "failed": "See why stores failed",
+      "release": "Release it",
+      "released": "See the release",
+      "order": "Open the order"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "none": "Nothing here is switched on yet.",
+      "changeRequests": "Change requests to decide",
+      "oldOpenOrders": "Open orders too old to count",
+      "failedStores": "Stores whose run failed",
+      "hint": {
+        "changeRequests": "blocks, uplifts and item list changes",
+        "oldOpenOrders": "ordered in SAP long ago and not issued: check them in SAP",
+        "failedStores": "run them again or check the error"
+      }
+    },
+    "shortages": {
+      "title": "Shortages coming",
+      "none": "No item runs short before its next delivery.",
+      "note": "A date here is expected, not promised.",
+      "all": "All shortages at {{warehouse}}:",
+      "col": {
+        "item": "Item",
+        "warehouse": "Warehouse",
+        "runsOutOn": "Stock ends",
+        "nextDelivery": "Next delivery expected",
+        "stores": "Stores"
+      }
     }
   }
 }

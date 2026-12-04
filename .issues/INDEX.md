@@ -1722,4 +1722,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Command center: cluster alerts (BackOffice spec 4756, 2026-12-04)
 
 - [1042](1042-command-center-cluster-alerts-the-category-manager-s-list.md) — Command center: cluster alerts, the category manager's list · **open** · blocked by: BackOffice 4757, 4759, 4760, 4761, 4762
-- [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **open** · blocked by: BackOffice 4758, 4759, 4762, 4763
+- [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **done** · blocked by: BackOffice 4758, 4759, 4762, 4763

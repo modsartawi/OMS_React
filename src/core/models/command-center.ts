@@ -15,6 +15,7 @@
  * line in parts, a link's target) are marked as such.
  */
 import type { AnalyticsLabel } from './analytics'
+import type { CcClusterAlertSummary } from './cluster-alert'
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,8 @@ export type CcCategoryLevel = (typeof CC_CATEGORY_LEVELS)[number]
 export type CcTarget =
   | { kind: 'store'; storeCode: string }
   | { kind: 'category'; level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope }
+  /** oms 1043: one cluster alert's page (a profile's alert row). */
+  | { kind: 'cluster-alert'; alertId: string }
 
 /** A sentence in parts, so a pharmacy code or a category name can be a link — page view, not wire. */
 export interface CcPart {
@@ -569,6 +572,8 @@ export interface CcCategoryClusterFit {
   note: AnalyticsLabel
   /** The stock's own day beside the figures; absent from an older server. */
   stock?: CcStockAsOf | null
+  /** oms 1043 (BO 4763): the cluster alerts of the category in view; null (or absent) while the alerts are off. */
+  alerts?: CcClusterAlertSummary | null
 }
 
 /** The category profile's availability section. `category`/`chain` are null for a restricted reader. */

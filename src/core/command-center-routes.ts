@@ -168,8 +168,24 @@ export interface TargetHrefOptions {
  * opens its category profile, narrowed as the server says or else as the page is.
  */
 export const targetHref = (target: CcTarget, { lang, store, filter, period, scope }: TargetHrefOptions): string =>
-  target.kind === 'store'
+  target.kind === 'cluster-alert'
+    ? clusterAlertHref(target.alertId, { lang })
+    : target.kind === 'store'
     ? store === 'scorecard'
       ? homeHref({ store: target.storeCode, lang, filter })
       : storeProfileHref(target.storeCode, { ...pickPeriod(period), lang })
     : categoryProfileHref({ level: target.level, code: target.code, classB: target.classB, scope: target.scope ?? scope, ...pickPeriod(period), lang })
+
+// ── One cluster alert (oms 1043, BackOffice spec 4756) ──────────────────────────────────────────────────────────────
+
+/**
+ * The page behind a cluster alert's row: `/analytics/command-center/cluster-alerts/:alertId`, under the list's path (1042,
+ * `/analytics/command-center/cluster-alerts`). The router registers `CLUSTER_ALERT_ROUTE`.
+ */
+export const CLUSTER_ALERT_ROUTE = `${COMMAND_CENTER_PATH.slice(1)}/cluster-alerts/:alertId`
+
+export const CLUSTER_ALERT_PATTERN = `/${CLUSTER_ALERT_ROUTE}`
+
+/** One cluster alert's page, in the page language. */
+export const clusterAlertHref = (alertId: string, { lang }: { lang?: CcLang } = {}): string =>
+  `${COMMAND_CENTER_PATH}/cluster-alerts/${encodeURIComponent(alertId)}${query([['lang', lang]])}`

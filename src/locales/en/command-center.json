@@ -235,6 +235,134 @@
     "brokenSteps": "Broken steps (a deeper cluster that sells less)",
     "step": "Cluster {{from}} to {{to}}: median walk-in sales {{lower}} below, {{upper}} above"
   },
+  "clusterAlert": {
+    "title": "Cluster alert",
+    "subtitle": "One store's move: why, what it does to supply, and the decision",
+    "trail": "Where you are",
+    "loading": "Loading the alert…",
+    "loadFailed": "The alert could not be loaded.",
+    "notKnown": "not known",
+    "status": {
+      "open": "Open",
+      "accepted": "Accepted, waiting for the matrix",
+      "applied": "Applied",
+      "dismissed": "Dismissed",
+      "closed": "Closed"
+    },
+    "move": {
+      "up": "Move up from cluster {{from}} to cluster {{to}}",
+      "down": "Move down from cluster {{from}} to cluster {{to}}"
+    },
+    "beside": {
+      "title": "The store beside its cluster",
+      "store": "{{store}}, walk-in sales",
+      "typical": "The typical store of cluster {{cluster}}",
+      "worth": "Worth of the move a year",
+      "nights": "Off its cluster for {{weeks}} weeks: {{off}} of the last {{counted}} nights.",
+      "basis": "Walk-in sales over 13 weeks, incl. VAT. The typical store is the median of its cluster."
+    },
+    "effect": {
+      "title": "Effect on supply",
+      "night": "Estimated on the night of {{night}}",
+      "estimate": "An estimate from the nightly matrix copy and stock at cost. It is not an order.",
+      "none": "The night has not estimated the effect of this move yet.",
+      "label": {
+        "items": "Items joining or leaving the list (estimate)",
+        "firstOrderSar": "First order at cost (estimate)",
+        "storeStockSar": "The store's stock of them at cost (estimate)",
+        "warehouseInStock": "Items in stock at the warehouse today (estimate)"
+      },
+      "all": "All {{items}} items",
+      "loadingAll": "Reading every item…",
+      "allFailed": "The full item list could not be read."
+    },
+    "items": {
+      "rank": "#",
+      "item": "Item",
+      "grade": "Grade",
+      "firstOrder": "First order at cost (estimate)",
+      "storeStock": "Store stock at cost (estimate)",
+      "warehouse": "Warehouse units today (estimate)"
+    },
+    "history": {
+      "title": "History",
+      "by": "by {{by}}",
+      "byNight": "by the night"
+    },
+    "event": {
+      "opened": "Opened",
+      "closed": "Closed",
+      "accepted": "Accepted",
+      "dismissed": "Dismissed",
+      "applied": "Applied in the matrix"
+    },
+    "endReason": {
+      "fits-again": "The store fits its cluster again",
+      "changed-otherwise": "The matrix changed otherwise",
+      "ladder-under-repair": "The category's ladder is under repair",
+      "step-in-order": "The step is in order again"
+    },
+    "decision": {
+      "title": "Decision",
+      "accept": "Accept the move",
+      "dismiss": "Dismiss",
+      "waiting": "Waiting for the category manager's decision.",
+      "accepted": "Accepted by {{by}} on {{at}}. Waiting for the matrix.",
+      "dismissed": "Dismissed by {{by}} on {{at}}: {{reason}}.",
+      "taken": "{{by}} already decided this alert ({{status}}, {{at}}). The page now shows it as it stands.",
+      "changed": "The alert changed while you were deciding. The page now shows it as it stands: decide again.",
+      "failed": "The decision could not be saved."
+    },
+    "dismiss": {
+      "reasonLabel": "Reason",
+      "reasonPick": "Choose a reason",
+      "reason": {
+        "no-shelf-space": "No shelf space",
+        "temporary-event": "A temporary event",
+        "store-closing-or-moving": "The store is closing or moving",
+        "figures-wrong": "The figures are wrong",
+        "other": "Other"
+      },
+      "noteLabel": "Note",
+      "noteRequired": "Note (required for other)",
+      "quietLabel": "Quiet period",
+      "quietHint": "No new alert for this store and category until it ends.",
+      "months": "{{months}} months",
+      "problem": {
+        "reason": "Choose a reason to dismiss.",
+        "note": "Another reason needs a note.",
+        "noteTooLong": "A note keeps at most {{max}} characters."
+      }
+    },
+    "after": {
+      "title": "After an accept",
+      "list": "The move joins the accepted list and its workbook for the matrix team.",
+      "follow": "Each night the matrix copy is checked; once it shows the new cluster, the move is applied.",
+      "measure": "Eight weeks after it is applied, the store is measured beside the stores that stayed."
+    },
+    "measure": {
+      "title": "Eight weeks on",
+      "applied": "Applied on the night of {{night}}",
+      "waiting": "Measured on the night of {{due}}.",
+      "notMeasurable": "Not measurable",
+      "windows": "Before {{before}}, after {{after}}",
+      "salesBefore": "Walk-in sales before",
+      "salesAfter": "Walk-in sales after",
+      "change": "Change",
+      "peers": "Median change of the {{peers}} stores that stayed",
+      "joining": "Joining items",
+      "joiningFigures": "{{items}} items, {{stock}} held in stock, {{sold}} sold",
+      "leaving": "Leaving items",
+      "leavingFigures": "{{items}} items, stock left {{stock}}",
+      "stock": "Stock at cost, before and after"
+    },
+    "profile": {
+      "title": "Cluster alerts",
+      "open": "Open the alert",
+      "accepted": "Accepted {{at}}",
+      "overdue": "Overdue"
+    }
+  },
   "availability": {
     "title": "Availability",
     "lines": "{{available}} of {{lines}} ranged lines available",

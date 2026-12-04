@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { dirOf } from '@/core/command-center-routes'
-import { usePermissions } from '@/core/permissions'
+import { usePermissions, type Permissions } from '@/core/permissions'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { useViewAs } from '@/core/view-as'
 import { canOpenCommandCenter, commandCenterNotOffered } from './access'
@@ -23,11 +23,14 @@ export default function PageFrame({
   titleKey,
   subtitleKey,
   lead,
+  can = canOpenCommandCenter,
   children,
 }: {
   titleKey: string
   subtitleKey: string
   lead?: (cc: CcPageLang) => ReactNode
+  /** The page's gate; the command center's own by default (oms 1043: a cluster alert also needs `ClusterAlerts:03`). */
+  can?: (p: Permissions) => boolean
   children: (cc: CcPageLang) => ReactNode
 }) {
   const cc = useCcLang()
@@ -39,7 +42,7 @@ export default function PageFrame({
   if (commandCenterNotOffered(permissions)) return <Navigate to="/" replace />
   return (
     <div dir={dirOf(lang)} lang={lang} className="h-full" data-cc-page>
-      <ScreenGate can={canOpenCommandCenter} ns={NS} t={t} title={t(titleKey)} subtitle={t(subtitleKey)}>
+      <ScreenGate can={can} ns={NS} t={t} title={t(titleKey)} subtitle={t(subtitleKey)}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">{lead?.(cc)}</div>

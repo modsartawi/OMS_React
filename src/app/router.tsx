@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, redirect, useSearchParams, type LoaderFunctionArgs, type RouteObject } from 'react-router'
 import { ALL_ITEMS_PATH, LIBRARY_PAGES, libraryRedirect, type LibraryPage, type LibraryPageEntry } from '@/features/analytics/boards/library-pages'
 import { CC_ROUTES } from '@/core/command-center-routes'
+import { CLUSTER_ALERT_ROUTE } from '@/core/command-center-routes'
 import { PP_ROUTE } from '@/core/promotion-performance-routes'
 import { setNavigator } from '@/core/nav'
 import ProtectedLayout from '@/features/auth/ProtectedLayout'
@@ -311,6 +312,12 @@ export const router = createBrowserRouter([
         // `?kind=report` the report designer's (828).
         path: 'analytics/new',
         lazy: async () => ({ Component: (await import('@/features/analytics/boards/AnalyticsEditorPage')).default }),
+      },
+      {
+        // oms 1043 (BackOffice spec 4756): one cluster alert — its reason, its effect on supply and the decision. Gated in
+        // the page (`ClusterAlerts:03`, the command center's frame); the server maps its routes only with the alerts on.
+        path: CLUSTER_ALERT_ROUTE,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/ClusterAlertPage')).default }),
       },
       {
         // 946 (BackOffice spec 4165): the Retail Command Center home. Gated in the page (grant + `CommandCenter:Home`).

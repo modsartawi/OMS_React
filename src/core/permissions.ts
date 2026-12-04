@@ -239,6 +239,11 @@ export const SCREEN_KEYS = [
   // `StoreCard:02` saves (STORE_CARD_EDITOR).
   'StoreCard:03',
   'StoreCard:02',
+  // Cluster alerts (BackOffice spec 4756, `CommandCenterClusterAlertGrants`; oms 1042-1043): 03 views the alerts, 06
+  // decides the reader's own categories, 02 decides every category. Seeded to nobody.
+  'ClusterAlerts:03',
+  'ClusterAlerts:06',
+  'ClusterAlerts:02',
 ] as const
 
 /**

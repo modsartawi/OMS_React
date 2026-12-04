@@ -1,9 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { apiErrorMessage } from '@/core/api'
 import { canEditStoreCard, canViewStoreCard } from '@/core/organisation/access'
 import { usePermissions } from '@/core/permissions'
+import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
@@ -14,6 +17,8 @@ import type { ListKind } from './card-fields'
 import CardForm from './CardForm'
 import LifecyclePanel from './LifecyclePanel'
 import LocationPin from './LocationPin'
+import { storeRowOutcome, type NewStoreRequest } from './new-store'
+import NewStoreForm from './NewStoreForm'
 import { storeCardQueryFromParams, storeCardQueryToParams } from './store-card-url'
 
 /**
@@ -73,9 +78,34 @@ function StoreCards() {
     onError: (err) => toast.error(apiErrorMessage(err, t('card.saveFailed'))),
   })
 
+  // Ticket 4691: "New store" - one action creates Store, its card and OMS's StoreArea row; the new store is then opened.
+  const [creating, setCreating] = useState(false)
+  const newStore = useMutation({
+    mutationFn: (body: NewStoreRequest) => storeCardApi.newStore(body),
+    onSuccess: (result) => {
+      void client.invalidateQueries({ queryKey: STORE_CARD_KEY })
+      const outcome = storeRowOutcome(result)
+      const values = { code: result.storeCode, machines: result.machines.length }
+      if (outcome === 'written') toast.success(t('newStore.created', values))
+      else if (outcome === 'reported') toast.warning(t('newStore.rowReported', values))
+      else toast.warning(t('newStore.rowFailed', values))
+      setCreating(false)
+      update((prev) => ({ ...prev, store: result.storeCode }))
+    },
+    onError: (err) => toast.error(apiErrorMessage(err, t('newStore.createFailed'))),
+  })
+
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(16rem,22rem)_1fr]">
       <section className="flex min-h-0 flex-col gap-2" aria-label={t('list.title')}>
+        {canEdit && (
+          <div>
+            <Button variant="secondary" data-new-store-open onClick={() => setCreating(true)} disabled={creating}>
+              <Plus className="size-3.5" aria-hidden />
+              {t('newStore.open')}
+            </Button>
+          </div>
+        )}
         <Input
           type="search"
           value={query.q}
@@ -107,10 +137,20 @@ function StoreCards() {
         </ul>
       </section>
       <section className="min-w-0">
-        {query.store == null && <p className="text-sm text-muted-foreground">{t('card.pick')}</p>}
+        {creating && canEdit && (
+          <NewStoreForm
+            templates={stores.data ?? []}
+            lists={lists.data ?? []}
+            saving={newStore.isPending}
+            onCreate={(body) => newStore.mutate(body)}
+            onCancel={() => setCreating(false)}
+            onAddListValue={(kind, value, picked) => addListValue.mutate({ kind, value, picked })}
+          />
+        )}
+        {!creating && query.store == null && <p className="text-sm text-muted-foreground">{t('card.pick')}</p>}
         {card.isError && <ErrorBanner title={t('card.loadFailed')} message={apiErrorMessage(card.error, '')} />}
         {lists.isError && <ErrorBanner title={t('card.listsFailed')} message={apiErrorMessage(lists.error, '')} />}
-        {card.data && (
+        {!creating && card.data && (
           <CardForm
             key={JSON.stringify(card.data)}
             card={card.data}
@@ -122,13 +162,13 @@ function StoreCards() {
           />
         )}
         {/* 4687: the map pin, saved on its own beside the card's fields. */}
-        {card.data && (
+        {!creating && card.data && (
           <div className="mt-4">
             <LocationPin key={card.data.storeCode} storeCode={card.data.storeCode} canEdit={canEdit} />
           </div>
         )}
         {/* Ticket 4688: the store's dated open / close, its own panel and doors. */}
-        {query.store != null && card.data && <LifecyclePanel storeCode={card.data.storeCode} canEdit={canEdit} />}
+        {!creating && query.store != null && card.data && <LifecyclePanel storeCode={card.data.storeCode} canEdit={canEdit} />}
       </section>
     </div>
   )

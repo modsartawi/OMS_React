@@ -104,5 +104,31 @@
     "loadFailed": "The location could not be loaded.",
     "invalid": "Type both numbers: latitude from -90 to 90, longitude from -180 to 180, not 0 and 0.",
     "none": "This store has no location yet."
+  },
+  "newStore": {
+    "title": "New store",
+    "open": "New store",
+    "group": "The new store",
+    "hint": "One action creates the store, its card and its OMS row. Its till settings, payment types and machines are copied from the template store. It appears in store lists and to the channels from its open date; place it on the hierarchy board afterwards.",
+    "storeCode": "Store code",
+    "templateStore": "Template store",
+    "templateHint": "Its serials, receipt notes, store group, payment types and machines are copied.",
+    "openDate": "Planned open date",
+    "openDateHint": "In store lists and to the channels from this day.",
+    "create": "Create the store",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "created": "Store {{code}} is created with {{machines}} machine(s).",
+    "rowReported": "Store {{code}} is created. Its OMS store row is not written yet (switch off); tonight's run writes it once the switch is on.",
+    "rowFailed": "Store {{code}} is created, but OMS was not updated now. Tonight's run will update it.",
+    "createFailed": "The store could not be created.",
+    "problem": {
+      "storeCode": "The store code is required.",
+      "storeCodeInvalid": "A store code is letters and digits only, at most 20.",
+      "name": "The name is required.",
+      "templateStore": "Pick a template store.",
+      "openDate": "The planned open date is required.",
+      "location": "Type both latitude (-90 to 90) and longitude (-180 to 180), or neither."
+    }
   }
 }

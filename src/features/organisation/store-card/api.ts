@@ -5,6 +5,7 @@
 import { api } from '@/core/api'
 import type { ListKind, ListValue } from './card-fields'
 import type { MapsAccess } from '@/core/map/map-panel'
+import type { NewStoreRequest, NewStoreResult } from './new-store'
 
 /** One store as the card shows it: its card, or - before its first save (`hasCard: false`) - OMS's `StoreArea` values. */
 export interface StoreCardView {
@@ -107,6 +108,10 @@ export const storeCardApi = {
   },
   saveLocation(body: StoreCardLocationSave): Promise<StoreCardSaveResult> {
     return api.post<StoreCardSaveResult>('StoreCardWeb/Location', body)
+  },
+  /** Ticket 4691: creates a store in one action - `Store`, its card, its open date and OMS's `StoreArea` row (`StoreCard:02`). */
+  newStore(body: NewStoreRequest): Promise<NewStoreResult> {
+    return api.post<NewStoreResult>('StoreCardWeb/NewStore', body)
   },
 }
 

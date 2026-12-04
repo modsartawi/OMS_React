@@ -109,7 +109,8 @@ export default function CardForm({
   )
 }
 
-function CardFieldControl({
+/** One field's control (4691: the new-store form draws the same controls). */
+export function CardFieldControl({
   field,
   draft,
   lists,

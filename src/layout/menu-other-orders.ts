@@ -1,8 +1,8 @@
 import { BellRing, ClipboardList, Megaphone, PackagePlus, Siren, Store } from 'lucide-react'
 // The Other orders pages' grant (BackOffice 4738's seed, `DemandPlanningOtherOrders:03`).
 import { canViewOpening, canViewOtherOrders, canViewPushes } from '@/features/demand-planning/other-orders/access'
-// The urgent requests' grants (BackOffice 4743's seed: raise `DemandPlanningUrgent:01`, view `:03`).
-import { canRaiseUrgent, canViewUrgent } from '@/features/demand-planning/other-orders/urgent-access'
+// The urgent requests' grants (BackOffice 4743's seed: raise `DemandPlanningUrgent:01`, view `:03`, admin `:06`).
+import { canOpenUrgentPlanner, canRaiseUrgent } from '@/features/demand-planning/other-orders/urgent-access'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -44,13 +44,14 @@ export const OTHER_ORDERS_MENU: ShellMenuItem = {
       requires: canViewOpening,
     },
     // oms 1038 · Urgent requests (`/demand-planning/other-orders/urgent`): the planner's list of the day; approve, reduce, refuse.
+    // Lit for the admin (`:06`) too: the Store users tab lives on this page.
     {
       labelKey: 'demand-planning-other-orders:menu.urgent',
       icon: Siren,
       routerLink: '/demand-planning/other-orders/urgent',
       // Exact: the store's page below sits under this address and is its own leaf.
       exact: true,
-      requires: canViewUrgent,
+      requires: canOpenUrgentPlanner,
     },
     // oms 1038 · Urgent request (`…/urgent/store`): a store user raises one for their own store and reads the answer.
     {

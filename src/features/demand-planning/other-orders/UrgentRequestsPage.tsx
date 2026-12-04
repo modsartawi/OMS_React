@@ -24,7 +24,7 @@ import Textarea from '@/core/ui/Textarea'
 import { fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
 import { URGENT_KEY, urgentApi } from './urgent-api'
-import { canAdminUrgent, canAnswerUrgent, canViewUrgent } from './urgent-access'
+import { canAnswerUrgent, canOpenUrgentPlanner, urgentTabs, type UrgentTab } from './urgent-access'
 import {
   answerBlock,
   answeredElsewhere,
@@ -58,27 +58,28 @@ const DEFAULT_COL_DEF: ColDef = {
  * got, what is on its way, and the warehouse's stock; the planner approves (perhaps reduced) or refuses with a reason. A tab
  * holds the answered ones, and, for the admin, the store users (which stores each store user raises for).
  *
- * Behind `DemandPlanningUrgent:03`; answer with `:02`, never a request one raised; store users with `:06`. The list is read
+ * Behind `DemandPlanningUrgent:03` or `:06`; answer with `:02`, never a request one raised; store users with `:06` (an admin
+ * without `:03` sees the Store users tab alone). The list is read
  * again every 30 seconds and after a refused answer, so a request answered by another planner reads as answered.
  */
 export default function UrgentRequestsPage() {
   const { t } = useTranslation(NS)
   return (
-    <ScreenGate can={canViewUrgent} ns={NS} keyPrefix="urgentAccess" title={t('urgent.title')} subtitle={t('urgent.subtitle')}>
+    <ScreenGate can={canOpenUrgentPlanner} ns={NS} keyPrefix="urgentAccess" title={t('urgent.title')} subtitle={t('urgent.subtitle')}>
       <UrgentRequests />
     </ScreenGate>
   )
 }
 
-type Tab = 'toAnswer' | 'answered' | 'storeUsers'
-
 function UrgentRequests() {
   const { t, i18n } = useTranslation(NS)
   const permissions = usePermissions()
-  const canAdmin = canAdminUrgent(permissions)
+  const tabs = urgentTabs(permissions)
+  const canAdmin = tabs.includes('storeUsers')
+  const lists = tabs.includes('toAnswer')
   const [day, setDay] = useState(() => localDay(new Date()))
   const [warehouse, setWarehouse] = useState('')
-  const [tab, setTab] = useState<Tab>('toAnswer')
+  const [tab, setTab] = useState<UrgentTab>(() => tabs[0] ?? 'toAnswer')
   const [picked, setPicked] = useState<string | null>(null)
   const query = { day, state: '', warehouse: warehouse.trim().toUpperCase() }
   const key = [...URGENT_KEY, 'day', query]
@@ -88,6 +89,7 @@ function UrgentRequests() {
     retry: false,
     refetchInterval: REREAD_MS,
     refetchOnWindowFocus: true,
+    enabled: lists,
   })
   const off = list.error instanceof ApiError && list.error.statusCode === 404
   const rows = list.data?.rows ?? []
@@ -226,24 +228,26 @@ function UrgentRequests() {
 
   return (
     <div className="flex flex-col gap-3" data-dp-urgent="">
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label={t('urgent.day')}>
-          <Input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="w-fit" data-dp-urgent-day="" />
-        </Field>
-        <Field label={t('urgent.warehouse')}>
-          <Input
-            value={warehouse}
-            onChange={(e) => setWarehouse(e.target.value)}
-            placeholder={t('urgent.allWarehouses')}
-            className="w-28"
-            data-dp-urgent-warehouse=""
-          />
-        </Field>
-        <Button variant="ghost" onClick={() => void list.refetch()} disabled={list.isFetching} data-dp-urgent-refresh="">
-          <RefreshCw className={`h-3.5 w-3.5 ${list.isFetching ? 'animate-spin' : ''}`} aria-hidden />
-          {t('urgent.refresh')}
-        </Button>
-      </div>
+      {lists && (
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label={t('urgent.day')}>
+            <Input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="w-fit" data-dp-urgent-day="" />
+          </Field>
+          <Field label={t('urgent.warehouse')}>
+            <Input
+              value={warehouse}
+              onChange={(e) => setWarehouse(e.target.value)}
+              placeholder={t('urgent.allWarehouses')}
+              className="w-28"
+              data-dp-urgent-warehouse=""
+            />
+          </Field>
+          <Button variant="ghost" onClick={() => void list.refetch()} disabled={list.isFetching} data-dp-urgent-refresh="">
+            <RefreshCw className={`h-3.5 w-3.5 ${list.isFetching ? 'animate-spin' : ''}`} aria-hidden />
+            {t('urgent.refresh')}
+          </Button>
+        </div>
+      )}
 
       {off ? (
         <p className="rounded-md border border-border p-2.5 text-sm" data-dp-urgent-off="">
@@ -252,12 +256,16 @@ function UrgentRequests() {
       ) : (
         <>
           <div className="inline-flex gap-1" role="tablist" aria-label={t('urgent.tabs.aria')}>
-            <Chip variant="tab" on={tab === 'toAnswer'} onClick={() => setTab('toAnswer')} data-dp-urgent-tab="toAnswer">
-              {t('urgent.tabs.toAnswer', { n: fsi(String(toAnswer.length)) })}
-            </Chip>
-            <Chip variant="tab" on={tab === 'answered'} onClick={() => setTab('answered')} data-dp-urgent-tab="answered">
-              {t('urgent.tabs.answered', { n: fsi(String(answered.length)) })}
-            </Chip>
+            {lists && (
+              <>
+                <Chip variant="tab" on={tab === 'toAnswer'} onClick={() => setTab('toAnswer')} data-dp-urgent-tab="toAnswer">
+                  {t('urgent.tabs.toAnswer', { n: fsi(String(toAnswer.length)) })}
+                </Chip>
+                <Chip variant="tab" on={tab === 'answered'} onClick={() => setTab('answered')} data-dp-urgent-tab="answered">
+                  {t('urgent.tabs.answered', { n: fsi(String(answered.length)) })}
+                </Chip>
+              </>
+            )}
             {canAdmin && (
               <Chip variant="tab" on={tab === 'storeUsers'} onClick={() => setTab('storeUsers')} data-dp-urgent-tab="storeUsers">
                 {t('urgent.tabs.storeUsers')}

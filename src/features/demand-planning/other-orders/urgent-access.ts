@@ -19,3 +19,16 @@ export const canAnswerUrgent = (p: Permissions): boolean => p.has('DemandPlannin
 
 /** `DemandPlanningUrgent:06` — the store users tab (on the planner's page). */
 export const canAdminUrgent = (p: Permissions): boolean => p.has('DemandPlanningUrgent:06')
+
+/**
+ * The planner's Urgent requests page (and its menu leaf): the view grant, or the admin grant alone (oms 1038 review). The
+ * owner chose an admin-filled store-user table; an admin who cannot reach it leaves every store user at "ask your admin".
+ */
+export const canOpenUrgentPlanner = (p: Permissions): boolean => canViewUrgent(p) || canAdminUrgent(p)
+
+export type UrgentTab = 'toAnswer' | 'answered' | 'storeUsers'
+
+/** The tabs a reader of the planner's page has: the two lists with `:03`, Store users with `:06`. */
+export function urgentTabs(p: Permissions): UrgentTab[] {
+  return [...(canViewUrgent(p) ? (['toAnswer', 'answered'] as const) : []), ...(canAdminUrgent(p) ? (['storeUsers'] as const) : [])]
+}

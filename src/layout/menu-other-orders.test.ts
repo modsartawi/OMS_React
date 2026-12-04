@@ -53,11 +53,17 @@ describe('the Other orders group (oms 1035)', () => {
     expect(visible(OTHER_ORDERS_MENU, 'DemandPlanningUrgent:01').map((i) => i.labelKey)).toEqual(['demand-planning-other-orders:menu.group'])
   })
 
-  it('🚩 the planner’s list is hidden without the view grant', () => {
+  it('🚩 the planner’s page is hidden without the view or the admin grant', () => {
     const planner = (...screens: string[]) =>
       resolveMenu([OTHER_ORDERS_MENU], permissionsOf({ screens })).items.flatMap((g) => g.items ?? []).map((i) => i.routerLink)
     expect(planner('DemandPlanningUrgent:03')).toEqual(['/demand-planning/other-orders/urgent'])
-    expect(planner('DemandPlanningUrgent:02', 'DemandPlanningUrgent:06', 'DemandPlanningOtherOrders:03')).not.toContain('/demand-planning/other-orders/urgent')
+    expect(planner('DemandPlanningUrgent:02', 'DemandPlanningUrgent:01', 'DemandPlanningOtherOrders:03')).not.toContain('/demand-planning/other-orders/urgent')
+  })
+
+  it('🚩 the urgent admin (`:06` alone) reaches the page that holds the Store users tab', () => {
+    const planner = (...screens: string[]) =>
+      resolveMenu([OTHER_ORDERS_MENU], permissionsOf({ screens })).items.flatMap((g) => g.items ?? []).map((i) => i.routerLink)
+    expect(planner('DemandPlanningUrgent:06')).toEqual(['/demand-planning/other-orders/urgent'])
   })
 })
 

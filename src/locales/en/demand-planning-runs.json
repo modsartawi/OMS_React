@@ -123,7 +123,12 @@
       "reorderPoint": "Reorder point",
       "fillUpLevel": "Fill-up level",
       "packageSize": "Pack",
-      "quantity": "Quantity"
+      "quantity": "Quantity",
+      "openOrderQty": "Ordered, not yet issued",
+      "desktopQuantity": "Without open orders",
+      "reducedQuantity": "Less open orders",
+      "quantityShadow": "Ordered (in the file)",
+      "quantityOn": "Ordered, open orders less (in the file)"
     },
     "release": "Release"
   },
@@ -340,5 +345,41 @@
       "state": "State"
     },
     "toSuppliers": "Supplier lead times at {{warehouse}}"
+  },
+  "openOrders": {
+    "mode": {
+      "Off": "Open orders not counted",
+      "Shadow": "Open orders counted on trial (not sent)",
+      "On": "Open orders subtracted"
+    },
+    "reason": {
+      "TooOld": "Older than the limit",
+      "NoDelivery": "SAP made no delivery",
+      "other": "Not counted"
+    },
+    "changedOnly": "Only lines the open orders change",
+    "storeUnits": "{{units}} less open orders",
+    "fileShadow": "Trial: the file carries the ordered quantity; the quantity less open orders is shown beside it and not sent.",
+    "fileOn": "The file carries the quantity less what is ordered and not yet issued.",
+    "listTitle": "Open orders not counted",
+    "listNote": "Transport orders made in SAP and not yet issued that were not subtracted. Check them in SAP.",
+    "listEmpty": "Every open order of this store was counted.",
+    "listCount": "{{n}} lines",
+    "failed": "The open orders could not be read.",
+    "col": {
+      "store": "Store",
+      "item": "Item",
+      "description": "Description",
+      "document": "Transport order",
+      "line": "Line",
+      "supplyingPlant": "From",
+      "createdOn": "Made on",
+      "ageDays": "Age (days)",
+      "orderedQty": "Ordered",
+      "deliveredQty": "On a delivery",
+      "issuedQty": "Issued",
+      "openQty": "Not yet issued",
+      "reason": "Why not counted"
+    }
   }
 }

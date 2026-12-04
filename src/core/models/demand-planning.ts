@@ -78,6 +78,12 @@ export interface RunOrderStore {
   store: string
   lines: number
   units: number
+  /** oms 1024 (BackOffice 4721): the warehouse's open-order switch when the store was worked; `''` (or absent) before 4721. */
+  openOrderMode?: string
+  /** oms 1024: today's units, nothing on the way counted. */
+  desktopUnits?: number
+  /** oms 1024: the units with the open orders subtracted. */
+  reducedUnits?: number
 }
 
 /** A line of a store's order, with what it was checked against. */
@@ -90,7 +96,16 @@ export interface RunOrderLine {
   reorderPoint: number
   fillUpLevel: number
   packageSize: number
+  /** What the order (and its file) carries. */
   quantity: number
+  /** oms 1024 (BackOffice 4721): `Off` | `Shadow` | `On`; `''` (or absent) for a run before 4721. */
+  openOrderMode?: string
+  /** oms 1024: ordered in SAP and not yet issued, inside the age limit, that the line counted (0 when Off). */
+  openOrderQty?: number
+  /** oms 1024: today's quantity, nothing on the way counted. */
+  desktopQuantity?: number
+  /** oms 1024: the quantity with `openOrderQty` subtracted, rounded to packs after. */
+  reducedQuantity?: number
 }
 
 /** `GET DemandPlanning/Runs/{runId}/Order/{store}?page=&pageSize=`. */

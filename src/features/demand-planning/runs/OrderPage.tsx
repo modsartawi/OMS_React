@@ -8,20 +8,24 @@ import type { ColDef } from 'ag-grid-community'
 import '@/core/ag-grid-setup'
 import { ArrowLeft, Download, Loader2, Send } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
-import type { RunOrderLine } from '@/core/models/demand-planning'
+import type { RunOrderLine, RunOrderStore } from '@/core/models/demand-planning'
 import { usePermissions } from '@/core/permissions'
 import { notify } from '@/core/services/notify'
 import { OMS_GRID_HEADER_HEIGHT, OMS_GRID_ROW_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
 import { OMS_GRID_BASE_COL_DEF } from '@/core/theme/grid-base'
 import Button from '@/core/ui/Button'
+import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
+import StatusBadge from '@/core/ui/StatusBadge'
 import { saveBlob } from '@/core/util/download-file'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning, canRunDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
 import { exportName, isOpen, showsRelease, units } from './runs'
+import { countsOpenOrders, linesShown, openOrderColumns, openOrderModeOf } from './open-orders'
+import OpenOrdersList from './OpenOrdersList'
 
 const NS = 'demand-planning-runs'
 
@@ -36,6 +40,10 @@ const DEFAULT_COL_DEF: ColDef<RunOrderLine> = {
  * Demand planning — a run's order (oms 1019, BackOffice ticket 4704): the run's stores with their lines and units, a
  * store's lines with the average sale, stock, reorder point and fill-up level beside each quantity, and the export of
  * the desktop's file. The grid draws only the rows in view, so a store of several hundred lines scrolls as one of ten.
+ *
+ * oms 1024 (BackOffice 4721): where the warehouse's open-order switch is Shadow or On, a line also shows what is ordered
+ * in SAP and not yet issued and the quantity beside the one the file carries, a filter keeps the lines that changes, and
+ * the open orders not counted are listed under the grid. Off (or a run before 4721): the page is as it was.
  *
  * Behind `DemandPlanning:03`; Export only with `DemandPlanning:06` (the door checks again).
  */
@@ -129,25 +137,36 @@ function Order() {
                 variant="ghost"
                 onClick={() => setStore(s.store)}
                 aria-current={chosen === s.store}
-                className={`w-full justify-between rounded-none border-b border-border px-2 py-1.5 ${chosen === s.store ? 'bg-primary-050' : ''}`}
+                className={`w-full justify-between rounded-none border-b border-border px-2 py-1.5 ${chosen === s.store ? 'bg-primary-050' : ''}${shadowUnits(s) ? ' h-auto' : ''}`}
                 data-dp-order-store={s.store}
               >
                 <Ltr>{s.store}</Ltr>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {t('order.storeCounts', { lines: fsi(String(s.lines)), units: fsi(units(s.units)) })}
-                </span>
+                {/* oms 1024: on trial, what the order would carry with the open orders subtracted, under its units. */}
+                {shadowUnits(s) ? (
+                  <span className="flex flex-col items-end text-xs tabular-nums text-muted-foreground">
+                    <span>{t('order.storeCounts', { lines: fsi(String(s.lines)), units: fsi(units(s.units)) })}</span>
+                    <span data-dp-store-reduced={s.store}>{t('openOrders.storeUnits', { units: fsi(units(s.reducedUnits ?? 0)) })}</span>
+                  </span>
+                ) : (
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {t('order.storeCounts', { lines: fsi(String(s.lines)), units: fsi(units(s.units)) })}
+                  </span>
+                )}
               </Button>
             </li>
           ))}
         </ul>
-        <div className="min-w-0 flex-1">{chosen ? <StoreLines runId={runId} store={chosen} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
+        <div className="min-w-0 flex-1">{chosen ? <StoreLines key={chosen} runId={runId} store={chosen} mode={openOrderModeOf(stores.data, chosen)} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
       </div>
     </div>
   )
 }
 
-function StoreLines({ runId, store }: { runId: string; store: string }) {
+function StoreLines({ runId, store, mode }: { runId: string; store: string; mode: string }) {
   const { t } = useTranslation(NS)
+  // oms 1024: with the warehouse's open-order switch Off (or a run before 4721) nothing below changes the page.
+  const counts = countsOpenOrders(mode)
+  const [changedOnly, setChangedOnly] = useState(false)
   const lines = useQuery({ queryKey: [...RUNS_KEY, 'order', runId, store], queryFn: () => runsApi.orderLines(runId, store), retry: false })
   const columns = useMemo<ColDef<RunOrderLine>[]>(
     () => [
@@ -159,20 +178,47 @@ function StoreLines({ runId, store }: { runId: string; store: string }) {
       { field: 'reorderPoint', headerName: t('order.col.reorderPoint'), width: 120, type: 'numericColumn', valueFormatter: (p) => num(p.value, 2) },
       { field: 'fillUpLevel', headerName: t('order.col.fillUpLevel'), width: 120, type: 'numericColumn', valueFormatter: (p) => num(p.value, 2) },
       { field: 'packageSize', headerName: t('order.col.packageSize'), width: 80, type: 'numericColumn', valueFormatter: (p) => num(p.value, 0) },
-      { field: 'quantity', headerName: t('order.col.quantity'), width: 100, type: 'numericColumn', valueFormatter: (p) => num(p.value, 0), sort: 'desc' },
+      {
+        field: 'quantity',
+        headerName: t(mode === 'Shadow' ? 'order.col.quantityShadow' : mode === 'On' ? 'order.col.quantityOn' : 'order.col.quantity'),
+        width: counts ? 150 : 100,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value, 0),
+        sort: 'desc',
+      },
+      ...openOrderColumns(mode).map(
+        (field): ColDef<RunOrderLine> => ({
+          field,
+          headerName: t(`order.col.${field}`),
+          headerTooltip: t(`order.col.${field}`),
+          width: 150,
+          type: 'numericColumn',
+          valueFormatter: (p) => num(p.value, 0),
+        }),
+      ),
     ],
-    [t],
+    [t, mode, counts],
   )
+  const shown = useMemo(() => linesShown(lines.data ?? [], counts && changedOnly), [lines.data, counts, changedOnly])
   if (lines.isError) return <ErrorBanner className="p-2.5" title={t('order.failedTitle')} message={apiErrorMessage(lines.error, t('order.failed'))} />
   return (
     <div className="flex flex-col gap-1.5">
       <p className="text-xs text-muted-foreground">
-        {lines.data ? t('order.storeHeading', { store: fsi(store), n: fsi(String(lines.data.length)) }) : t('order.loading')}
+        {lines.data ? t('order.storeHeading', { store: fsi(store), n: fsi(String(shown.length)) }) : t('order.loading')}
       </p>
+      {counts && (
+        <div className="flex flex-wrap items-center gap-2" data-dp-open-mode={mode}>
+          <StatusBadge sev={mode === 'On' ? 'go' : 'warn'}>{t(`openOrders.mode.${mode}`)}</StatusBadge>
+          <span className="text-xs text-muted-foreground">{t(mode === 'On' ? 'openOrders.fileOn' : 'openOrders.fileShadow')}</span>
+          <Chip on={changedOnly} onClick={() => setChangedOnly((v) => !v)} className="ms-auto" data-dp-changed-only="">
+            {t('openOrders.changedOnly')}
+          </Chip>
+        </div>
+      )}
       <div className="h-[32rem] w-full" data-dp-order-lines={store}>
         <AgGridReact<RunOrderLine>
           theme={omsGridTheme}
-          rowData={lines.data ?? []}
+          rowData={shown}
           columnDefs={columns}
           defaultColDef={DEFAULT_COL_DEF}
           rowHeight={OMS_GRID_ROW_HEIGHT}
@@ -182,8 +228,14 @@ function StoreLines({ runId, store }: { runId: string; store: string }) {
           getRowId={(p) => p.data.item}
         />
       </div>
+      {counts && <OpenOrdersList runId={runId} store={store} />}
     </div>
   )
+}
+
+/** oms 1024: on trial, a store whose units would change with the open orders subtracted shows those under its units. */
+function shadowUnits(s: RunOrderStore): boolean {
+  return s.openOrderMode === 'Shadow' && s.reducedUnits !== undefined && s.reducedUnits !== s.units
 }
 
 function num(value: unknown, digits: number): string {

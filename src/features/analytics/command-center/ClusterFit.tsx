@@ -8,7 +8,9 @@ import type {
   CcClusterFitLine,
   CcLang,
   CcRangeState,
+  CcStockAsOf,
 } from '@/core/models/command-center'
+import type { AnalyticsLabel } from '@/core/models/analytics'
 import { CC_AVAILABILITY_CAUSES } from '@/core/models/command-center'
 import { saysIn } from '@/core/rules/sentence'
 import Ltr from '@/core/ui/Ltr'
@@ -21,7 +23,8 @@ import type { CcT } from './lang'
  * Cluster fit and availability on the command center pages (oms 1013, BackOffice spec 4672, ticket 4680): the scorecard's
  * information block, the category profile's cluster and availability sections, and the pieces they share — the state
  * line ("not available this morning" with the server's sentence and its last good day), the data-as-of day, the counts,
- * one line, and the pharma rows' "walk-in sales only" mark.
+ * one line, the pharma rows' "walk-in sales only" mark (the server's sentence), the stock's own day when it is older than
+ * the night, and the places with too few days listed apart.
  *
  * 🚩 Information only: cluster fit has NO colour (the server sends `colour: ""` and `inFlag: false`) — every block here
  * uses neutral styling whatever the server sends, and never touches the scorecard's flag. The page computes nothing: it
@@ -75,13 +78,26 @@ export function RangeNotAvailable({ status, lang, t }: { status: CcRangeState; l
   )
 }
 
-/** The pharma rows' mark: the page's words for the server's "walk-in sales only" flag, its sentence on hover. */
-export function WalkInOnly({ text, t }: { text: string; t: CcT }) {
+/** The pharma rows' mark: the server's "walk-in sales only" sentence in the page language; nothing on other rows. */
+export function WalkInOnly({ label, lang }: { label: AnalyticsLabel | null | undefined; lang: CcLang }) {
+  const text = saysIn(label, lang)
   if (!text) return null
   return (
-    <span className="rounded border border-border px-1.5 text-xs text-muted-foreground" title={fsi(text)} data-cc-walk-in-only>
-      {t('cluster.walkInOnly')}
-    </span>
+    <bdi className="rounded border border-border px-1.5 text-xs text-muted-foreground" data-cc-walk-in-only>
+      {text}
+    </bdi>
+  )
+}
+
+/** The stock beside the figures is older than the night: the server's sentence naming the stock's own day. */
+function StockOld({ stock, lang }: { stock: CcStockAsOf | null | undefined; lang: CcLang }) {
+  if (!stock || stock.current) return null
+  const text = saysIn(stock.message, lang)
+  if (!text) return null
+  return (
+    <p className="text-xs text-muted-foreground" data-cc-stock-old>
+      <bdi>{text}</bdi>
+    </p>
   )
 }
 
@@ -118,7 +134,7 @@ function Line({ line, lang, t, storeHref }: { line: CcClusterFitLine; lang: CcLa
       <Ltr>{formatPair(line.category, line.categoryName)}</Ltr>
       <span className="text-xs text-muted-foreground">{t('cluster.cluster', { cluster: fsi(String(line.cluster)) })}</span>
       <bdi className="text-xs" data-cc-mark={line.mark}>{saysIn(line.markLabel, lang)}</bdi>
-      <WalkInOnly text={line.walkInOnly} t={t} />
+      <WalkInOnly label={line.walkInOnly} lang={lang} />
     </li>
   )
 }
@@ -131,6 +147,27 @@ function Lines({ lines, max, lang, t, storeHref }: { lines: CcClusterFitLine[]; 
         <Line key={line.findingId} line={line} lang={lang} t={t} storeHref={storeHref} />
       ))}
     </ol>
+  )
+}
+
+/** Spec 4672 story 8: the places that sold the category on too few days to be judged, listed apart and not ranked. */
+function TooFewDays({ lines, t, storeHref }: { lines: CcClusterFitLine[]; t: CcT; storeHref: (storeCode: string) => string }) {
+  if (lines.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1" data-cc-too-few-days>
+      <h4 className="text-xs font-semibold text-muted-foreground">{t('cluster.tooFewDaysTitle')}</h4>
+      <ul className="flex flex-col gap-1 text-sm">
+        {lines.map((line) => (
+          <li key={`${line.store}|${line.category}`} className="flex flex-wrap items-baseline gap-x-2" data-cc-too-few-days-place={`${line.store}|${line.category}`}>
+            <Link to={storeHref(line.store)} className="font-medium text-primary underline-offset-2 hover:underline" data-cc-target="store">
+              <Ltr>{formatPair(line.store, line.storeName)}</Ltr>
+            </Link>
+            <Ltr>{formatPair(line.category, line.categoryName)}</Ltr>
+            <span className="tabular-nums"><Ltr>{sar(line.salesSar, t)}</Ltr></span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -168,6 +205,7 @@ export function ScorecardClusterFit({ block, lang, t }: { block: CcClusterFitBlo
             </p>
           )}
           <Lines lines={block.lines} max={20} lang={lang} t={t} />
+          <StockOld stock={block.stock} lang={lang} />
           <Notes note={block.note} lang={lang} t={t} />
         </>
       )}
@@ -216,7 +254,7 @@ export function CategoryClusterFit({
                       over: fsi(formatFigure(category.counts.over)),
                     })}
                   </span>
-                  <WalkInOnly text={category.walkInOnly} t={t} />
+                  <WalkInOnly label={category.walkInOnly} lang={lang} />
                 </li>
               ))}
             </ul>
@@ -236,13 +274,15 @@ export function CategoryClusterFit({
                         upper: fsi(sar(step.upperMedianSar, t)),
                       })}
                     </span>
-                    <WalkInOnly text={step.walkInOnly} t={t} />
+                    <WalkInOnly label={step.walkInOnly} lang={lang} />
                   </li>
                 ))}
               </ul>
             </div>
           )}
           <Lines lines={fit.lines} max={50} lang={lang} t={t} storeHref={storeHref} />
+          <TooFewDays lines={fit.tooFewDays ?? []} t={t} storeHref={storeHref} />
+          <StockOld stock={fit.stock} lang={lang} />
           <Notes note={fit.note} lang={lang} t={t} />
         </>
       )}

@@ -74,6 +74,10 @@ export function cellText(value: CcCellValue | undefined, unit: string, t: CcT): 
 
 const label = (l: AnalyticsLabel | null | undefined, lang: CcLang): string => saysIn(l, lang)
 
+/** The server's section state as the page reads it; a not-available section without a state is "not available yet". */
+const stateOf = (section: CcProfileSection): SectionState =>
+  section.state === 'not-available' ? 'not-available' : section.state === 'not-yet' || section.notAvailable ? 'not-available-yet' : 'ok'
+
 /** The sections whose `category` column names a top-level category the page can open. */
 const CATEGORY_LINKED = new Set(['category-mix', 'products'])
 
@@ -98,10 +102,11 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
   return {
     key: section.key,
     title: label(section.title, lang),
-    // Not available: 1013's range section failed this morning (the server's sentence names its last good copy); any
-    // other section is one phase 1 cannot fill yet. The wire's one flag cannot tell them apart (a BO follow-up).
-    state: !section.notAvailable ? 'ok' : section.key === 'range' ? 'not-available' : 'not-available-yet',
+    // The server names which "not available" it is (BO spec 4672 R9): this morning (a stale copy, a run that did not
+    // finish; its last good day) or not yet (a section the warehouse cannot fill yet).
+    state: stateOf(section),
     note: label(section.note, lang),
+    ...(section.lastGood ? { lastGood: section.lastGood } : {}),
     columns: columns.map((c) => ({ key: c.key, label: label(c.label, lang), unit: c.unit })),
     rows,
     ...(cut > 0 ? { cut80: cut } : {}),

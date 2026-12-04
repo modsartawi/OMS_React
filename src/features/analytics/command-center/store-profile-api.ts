@@ -9,13 +9,13 @@ import { CC_KEYS } from './api'
 import { storeProfileParams, storeProfilePath, type StoreProfileRequest } from './store-profile'
 
 export const storeProfileApi = {
-  /** `GET CommandCenter/StoreProfile/{store}?period=` — one pharmacy for one period, its words in both languages. */
+  /** `GET CommandCenter/StoreProfile/{store}?period=&language=` — one pharmacy for one period, in the asked language. */
   read: (request: StoreProfileRequest): Promise<CcStoreProfile> => api.get<CcStoreProfile>(storeProfilePath(request), storeProfileParams(request)),
-  /** `GET CommandCenter/StoreProfile/{store}/Export?period=` — one sheet per section, the same figures and labels. */
+  /** `GET CommandCenter/StoreProfile/{store}/Export?period=&language=` — one sheet per section, the same figures and labels. */
   export: (request: StoreProfileRequest): Promise<FileResponse> => api.blob(`${storeProfilePath(request)}/Export`, storeProfileParams(request)),
 }
 
-/** The page's query: one answer per pharmacy and period (the answer holds both languages). */
+/** The page's query: one answer per pharmacy, period and language. */
 export const storeProfileQuery = (request: StoreProfileRequest) => ({
   queryKey: [...CC_KEYS.all, 'store', request.storeCode, storeProfileParams(request)] as const,
   queryFn: () => storeProfileApi.read(request),

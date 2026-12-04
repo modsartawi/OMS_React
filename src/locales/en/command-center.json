@@ -216,7 +216,6 @@
     "notAvailable": "Not available this morning",
     "lastGood": "Last good copy: {{date}}",
     "inclVat": "Sales and the worth of a move: walk-in sales, incl. VAT. Stock: at cost.",
-    "walkInOnly": "Walk-in sales only",
     "cluster": "Cluster {{cluster}}",
     "pharma": "Of these, pharma categories (walk-in sales only): {{fit}} fit, {{under}} below their cluster, {{over}} above it.",
     "count": {
@@ -227,6 +226,7 @@
       "moveUpWorth": "Worth of moving up"
     },
     "categoryCounts": "{{fit}} fit, {{under}} below their cluster, {{over}} above it",
+    "tooFewDaysTitle": "Sold on too few days to be judged",
     "brokenSteps": "Broken steps (a deeper cluster that sells less)",
     "step": "Cluster {{from}} to {{to}}: median walk-in sales {{lower}} below, {{upper}} above"
   },

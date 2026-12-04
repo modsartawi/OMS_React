@@ -57,7 +57,7 @@ describe('the store profile', () => {
     api.get.mockClear()
     api.get.mockResolvedValueOnce(storeFixture())
     await storeProfileQuery(rolling4).queryFn()
-    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166', {})
+    expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166', { language: 'en' })
 
     // The page names the pharmacy, the period and last year beside it, with the rolling 4 weeks' figures.
     const html = drawPage('/analytics/command-center/store/P166', [[rolling4, storeFixture()]])
@@ -84,13 +84,13 @@ describe('the store profile', () => {
     await storeProfileQuery(ytd).queryFn()
     await storeProfileQuery(dates).queryFn()
     expect(api.get.mock.calls).toEqual([
-      ['CommandCenter/StoreProfile/P166', { period: 'year-to-date' }],
-      ['CommandCenter/StoreProfile/P166', { period: '2026-10-01..2026-10-14' }],
+      ['CommandCenter/StoreProfile/P166', { period: 'year-to-date', language: 'en' }],
+      ['CommandCenter/StoreProfile/P166', { period: '2026-10-01..2026-10-14', language: 'en' }],
     ])
-    // Each period is its own answer in the cache; the language is not (the answer carries both).
+    // Each period is its own answer in the cache; so is each language (the range section's cells are in the asked one).
     expect(storeProfileQuery(ytd).queryKey).not.toEqual(storeProfileQuery(rolling4).queryKey)
     expect(storeProfileQuery(dates).queryKey).not.toEqual(storeProfileQuery(ytd).queryKey)
-    expect(storeProfileQuery({ ...rolling4, lang: 'ar' }).queryKey).toEqual(storeProfileQuery(rolling4).queryKey)
+    expect(storeProfileQuery({ ...rolling4, lang: 'ar' }).queryKey).not.toEqual(storeProfileQuery(rolling4).queryKey)
 
     // Dates missing an end are not a period yet: the page stays on the rolling 4 weeks.
     expect(storeRequestOf({ storeCode: 'P166' }, new URLSearchParams('period=dates&from=2026-10-01')).period).toBe('rolling4')
@@ -178,7 +178,8 @@ describe('the store profile', () => {
     api.blob.mockResolvedValueOnce({ blob: new Blob(['x']), filename: 'store.xlsx' })
     await storeProfileQuery(request).queryFn()
     await expect(storeProfileApi.export(request)).resolves.toMatchObject({ filename: 'store.xlsx' })
-    const asked = { period: '2026-10-01..2026-10-14' }
+    // The workbook in the page language too (its range cells are written in it).
+    const asked = { period: '2026-10-01..2026-10-14', language: 'ar' }
     expect(api.get).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166', asked)
     expect(api.blob).toHaveBeenCalledWith('CommandCenter/StoreProfile/P166/Export', asked)
     // A file with no name from the server is named for the pharmacy and the period.

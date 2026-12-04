@@ -44,6 +44,8 @@ const section = (key: string, title: AnalyticsLabel, sheet: string, columns: CcP
   sheet,
   note,
   notAvailable: false,
+  state: 'available',
+  lastGood: '',
   columns,
   rows,
 })
@@ -111,6 +113,7 @@ export function storeFixture({ period = 'rolling-4-weeks' }: { period?: keyof ty
       {
         ...section('private-label-mix', L('Mix by private label', 'المزيج حسب العلامة الخاصة'), 'Private label mix', [], []),
         notAvailable: true,
+        state: 'not-yet',
         note: L(
           'Not available yet: the private-label flag is not in the item dimension; it is shown as soon as the field is checked and added.',
           'غير متاح بعد: علامة العلامة الخاصة ليست في بُعد الأصناف؛ تُعرض حالما يُتحقق من الحقل ويُضاف.',

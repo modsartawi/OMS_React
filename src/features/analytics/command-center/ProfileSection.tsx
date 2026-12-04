@@ -8,8 +8,9 @@ import { isFigure, type TableView } from './profile-table'
 
 /**
  * A profile section (oms 949; shared with the store profile, 948; 1014 draws the shipped shapes through `./profile-table`):
- * its title and note, then its table — or, for a section the server cannot fill, "Not available yet" (or, for 1013's
- * range, the server's "not available this morning" sentence) and no figure. Both profiles render every section
+ * its title and note, then its table — or, for a section the server marks `not-yet`, "Not available yet", and for one it
+ * marks `not-available`, the server's "not available this morning" sentence with its last good day — and no figure. Both
+ * profiles render every section
  * through this one component.
  *
  * A hand-rolled `<table>`, not AG Grid: the page switches direction live (decisions §3) and AG Grid reads its direction

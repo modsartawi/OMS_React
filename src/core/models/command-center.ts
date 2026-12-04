@@ -265,6 +265,10 @@ export interface CcProfileColumn {
 /** A raw cell: a number, a text, a flag, or null for no figure. */
 export type CcCellValue = number | string | boolean | null
 
+/** A store-profile section's reading, as the server names it. */
+export const CC_PROFILE_SECTION_STATES = ['available', 'not-available', 'not-yet'] as const
+export type CcProfileSectionState = (typeof CC_PROFILE_SECTION_STATES)[number]
+
 /** One store-profile section (`CommandCenterStoreProfileSection`). */
 export interface CcProfileSection {
   key: string
@@ -273,8 +277,16 @@ export interface CcProfileSection {
   sheet: string
   /** What the section is read on, or why it is not available; null when there is nothing to say. */
   note: AnalyticsLabel | null
-  /** The whole section is not available (`note` says why); it then has no rows. */
+  /** The whole section is not available (`note` says why); it then has no rows. True for both kinds of `state` below. */
   notAvailable: boolean
+  /**
+   * Review of 1013/1014 (BO spec 4672 R9): the section's reading, from the server — `available`; `not-available` = "not
+   * available this morning" (a stale copy or a run that did not finish; `lastGood` names its last good day, `note` carries
+   * the server's sentence); `not-yet` = "not available yet" (a section the warehouse cannot fill yet).
+   */
+  state: CcProfileSectionState
+  /** `not-available`: the last good day; `''` when there is none. */
+  lastGood: string
   columns: CcProfileColumn[]
   rows: Record<string, CcCellValue>[]
 }
@@ -445,8 +457,9 @@ export interface CcClusterFitCounts {
   moveUpWorthSar: number
 }
 
-/** `under` = the cluster is narrower than the sales (worth moving up); `over` = deeper than the sales. */
-export type CcClusterFitMark = 'under' | 'over'
+/** `under` = the cluster is narrower than the sales (worth moving up); `over` = deeper than the sales; `too_few_days` = not
+ *  judged (the category profile's `tooFewDays` list); `fit` = the store profile's range rows only. */
+export type CcClusterFitMark = 'fit' | 'under' | 'over' | 'too_few_days'
 
 /** One stored cluster-fit place: a pharmacy in a matrix category. */
 export interface CcClusterFitLine {
@@ -473,8 +486,18 @@ export interface CcClusterFitLine {
   stockInRangeSar: number
   stockDeeperSar: number
   stockNotRangedSar: number
-  /** Pharma rows: the server's "walk-in sales only" sentence; empty otherwise. */
-  walkInOnly: string
+  /** Pharma rows: the server's "walk-in sales only" sentence in both languages; null otherwise. */
+  walkInOnly: AnalyticsLabel | null
+}
+
+/**
+ * The stock beside the cluster-fit figures (BO spec 4672 R3): the day the stock copy was taken, and whether it is the
+ * night's. When it is not (`current: false`), `message` is the server's sentence naming the stock's own day.
+ */
+export interface CcStockAsOf {
+  asOf: string
+  current: boolean
+  message: AnalyticsLabel | null
 }
 
 /** The scorecard's cluster-fit block: information only — `colour` is always `""` and `inFlag` always false. */
@@ -488,6 +511,8 @@ export interface CcClusterFitBlock {
   note: AnalyticsLabel
   /** At most 20, largest money first. */
   lines: CcClusterFitLine[]
+  /** The stock's own day beside the figures; absent from an older server. */
+  stock?: CcStockAsOf | null
 }
 
 /** One stored availability figure: available master lines over master lines, and the causes of the rest. */
@@ -520,7 +545,7 @@ export interface CcBrokenStep {
   stepTo: number
   lowerMedianSar: number
   upperMedianSar: number
-  walkInOnly: string
+  walkInOnly: AnalyticsLabel | null
 }
 
 /** A matrix category's stored counts. */
@@ -528,7 +553,7 @@ export interface CcMatrixCategoryCounts {
   category: string
   categoryName: string
   counts: CcClusterFitCounts
-  walkInOnly: string
+  walkInOnly: AnalyticsLabel | null
 }
 
 /** The category profile's cluster section. `counts` is null for a reader restricted to their stores. */
@@ -538,8 +563,12 @@ export interface CcCategoryClusterFit {
   categories: CcMatrixCategoryCounts[]
   brokenSteps: CcBrokenStep[]
   lines: CcClusterFitLine[]
+  /** The places that sold the category on too few days to be judged, listed apart (story 8); `mark: "too_few_days"`. */
+  tooFewDays: CcClusterFitLine[]
   salesBasis: string
   note: AnalyticsLabel
+  /** The stock's own day beside the figures; absent from an older server. */
+  stock?: CcStockAsOf | null
 }
 
 /** The category profile's availability section. `category`/`chain` are null for a restricted reader. */

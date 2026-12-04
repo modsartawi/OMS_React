@@ -23,10 +23,13 @@ export function storeRequestOf(route: { storeCode?: string }, params: URLSearchP
 export const serverPeriodOf = (option: CcPeriodOption | undefined): string | undefined =>
   option?.period === 'ytd' ? 'year-to-date' : option?.period === 'dates' ? `${option.from}..${option.to}` : undefined
 
-/** The server's query (BO 4177), shared by the read and the export. The answer carries both languages: none is asked. */
+/**
+ * The server's query (BO 4177), shared by the read and the export. The page language is asked (review of 1013/1014, BO
+ * spec 4672 R9): the range section's cells (the mark, the walk-in note) are written in it, for the page and the workbook.
+ */
 export function storeProfileParams(request: StoreProfileRequest): Record<string, string> {
   const period = serverPeriodOf(request)
-  return period ? { period } : {}
+  return { ...(period ? { period } : {}), language: request.lang }
 }
 
 /** The server's path for the pharmacy: `CommandCenter/StoreProfile/{store}`. */

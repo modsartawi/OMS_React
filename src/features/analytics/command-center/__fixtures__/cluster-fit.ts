@@ -12,9 +12,27 @@ import type {
   CcClusterFitCounts,
   CcClusterFitLine,
   CcRangeState,
+  CcStockAsOf,
 } from '@/core/models/command-center'
 
-export const WALK_IN_ONLY = 'walk-in sales only; insurance and online not counted'
+/** The server's pharma mark, both languages (review of 1013/1014: a label, no longer an English string). */
+export const WALK_IN_ONLY = {
+  en: 'Walk-in sales only; insurance and online not counted.',
+  ar: 'مبيعات الحضور فقط؛ لا تُحتسب مبيعات التأمين والمبيعات عبر الإنترنت.',
+}
+
+/** The stock copy is the night's. */
+export const stockCurrent = (): CcStockAsOf => ({ asOf: '2026-12-03', current: true, message: null })
+
+/** The stock copy is older than the night: the server's sentence names its own day. */
+export const stockOld = (): CcStockAsOf => ({
+  asOf: '2026-11-29',
+  current: false,
+  message: {
+    en: 'Stock as of 2026-11-29: the stock copy is older than the night.',
+    ar: 'المخزون حتى 2026-11-29: نسخة المخزون أقدم من الليلة.',
+  },
+})
 
 export const available = (): CcRangeState => ({
   state: 'available',
@@ -71,7 +89,7 @@ export const line = (over: Partial<CcClusterFitLine> = {}): CcClusterFitLine => 
   stockInRangeSar: 61000,
   stockDeeperSar: 9300,
   stockNotRangedSar: 4100,
-  walkInOnly: '',
+  walkInOnly: null,
   ...over,
 })
 
@@ -106,6 +124,7 @@ export function scorecardClusterFit(over: Partial<CcClusterFitBlock> = {}): CcCl
     salesBasis: 'walk-in',
     note,
     lines: [line(), pharmaLine()],
+    stock: stockCurrent(),
     ...over,
   }
 }
@@ -137,17 +156,32 @@ export function categoryClusterFit(over: Partial<CcCategoryClusterFit> = {}): Cc
     status: available(),
     counts: counts({ places: 1840, judged: 1712, fit: 1290, under: 260, over: 162, tooFewDays: 128, moveUpWorthSar: 2310000 }),
     categories: [
-      { category: 'C0712', categoryName: 'Sun care', counts: counts({ places: 920, fit: 650, under: 170, over: 70 }), walkInOnly: '' },
+      { category: 'C0712', categoryName: 'Sun care', counts: counts({ places: 920, fit: 650, under: 170, over: 70 }), walkInOnly: null },
       { category: 'C0301', categoryName: 'Pain relief', counts: counts({ places: 920, fit: 640, under: 90, over: 92 }), walkInOnly: WALK_IN_ONLY },
     ],
     brokenSteps: [
-      { category: 'C0712', categoryName: 'Sun care', stepFrom: 3, stepTo: 4, lowerMedianSar: 52000, upperMedianSar: 48700, walkInOnly: '' },
-      { category: 'C0712', categoryName: 'Sun care', stepFrom: 3, stepTo: 4, lowerMedianSar: 52000, upperMedianSar: 48700, walkInOnly: '' },
+      { category: 'C0712', categoryName: 'Sun care', stepFrom: 3, stepTo: 4, lowerMedianSar: 52000, upperMedianSar: 48700, walkInOnly: null },
+      { category: 'C0712', categoryName: 'Sun care', stepFrom: 3, stepTo: 4, lowerMedianSar: 52000, upperMedianSar: 48700, walkInOnly: null },
       { category: 'C0301', categoryName: 'Pain relief', stepFrom: 1, stepTo: 2, lowerMedianSar: 30100, upperMedianSar: 29900, walkInOnly: WALK_IN_ONLY },
     ],
     lines: [line(), pharmaLine()],
+    tooFewDays: [
+      line({
+        findingId: '',
+        rank: 0,
+        store: 'P402',
+        storeName: 'Dammam Corniche',
+        region: 'East',
+        mark: 'too_few_days',
+        markLabel: { en: 'Too few days', ar: 'أيام بيع قليلة' },
+        moveWorthSar: 0,
+        moveUpWorthSar: 0,
+        salesSar: 1850,
+      }),
+    ],
     salesBasis: 'walk-in',
     note,
+    stock: stockCurrent(),
     ...over,
   }
 }

@@ -1,7 +1,7 @@
-import { PackageX, Undo2 } from 'lucide-react'
+import { ChartLine, PackageSearch, PackageX, Undo2 } from 'lucide-react'
 // The dead stock's own view grant (BackOffice 4803's seed, `DemandPlanningDeadStock:01`).
 import { canViewDeadStock } from '@/core/demand-planning-dead-stock'
-import { DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH } from '@/core/demand-planning-routes'
+import { DEAD_STOCK_FIGURES_PATH, DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, DEAD_STOCK_SELLS_NOWHERE_PATH } from '@/core/demand-planning-routes'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -12,8 +12,8 @@ import type { ShellMenuItem } from './menu-model'
  * and its locale do not collide with it. `/demand-planning/dead-stock/*` is its URL prefix and
  * `features/demand-planning/dead-stock/` its folder.
  *
- * Oms 1052 adds the chain's figures and the items that sell nowhere here, each leaf on its own predicate. The group drops
- * when no leaf is visible.
+ * Oms 1052 added the chain's figures and the items that sell nowhere, behind the same view grant (marking an item needs
+ * `:06`, and the page shows it). The group drops when no leaf is visible.
  */
 export const DEAD_STOCK_MENU: ShellMenuItem = {
   labelKey: 'demand-planning-dead-stock:menu.group',
@@ -36,6 +36,22 @@ export const DEAD_STOCK_MENU: ShellMenuItem = {
       icon: Undo2,
       routerLink: DEAD_STOCK_RETURNS_PATH,
       activePrefix: DEAD_STOCK_RETURNS_PATH,
+      requires: canViewDeadStock,
+    },
+    // oms 1052 · Figures (`…/dead-stock/figures`): the value by region and store, 13 weeks of entries and exits, the two measures.
+    {
+      labelKey: 'demand-planning-dead-stock:menu.figures',
+      icon: ChartLine,
+      routerLink: DEAD_STOCK_FIGURES_PATH,
+      activePrefix: DEAD_STOCK_FIGURES_PATH,
+      requires: canViewDeadStock,
+    },
+    // oms 1052 · Items that sell nowhere (`…/dead-stock/sells-nowhere`): one list for each category manager, with the mark.
+    {
+      labelKey: 'demand-planning-dead-stock:menu.sellsNowhere',
+      icon: PackageSearch,
+      routerLink: DEAD_STOCK_SELLS_NOWHERE_PATH,
+      activePrefix: DEAD_STOCK_SELLS_NOWHERE_PATH,
       requires: canViewDeadStock,
     },
   ],

@@ -61,3 +61,29 @@ export function deadStockHref(target: { region?: string; store?: string; route?:
 export function deadStockReturnsHref(target: { region?: string; store?: string; tab?: string; return?: string } = {}): string {
   return withQuery(DEAD_STOCK_RETURNS_PATH, target, ['region', 'store', 'tab', 'return'])
 }
+
+// ── Dead stock: the chain's figures and the items that sell nowhere (oms 1052) ─────────────────────────────────────
+// In core: the command center's category profile links to the list narrowed to its category, and its cards to the figures.
+
+/** The dead-stock figures with the ledger: the chain, a region or a store (oms 1052). */
+export const DEAD_STOCK_FIGURES_PATH = '/demand-planning/dead-stock/figures'
+
+/** The items that sell nowhere, one list for each category manager (oms 1052). */
+export const DEAD_STOCK_SELLS_NOWHERE_PATH = '/demand-planning/dead-stock/sells-nowhere'
+
+/**
+ * `/demand-planning/dead-stock/figures?by=&key=&region=` (`by`: region or store, absent = the chain; `key`: the region's
+ * name or the store's code; `region`: the region a store was opened from, for the way back only).
+ */
+export function deadStockFiguresHref(target: { by?: string; key?: string; region?: string } = {}): string {
+  return withQuery(DEAD_STOCK_FIGURES_PATH, target, ['by', 'key', 'region'])
+}
+
+/**
+ * `/demand-planning/dead-stock/sells-nowhere?manager=&category=&topCategory=&classB=&mark=` (`manager`: absent = the
+ * reader's own categories, a user id, `none` or `all`; `category`: a C code; `topCategory` / `classB`: the category
+ * profile's keys; `mark`: unmarked, marked or one mark).
+ */
+export function deadStockSellsNowhereHref(target: { manager?: string; category?: string; topCategory?: string; classB?: string; mark?: string } = {}): string {
+  return withQuery(DEAD_STOCK_SELLS_NOWHERE_PATH, target, ['manager', 'category', 'topCategory', 'classB', 'mark'])
+}

@@ -241,9 +241,9 @@ export function cardsToDraw(room: Pick<CcSupplyRoom, 'cards' | 'band'>): SupplyC
   })
 }
 
-/** How a card figure is written: money, a share, or a count. */
-export const cardFigureKind = (name: string): 'money' | 'share' | 'count' =>
-  name === 'value' || name === 'heldBackValue' ? 'money' : name === 'measuredShare' ? 'share' : 'count'
+/** How a card figure is written: money, a signed change in money (oms 1052), a share, or a count. */
+export const cardFigureKind = (name: string): 'money' | 'change' | 'share' | 'count' =>
+  name === 'value' || name === 'heldBackValue' || name === 'returnsWaitingValue' ? 'money' : name === 'change4w' ? 'change' : name === 'measuredShare' ? 'share' : 'count'
 
 /** The sections a reader gets beyond service level: a restricted reader gets what is owed only (spec 4765). */
 export function sectionsOf(room: CcSupplyRoom): { owed: boolean; shortages: boolean; inbound: boolean } {

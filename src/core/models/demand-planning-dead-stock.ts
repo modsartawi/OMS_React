@@ -295,3 +295,227 @@ export interface StoreReturn {
   store: string
   return: DeadReturn | null
 }
+
+// ── The ledger (oms 1052; BackOffice 4810, `DeadStockLedgerReads.cs`) ──────────────────────────────────────────────
+
+/** `DpDeadLedgerBy`: what the ledger is read for. */
+export const LEDGER_BY = ['chain', 'region', 'store'] as const
+export type LedgerBy = (typeof LEDGER_BY)[number]
+
+/**
+ * `DpDeadLedgerWeek`: seven nights ending `weekEnding`, at cost in SAR. The server keeps
+ * `opening + entered - sold - transferred - returned - writtenDown - other = closing` on every row; the web prints the
+ * row and computes nothing.
+ */
+export interface DeadLedgerWeek {
+  weekEnding: string
+  /** The nights of the week the ledger ran (7 = a whole week). */
+  nights: number
+  opening: number
+  entered: number
+  sold: number
+  transferred: number
+  returned: number
+  writtenDown: number
+  other: number
+  closing: number
+  /** A night of the week started the ledger (again): the opening is that night's value, not the week before's closing. */
+  hasBaseline: boolean
+}
+
+/** `DpDeadLedgerMeasures`: the two eight-week measures over the weeks shown. A share is null until something was measured. */
+export interface DeadLedgerMeasures {
+  transferSoldShare: number | null
+  transfersMeasured: number
+  transferReceivedQty: number
+  transferSoldQty: number
+  returnReissuedShare: number | null
+  returnsMeasured: number
+  returnLinesMeasured: number
+  returnReturnedQty: number
+  returnReissuedQty: number
+}
+
+/** `DpDeadLedgerChild`: a region of the chain (`key` '' = no region) or a store of a region. */
+export interface DeadLedgerChild {
+  key: string
+  name: string
+  value: number
+  lines: number
+  /** null when the ledger holds no night four weeks before. */
+  change4w: number | null
+  entered4w: number
+  left4w: number
+}
+
+/** `DpDeadLedgerView` — `GET DemandPlanning/DeadStock/Ledger?by=chain|region|store&key=&weeks=13`. */
+export interface DeadLedger {
+  by: string
+  key: string
+  name: string
+  /** The ledger's newest night; null = it has none yet (everything else is empty). */
+  day: string | null
+  /** The current list's day: later than `day` when the ledger did not run for it. */
+  listDay: string | null
+  restricted: boolean
+  band: DeadBand | null
+  value: number
+  lines: number
+  units: number
+  /** null while unknown, never 0. */
+  change4w: number | null
+  /** false: `writtenDown` is 0 everywhere and such exits are in `other`. */
+  writeDownsConfigured: boolean
+  /** false: the newest night could not read the stores' sales (nothing counts as sold that night; it is in `other`). */
+  salesRead: boolean
+  /** The oldest first; weeks before the ledger's first night are left out. */
+  weeks: DeadLedgerWeek[]
+  measures: DeadLedgerMeasures
+  /** The chain's regions or a region's stores, the largest value first; empty for a store. */
+  children: DeadLedgerChild[]
+}
+
+// ── Items that sell nowhere (oms 1052; BackOffice 4809, `DeadStockSellsNowhereReads.cs`) ───────────────────────────
+
+/** `DpSellsNowhere.Marks`: what a category manager decides for an item no store sells. A decision recorded, nothing more. */
+export const DEAD_MARKS = ['markdown', 'supplier', 'writeoff', 'keep'] as const
+export type DeadMark = (typeof DEAD_MARKS)[number]
+
+/** `DpSellsNowhereTotals`. */
+export interface SellsNowhereTotals {
+  items: number
+  units: number
+  value: number
+  unmarked: number
+  unmarkedValue: number
+}
+
+/** `DpSellsNowhereRow`: one item that sells nowhere, with its current mark. */
+export interface SellsNowhereItem {
+  item: string
+  itemName: string
+  /** The C category whose manager's list it is on. */
+  category: string
+  categoryName: string
+  /** The category profile's keys. */
+  topCategory: string
+  classB: string
+  /** The category's manager: a user id ('' = nobody) and their name (null = unknown). */
+  manager: string
+  managerName: string | null
+  supplier: string
+  supplierName: string
+  isDiscontinued: boolean
+  /** The stores' stock, its value at cost and the stores holding it. */
+  units: number
+  value: number
+  isCostMissing: boolean
+  stores: number
+  /** Beside the stores' figures, never added to them; null = SAP could not be read that night. */
+  warehouses: number | null
+  warehouseUnits: number | null
+  /** null = never since the sales history starts (`neverSold`). */
+  daysSinceLastSale: number | null
+  lastSaleOn: string | null
+  neverSold: boolean
+  /** A `DEAD_MARKS` value; '' = not marked. */
+  mark: string
+  markId: string
+  markNote: string
+  markedBy: string
+  markedByName: string | null
+  markedAt: string | null
+  /** The server's: the reader holds the mark grant AND the category is theirs or nobody's. */
+  canMark: boolean
+}
+
+/** `DpSellsNowhereManager`: a manager with items on the list (`userId` '' = the categories nobody manages). */
+export interface SellsNowhereManager extends SellsNowhereTotals {
+  userId: string
+  name: string | null
+  categories: number
+}
+
+/** `DpSellsNowhereCategory`: a C category of the manager asked for. */
+export interface SellsNowhereCategory extends SellsNowhereTotals {
+  category: string
+  categoryName: string
+  manager: string
+}
+
+/** `DpSellsNowhereView` — `GET DemandPlanning/DeadStock/SellsNowhere?manager=&category=&topCategory=&classB=&mark=&page=&pageSize=`. */
+export interface SellsNowhereList extends DeadTop {
+  /** The current night ran this part; false with a day = built without it. */
+  listed: boolean
+  /** false: every `warehouses` / `warehouseUnits` is null. */
+  warehouseStockRead: boolean
+  /** Whose list: a user id, `none` or `all`. */
+  manager: string
+  managerName: string | null
+  isMe: boolean
+  categoryFilter: string
+  topCategoryFilter: string
+  classBFilter: string
+  markFilter: string
+  marks: string[]
+  noteWidth: number
+  /** EVERY item the filters match, not the page. */
+  total: SellsNowhereTotals
+  managers: SellsNowhereManager[]
+  categories: SellsNowhereCategory[]
+  page: number
+  pageSize: number
+  /** The largest value first. */
+  items: SellsNowhereItem[]
+}
+
+/** `DpSellsNowhereHolder`: a store or a warehouse holding the item. */
+export interface SellsNowhereHolder {
+  kind: string
+  code: string
+  name: string
+  region: string
+  units: number
+  value: number
+  /** A store's own last sale; null = never, or a warehouse. */
+  daysSinceLastSale: number | null
+  /** A store's line's route and reason ('' for a warehouse). */
+  route: string
+  reason: string
+}
+
+/** `DpSellsNowhereHoldersView` — `GET DemandPlanning/DeadStock/SellsNowhere/{item}/Holders`. */
+export interface SellsNowhereHolders {
+  day: string | null
+  item: string
+  itemName: string
+  restricted: boolean
+  warehouseStockRead: boolean
+  /** The stores, the largest value first; then the warehouses. */
+  holders: SellsNowhereHolder[]
+}
+
+// ── What the command center shows of it (oms 1052; BackOffice 4809, 4810) ──────────────────────────────────────────
+
+/** `DpDeadStoreCard` — `GET CommandCenter/StoreProfile/{store}/DeadStock`. */
+export interface StoreDeadStock {
+  store: string
+  /** The current list's day; null = no list yet (every figure is 0). */
+  day: string | null
+  value: number
+  lines: number
+  units: number
+  /** null with the ledger off, when it did not run for `day`, or with no night four weeks before. */
+  change4w: number | null
+  openTransfers: { trips: number; rows: number; value: number }
+  /** null = the store has no open return; `state` is the return's state the night the list was built. */
+  openReturn: { returnId: string; state: string; rows: number; value: number } | null
+}
+
+/** `DpSellsNowhereCategoryView` — `GET CommandCenter/Category/{category}/SellsNowhere?classB=`: the chain's figures. */
+export interface CategorySellsNowhere extends SellsNowhereTotals {
+  day: string | null
+  listed: boolean
+  category: string
+  classB: string
+}

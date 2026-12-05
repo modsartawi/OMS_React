@@ -15,7 +15,7 @@ export type PushGuard = (typeof PUSH_GUARDS)[number]
 export const PUSH_CHECK_OUTCOMES = ['Sent', 'SentDifferentQuantity', 'Skipped'] as const
 
 /** Why a guard skipped or reduced a line (`DpPushGuardReasons`). */
-export const PUSH_GUARD_REASONS = ['PushBlocked', 'PushCoverAboveCeiling', 'PushShelfMaximum'] as const
+export const PUSH_GUARD_REASONS = ['PushBlocked', 'PushCoverAboveCeiling', 'PushShelfMaximum', 'PushDeadStock'] as const
 
 /** How a measured push sold (`PushMeasureView.reading`). */
 export const PUSH_READINGS = ['Sold', 'OnShelf', 'NotDelivered'] as const

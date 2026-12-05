@@ -61,6 +61,10 @@ describe('release — reasons', () => {
     expect(OUTCOMES).toContain('Skipped')
   })
 
+  it('oms 1052 (BackOffice 4808): a push or an opening line skipped because the store-item is on the dead-stock list has its own key', () => {
+    expect(reasonKey('PushDeadStock')).toBe('reason.PushDeadStock')
+  })
+
   it('shares and days', () => {
     expect(percent(0.875)).toBe('87.5')
     expect(percent(1)).toBe('100')

@@ -5,7 +5,7 @@ import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanningPages } from './access'
-import { count, fixed, percent, sar } from './format'
+import { count, fixed, percent, sar, sarChange } from './format'
 import type { CcT } from './lang'
 import { cardFigureKind, dpHref, expectedShareText, nameOf, type SupplyCardView, type SupplyFigureText } from './supply-view'
 
@@ -460,7 +460,7 @@ export function SupplyCards({ cards, t }: { cards: readonly SupplyCardView[]; t:
           <dl className="flex flex-col gap-1">
             {card.figures.map((f) => {
               const kind = cardFigureKind(f.name)
-              const value = kind === 'money' ? sar(f.value, t) : kind === 'share' ? percent(f.value, t) : count(f.value)
+              const value = kind === 'money' ? sar(f.value, t) : kind === 'change' ? sarChange(f.value, t) : kind === 'share' ? percent(f.value, t) : count(f.value)
               return (
                 <div key={f.name} className="flex items-baseline justify-between gap-2" data-cc-supply-card-figure={f.name}>
                   <dt className="text-muted-foreground">{t(`supply.card.${card.key}.${f.name}`)}</dt>

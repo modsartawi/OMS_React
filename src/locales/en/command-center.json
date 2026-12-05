@@ -460,6 +460,14 @@
       "urgent": {
         "title": "Urgent requests",
         "waitingToday": "Waiting for an answer today"
+      },
+      "deadStock": {
+        "title": "Dead stock",
+        "value": "Value at cost",
+        "change4w": "Change over four weeks",
+        "lines": "Pharmacy-products",
+        "returnsWaiting": "Returns waiting for approval",
+        "returnsWaitingValue": "Value of those returns"
       }
     }
   },
@@ -710,5 +718,32 @@
     "valueCol": "Value",
     "heldBackCol": "Held back",
     "noRegion": "No region"
+  },
+  "deadStock": {
+    "storeTitle": "Dead stock",
+    "asOf": "The list of {{day}}",
+    "noList": "No dead-stock list has been built yet.",
+    "failed": "The dead-stock figures could not be loaded.",
+    "value": "Value at cost",
+    "lines": "Lines",
+    "change4w": "Change over four weeks",
+    "transfersOpen": "Transfers open: {{trips}} trips, {{rows}} lines, {{value}}",
+    "returnOpen": "A return to the warehouse of {{rows}} lines, {{value}}:",
+    "openReturn": "Open the return",
+    "openList": "Open this pharmacy's dead-stock list",
+    "sellsNowhere": {
+      "title": "Items that sell nowhere",
+      "note": "This category's items that no pharmacy has sold for 90 days or more. The chain's figures, whatever this page is narrowed to.",
+      "asOf": "The list of {{day}}",
+      "noList": "No list has been built yet.",
+      "notListed": "The last night did not list them.",
+      "failed": "The items that sell nowhere could not be loaded.",
+      "items": "Items",
+      "units": "Units in the pharmacies",
+      "value": "Value at cost",
+      "unmarked": "Items not marked yet",
+      "unmarkedValue": "Value not marked yet",
+      "openList": "Open the list"
+    }
   }
 }

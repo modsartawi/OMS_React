@@ -14,6 +14,31 @@ export interface ProjectionDay {
   stockQty: number
   /** The part of the draw not covered. */
   shortQty: number
+  /** What the stores' issued returns bring this day (oms 1052, BackOffice 4807): inside `stockQty`, NOT inside `inboundQty`. */
+  returnQty?: number
+}
+
+/**
+ * A store's return of the item to the warehouse (`DpProjectionReturnView`; oms 1052, BackOffice 4807). `issued`: on its
+ * way, counted on `arrivesOn` unless `isOverdue` (late by more than its route's days: listed, not counted any more).
+ * `proposed`: approved and not issued yet: never counted ("proposed back from stores").
+ */
+export interface ProjectionReturn {
+  returnId: string
+  store: string
+  warehouse: string
+  storageLocation: string
+  item: string
+  /** `issued` | `proposed`. */
+  kind: string
+  /** The return's own state (`RETURN_STATES` of the dead stock). */
+  state: string
+  qty: number
+  /** null for a proposed one. */
+  issuedOn: string | null
+  arrivesOn: string | null
+  overdueFrom: string | null
+  isOverdue: boolean
 }
 
 /** A store's draw on a short day (`DpProjectedShortfallView`). */
@@ -52,6 +77,10 @@ export interface ProjectionLocation {
   shortfalls: ProjectionShortfall[]
   /** Expected date ascending. */
   inbound: ProjectionInbound[]
+  /** oms 1052 (BackOffice 4807): the stores' returns of the item, by store; empty while returns are off. */
+  returns?: ProjectionReturn[]
+  /** The sum of the `proposed` ones: "proposed back from stores", never counted. */
+  returnsProposedQty?: number
 }
 
 /** `GET DemandPlanning/Projection?warehouse=&item=` (`DpProjectionView`). */
@@ -69,6 +98,8 @@ export interface ProjectionView {
   error: string
   warehouses: string[]
   locations: ProjectionLocation[]
+  /** oms 1052 (BackOffice 4807): the projection counts the stores' issued returns; false = show nothing of them. */
+  returnsOn?: boolean
 }
 
 /** What the projection was built by: the night's job or a release. */
@@ -106,6 +137,10 @@ export interface ShortageRow {
   unitsAffected: number
   /** Quantity descending. */
   stores: ShortageStore[]
+  /** oms 1052 (BackOffice 4807): the issued returns counted over the 28 days (already inside the row's figures). */
+  returnQty?: number
+  /** "Proposed back from stores": approved, not issued yet, not counted. */
+  proposedReturnQty?: number
 }
 
 /** `GET DemandPlanning/Shortages?warehouse=` (`DpShortageListView`). Rows: no delivery expected first, then units affected. */
@@ -119,4 +154,6 @@ export interface ShortageList {
   error: string
   warehouses: string[]
   rows: ShortageRow[]
+  /** oms 1052 (BackOffice 4807): false = the two return columns are not shown. */
+  returnsOn?: boolean
 }

@@ -31,7 +31,7 @@ describe('demand planning menu — grouped', () => {
         [`${OO}:menu.group`]: [`${OO}:menu.manual`, `${OO}:push.menu`, `${OO}:opening.menu`, `${OO}:menu.urgent`, `${OO}:menu.urgentStore`],
       },
       // Spec 4802 (oms 1051): Dead stock, on its own grant.
-      { [`${DS}:menu.group`]: [`${DS}:menu.list`, `${DS}:menu.returns`] },
+      { [`${DS}:menu.group`]: [`${DS}:menu.list`, `${DS}:menu.returns`, `${DS}:menu.figures`, `${DS}:menu.sellsNowhere`] },
     ])
   })
 

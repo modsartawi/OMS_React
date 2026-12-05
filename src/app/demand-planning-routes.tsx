@@ -1,5 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
+import { DEAD_STOCK_FIGURES_PATH, DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, DEAD_STOCK_SELLS_NOWHERE_PATH, TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
 
 /**
  * The demand planning area's routes (BackOffice specs 4700, 4714, 4715, 4716). ONE entry in `app/router.tsx` mounts this layout
@@ -138,6 +138,16 @@ export const demandPlanningRoute: RouteObject = {
     {
       path: DEAD_STOCK_RETURNS_PATH.slice('/demand-planning/'.length),
       lazy: async () => ({ Component: (await import('@/features/demand-planning/dead-stock/ReturnsPage')).default }),
+    },
+    // oms 1052 (BackOffice 4810, 4809): the chain's figures with the ledger, and the items that sell nowhere with the
+    // category manager's mark. The same view grant; each page says "switched off" when its own part is.
+    {
+      path: DEAD_STOCK_FIGURES_PATH.slice('/demand-planning/'.length),
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/dead-stock/FiguresPage')).default }),
+    },
+    {
+      path: DEAD_STOCK_SELLS_NOWHERE_PATH.slice('/demand-planning/'.length),
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/dead-stock/SellsNowherePage')).default }),
     },
   ],
 }

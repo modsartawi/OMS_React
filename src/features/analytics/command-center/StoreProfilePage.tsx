@@ -13,6 +13,7 @@ import PeriodPicker from './PeriodPicker'
 import { periodKey } from './period-picker'
 import ProfileSection from './ProfileSection'
 import QueryState from './QueryState'
+import { StoreDeadStockCard } from './DeadStockCards'
 import { CcBand } from './reach'
 import { storeRequestOf, type StoreProfileRequest } from './store-profile'
 import { storeExportName, storeProfileApi, storeProfileQuery } from './store-profile-api'
@@ -97,6 +98,8 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
         ))}
         {/* oms 1040 (BO 4754): today's transfer proposals; not drawn with the transfers switch off. */}
         <StoreTransfersCard store={profile.store} t={t} />
+        {/* oms 1052 (BO 4810): the pharmacy's dead stock; not drawn while its route is absent. */}
+        <StoreDeadStockCard store={profile.store} t={t} />
       </div>
     </div>
   )

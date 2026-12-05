@@ -19,6 +19,13 @@ export const fixed = (value: number | null | undefined, decimals = 0): string =>
 export const sar = (value: number | null | undefined, t: CcT, decimals = 0): string =>
   isNumber(value) ? t('format.sar', { value: fixed(value, decimals) }) : ''
 
+/** A change in SAR to the riyal, signed (`SAR +750`, `SAR -250`, `SAR 0`); null (not known) is `''`, never 0 (oms 1052). */
+export const sarChange = (value: number | null | undefined, t: CcT): string => {
+  if (!isNumber(value)) return ''
+  const text = fixed(value)
+  return t('format.sar', { value: value > 0 && text !== '0' ? `+${text}` : text })
+}
+
 /** A fraction as a percent with one decimal (`0.914` → `91.4%`); null is `''`. */
 export const percent = (share: number | null | undefined, t: CcT): string =>
   isNumber(share) ? t('format.percent', { value: fixed(share * 100, 1) }) : ''

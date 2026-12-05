@@ -7,11 +7,27 @@
  *   `DemandPlanning:DeadStock:Returns` is on too.
  * - The decision (4806): `Returns/{id}/Approve|Refuse|Resend` behind `:02`; absent unless
  *   `DemandPlanning:DeadStock:Returns:Send` is on too. Which return a holder may decide is the server's.
+ * - The ledger (4810, oms 1052): `Ledger`, the view grant; absent unless `DemandPlanning:DeadStock:Ledger` is on too.
+ * - The items that sell nowhere (4809, oms 1052): `SellsNowhere`, its `Export` and `{item}/Holders` behind the view
+ *   grant, `{item}/Mark` behind `:06`; absent unless `DemandPlanning:DeadStock:SellsNowhere` is on too.
  *
  * Through `@/core/api` (`api-envelope`): the envelope, the error taxonomy and 401 are its.
  */
-import { api } from '@/core/api'
-import type { DeadReturn, DeadStoreList, DeadSummary, ReturnList, StoreReturn } from '@/core/models/demand-planning-dead-stock'
+import { api, type FileResponse } from '@/core/api'
+import type {
+  DeadLedger,
+  DeadLedgerMeasures,
+  DeadReturn,
+  DeadStoreList,
+  DeadSummary,
+  ReturnList,
+  SellsNowhereHolders,
+  SellsNowhereItem,
+  SellsNowhereList,
+  StoreReturn,
+} from '@/core/models/demand-planning-dead-stock'
+import { LEDGER_WEEKS } from './ledger'
+import { SELLS_NOWHERE_PAGE, type SellsNowhereFilter } from './sells-nowhere'
 
 export const DEAD_STOCK_KEY = ['demand-planning', 'dead-stock'] as const
 const BASE = 'DemandPlanning/DeadStock'
@@ -24,6 +40,24 @@ export const deadStockKeys = {
   returnsAll: () => [...DEAD_STOCK_KEY, 'returns'] as const,
   returns: (filter: { state: string; region: string; store: string; page: number }) => [...DEAD_STOCK_KEY, 'returns', 'list', filter] as const,
   oneReturn: (returnId: string) => [...DEAD_STOCK_KEY, 'returns', 'one', returnId] as const,
+  // oms 1052
+  ledger: (by: string, key: string) => [...DEAD_STOCK_KEY, 'ledger', by, key] as const,
+  sellsNowhereAll: () => [...DEAD_STOCK_KEY, 'sells-nowhere'] as const,
+  sellsNowhere: (filter: SellsNowhereFilter & { page: number }) => [...DEAD_STOCK_KEY, 'sells-nowhere', 'list', filter] as const,
+  holders: (item: string) => [...DEAD_STOCK_KEY, 'sells-nowhere', 'holders', item] as const,
+}
+
+/** Nothing measured: both shares unknown (null, never 0). */
+const NO_MEASURES: DeadLedgerMeasures = {
+  transferSoldShare: null,
+  transfersMeasured: 0,
+  transferReceivedQty: 0,
+  transferSoldQty: 0,
+  returnReissuedShare: null,
+  returnsMeasured: 0,
+  returnLinesMeasured: 0,
+  returnReturnedQty: 0,
+  returnReissuedQty: 0,
 }
 
 /** A return as the server answers it, its lines never null. */
@@ -74,5 +108,35 @@ export const deadStockApi = {
   /** `POST …/Returns/{returnId}/Resend` (no body): a return whose send failed goes to the store again. */
   async resend(returnId: string): Promise<DeadReturn> {
     return returnOf(await api.post<DeadReturn>(`${BASE}/Returns/${encodeURIComponent(returnId)}/Resend`, undefined))
+  },
+
+  // ── oms 1052 ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /** `GET …/Ledger?by=chain|region|store&key=&weeks=13` → the value, 13 weeks of entries and exits, the two measures, the children. */
+  async ledger(target: { by: string; key: string }): Promise<DeadLedger> {
+    const answer = await api.get<DeadLedger>(`${BASE}/Ledger`, { by: target.by, key: target.key, weeks: LEDGER_WEEKS })
+    return { ...answer, weeks: answer?.weeks ?? [], children: answer?.children ?? [], measures: { ...NO_MEASURES, ...answer?.measures } }
+  },
+
+  /** `GET …/SellsNowhere?manager=&category=&topCategory=&classB=&mark=&page=&pageSize=` → a manager's items, the largest value first. */
+  async sellsNowhere(query: SellsNowhereFilter & { page: number }): Promise<SellsNowhereList> {
+    const answer = await api.get<SellsNowhereList>(`${BASE}/SellsNowhere`, { ...query, pageSize: SELLS_NOWHERE_PAGE })
+    return { ...answer, items: answer?.items ?? [], managers: answer?.managers ?? [], categories: answer?.categories ?? [], marks: answer?.marks ?? [] }
+  },
+
+  /** `GET …/SellsNowhere/{item}/Holders` → the stores (the largest value first), then the warehouses holding the item. */
+  async holders(item: string): Promise<SellsNowhereHolders> {
+    const answer = await api.get<SellsNowhereHolders>(`${BASE}/SellsNowhere/${encodeURIComponent(item)}/Holders`)
+    return { ...answer, holders: answer?.holders ?? [] }
+  },
+
+  /** `POST …/SellsNowhere/{item}/Mark` with `{ mark, note }` (grant 06) → the item's row as the list now shows it. */
+  mark(item: string, body: { mark: string; note: string }): Promise<SellsNowhereItem> {
+    return api.post<SellsNowhereItem>(`${BASE}/SellsNowhere/${encodeURIComponent(item)}/Mark`, { mark: body.mark, note: body.note.trim() })
+  },
+
+  /** `GET …/SellsNowhere/Export?…` → every item the filters match as the server's workbook (never built here). */
+  exportSellsNowhere(filter: SellsNowhereFilter): Promise<FileResponse> {
+    return api.blob(`${BASE}/SellsNowhere/Export`, { ...filter })
   },
 }

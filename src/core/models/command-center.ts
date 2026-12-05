@@ -642,7 +642,7 @@ export interface CcSupplyLevel {
 }
 
 /** The cards the room may carry, in the order the server sends and the page draws them (`CommandCenterSupplyCardKeys`). */
-export const CC_SUPPLY_CARDS = ['transfers', 'pushes', 'urgent'] as const
+export const CC_SUPPLY_CARDS = ['transfers', 'pushes', 'urgent', 'deadStock'] as const
 export type CcSupplyCardKey = (typeof CC_SUPPLY_CARDS)[number]
 
 /** Each card's figures by name, in the order drawn (`CommandCenterSupplyCardKeys`' summaries). */
@@ -650,6 +650,8 @@ export const CC_SUPPLY_CARD_FIGURES: Record<CcSupplyCardKey, readonly string[]> 
   transfers: ['trips', 'lines', 'qty', 'value', 'heldBack', 'heldBackValue'],
   pushes: ['waiting', 'measuredShare'],
   urgent: ['waitingToday'],
+  // oms 1052 (BackOffice 4810): `change4w` is absent while the ledger holds no night four weeks before.
+  deadStock: ['value', 'change4w', 'lines', 'returnsWaiting', 'returnsWaitingValue'],
 }
 
 /** An optional card of the room (ticket 4770; drawn by 1045): `transfers`, `pushes`, `urgent`, figures by name. */

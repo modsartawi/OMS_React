@@ -1,6 +1,6 @@
 // The Shortages and Projection pages' rules (oms 1023, BackOffice 4722 / 4724). Pure: no React, no `t`.
 
-import type { ProjectionDay, ProjectionLocation, ShortageList, ShortageRow, ShortageStore } from '@/core/models/demand-planning-projection'
+import type { ProjectionDay, ProjectionLocation, ProjectionReturn, ShortageList, ShortageRow, ShortageStore } from '@/core/models/demand-planning-projection'
 import { num } from './DpGrid'
 import { dayOf } from './supply'
 
@@ -14,13 +14,15 @@ export interface ProjectionRow {
   drawQty: number
   stockQty: number
   shortQty: number
+  /** What the stores' issued returns bring that day (oms 1052); 0 where the server sends none. */
+  returnQty: number
 }
 
 /** The server's days, in its order, as rows. */
 export function projectionRows(days: readonly ProjectionDay[]): ProjectionRow[] {
   return days.map((d) => {
     const day = dayOf(d.day)
-    return { day, label: day.slice(5), inboundQty: d.inboundQty, drawQty: d.drawQty, stockQty: d.stockQty, shortQty: d.shortQty }
+    return { day, label: day.slice(5), inboundQty: d.inboundQty, drawQty: d.drawQty, stockQty: d.stockQty, shortQty: d.shortQty, returnQty: d.returnQty ?? 0 }
   })
 }
 
@@ -60,4 +62,33 @@ export function projectionAddress(params: URLSearchParams, change: { item: strin
 /** The storage location shown: the one asked for when the item is projected there, else the first. */
 export function pickLocation(locations: readonly ProjectionLocation[], wanted: string): ProjectionLocation | undefined {
   return locations.find((l) => l.storageLocation === wanted) ?? locations[0]
+}
+
+// ── The returns coming back from stores (oms 1052, BackOffice spec 4802 ticket 4807) ───────────────────────────────
+
+/** A return's kind in the page's words: on its way (counted), late (not counted any more), proposed (never counted). */
+export const RETURN_KINDS = ['issued', 'overdue', 'proposed', 'unknown'] as const
+export type ReturnKind = (typeof RETURN_KINDS)[number]
+
+export function returnKind(ret: Pick<ProjectionReturn, 'kind' | 'isOverdue'>): ReturnKind {
+  if (ret.kind === 'proposed') return 'proposed'
+  if (ret.kind !== 'issued') return 'unknown'
+  return ret.isOverdue ? 'overdue' : 'issued'
+}
+
+/**
+ * What the projection page shows of the returns at a storage location: nothing unless the server says returns are on.
+ * The proposed quantity is the server's figure, never summed here (the list is read live, the days are the night's).
+ */
+export function returnsOf(
+  view: { returnsOn?: boolean } | undefined,
+  location: Pick<ProjectionLocation, 'returns' | 'returnsProposedQty'> | undefined,
+): { on: boolean; proposedQty: number; returns: ProjectionReturn[] } {
+  if (view?.returnsOn !== true) return { on: false, proposedQty: 0, returns: [] }
+  return { on: true, proposedQty: location?.returnsProposedQty ?? 0, returns: location?.returns ?? [] }
+}
+
+/** The shortage list's return columns, only while returns are on: what is counted, then what is only proposed. */
+export function shortageReturnColumns(list: { returnsOn?: boolean } | undefined): ('returnQty' | 'proposedReturnQty')[] {
+  return list?.returnsOn === true ? ['returnQty', 'proposedReturnQty'] : []
 }

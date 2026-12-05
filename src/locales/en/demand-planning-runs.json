@@ -185,6 +185,7 @@
     "PushBlocked": "Push skipped: the store or the item is blocked",
     "PushCoverAboveCeiling": "Push skipped: the store is above the cover ceiling",
     "PushShelfMaximum": "Push held to the shelf maximum",
+    "PushDeadStock": "Skipped: the item is on the store's dead-stock list",
     "other": "Another reason",
     "none": "—"
   },
@@ -573,7 +574,11 @@
       "daysWithoutStock": "Days without stock",
       "shortQty": "Short",
       "unitsAffected": "Units affected",
-      "stores": "Stores affected"
+      "stores": "Stores affected",
+      "returnQty": "Returns on the way",
+      "returnQtyHint": "Issued by stores and on their way back to this warehouse: counted in the projection.",
+      "proposedReturnQty": "Proposed back from stores",
+      "proposedReturnQtyHint": "Returns approved and not issued by the stores yet: not counted in the projection."
     }
   },
   "projection": {
@@ -601,7 +606,8 @@
       "stock": "Stock",
       "inbound": "Arrives",
       "draw": "Stores order",
-      "short": "Short"
+      "short": "Short",
+      "returns": "Returns arrive"
     },
     "col": {
       "day": "Day",
@@ -612,7 +618,21 @@
       "openQty": "Open qty",
       "expectedDate": "Expected on",
       "rule": "Expected by",
-      "state": "State"
+      "state": "State",
+      "qty": "Qty",
+      "issuedOn": "Issued on",
+      "arrivesOn": "Due on"
+    },
+    "returnsProposed": "Proposed back from stores",
+    "returnsProposedHint": "not counted",
+    "returnsTitle": "Returns from stores",
+    "returnsNote": "A return a store has issued is counted on the day it is due. A proposed return, and one late by more than its route's days, is not counted.",
+    "returnsOpen": "A row opens its return.",
+    "returnKind": {
+      "issued": "On its way",
+      "overdue": "Late, not counted",
+      "proposed": "Proposed, not counted",
+      "unknown": "Not known to this screen"
     }
   },
   "transfers": {

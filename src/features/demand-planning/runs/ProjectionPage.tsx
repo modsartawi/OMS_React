@@ -1,10 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { apiErrorMessage } from '@/core/api'
-import type { ProjectionInbound, ProjectionShortfall } from '@/core/models/demand-planning-projection'
+import { canViewDeadStock } from '@/core/demand-planning-dead-stock'
+import { deadStockReturnsHref } from '@/core/demand-planning-routes'
+import type { ProjectionInbound, ProjectionReturn, ProjectionShortfall } from '@/core/models/demand-planning-projection'
+import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
@@ -18,7 +21,7 @@ import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import ProjectionChart from './ProjectionChart'
 import { PROJECTION_KEY, projectionApi } from './projection-api'
-import { pickLocation, projectionAddress, projectionRows, type ProjectionRow } from './shortages'
+import { pickLocation, projectionAddress, projectionRows, returnKind, returnsOf, type ProjectionRow } from './shortages'
 import { dayOf, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
@@ -63,13 +66,27 @@ function Projection() {
   const d = answer.data
   const shown = pickLocation(d?.locations ?? [], location)
   const rows = useMemo(() => projectionRows(shown?.days ?? []), [shown])
+  // oms 1052 (BackOffice 4807): the returns coming back from stores, only where the server counts them. A row opens its
+  // return for a reader who may open the dead-stock pages.
+  const returns = returnsOf(d, shown)
+  const navigate = useNavigate()
+  const mayOpenReturn = canViewDeadStock(usePermissions())
 
   const dayColumns = useMemo<ColDef<ProjectionRow>[]>(
     () => [
       { field: 'day', headerName: t('projection.col.day'), width: 120 },
-      ...(['stockQty', 'inboundQty', 'drawQty', 'shortQty'] as const).map<ColDef<ProjectionRow>>((field, i) => ({
+      ...(
+        [
+          ['stockQty', 'stock'],
+          ['inboundQty', 'inbound'],
+          // What the stores' issued returns bring that day, beside what arrives from suppliers.
+          ...(returns.on ? ([['returnQty', 'returns']] as const) : []),
+          ['drawQty', 'draw'],
+          ['shortQty', 'short'],
+        ] as const
+      ).map<ColDef<ProjectionRow>>(([field, series]) => ({
         field,
-        headerName: t(`projection.series.${['stock', 'inbound', 'draw', 'short'][i]}`),
+        headerName: t(`projection.series.${series}`),
         flex: 1,
         minWidth: 90,
         type: 'numericColumn',
@@ -87,6 +104,27 @@ function Projection() {
             : undefined,
         valueFormatter: field === 'shortQty' ? undefined : (p) => num(p.value, 3),
       })),
+    ],
+    [t, returns.on],
+  )
+  const returnColumns = useMemo<ColDef<ProjectionReturn>[]>(
+    () => [
+      {
+        colId: 'kind',
+        headerName: t('projection.col.state'),
+        width: 190,
+        valueGetter: (p) => (p.data ? returnKind(p.data) : ''),
+        cellRenderer: (p: { value: string }) =>
+          p.value ? (
+            <span data-dp-return-kind={p.value}>
+              <StatusBadge sev={p.value === 'issued' ? 'ok' : p.value === 'overdue' ? 'bad' : 'mute'}>{t(`projection.returnKind.${p.value}`)}</StatusBadge>
+            </span>
+          ) : null,
+      },
+      { field: 'store', headerName: t('projection.col.store'), flex: 1, minWidth: 90 },
+      { field: 'qty', headerName: t('projection.col.qty'), width: 100, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
+      { field: 'issuedOn', headerName: t('projection.col.issuedOn'), width: 115, valueFormatter: (p) => dayOf(String(p.value ?? '')) },
+      { field: 'arrivesOn', headerName: t('projection.col.arrivesOn'), width: 115, valueFormatter: (p) => dayOf(String(p.value ?? '')) },
     ],
     [t],
   )
@@ -214,6 +252,14 @@ function Projection() {
                 <Ltr>{num(shown.shortQty, 3)}</Ltr>
               </dd>
             </div>
+            {returns.on && (
+              <div className="flex gap-1.5" data-dp-projection-returns-proposed="">
+                <dt className="text-muted-foreground">{t('projection.returnsProposed')}</dt>
+                <dd className="font-medium tabular-nums">
+                  <Ltr>{num(returns.proposedQty, 3)}</Ltr> <span className="font-normal text-muted-foreground">{t('projection.returnsProposedHint')}</span>
+                </dd>
+              </div>
+            )}
             <div>
               {firstShort ? (
                 <StatusBadge sev="bad">{t('projection.firstShortDay', { day: fsi(firstShort) })}</StatusBadge>
@@ -238,6 +284,23 @@ function Projection() {
                 rowId={(s) => `${s.day}|${s.store}`}
                 height="h-[14rem]"
                 marker={{ 'data-dp-projection-shortfalls': '' }}
+              />
+            </section>
+          )}
+          {returns.returns.length > 0 && (
+            <section className="flex flex-col gap-1.5" data-dp-projection-returns-section="">
+              <h3 className="text-sm font-semibold">{t('projection.returnsTitle')}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t('projection.returnsNote')}
+                {mayOpenReturn && <> {t('projection.returnsOpen')}</>}
+              </p>
+              <DpGrid
+                rows={returns.returns}
+                columns={returnColumns}
+                rowId={(r) => `${r.returnId}|${r.kind}|${r.store}`}
+                height="h-[12rem]"
+                marker={{ 'data-dp-projection-returns': '' }}
+                onRowClicked={mayOpenReturn ? (r) => navigate(deadStockReturnsHref({ return: r.returnId })) : undefined}
               />
             </section>
           )}

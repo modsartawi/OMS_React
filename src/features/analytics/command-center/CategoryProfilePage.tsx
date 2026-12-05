@@ -9,6 +9,7 @@ import Ltr from '@/core/ui/Ltr'
 import { formatRange } from '@/core/util/bidi'
 import { categoryRequestOf, type CategoryProfileRequest } from './category-profile'
 import { CategoryAvailability, CategoryClusterFit } from './ClusterFit'
+import { CategorySellsNowhereCard } from './DeadStockCards'
 import { categoryExportName, categoryProfileApi, categoryProfileQuery } from './category-profile-api'
 import ExportButton from './ExportButton'
 import type { CcT } from './lang'
@@ -138,6 +139,8 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
             <ProfileSection key={part.table.key} section={part.table} hrefOf={hrefOf} t={t} />
           ),
         )}
+        {/* oms 1052 (BO 4809): the category's items that sell nowhere, a sibling route; not drawn while it is absent. */}
+        <CategorySellsNowhereCard category={profile.category} classB={second ? profile.classB : ''} t={t} />
       </div>
     </div>
   )

@@ -177,6 +177,8 @@ export const REASONS = [
   'PushBlocked',
   'PushCoverAboveCeiling',
   'PushShelfMaximum',
+  // Spec 4802 / 4808: the store-item is on the dead-stock list (a push, and an opening order at the draw).
+  'PushDeadStock',
 ] as const
 
 /** How a warehouse's release removes lines (`DpReleaseMethods`) and shares short stock (`DpSharingRules`). */

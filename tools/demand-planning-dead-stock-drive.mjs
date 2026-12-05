@@ -290,8 +290,9 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     await openGroups(page)
     // The group's header is a link to its first page, so the store list's address is there twice.
     const links = [...new Set(await navLinks(page))]
-    check(`${dir}: the menu offers the two dead-stock pages and nothing else of demand planning`,
-      JSON.stringify(links) === JSON.stringify(['/demand-planning/dead-stock', '/demand-planning/dead-stock/returns']), JSON.stringify(links))
+    // oms 1052 added the figures and the items that sell nowhere, behind the same view grant.
+    check(`${dir}: the menu offers the four dead-stock pages and nothing else of demand planning`,
+      JSON.stringify(links) === JSON.stringify(['/demand-planning/dead-stock', '/demand-planning/dead-stock/returns', '/demand-planning/dead-stock/figures', '/demand-planning/dead-stock/sells-nowhere']), JSON.stringify(links))
     check(`${dir}: on the store list only its own leaf is lit (not the returns')`,
       (await page.locator(`${RAIL} a[aria-current="page"]`).evaluateAll((as) => as.map((a) => a.getAttribute('href')))).join() === '/demand-planning/dead-stock')
     check(`${dir}: several stores: a list to pick from, the largest value first, no store's lines read yet`,

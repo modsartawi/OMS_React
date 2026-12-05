@@ -18,14 +18,28 @@ export const projectionApi = {
     return {
       ...answer,
       warehouses: answer?.warehouses ?? [],
-      locations: (answer?.locations ?? []).map((l) => ({ ...l, days: l.days ?? [], shortfalls: l.shortfalls ?? [], inbound: l.inbound ?? [] })),
+      // oms 1052 (BackOffice 4807): a server without the returns answers none of these; it reads as off.
+      returnsOn: answer?.returnsOn === true,
+      locations: (answer?.locations ?? []).map((l) => ({
+        ...l,
+        days: l.days ?? [],
+        shortfalls: l.shortfalls ?? [],
+        inbound: l.inbound ?? [],
+        returns: l.returns ?? [],
+        returnsProposedQty: l.returnsProposedQty ?? 0,
+      })),
     }
   },
 
   /** `GET DemandPlanning/Shortages?warehouse=` → the items that run out before their next delivery ('' = the first warehouse). */
   async shortages(warehouse: string): Promise<ShortageList> {
     const answer = await api.get<ShortageList>('DemandPlanning/Shortages', { warehouse })
-    return { ...answer, warehouses: answer?.warehouses ?? [], rows: (answer?.rows ?? []).map((r) => ({ ...r, stores: r.stores ?? [] })) }
+    return {
+      ...answer,
+      warehouses: answer?.warehouses ?? [],
+      returnsOn: answer?.returnsOn === true,
+      rows: (answer?.rows ?? []).map((r) => ({ ...r, stores: r.stores ?? [], returnQty: r.returnQty ?? 0, proposedReturnQty: r.proposedReturnQty ?? 0 })),
+    }
   },
 
   /** `GET DemandPlanning/Shortages/Export?warehouse=` → the same rows as an Excel file. Always the warehouse of the list shown. */

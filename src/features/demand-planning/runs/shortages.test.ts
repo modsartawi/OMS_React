@@ -30,9 +30,9 @@ describe('projectionRows — one row per day, read by the chart and the table al
       day('2026-12-06', { drawQty: 200, stockQty: 0, shortQty: 50 }),
     ])
     expect(rows).toEqual([
-      { day: '2026-12-04', label: '12-04', inboundQty: 0, drawQty: 30, stockQty: 70, shortQty: 0 },
-      { day: '2026-12-05', label: '12-05', inboundQty: 120, drawQty: 40, stockQty: 150, shortQty: 0 },
-      { day: '2026-12-06', label: '12-06', inboundQty: 0, drawQty: 200, stockQty: 0, shortQty: 50 },
+      { day: '2026-12-04', label: '12-04', inboundQty: 0, drawQty: 30, stockQty: 70, shortQty: 0, returnQty: 0 },
+      { day: '2026-12-05', label: '12-05', inboundQty: 120, drawQty: 40, stockQty: 150, shortQty: 0, returnQty: 0 },
+      { day: '2026-12-06', label: '12-06', inboundQty: 0, drawQty: 200, stockQty: 0, shortQty: 50, returnQty: 0 },
     ])
   })
 

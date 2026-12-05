@@ -15,7 +15,7 @@ import { saveBlob } from '@/core/util/download-file'
 import { canOpenDemandPlanning } from './access'
 import DpGrid, { num } from './DpGrid'
 import { PROJECTION_KEY, projectionApi } from './projection-api'
-import { projectionHref, shortagesFileName, storesText } from './shortages'
+import { projectionHref, shortageReturnColumns, shortagesFileName, storesText } from './shortages'
 import { dayOf, switchedOff } from './supply'
 import SupplyHeader, { useSupplyWarehouse } from './SupplyHeader'
 
@@ -50,6 +50,8 @@ function Shortages() {
     retry: false,
   })
   const d = answer.data
+  // oms 1052 (BackOffice 4807): the returns coming back from stores, only where the server counts them.
+  const returnsOn = d?.returnsOn === true
   // The file is always of the list shown: its warehouse as the server answered it, never '' (the server's first could
   // change between the read and the click).
   const exported = useMutation({
@@ -100,6 +102,15 @@ function Shortages() {
       },
       { field: 'nextQty', headerName: t('shortages.col.nextQty'), width: 105, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
       { field: 'overdueQty', headerName: t('shortages.col.overdueQty'), width: 105, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
+      // What the stores' issued returns bring (counted, as an arrival), then what is only proposed back (not counted).
+      ...shortageReturnColumns({ returnsOn }).map<ColDef<ShortageRow>>((field) => ({
+        field,
+        headerName: t(`shortages.col.${field}`),
+        headerTooltip: t(`shortages.col.${field}Hint`),
+        width: field === 'returnQty' ? 125 : 150,
+        type: 'numericColumn',
+        valueFormatter: (p) => num(p.value, 3),
+      })),
       { field: 'daysWithoutStock', headerName: t('shortages.col.daysWithoutStock'), width: 125, type: 'numericColumn', headerTooltip: t('shortages.col.daysWithoutStock') },
       { field: 'shortQty', headerName: t('shortages.col.shortQty'), width: 90, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
       { field: 'unitsAffected', headerName: t('shortages.col.unitsAffected'), width: 115, type: 'numericColumn', valueFormatter: (p) => num(p.value, 3) },
@@ -111,7 +122,7 @@ function Shortages() {
         tooltipValueGetter: (p) => (p.data ? fsi(storesText(p.data.stores)) : ''),
       },
     ],
-    [t],
+    [t, returnsOn],
   )
 
   const day = dayOf(d?.day ?? '')

@@ -2,7 +2,9 @@
   "menu": {
     "group": "Dead stock",
     "list": "Store list",
-    "returns": "Returns to the warehouse"
+    "returns": "Returns to the warehouse",
+    "figures": "Figures",
+    "sellsNowhere": "Items that sell nowhere"
   },
   "access": {
     "checking": "Checking your access…",
@@ -240,6 +242,202 @@
       "ownStore": "A store does not decide its own return.",
       "off": "Approving and sending are switched off on this server.",
       "failed": "The decision could not be saved."
+    }
+  },
+  "mark": {
+    "none": "Not marked yet",
+    "markdown": "Mark it down",
+    "supplier": "Return it to the supplier",
+    "writeoff": "Write it off",
+    "keep": "Keep it",
+    "unknown": "Another mark"
+  },
+  "figures": {
+    "title": "Dead stock figures",
+    "subtitle": "The value of the stock that no longer sells, by region and store, with what entered and what left week by week.",
+    "off": "The dead-stock figures are switched off on this server.",
+    "loading": "Loading the figures…",
+    "failedTitle": "The figures could not be read",
+    "failed": "Try again in a moment.",
+    "none": "No night has measured the dead stock yet.",
+    "night": "As of the night of <d>{{day}}</d>",
+    "restricted": "You see your own stores only.",
+    "trailAria": "Where these figures are",
+    "percent": "{{value}}%",
+    "scope": {
+      "chain": "The chain",
+      "region": "Region <r>{{region}}</r>",
+      "store": "Store <s>{{store}}</s>",
+      "noRegion": "No region"
+    },
+    "note": {
+      "listAhead": "The dead-stock list is newer than these figures (<d>{{day}}</d>): the last night did not measure it.",
+      "writeDownsOff": "The write-down split is not set up: stock that was written down is counted under Other.",
+      "salesNotRead": "The last night could not read the stores' sales: what sold that night is counted under Other."
+    },
+    "summary": {
+      "value": "Value at cost",
+      "lines": "Lines",
+      "units": "Units",
+      "change4w": "Change over four weeks",
+      "unknown": "Not known yet"
+    },
+    "storeList": "Open this store's dead-stock list",
+    "ledger": {
+      "title": "What entered and what left, week by week",
+      "equation": "Each week: opening + entered − sold − transferred − returned − written down − other = closing. Value at cost, in riyals.",
+      "empty": "No week is measured yet.",
+      "col": {
+        "week": "Week ending",
+        "opening": "Opening",
+        "entered": "+ Entered",
+        "sold": "− Sold",
+        "transferred": "− Transferred",
+        "returned": "− Returned",
+        "writtenDown": "− Written down",
+        "other": "− Other",
+        "closing": "= Closing"
+      },
+      "nights": "<n>{{nights}}</n> of 7 nights",
+      "baseline": "The ledger starts in this week."
+    },
+    "measures": {
+      "title": "After eight weeks",
+      "note": "What happened to the units that left, over the weeks shown. The figures say what happened, not why.",
+      "transfer": "Moved to another store: <p>{{share}}</p> of the units received were sold within eight weeks (<s>{{sold}}</s> of <r>{{received}}</r> units, <n>{{measured}}</n> transfers measured).",
+      "transferNone": "Moved to another store: nothing is measured yet.",
+      "return": "Returned to the warehouse: <p>{{share}}</p> of the units returned went out to stores again within eight weeks (<s>{{reissued}}</s> of <r>{{returned}}</r> units, <n>{{measured}}</n> returns measured).",
+      "returnNone": "Returned to the warehouse: nothing is measured yet."
+    },
+    "children": {
+      "title": {
+        "chain": "By region, the largest value first",
+        "region": "By store, the largest value first"
+      },
+      "col": {
+        "region": "Region",
+        "store": "Store",
+        "lines": "Lines",
+        "value": "Value at cost",
+        "change4w": "Change, four weeks",
+        "entered4w": "Entered, four weeks",
+        "left4w": "Left, four weeks"
+      },
+      "open": "Open the figures of {{name}}"
+    }
+  },
+  "sellsNowhere": {
+    "title": "Items that sell nowhere",
+    "subtitle": "The items no store has sold for 90 days or more, one list for each category manager, with the manager's mark.",
+    "off": "The list of items that sell nowhere is switched off on this server.",
+    "loading": "Loading the list…",
+    "failedTitle": "The list could not be read",
+    "failed": "Try again in a moment.",
+    "night": "The list of <d>{{day}}</d>",
+    "none": "No night has built this list yet.",
+    "notListed": "The last night built the dead-stock list without this part: no item is listed.",
+    "warehouseUnknown": "The warehouses' stock could not be read that night: it is not shown.",
+    "markNote": "A mark records the decision. It changes no price, returns nothing and writes nothing off.",
+    "manager": "Whose list",
+    "mine": "My categories",
+    "nobody": "Categories nobody manages",
+    "everyone": "Every manager's categories",
+    "managerOption": "{{name}} · {{items}} items",
+    "category": "Category",
+    "allCategories": "Every category",
+    "categoryOption": "{{name}} · {{items}} items",
+    "markFilter": "Mark",
+    "markFilterOption": {
+      "all": "Every item",
+      "unmarked": "Not marked yet",
+      "marked": "Marked"
+    },
+    "narrowed": "Narrowed to <c>{{category}}</c>",
+    "narrowedB": "Narrowed to <c>{{category}}</c>, <b>{{classB}}</b>",
+    "clear": "Show every category",
+    "total": "<i>{{items}}</i> items · <u>{{units}}</u> units · <v>{{value}}</v> at cost",
+    "unmarked": "<i>{{items}}</i> not marked yet, worth <v>{{value}}</v>",
+    "export": "Export to Excel",
+    "exporting": "Exporting…",
+    "exportFailed": "The workbook could not be downloaded.",
+    "empty": "No item matches.",
+    "col": {
+      "item": "Item",
+      "stock": "In the stores",
+      "sale": "Last sale in the chain",
+      "mark": "Mark"
+    },
+    "row": {
+      "discontinued": "Discontinued",
+      "noCost": "No unit cost",
+      "manager": "Managed by <m>{{manager}}</m>",
+      "noManager": "Nobody manages its category",
+      "units": "<u>{{units}}</u> units",
+      "value": "<v>{{value}}</v> at cost",
+      "stores": "in <n>{{stores}}</n> stores",
+      "warehouses": "<u>{{units}}</u> units more in <n>{{warehouses}}</n> warehouses",
+      "noWarehouse": "None in the warehouses",
+      "sale": {
+        "days": "<d>{{days}}</d> days ago",
+        "never": "Never sold",
+        "on": "on <d>{{day}}</d>"
+      },
+      "markedBy": "by <w>{{who}}</w> at <a>{{at}}</a>",
+      "mark": "Mark",
+      "remark": "Change the mark",
+      "holders": "Who holds it",
+      "hideHolders": "Hide who holds it"
+    },
+    "holders": {
+      "title": "Who holds item <i>{{item}}</i>",
+      "loading": "Loading who holds it…",
+      "failed": "Who holds it could not be read.",
+      "restricted": "Among the stores you see your own only.",
+      "empty": "Nobody holds it.",
+      "col": {
+        "holder": "Holder",
+        "units": "Units",
+        "value": "Value at cost",
+        "sale": "Its last sale",
+        "route": "Route"
+      },
+      "kind": {
+        "store": "Store",
+        "warehouse": "Warehouse",
+        "unknown": "Holder"
+      },
+      "route": {
+        "transfer": "Transfer",
+        "return": "Return",
+        "markdown": "Mark-down list",
+        "leave": "Left",
+        "unknown": "Another route"
+      },
+      "sale": {
+        "days": "<d>{{days}}</d> days ago",
+        "never": "Never sold here"
+      }
+    },
+    "dialog": {
+      "title": "Mark item {{item}}",
+      "mark": "Mark",
+      "pick": "Pick a mark",
+      "note": "Note",
+      "noteHint": "Required. At most {{max}} characters.",
+      "cancel": "Cancel",
+      "save": "Save the mark",
+      "block": {
+        "mark": "Pick a mark.",
+        "note": "A mark needs a note.",
+        "noteTooLong": "The note is over {{max}} characters."
+      }
+    },
+    "saved": "Item {{item}} is marked: {{mark}}.",
+    "failure": {
+      "notYours": "Another manager has this item's category: the mark is not saved.",
+      "item": "This item is no longer on the list.",
+      "off": "Marking is switched off on this server.",
+      "failed": "The mark could not be saved."
     }
   }
 }

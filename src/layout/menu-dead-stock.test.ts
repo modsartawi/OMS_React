@@ -3,7 +3,7 @@
  * other specs' edits to the same menu do not collide with it. Both leaves read `DemandPlanningDeadStock:01` and fail closed.
  */
 import { describe, expect, it } from 'vitest'
-import { DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH } from '@/core/demand-planning-routes'
+import { DEAD_STOCK_FIGURES_PATH, DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, DEAD_STOCK_SELLS_NOWHERE_PATH } from '@/core/demand-planning-routes'
 import { permissionsFromQuery, permissionsOf } from '@/core/permissions'
 import { isActive, markedLeaf, MENU } from './menu-model'
 import { DEAD_STOCK_MENU } from './menu-dead-stock'
@@ -35,6 +35,9 @@ describe('the Dead stock group (oms 1051)', () => {
     expect((DEAD_STOCK_MENU.items ?? []).map((i) => [i.labelKey, i.routerLink])).toEqual([
       [`${NS}:menu.list`, DEAD_STOCK_PATH],
       [`${NS}:menu.returns`, DEAD_STOCK_RETURNS_PATH],
+      // oms 1052: the chain's figures with the ledger, and the items that sell nowhere.
+      [`${NS}:menu.figures`, DEAD_STOCK_FIGURES_PATH],
+      [`${NS}:menu.sellsNowhere`, DEAD_STOCK_SELLS_NOWHERE_PATH],
     ])
     for (const leaf of DEAD_STOCK_MENU.items ?? []) expect(isGated(leaf)).toBe(true)
     const [list, returns] = DEAD_STOCK_MENU.items ?? []
@@ -43,11 +46,17 @@ describe('the Dead stock group (oms 1051)', () => {
     // The returns page sits under the list's address: the list's leaf is not lit there.
     expect(isActive(list, DEAD_STOCK_RETURNS_PATH)).toBe(false)
     expect(isActive(returns, DEAD_STOCK_RETURNS_PATH)).toBe(true)
+    // oms 1052: each new page lights its own leaf, never the store list's.
+    expect(markedLeaf(MENU, DEAD_STOCK_FIGURES_PATH)?.labelKey).toBe(`${NS}:menu.figures`)
+    expect(markedLeaf(MENU, DEAD_STOCK_SELLS_NOWHERE_PATH)?.labelKey).toBe(`${NS}:menu.sellsNowhere`)
+    expect(isActive(list, DEAD_STOCK_FIGURES_PATH)).toBe(false)
+    expect(isActive(list, DEAD_STOCK_SELLS_NOWHERE_PATH)).toBe(false)
   })
 
   it('shows for the view grant, with or without an approve grant', () => {
-    expect(shown('DemandPlanningDeadStock:01')).toEqual([DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH])
-    expect(shown('DemandPlanningDeadStock:01', 'DemandPlanningDeadStock:02')).toEqual([DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH])
+    const all = [DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, DEAD_STOCK_FIGURES_PATH, DEAD_STOCK_SELLS_NOWHERE_PATH]
+    expect(shown('DemandPlanningDeadStock:01')).toEqual(all)
+    expect(shown('DemandPlanningDeadStock:01', 'DemandPlanningDeadStock:02')).toEqual(all)
   })
 
   it('🚩 hidden without the view grant: demand planning’s own view, the transfers’ view, an approve or mark key alone, an error, pending', () => {

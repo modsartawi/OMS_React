@@ -1712,3 +1712,23 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1036](1036-demand-planning-plan-a-push-see-it-store-by-store-approve-it-and-read-how-it-sold.md) — Demand planning: plan a push, see it store by store, approve it, and read how it sold · **open** · blocked by: BackOffice 4740, 4741, 4744
 - [1037](1037-demand-planning-a-new-store-s-opening-order-reviewed-and-released-in-parts.md) — Demand planning: a new store's opening order, reviewed and released in parts · **open** · blocked by: BackOffice 4742
 - [1038](1038-demand-planning-a-store-s-urgent-request-and-the-planner-s-list-of-them.md) — Demand planning: a store's urgent request, and the planner's list of them · **open** · blocked by: BackOffice 4743
+
+## Demand planning: store transfers (BackOffice spec 4717, 2026-12-04)
+
+- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **open** · blocked by: BackOffice 4749, 4750, 4752, 4753
+- [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **open** · blocked by: BackOffice 4747, 4754
+- [1041](1041-an-editor-opens-a-line-s-top-position-and-positions-on-the-opx-and-pro-lines.md) — An editor opens a line's top position, and opens positions on the OPX and Pro lines · **open** (built on t1041; HITL walk pending) · spec BackOffice 4456 · found on production 2026-12-04: an empty board had no way to start, and OPX/Pro had no open action at all
+
+## Command center: cluster alerts (BackOffice spec 4756, 2026-12-04)
+
+- [1042](1042-command-center-cluster-alerts-the-category-manager-s-list.md) — Command center: cluster alerts, the category manager's list · **open** · blocked by: BackOffice 4757, 4759, 4760, 4761, 4762
+- [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **open** · blocked by: BackOffice 4758, 4759, 4762, 4763
+
+## Command center: the supply room (BackOffice spec 4765, 2026-12-04)
+
+- [1044](1044-command-center-the-supply-room-service-level-by-warehouse-region-and-category.md) — Command center: the supply room, service level by warehouse, region and category · **open** · blocked by: BackOffice 4766, 4767
+- [1045](1045-command-center-the-supply-room-shows-what-is-owed-the-shortages-coming-inbound-and-the-three-cards.md) — Command center: the supply room shows what is owed, the shortages coming, inbound and the three cards · **open** · blocked by: BackOffice 4768, 4769, 4770
+
+## Command center: the price index (BackOffice spec 4773, 2026-12-04)
+
+- [1046](1046-command-center-the-price-index-on-the-category-profile-and-a-category-manager-s-page.md) — Command center: the price index on the category profile, and a category manager's page · **open** · blocked by: BackOffice 4774, 4776

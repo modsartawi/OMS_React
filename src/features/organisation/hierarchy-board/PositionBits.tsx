@@ -7,7 +7,7 @@ import Pill from './Pill'
 import { deputyPills, firstName } from './board-tree'
 
 /** The levels the board names; any other code is shown as it arrives (a machine value). */
-const KNOWN_LEVELS = new Set(['OPS_DIRECTOR', 'OPS_DISTRICT', 'OPS_SENIOR', 'OPS_SUPERVISOR'])
+const KNOWN_LEVELS = new Set(['OPS_DIRECTOR', 'OPS_DISTRICT', 'OPS_SENIOR', 'OPS_SUPERVISOR', 'OPX_REGIONAL', 'OPX_SENIOR', 'OPX_SUPERVISOR', 'PRO_SUPERVISOR'])
 
 /** A position's level, in words when the board knows it. */
 export function LevelLabel({ levelCode }: { levelCode: string }) {

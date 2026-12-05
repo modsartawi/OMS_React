@@ -121,6 +121,8 @@ export interface ReportDefinition {
   tables: ReportTableSchema[]
   waitingCount: number
   maxWaiting: number
+  /** Ticket 4832: seconds the page waits on a Display before it moves to the background (`Reporting:DisplayWaitSeconds`). */
+  displayWaitSeconds: number
   /** The caller's runs of this report, newest first. */
   runs: ReportRun[]
 }

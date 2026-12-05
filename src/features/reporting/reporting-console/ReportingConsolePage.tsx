@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, Home, Star, Table2, Zap } from 'lucide-react'
-import { REPORT_JOBS_KEY } from '@/core/reporting/api'
+import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, Home, Play, Star, Table2, Zap } from 'lucide-react'
+import { REPORT_JOBS_KEY, reportJobsApi } from '@/core/reporting/api'
+import type { GridProps } from '@/core/reporting/ResultViewer'
+import { useUnopenedRuns } from '@/core/reporting/unopened'
 import { apiErrorMessage } from '@/core/api'
 import { notify } from '@/core/services/notify'
 import Button from '@/core/ui/Button'
@@ -40,7 +42,9 @@ import {
   type FormState,
   type Lang,
 } from './console-model'
+import { DEFAULT_DISPLAY_WAIT_SECONDS, waitForDisplay } from './display-wait'
 import ParametersForm from './ParametersForm'
+import { DisplayPanel, ParametersLine, type DisplayState } from './ReportDisplay'
 
 const NS = 'reporting-console'
 
@@ -56,7 +60,8 @@ export const STATUS_SEV: Record<ReportRunStatus, Severity> = {
  * **Reporting console** (BackOffice spec 4822, ticket 4830) at `/reporting/console` — the "Explorer" layout (prototype
  * 4821 variant D): on the left a search box and the folder tree with counts; on the right the home (favourites, recent
  * runs, folder tiles), a folder (subfolders + report rows with their mode and "you ran …"), a report (breadcrumb, title,
- * mode, favourite star, the generated **Parameters** card, Run in background, then "your runs of this report") or the
+ * mode, favourite star, the generated **Parameters** card, Run in background — and Display for a Quick report, whose
+ * result is drawn in place (ticket 4832) — then "your runs of this report") or the
  * search results. Where the user is lives in the URL (`?folder=`, `?report=`, `?q=`), so Back works.
  *
  * Every report is invisible until its run grant is held: the catalogue door lists only runnable reports and only the
@@ -445,14 +450,32 @@ function ReportPane({ report }: { report: CatalogueReport }) {
   return <ReportForm definition={definition.data} lang={lang} />
 }
 
-export function ReportForm({ definition, lang }: { definition: ReportDefinition; lang: Lang }) {
+export function ReportForm({
+  definition,
+  lang,
+  initialDisplay,
+  Grid,
+}: {
+  definition: ReportDefinition
+  lang: Lang
+  /** Test-only: start in a Display state (markup tests cannot click). */
+  initialDisplay?: DisplayState
+  /** The result grid; a stub in markup tests. */
+  Grid?: ComponentType<GridProps>
+}) {
   const { t } = useTranslation(NS)
   const qc = useQueryClient()
+  const markOpened = useUnopenedRuns((s) => s.markOpened)
   const [form, setForm] = useState<FormState>(() => emptyForm(definition))
   const [tried, setTried] = useState(false)
   const [queued, setQueued] = useState<ReportRun | null>(null)
+  const [display, setDisplay] = useState<DisplayState | null>(initialDisplay ?? null)
+  const [folded, setFolded] = useState(initialDisplay?.phase === 'shown')
   const problems = formProblems(definition, form)
   const title = textIn(definition.title, lang)
+  const quick = definition.mode === 'Quick'
+  const waitSeconds = definition.displayWaitSeconds || DEFAULT_DISPLAY_WAIT_SECONDS
+  const waitingOn = display?.phase === 'waiting' ? display.job : null
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: reportDefinitionKey(definition.key) })
@@ -466,24 +489,60 @@ export function ReportForm({ definition, lang }: { definition: ReportDefinition;
     onError: (err) => notify.apiError(t('report.favouriteFailed'), err),
   })
   const run = useMutation({
-    mutationFn: () =>
+    mutationFn: (startedAs: 'Background' | 'Display') =>
       reportingConsoleApi.run({
         reportKey: definition.key,
         parameters: runParameters(definition, form),
         language: lang,
-        startedAs: 'Background',
+        startedAs,
       }),
-    onSuccess: (job) => {
-      setQueued(job)
-      notify.success(t('report.queued', { job: fsi(job.jobNumber) }), t('report.queuedHint'))
+    onSuccess: (job, startedAs) => {
+      if (startedAs === 'Display') {
+        // Ticket 4832: a Display is an ordinary job; the page waits on it below.
+        setQueued(null)
+        setDisplay({ phase: 'waiting', job: { jobId: job.jobId, jobNumber: job.jobNumber } })
+      } else {
+        setQueued(job)
+        notify.success(t('report.queued', { job: fsi(job.jobNumber) }), t('report.queuedHint'))
+      }
       refresh()
     },
     onError: (err) => notify.apiError(t('report.runFailed'), err),
   })
-  const submit = () => {
+  const submit = (startedAs: 'Background' | 'Display') => {
     setTried(true)
-    if (problems.length === 0) run.mutate()
+    if (problems.length === 0) run.mutate(startedAs)
   }
+
+  // Wait on a Display: its result in place when it is done; past the wait it moves to the background (the job runs on and
+  // lands in My reports & exports). Leaving the page stops the wait, never the job.
+  useEffect(() => {
+    if (!waitingOn) return
+    const leave = new AbortController()
+    waitForDisplay({
+      jobId: waitingOn.jobId,
+      read: (jobId) => reportJobsApi.detail(jobId),
+      waitMs: waitSeconds * 1000,
+      signal: leave.signal,
+    })
+      .then((outcome) => {
+        if (!outcome) return
+        if (outcome.kind === 'shown') {
+          markOpened(waitingOn.jobId)
+          setDisplay({ phase: 'shown', detail: outcome.detail })
+          setFolded(true)
+        } else if (outcome.kind === 'ended') setDisplay({ phase: 'ended', job: outcome.job })
+        else setDisplay({ phase: 'moved', job: waitingOn })
+        refresh()
+      })
+      .catch((err: unknown) => {
+        if (!leave.signal.aborted)
+          setDisplay({ phase: 'error', job: waitingOn, message: apiErrorMessage(err, t('display.readFailed')) })
+      })
+    return () => leave.abort()
+    // One wait per Display job: keyed on its id alone.
+  }, [waitingOn?.jobId])
+  const busy = run.isPending || !!waitingOn
 
   return (
     <div className="flex flex-col gap-3" data-report-pane={definition.key}>
@@ -508,6 +567,9 @@ export function ReportForm({ definition, lang }: { definition: ReportDefinition;
           <bdi>{textIn(definition.purpose, lang)}</bdi>
         </p>
       )}
+      {folded && display?.phase === 'shown' ? (
+        <ParametersLine detail={display.detail} onChange={() => setFolded(false)} />
+      ) : (
       <section className="rounded-lg border border-border/60 bg-card p-4" data-parameters-card="">
         <h3 className="mb-3 text-sm font-semibold">{t('report.parameters')}</h3>
         <ParametersForm
@@ -518,17 +580,25 @@ export function ReportForm({ definition, lang }: { definition: ReportDefinition;
           footer={
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3" data-action-bar="">
               <span className="me-auto text-xs text-muted-foreground">
-                {definition.mode === 'Heavy' ? t('report.heavyHint') : t('report.quickHint')}
+                {quick ? t('report.quickHint', { seconds: waitSeconds }) : t('report.heavyHint')}
                 {tried && problems.length > 0 && <span className="ms-2 text-danger-700">{t('report.fixProblems')}</span>}
               </span>
-              <Button variant="primary" onClick={submit} disabled={run.isPending} data-run-background="">
+              <Button variant={quick ? 'secondary' : 'primary'} onClick={() => submit('Background')} disabled={busy} data-run-background="">
                 <Clock className="size-3.5" aria-hidden />
-                {run.isPending ? t('report.queuing') : t('report.run')}
+                {run.isPending && run.variables === 'Background' ? t('report.queuing') : t('report.run')}
               </Button>
+              {quick && (
+                <Button variant="primary" onClick={() => submit('Display')} disabled={busy} data-run-display="">
+                  <Play className="size-3.5" aria-hidden />
+                  {t('report.display')}
+                </Button>
+              )}
             </div>
           }
         />
       </section>
+      )}
+      {display && <DisplayPanel display={display} waitSeconds={waitSeconds} Grid={Grid} />}
       {queued && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm" data-queued={queued.jobId}>
           <Clock className="size-4 shrink-0 text-primary" aria-hidden />

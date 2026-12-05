@@ -80,7 +80,9 @@ function ledger(by, key) {
           { key: 'Western Region And Makkah', name: 'Western Region And Makkah', value: 51000000, lines: 11000, change4w: 250000, entered4w: 3400000, left4w: 3150000 },
           { key: '', name: '', value: 448500.4, lines: 250, change4w: null, entered4w: 40500, left4w: 32000 },
         ]
-      : by === 'region'
+      : by === 'region' && !key
+        ? [{ key: '1900', name: 'Online store', value: 448500.4, lines: 250, change4w: null, entered4w: 40500, left4w: 32000 }]
+        : by === 'region'
         ? [
             { key: '1204', name: 'صيدلية الدواء - الرياض، حي الملقا، طريق أنس بن مالك', value: 1000000, lines: 2900, change4w: 1200, entered4w: 90000, left4w: 88800 },
             { key: '1087', name: 'Riyadh 7, King Abdullah Financial District Branch', value: 51200.25, lines: 120, change4w: null, entered4w: 900, left4w: 0 },
@@ -88,7 +90,9 @@ function ledger(by, key) {
         : []
   return {
     by, key, name: by === 'store' ? 'صيدلية الدواء - الرياض، حي الملقا' : key, day: '2026-12-04T00:00:00', listDay: '2026-12-05T00:00:00', restricted: false, band: null,
-    value: w.at(-1).closing, lines: 31250, units: 96400, change4w: by === 'store' ? null : -5150000 * scale, writeDownsConfigured: by !== 'region', salesRead: true,
+    value: w.at(-1).closing, lines: 31250, units: 96400, change4w: by === 'store' ? null : -5150000 * scale,
+    // The night the change is measured from (review F4 c); null whenever the change is.
+    referenceDay: by === 'store' ? null : '2026-11-06T00:00:00', writeDownsConfigured: by !== 'region', salesRead: true,
     weeks: w, measures: MEASURES, children,
   }
 }
@@ -111,6 +115,8 @@ function book() {
   items[2] = snItem(2, { manager: 'CM2', managerName: null, canMark: false, daysSinceLastSale: null, lastSaleOn: null, neverSold: true, warehouses: 0, warehouseUnits: 0 })
   // The server will refuse this one: its category got another manager meanwhile.
   items[3] = snItem(3, { itemName: 'Taken over meanwhile' })
+  // The server saves this one's mark and answers NO row: the night made a new list current meanwhile (review W-B7).
+  items[4] = snItem(4, { itemName: 'Night rebuilt meanwhile' })
   return items
 }
 const snList = (items, query, canMark) => ({
@@ -162,7 +168,7 @@ const CATEGORY_PROFILE = {
   level: 'top', category: 'Skin Care', classB: '', isUnclassified: false, filter: 'chain', filterKey: '', from: '2026-11-07', to: '2026-12-04', moneyBasis: '', sections: [],
   sales: null, secondLevel: [], productHealth: null, promotion: null, selling: { pharmacies: [], regions: [] }, notAvailable: [],
 }
-const STORE_CARD = { store: '1204', day: '2026-12-04T00:00:00', value: 1000000.4, lines: 2900, units: 8000, change4w: -3200, openTransfers: { trips: 2, rows: 5, value: 1460 }, openReturn: { returnId: 'RET1', state: 'waiting', rows: 12, value: 4300 } }
+const STORE_CARD = { store: '1204', day: '2026-12-04T00:00:00', value: 1000000.4, lines: 2900, units: 8000, change4w: -3200, referenceDay: '2026-11-06T00:00:00', openTransfers: { trips: 2, rows: 5, value: 1460 }, openReturn: { returnId: 'RET1', state: 'waiting', rows: 12, value: 4300 } }
 const CATEGORY_BLOCK = { day: '2026-12-04T00:00:00', listed: true, category: 'Skin Care', classB: '', items: 42, units: 1300, value: 96400.2, unmarked: 30, unmarkedValue: 71000 }
 
 // ── The app ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -228,8 +234,9 @@ async function open(dir, keys, { user = 'CM1', width = 1500, ledgerOn = true, se
           items[at] = { ...items[at], manager: 'CM2', canMark: false }
           return route.fulfill(refusal('DP-DEAD-NOT-YOURS', 'The category has another manager.'))
         }
+        const noRow = items[at]?.itemName === 'Night rebuilt meanwhile'
         items[at] = { ...items[at], mark: body.mark, markId: 'M9', markNote: body.note, markedBy: user, markedByName: 'Sara Al-Category-Manager', markedAt: '2026-12-05T11:20:00' }
-        return route.fulfill(envelope({ ...items[at], canMark: true }))
+        return route.fulfill(envelope(noRow ? null : { ...items[at], canMark: true }))
       }
     }
     if (p === 'DemandPlanning/Projection') return route.fulfill(envelope(projection(returnsOn)))
@@ -316,13 +323,15 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
       (await page.locator('[data-dp-ledger-week]').first().locator('[data-dp-ledger-partial]').count()) === 1 && (await page.locator('[data-dp-ledger-week]').first().locator('[data-dp-ledger-baseline]').count()) === 1 && (await page.locator('[data-dp-ledger-partial]').count()) === 1)
     const summary = await page.locator('[data-dp-figures-summary]').innerText()
     check(`${dir}: the value and the change over four weeks, signed`, summary.includes(fmt(newest.closing)) && summary.includes('-5,150,000'), summary)
+    check(`${dir}: 🚩 the change says the night it is measured from`, (await page.locator('[data-dp-figures-since]').innerText()).includes('2026-11-06'))
     check(`${dir}: the list newer than the ledger is said`, (await page.locator('[data-dp-figures-note="listAhead"]').count()) === 1 && (await page.locator('[data-dp-figures-note="writeDownsOff"]').count()) === 0)
     const measures = await page.locator('[data-dp-figures-measures]').innerText()
     check(`${dir}: the measures: a share with what it was measured on; nothing measured is said, never 0%`,
       measures.includes('43.8%') && (await page.locator('[data-dp-measure="return"]').innerText()).match(/%/) === null, measures)
     const kids = page.locator('[data-dp-figures-child]')
-    check(`${dir}: the regions, the largest value first; the stores with no region are not a link; an unknown change is words`,
-      (await kids.count()) === 3 && (await kids.first().getAttribute('data-dp-figures-child')) === 'Center' && (await kids.last().locator('a').count()) === 0 && !/\b0\b/.test((await kids.last().locator('td').nth(2).innerText())))
+    check(`${dir}: the regions, the largest value first; the stores with no region are a link too; an unknown change is words`,
+      (await kids.count()) === 3 && (await kids.first().getAttribute('data-dp-figures-child')) === 'Center' &&
+        (await kids.last().locator('a').getAttribute('href')) === '/demand-planning/dead-stock/figures?by=region&key=' && !/\b0\b/.test((await kids.last().locator('td').nth(2).innerText())))
     await page.screenshot({ path: `${SHOTS}/${dir}-figures.png`, fullPage: true })
     for (const width of [1024, 768]) {
       await page.setViewportSize({ width, height: 900 })
@@ -336,12 +345,26 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     await page.locator('[data-dp-figures="region"] [data-dp-ledger]').waitFor()
     check(`${dir}: a region opens its own figures and lists its stores`, calls.ledger.at(-1).by === 'region' && calls.ledger.at(-1).key === 'Center' && (await page.locator('[data-dp-figures-child="1204"]').count()) === 1 && page.url().includes('by=region'))
     check(`${dir}: the write-down split not set up is said`, (await page.locator('[data-dp-figures-note="writeDownsOff"]').count()) === 1)
+    // A region's figures carry halalas (the chain's are whole): each printed week must still add up, on the screen.
+    const regionRows = await page.locator('[data-dp-ledger-week]').evaluateAll((trs) =>
+      trs.map((tr) => [...tr.querySelectorAll('[data-dp-ledger-cell]')].map((td) => Number(td.innerText.trim().replace(/,/g, '')))))
+    const broken = regionRows.filter((r) => r.length !== 8 || r[0] + r[1] - r[2] - r[3] - r[4] - r[5] - r[6] !== r[7])
+    check(`${dir}: 🚩 every printed week adds up when the figures have halalas (13 weeks), and none prints -0`,
+      regionRows.length === 13 && broken.length === 0 && !/(^|\s)-0(\s|$)/.test(await page.locator('[data-dp-ledger]').innerText()), JSON.stringify(broken.slice(0, 2)))
     await page.locator('[data-dp-figures-child="1204"] a').click()
     await page.locator('[data-dp-figures="store"] [data-dp-ledger]').waitFor()
     check(`${dir}: a store opens its own figures, with a link to its list and the way back to its region`,
       calls.ledger.at(-1).by === 'store' && calls.ledger.at(-1).key === '1204' && (await page.locator('[data-dp-figures-store-list]').getAttribute('href')) === '/demand-planning/dead-stock?store=1204' &&
         (await page.locator('[data-dp-figures-trail] a').last().getAttribute('href')) === '/demand-planning/dead-stock/figures?by=region&key=Center' && (await page.locator('[data-dp-figures-children]').count()) === 0)
-    check(`${dir}: 🚩 a change that is not known is words, not 0`, !/\d/.test(await page.locator('[data-dp-figures-change] dd').innerText()))
+    check(`${dir}: 🚩 a change that is not known is words, not 0, and names no night`,
+      !/\d/.test(await page.locator('[data-dp-figures-change] dd').innerText()) && (await page.locator('[data-dp-figures-since]').count()) === 0)
+    // The stores with no region: their own figures, their stores, and the way back.
+    await page.goto(FIGURES)
+    await page.locator('[data-dp-figures-child=""] a').click()
+    await page.locator('[data-dp-figures="region"] [data-dp-figures-child="1900"]').waitFor()
+    check(`${dir}: 🚩 the stores with no region open their own figures and list their stores`,
+      calls.ledger.at(-1).by === 'region' && calls.ledger.at(-1).key === '' && /No region|بلا منطقة|بدون منطقة/.test(await page.locator('[data-dp-figures-trail]').innerText()) &&
+        (await page.locator('[data-dp-figures-child="1900"] a').getAttribute('href')) === '/demand-planning/dead-stock/figures?by=store&key=1900', page.url())
     await page.setViewportSize({ width: 768, height: 900 })
     await page.waitForTimeout(300)
     const wideStore = await sideways(page, '[data-dp-ledger]')
@@ -387,6 +410,11 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     await page.goto(`${NOWHERE}?manager=all&topCategory=Skin+Care&classB=Face`)
     await page.locator('[data-dp-sn-narrowed]').waitFor()
     check(`${dir}: opened from a category profile the list is narrowed to its category, and says so`, calls.list.at(-1).topCategory === 'Skin Care' && calls.list.at(-1).classB === 'Face' && (await page.locator('[data-dp-sn-narrowed]').innerText()).includes('Skin Care'))
+    await page.goto(`${NOWHERE}?manager=all&topCategory=%28unclassified%29`)
+    await page.locator('[data-dp-sn-narrowed]').waitFor()
+    const narrowed = await page.locator('[data-dp-sn-narrowed]').innerText()
+    check(`${dir}: 🚩 the items with no category are asked for by the profile's key and named in words, never the raw key`,
+      calls.list.at(-1).topCategory === '(unclassified)' && calls.list.at(-1).manager === 'all' && !narrowed.includes('(unclassified)') && /Unclassified|غير مصنّفة/.test(narrowed), narrowed)
     check(`${dir}: no page errors (list, viewer)`, errors.length === 0, errors.join(' | '))
     await context.close()
   }
@@ -428,6 +456,14 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     await page.locator('[data-dp-sn-item="100503"] [data-dp-sn-mark-open]').waitFor({ state: 'detached' })
     check(`${dir}: a mark the server refuses (another manager's category) closes the dialog, is never sent again, and the list is read again`,
       calls.marks.length === 2 && (await page.locator('dialog[open]').count()) === 0 && calls.list.length > before && (await page.locator('[data-dp-sn-item="100503"] [data-dp-sn-mark="none"]').count()) === 1)
+    const reads = calls.list.length
+    await page.locator('[data-dp-sn-item="100504"] [data-dp-sn-mark-open]').click()
+    await page.locator('[data-dp-sn-mark-pick]').selectOption('supplier')
+    await page.locator('[data-dp-sn-mark-note-input]').fill('Back to the supplier')
+    await save.click()
+    await page.locator('[data-dp-sn-item="100504"] [data-dp-sn-mark="supplier"]').waitFor()
+    check(`${dir}: 🚩 a mark answered with no row closes the dialog and reads the list again (the mark shows from the read)`,
+      calls.marks.length === 3 && (await page.locator('dialog[open]').count()) === 0 && calls.list.length > reads)
     check(`${dir}: no page errors (marking)`, errors.length === 0, errors.join(' | '))
     await context.close()
   }
@@ -464,6 +500,7 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
       const text = await card.innerText()
       check(`${dir}: the store profile shows the store's dead-stock value, its change and a link to the store's list`,
         text.includes('1,000,000') && text.includes('-3,200') && (await card.locator('[data-cc-dead-stock-link]').getAttribute('href')) === '/demand-planning/dead-stock?store=1204', text)
+      check(`${dir}: 🚩 the card's change says the night it is measured from`, (await card.locator('[data-cc-dead-stock-figure="change4w"]').innerText()).includes('2026-11-06'))
       check(`${dir}: the open return is named in words, with a link`, !/\bwaiting\b/.test(text) && (await card.locator('[data-cc-dead-stock-return-link]').getAttribute('href')) === '/demand-planning/dead-stock/returns?return=RET1')
       if (dir === 'rtl') check(`${dir}: the card reads in Arabic on the Arabic page`, /المخزون الراكد/.test(text) && /بانتظار الفرع/.test(text) && !/Dead stock/.test(text), text)
       await page.screenshot({ path: `${SHOTS}/${dir}-store-profile.png`, fullPage: true })

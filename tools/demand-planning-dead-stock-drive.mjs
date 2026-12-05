@@ -15,6 +15,10 @@
 //   6. 🚩 a lapsed return is named in words; a return waiting for the store says the day it lapses; a failed send is sent again;
 //   7. a part that answers 404 is absent: the returns switch off leaves the list without its return line and the returns
 //      page saying so; the dead-stock switch off says so and draws nothing else;
+//   9. the review's fix pass (BackOffice `fix4802` contract): an approval sends back the return's `version`, and a return
+//      the night rebuilt meanwhile (`DP-RETURN-CHANGED`) is read again and approved as it stands; a route part and a
+//      store's row say the trip's / the return's state as it stands NOW; the returns' region and store are picked from
+//      the reader's stores; a linked return that cannot be read says why; grant 03 alone approves nothing;
 //   8. the RTL pass is the page laid out right to left (`oms.locale`): the app runs its English words today, so the
 //      Arabic words are proven by the feature's vitest tests, not here; no page errors.
 //
@@ -65,14 +69,16 @@ const BY_ROUTE = [
   { route: 'leave', lines: 2803, qty: 7070, value: 878049.5 },
 ]
 const STORES = [
-  { store: '1204', storeName: 'صيدلية الدواء - الرياض، حي الملقا، طريق أنس بن مالك', region: 'Center', lines: 2900, units: 8000, value: 1000000, openValue: 878049.5 },
-  { store: '1533', storeName: 'Jeddah 2, Prince Sultan Road, Al Rawdah District Branch', region: 'West', lines: 200, units: 1200, value: 234567.5, openValue: 0 },
-  { store: '1087', storeName: 'الرياض ٧', region: 'Center', lines: 120, units: 400, value: 51200.25, openValue: 900 },
+  // `openReturnId` / `openReturnState`: the store's return that is not final, as it stands now (review F2 b).
+  { store: '1204', storeName: 'صيدلية الدواء - الرياض، حي الملقا، طريق أنس بن مالك', region: 'Center', lines: 2900, units: 8000, value: 1000000, openValue: 878049.5, openReturnId: 'RET1', openReturnState: 'proposed' },
+  { store: '1533', storeName: 'Jeddah 2, Prince Sultan Road, Al Rawdah District Branch', region: 'West', lines: 200, units: 1200, value: 234567.5, openValue: 0, openReturnId: 'RET2', openReturnState: 'proposed' },
+  { store: '1087', storeName: 'الرياض ٧', region: 'Center', lines: 120, units: 400, value: 51200.25, openValue: 900, openReturnId: 'RET3', openReturnState: 'waiting' },
 ]
 const summary = (over = {}) => ({ ...TOP, regionFilter: '', total: { stores: 3, lines: 3220, units: 9600, value: 1285767.75 }, byRoute: BY_ROUTE, regions: [], stores: STORES, ...over })
 
 const LEAVE = ['noroute', 'shelflife', 'excludedgroup', 'openreturn', 'chaindoesnotsell', 'returnbelowminimum', 'returnwaiting', 'notcarried', 'notinpilot', 'returnrefused', 'returnlapsed', 'sellsnowhere', 'transferonitsway', 'nocost']
-const part = (over) => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', ...over })
+// `refStateNow`: the trip's or the return's state at the moment of the read (review F2 a); the night's unless said.
+const part = (over) => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', refStateNow: over.refState ?? '', ...over })
 const line = (over) => ({
   store: '1204', item: '100234', itemName: 'Paracetamol 500 mg, 24 film-coated tablets', category: 'C1', units: 10, value: 500, isCostMissing: false, daysSinceLastSale: 120,
   neverSold: false, otherStoresSelling30d: 6, firstSeenDead: '2026-11-01T00:00:00', nightsDead: 34, route: 'leave', reason: 'noroute', openQty: 10, openReason: 'noroute', parts: [], ...over,
@@ -85,7 +91,8 @@ function lines() {
       item: '100234', value: 9800, units: 40, route: 'transfer', reason: 'transferonitsway', openQty: 2, openReason: 'shelflife',
       parts: [
         part({ reason: 'transferonitsway', qty: 18, value: 4410, refId: '01JE7ZK3W8Q4TRIP000000001', refLine: 'P1', refStore: '1533', refState: 'approved' }),
-        part({ reason: 'transferproposed', qty: 10, value: 2450, refId: '01JE7ZK3W8Q4TRIP000000002', refLine: 'P2', refStore: '1087', refState: 'proposed' }),
+        // Refused by a person after the night: the list must say so, not "proposed".
+        part({ reason: 'transferproposed', qty: 10, value: 2450, refId: '01JE7ZK3W8Q4TRIP000000002', refLine: 'P2', refStore: '1087', refState: 'proposed', refStateNow: 'refused' }),
         part({ route: 'return', reason: 'chainsells', qty: 10, value: 2450, refId: 'RET1', refLine: 'L1', refStore: 'C100', refState: 'proposed' }),
       ],
     }),
@@ -130,9 +137,9 @@ const RLINES = [
 ]
 const ret = (over = {}) => ({
   returnId: 'RET1', store: '1204', storeName: STORES[0].storeName, region: 'Center', warehouse: 'C100', day: '2026-12-04T00:00:00', proposedOn: '2026-12-05T03:00:00',
-  updatedOn: '2026-12-05T03:00:00', rows: 3, qty: 19, value: 3096.5, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
+  updatedOn: '2026-12-05T03:00:00', version: '639006588000000000', rows: 3, qty: 19, value: 3096.5, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
   refusalReasonCode: '', refusalNote: '', removedRows: 0, sentAt: null, drsDraftId: 0, drsState: '', sapDocument: '', issuedAt: null, receivedAt: null, lapsesOn: null,
-  closedAt: null, storeRefusalReason: '', sendError: '', lines: [], ...over,
+  lapsedAt: null, closedAt: null, storeRefusalReason: '', sendError: '', lines: [], reasons: null, ...over,
 })
 const sent = { decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', sentAt: '2026-12-05T09:11:00', drsDraftId: 812, canApprove: false }
 /** Every return the stub knows, keyed by id; a scenario may change one. */
@@ -141,7 +148,7 @@ const book = () => ({
   RET2: ret({ returnId: 'RET2', store: '1533', storeName: STORES[1].storeName, region: 'West', warehouse: 'C200', rows: 41, qty: 300, value: 52000, canApprove: false }),
   RET3: ret({ returnId: 'RET3', store: '1087', storeName: STORES[2].storeName, state: 'waiting', ...sent, drsState: 'WAITING', lapsesOn: '2026-12-19T00:00:00' }),
   RET4: ret({ returnId: 'RET4', store: '1310', storeName: 'Riyadh 10', state: 'sendfailed', decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', canApprove: false, canResend: true, sendError: 'DRS did not answer (3 tries)' }),
-  RET5: ret({ returnId: 'RET5', store: '1410', storeName: 'الخرج ٢', state: 'lapsed', ...sent, closedAt: '2026-11-19T06:00:00', proposedOn: '2026-11-01T03:00:00' }),
+  RET5: ret({ returnId: 'RET5', store: '1410', storeName: 'الخرج ٢', state: 'lapsed', ...sent, lapsedAt: '2026-11-19T06:00:00', closedAt: '2026-11-19T06:00:00', proposedOn: '2026-11-01T03:00:00' }),
   RET6: ret({ returnId: 'RET6', store: '1411', storeName: 'الخرج ٣', state: 'received', ...sent, sapDocument: '4900012345', issuedAt: '2026-11-10T11:00:00', receivedAt: '2026-11-12T08:30:00', closedAt: '2026-11-12T08:30:00' }),
   RET7: ret({ returnId: 'RET7', store: '1412', storeName: 'الخرج ٤', state: 'refused', canApprove: false, decidedBy: 'planner2', decidedAt: '2026-11-20T10:00:00', refusalReasonCode: 'other', refusalNote: 'الفرع سيعيد العدّ هذا الأسبوع', closedAt: '2026-11-20T10:00:00' }),
 })
@@ -163,10 +170,13 @@ async function open(dir, keys, { user = 'msartawi', width = 1500, deadStock = tr
     })
   const page = await context.newPage()
   const errors = []
-  const calls = { summary: 0, store: [], storeReturn: 0, returns: [], one: [], approves: [], refuses: [], resends: [] }
+  const calls = { summary: 0, store: [], storeReturn: 0, returns: [], filters: [], one: [], approves: [], refuses: [], resends: [] }
   const returns = book()
-  // Set by a scenario: the next decision on this return finds it decided by another approver.
-  const state = { decidedElsewhere: null }
+  // Set by a scenario: the next decision on this return finds it decided by another approver; `rebuilt`: the night
+  // rebuilds this return before the next approval reaches the server (a new version, its lines changed).
+  const state = { decidedElsewhere: null, rebuilt: null }
+  /** One return as its own answers carry it: with the refusal reasons (review F2 d). */
+  const single = (r, lines) => ({ ...r, canApprove: sendOn && r.canApprove, canResend: sendOn && r.canResend, reasons: REASONS, lines })
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && !/status of 4\d\d/.test(m.text()) && errors.push(m.text()))
   await page.addInitScript(({ d }) => {
@@ -191,7 +201,7 @@ async function open(dir, keys, { user = 'msartawi', width = 1500, deadStock = tr
       if (!returnsOn) return route.fulfill(absent())
       calls.storeReturn++
       const open = Object.values(returns).find((r) => r.store === storeReturn[1] && !TAB_STATES.closed.includes(r.state))
-      return route.fulfill(envelope({ store: storeReturn[1], return: open ? { ...open, lines: RLINES } : null }))
+      return route.fulfill(envelope({ store: storeReturn[1], return: open ? single(open, RLINES) : null }))
     }
     const store = /^DemandPlanning\/DeadStock\/Stores\/([^/]+)$/.exec(p)
     if (store) {
@@ -202,10 +212,16 @@ async function open(dir, keys, { user = 'msartawi', width = 1500, deadStock = tr
     if (!returnsOn) return route.fulfill(absent())
     if (p === 'DemandPlanning/DeadStock/Returns') {
       const tab = url.searchParams.get('state') ?? ''
+      // Exact matches, as the server takes them.
+      const region = url.searchParams.get('region') ?? ''
+      const only = url.searchParams.get('store') ?? ''
       calls.returns.push(tab)
-      const list = Object.values(returns).filter((r) => (TAB_STATES[tab] ?? []).includes(r.state)).map((r) => ({ ...r, canApprove: sendOn && r.canApprove, canResend: sendOn && r.canResend }))
+      calls.filters.push({ region, store: only })
+      const list = Object.values(returns)
+        .filter((r) => (TAB_STATES[tab] ?? []).includes(r.state) && (!region || r.region === region) && (!only || r.store === only))
+        .map((r) => ({ ...r, canApprove: sendOn && r.canApprove, canResend: sendOn && r.canResend }))
       return route.fulfill(envelope({
-        sendOn, regionFilter: '', storeFilter: '', stateFilter: tab, restricted: false, total: list.length, totalValue: list.reduce((n, r) => n + r.value, 0),
+        sendOn, regionFilter: region, storeFilter: only, stateFilter: tab, restricted: false, total: list.length, totalValue: list.reduce((n, r) => n + r.value, 0),
         page: 1, pageSize: 50, reasons: REASONS, returns: list,
       }))
     }
@@ -219,19 +235,29 @@ async function open(dir, keys, { user = 'msartawi', width = 1500, deadStock = tr
         return route.fulfill(refusal('DP-RETURN-DECIDED', 'The return is already decided.'))
       }
       if (verb === 'Approve') {
+        if (state.rebuilt === id) {
+          // The night rebuilt it: a new build of the same return, one line fewer.
+          state.rebuilt = null
+          returns[id] = { ...returns[id], version: '639007452000000000', updatedOn: '2026-12-06T03:00:00', rows: 2, qty: 13, value: 2616.5 }
+        }
+        // An approval names the version it approves (review B2): none, or an older one, changes nothing.
+        if (body.version !== returns[id].version) {
+          calls.stale = (calls.stale ?? 0) + 1
+          return route.fulfill(refusal('DP-RETURN-CHANGED', `Return ${id} changed since you read it (the night rebuilt it); read it again and approve what it holds now.`))
+        }
         calls.approves.push({ id, body })
         const kept = RLINES.filter((l) => !(body.removedLines ?? []).includes(l.lineId))
         returns[id] = { ...returns[id], state: 'approved', canApprove: false, decidedBy: user, decidedAt: '2026-12-05T10:00:00', rows: kept.length, qty: kept.reduce((n, l) => n + l.qty, 0), value: kept.reduce((n, l) => n + l.value, 0), removedRows: RLINES.length - kept.length }
-        return route.fulfill(envelope({ ...returns[id], lines: RLINES.map((l) => ((body.removedLines ?? []).includes(l.lineId) ? { ...l, state: 'removed', removed: true, closedAt: '2026-12-05T10:00:00' } : l)) }))
+        return route.fulfill(envelope(single(returns[id], RLINES.map((l) => ((body.removedLines ?? []).includes(l.lineId) ? { ...l, state: 'removed', removed: true, closedAt: '2026-12-05T10:00:00' } : l)))))
       }
       if (verb === 'Refuse') {
         calls.refuses.push({ id, body })
         returns[id] = { ...returns[id], state: 'refused', canApprove: false, canResend: false, decidedBy: user, decidedAt: '2026-12-05T10:00:00', refusalReasonCode: body.reasonCode, refusalNote: body.note, closedAt: '2026-12-05T10:00:00' }
-        return route.fulfill(envelope({ ...returns[id], lines: RLINES.map((l) => ({ ...l, state: 'refused', removed: true })) }))
+        return route.fulfill(envelope(single(returns[id], RLINES.map((l) => ({ ...l, state: 'refused', removed: true })))))
       }
       calls.resends.push({ id })
       returns[id] = { ...returns[id], state: 'approved', canResend: false, sendError: '' }
-      return route.fulfill(envelope({ ...returns[id], lines: RLINES }))
+      return route.fulfill(envelope(single(returns[id], RLINES)))
     }
     const one = /^DemandPlanning\/DeadStock\/Returns\/([^/]+)$/.exec(p)
     if (one) {
@@ -239,7 +265,9 @@ async function open(dir, keys, { user = 'msartawi', width = 1500, deadStock = tr
       const r = returns[one[1]]
       if (!r) return route.fulfill(refusal('DP-RETURN-NOT-FOUND', 'No such return.'))
       const removed = r.state === 'approved' && r.removedRows > 0
-      return route.fulfill(envelope({ ...r, canApprove: sendOn && r.canApprove, canResend: sendOn && r.canResend, lines: removed ? RLINES.map((l, i) => (i === 1 ? { ...l, state: 'removed', removed: true } : l)) : RLINES }))
+      // A rebuilt return holds the lines the night kept.
+      const now = r.version === '639007452000000000' ? RLINES.filter((l) => l.lineId !== 'L2') : RLINES
+      return route.fulfill(envelope(single(r, removed ? now.map((l, i) => (i === 1 ? { ...l, state: 'removed', removed: true } : l)) : now)))
     }
     return route.fulfill(envelope([]))
   })
@@ -297,8 +325,12 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
       (await page.locator(`${RAIL} a[aria-current="page"]`).evaluateAll((as) => as.map((a) => a.getAttribute('href')))).join() === '/demand-planning/dead-stock')
     check(`${dir}: several stores: a list to pick from, the largest value first, no store's lines read yet`,
       (await page.locator('[data-dp-dead-store-row]').count()) === 3 && (await page.locator('[data-dp-dead-store-row]').first().getAttribute('data-dp-dead-store-row')) === '1204' && calls.store.length === 0)
+    const openReturn = page.locator('[data-dp-dead-store-row="1087"] [data-dp-dead-store-open-return="RET3"]')
+    check(`${dir}: 🚩 a store's return that is not final is said under the store, in words, with a link (no sixth column)`,
+      /Waiting for the store|بانتظار الفرع/.test(await openReturn.innerText()) && (await openReturn.locator('a').getAttribute('href')) === '/demand-planning/dead-stock/returns?return=RET3' &&
+        (await page.locator('[data-dp-dead-stores] thead th').count()) === 5)
     await page.screenshot({ path: `${SHOTS}/${dir}-stores.png`, fullPage: true })
-    await page.locator('[data-dp-dead-store-row="1204"] a').click()
+    await page.locator('[data-dp-dead-store-row="1204"] a').first().click()
     await page.locator('[data-dp-dead-list="1204"]').waitFor()
     check(`${dir}: the store's list asks the server for page 1 of 100, sorted there`, calls.store.length === 1 && calls.store[0].route === '' && calls.store[0].pageSize === '100', JSON.stringify(calls.store))
     const total = await page.locator('[data-dp-dead-total]').innerText()
@@ -312,6 +344,10 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     check(`${dir}: one line, two routes and a rest: each part in words with its quantity`,
       (await two.locator('[data-dp-dead-route="transfer"]').count()) === 2 && (await two.locator('[data-dp-dead-route="return"]').count()) === 1 &&
         (await two.locator('[data-dp-dead-route="leave"][data-dp-dead-reason="shelflife"]').count()) === 1 && (await two.locator('[data-dp-dead-route="transfer"]').first().innerText()).includes('1533'))
+    const trips = two.locator('[data-dp-dead-route="transfer"]')
+    check(`${dir}: 🚩 a trip refused after the night reads as it stands now, not as the night left it`,
+      (await trips.nth(1).getAttribute('data-dp-dead-now')) === 'refused' && /Refused|مرفوضة/.test(await trips.nth(1).innerText()) && !/waiting for approval|بانتظار الاعتماد/.test(await trips.nth(1).innerText()) &&
+        (await trips.nth(0).getAttribute('data-dp-dead-now')) === 'approved', await trips.nth(1).innerText())
     check(`${dir}: without the transfers grant the trip is a number, not a link; the return is a link`,
       (await two.locator('[data-dp-dead-trip]').count()) === 0 && (await two.innerText()).includes('01JE7ZK3W8Q4TRIP000000001') && (await two.locator('[data-dp-dead-return]').getAttribute('href')) === '/demand-planning/dead-stock/returns?return=RET1')
     check(`${dir}: no raw reason code is printed`, !/noroute|shelflife|undervalue|chainsells|transferonitsway|returnbelowminimum|markwriteoff/.test(await page.locator('[data-dp-dead-lines]').innerText()))
@@ -393,7 +429,8 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
     await page.screenshot({ path: `${SHOTS}/${dir}-return-taking-off.png`, fullPage: true })
     await card.locator('[data-dp-return-approve]').dblclick()
     await page.locator('[data-dp-return="RET1"][data-dp-return-state="approved"]').waitFor()
-    check(`${dir}: approved once, the line taken off sent in the same call`, calls.approves.length === 1 && JSON.stringify(calls.approves[0].body) === JSON.stringify({ removedLines: ['L2'] }), JSON.stringify(calls.approves))
+    check(`${dir}: 🚩 approved once: the version the approver read and the line taken off, in the same call`,
+      calls.approves.length === 1 && JSON.stringify(calls.approves[0].body) === JSON.stringify({ version: '639006588000000000', removedLines: ['L2'] }), JSON.stringify(calls.approves))
     check(`${dir}: the approved return stays on the page with its state in words, and offers no decision`,
       (await page.locator('[data-dp-return="RET1"] [data-dp-return-approve]').count()) === 0 && (await page.locator('[data-dp-return="RET1"] [data-dp-return-decided]').count()) === 1)
     await page.screenshot({ path: `${SHOTS}/${dir}-return-approved.png`, fullPage: true })
@@ -422,6 +459,65 @@ for (const dir of (process.env.DRIVE_DIRS || 'ltr,rtl').split(',')) {
       calls.refuses.length === 1 && calls.refuses[0].body.reasonCode === 'other' && calls.refuses[0].body.note === 'الفرع سيعيد العدّ هذا الأسبوع', JSON.stringify(calls.refuses))
     check(`${dir}: the refused return names its reason and note`, (await page.locator('[data-dp-return="RET1"] [data-dp-return-refusal]').innerText()).includes('العدّ'))
     check(`${dir}: no page errors (refuse)`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+
+  // 9. the night rebuilt the return since it was read: nothing is written, it is read again, and approved as it stands
+  {
+    const { context, page, errors, calls, state } = await open(dir, APPROVER)
+    await page.goto(`${RETURNS}?return=RET1`)
+    const card = page.locator('[data-dp-return="RET1"]')
+    await card.locator('[data-dp-return-approve]').waitFor()
+    await card.locator('[data-dp-return-line="L3"] [data-dp-return-line-remove]').click()
+    state.rebuilt = 'RET1'
+    const before = calls.one.length
+    await card.locator('[data-dp-return-approve]').click()
+    await card.locator('[data-dp-return-line="L2"]').waitFor({ state: 'detached' })
+    check(`${dir}: 🚩 a return the night rebuilt is not approved: it is read again, shown as it stands, and the lines taken off are forgotten`,
+      calls.stale === 1 && calls.approves.length === 0 && calls.one.length > before && (await card.locator('[data-dp-return-line]').count()) === 2 &&
+        (await card.locator('[data-dp-return-line-off]').count()) === 0 && (await card.locator('[data-dp-return-approve]').count()) === 1)
+    await card.locator('[data-dp-return-approve]').click()
+    await page.locator('[data-dp-return="RET1"][data-dp-return-state="approved"]').waitFor()
+    check(`${dir}: 🚩 approved again, it names the new version`,
+      calls.approves.length === 1 && calls.approves[0].body.version === '639007452000000000' && JSON.stringify(calls.approves[0].body.removedLines) === '[]', JSON.stringify(calls.approves))
+    check(`${dir}: no page errors (rebuilt)`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  {
+    // The filters are picked from the reader's own regions and stores, and sent whole.
+    const { context, page, errors, calls } = await open(dir, APPROVER)
+    await page.goto(RETURNS)
+    await page.locator('[data-dp-return="RET1"]').waitFor()
+    const options = await page.locator('[data-dp-returns-store] option').evaluateAll((os) => os.map((o) => o.value))
+    check(`${dir}: 🚩 the returns' store filter offers only the stores the reader may see; nothing is typed`,
+      JSON.stringify(options) === JSON.stringify(['', '1204', '1533', '1087']) && (await page.locator('[data-dp-returns-filters] input').count()) === 0, JSON.stringify(options))
+    await page.locator('[data-dp-returns-region]').selectOption('West')
+    await page.locator('[data-dp-return="RET2"]').waitFor()
+    await page.locator('[data-dp-return="RET1"]').waitFor({ state: 'detached' })
+    check(`${dir}: a region is sent whole and narrows the stores offered`,
+      calls.filters.at(-1).region === 'West' && calls.filters.every((f) => ['', 'West'].includes(f.region)) &&
+        JSON.stringify(await page.locator('[data-dp-returns-store] option').evaluateAll((os) => os.map((o) => o.value))) === JSON.stringify(['', '1533']), JSON.stringify(calls.filters))
+    await page.locator('[data-dp-returns-tab="open"]').first().click()
+    await page.locator('[data-dp-returns-empty]').waitFor()
+    check(`${dir}: 🚩 an empty list under a filter says the filter matches nothing`, /matches this filter|يطابق هذه التصفية/.test(await page.locator('[data-dp-returns-empty]').innerText()))
+    // A link to a return that is not there (withdrawn by the night): said above the list, with a way out.
+    await page.goto(`${RETURNS}?return=RET404`)
+    await page.locator('[data-dp-return-missing="RET404"]').waitFor()
+    check(`${dir}: 🚩 a linked return that cannot be read says why, and the list is still the list`,
+      /no longer proposed|لم يعد مقترحًا|سحبته الليلة/.test(await page.locator('[data-dp-return-missing]').innerText()) && (await page.locator('[data-dp-return="RET1"]').count()) === 1)
+    await page.locator('[data-dp-return-missing-clear]').click()
+    await page.locator('[data-dp-return-missing]').waitFor({ state: 'detached' })
+    check(`${dir}: the way out clears the return from the address`, !page.url().includes('return='), page.url())
+    check(`${dir}: no page errors (filters, a missing return)`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
+  {
+    // Grant 03 widens a holder of 02; alone it approves nothing (review B7).
+    const { context, page } = await open(dir, [...VIEW, 'DemandPlanningDeadStock:03'])
+    await page.goto(`${RETURNS}?return=RET1`)
+    await page.locator('[data-dp-return-lines]').waitFor()
+    check(`${dir}: 🚩 the approve-everywhere grant alone shows no Approve, no Refuse, no line to take off`,
+      (await page.locator('[data-dp-return-approve]').count()) === 0 && (await page.locator('[data-dp-return-refuse]').count()) === 0 && (await page.locator('[data-dp-return-line-remove]').count()) === 0)
     await context.close()
   }
 

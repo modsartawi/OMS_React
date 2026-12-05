@@ -15,6 +15,10 @@
  *   Running answers still Running with `cancelRequested` (its worker stops it at the next heartbeat); `RPTJ` NotCancellable
  *   once finished
  * - `POST Reports/Jobs` → run a report again with a past run's parameters
+ *
+ * The viewer reads a result through a {@link ResultDoors}: the owner's ({@link OWNER_DOORS}, these doors) by default, or
+ * the auditor's `Reports/Audit/*` doors (ticket 4833, which pass their own). Each detail read is ONE logged open on the
+ * server (`ReportJobAccess`), so the viewer reads it once and never refetches it on its own.
  */
 import { api, type FileResponse } from '@/core/api'
 
@@ -34,6 +38,8 @@ export interface ReportJob {
   kind: ReportJobKind
   /** The report's key; an export's screen key. */
   reportKey: string
+  /** Who asked for the run (ticket 4833: the auditor's search shows every user's). */
+  requestedBy?: string
   /** The report's title in the run's language; the screen key for an export. */
   title: string
   fromDate: string | null
@@ -97,6 +103,15 @@ export interface ReportJobDetail {
   tables: ReportJobTable[]
   /** The Parameters side sheet: the Excel's Parameters sheet, line for line. */
   parameters: { label: string; value: string }[]
+  /** Ticket 4833: every open of the result, oldest first — a grid open or an Excel download, by its owner or an auditor. */
+  access?: ReportJobAccess[]
+}
+
+/** One open of a run's result, as the server logged it. */
+export interface ReportJobAccess {
+  userId: string
+  via: 'Grid' | 'Excel'
+  accessTime: string
 }
 
 /** One page of one table, plus the whole table's count and totals and, when filtered, the filtered ones. */
@@ -136,10 +151,7 @@ export const reportJobsApi = {
     return api.get<ReportJobDetail>(`Reports/Jobs/${id(jobId)}`)
   },
   page(jobId: string, tableKey: string, q: ReportTableQuery): Promise<ReportTablePage> {
-    const params: Record<string, unknown> = { start: q.start, end: q.end }
-    if (q.sort && q.sort.length > 0) params.sort = JSON.stringify(q.sort)
-    if (q.filter && Object.keys(q.filter).length > 0) params.filter = JSON.stringify(q.filter)
-    return api.get<ReportTablePage>(`Reports/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}`, params)
+    return api.get<ReportTablePage>(`Reports/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}`, pageParams(q))
   },
   /** The file of either kind: a report's Excel, or an export's XLSX. */
   file(job: Pick<ReportJob, 'jobId' | 'kind'>): Promise<FileResponse> {
@@ -164,6 +176,33 @@ export const reportJobsApi = {
       startedAs: 'Background',
     })
   },
+}
+
+/**
+ * The doors the result viewer reads one run through (ticket 4833): the owner's below, or the auditor's. `key` is the
+ * detail's cache entry — distinct per door set, so an auditor's open and the owner's never share one.
+ */
+export interface ResultDoors {
+  key(jobId: string): readonly unknown[]
+  detail(jobId: string): Promise<ReportJobDetail>
+  page(jobId: string, tableKey: string, q: ReportTableQuery): Promise<ReportTablePage>
+  file(job: Pick<ReportJob, 'jobId' | 'kind'>): Promise<FileResponse>
+}
+
+/** The caller's own runs: the owner-scoped doors. */
+export const OWNER_DOORS: ResultDoors = {
+  key: reportJobKey,
+  detail: (jobId) => reportJobsApi.detail(jobId),
+  page: (jobId, tableKey, q) => reportJobsApi.page(jobId, tableKey, q),
+  file: (job) => reportJobsApi.file(job),
+}
+
+/** The table-page door's query string (shared by the owner's and the auditor's door). */
+export function pageParams(q: ReportTableQuery): Record<string, unknown> {
+  const params: Record<string, unknown> = { start: q.start, end: q.end }
+  if (q.sort && q.sort.length > 0) params.sort = JSON.stringify(q.sort)
+  if (q.filter && Object.keys(q.filter).length > 0) params.filter = JSON.stringify(q.filter)
+  return params
 }
 
 /** Where a run is followed and opened (the one page; the old My exports addresses redirect here). */

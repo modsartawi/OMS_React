@@ -61,7 +61,7 @@
     "run": "Run in background",
     "queuing": "Queuing…",
     "heavyHint": "Takes minutes: it runs in the background and waits for you in My reports & exports.",
-    "quickHint": "It runs in the background; every run is kept with its parameters.",
+    "quickHint": "Display shows the result here; a run still going after {{seconds}} seconds moves to the background. Every run is kept with its parameters.",
     "favourite": "Add to favourites",
     "unfavourite": "Remove from favourites",
     "favouriteFailed": "The favourite could not be saved",
@@ -74,7 +74,8 @@
     "youRan": "You ran it {{when}}",
     "fixProblems": "Correct the parameters first.",
     "rows_one": "{{count}} row",
-    "rows_other": "{{count}} rows"
+    "rows_other": "{{count}} rows",
+    "display": "Display"
   },
   "form": {
     "from": "From",
@@ -94,5 +95,19 @@
       "order": "The end is before the start.",
       "tooLong": "At most {{days}} days."
     }
+  },
+  "display": {
+    "waiting": "Running {{job}}…",
+    "waitingHint": "The result will show here. After {{seconds}} seconds it moves to the background.",
+    "moved": "{{job}} is still running after {{seconds}} seconds: it moved to the background.",
+    "movedHint": "You can leave this page. It will be in My reports & exports when it is done.",
+    "openMyRuns": "My reports & exports",
+    "ended": {
+      "Failed": "{{job}} failed. Its error is in My reports & exports.",
+      "Cancelled": "{{job}} was cancelled."
+    },
+    "readFailed": "The run could not be followed. It is in My reports & exports.",
+    "pair": "{{label}}: {{value}}",
+    "changeParameters": "Change parameters"
   }
 }

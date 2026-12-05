@@ -1,0 +1,51 @@
+{
+  "menu": {
+    "audit": "Report runs (audit)"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to report runs",
+    "deniedHint": "This page searches every user's report runs and exports for internal audit. Ask your administrator for the report-audit permission.",
+    "unreachableTitle": "Your permissions could not be read",
+    "unreachableHint": "Reload the page to try again."
+  },
+  "page": {
+    "title": "Report runs (audit)",
+    "subtitle": "Every user's report runs and exports. Search by who, what, when or a value in the parameters; opening or downloading a result is recorded under your name.",
+    "refresh": "Refresh",
+    "loading": "Searching the runs…",
+    "loadFailed": "The runs could not be searched.",
+    "none": "No run matches this search.",
+    "count": "{{count}} runs, newest first (at most 500)",
+    "open": "Open",
+    "download": "Download"
+  },
+  "filter": {
+    "title": "Search the runs",
+    "text": "Text in the parameters",
+    "textHint": "A store code, an item number…",
+    "user": "User",
+    "reportKey": "Report or screen key",
+    "kind": "Kind",
+    "status": "Status",
+    "from": "Requested from",
+    "to": "Requested to",
+    "jobNumber": "Job number",
+    "any": "Any",
+    "search": "Search",
+    "clear": "Clear"
+  },
+  "col": {
+    "job": "Job",
+    "user": "User",
+    "what": "Report or export",
+    "parameters": "Parameters",
+    "state": "State",
+    "rows": "Rows",
+    "requested": "Requested",
+    "actions": "Actions"
+  },
+  "result": {
+    "back": "Report runs (audit)"
+  }
+}

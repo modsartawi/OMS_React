@@ -16,14 +16,14 @@ import SideSheet from '@/core/ui/SideSheet'
 import SideSheetHeader from '@/core/ui/SideSheetHeader'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import {
-  reportJobKey,
-  reportJobsApi,
+  OWNER_DOORS,
   type ReportColumnSchema,
   type ReportJobDetail,
   type ReportJobTable,
   type ReportTablePage,
   type ReportTableSchema,
   type ReportText,
+  type ResultDoors,
 } from './api'
 import { useUnopenedRuns } from './unopened'
 import { useRunDownload } from './use-run-download'
@@ -36,13 +36,17 @@ import { useRunDownload } from './use-run-download'
  * **Total** and, while filtered, **Filtered total** rows fed by the door's whole-table and filtered totals). The
  * Parameters side sheet is **closed by default**; Download Excel.
  *
- * In `core/` because My reports & exports (4831) and the audit page (4833) both open results in it. The detail door
- * checks the run grant: a user who lost it is told so here, not shown the rows.
+ * In `core/` because My reports & exports (4831) and the audit page (4833) both open results in it: `doors` are the
+ * owner's by default, the auditor's on the audit page. The owner's detail door checks the run grant: a user who lost it
+ * is told so here, not shown the rows.
+ *
+ * 🔑 Ticket 4833: each detail read is ONE open in the server's access log (`ReportJobAccess`), so it is read once per
+ * open — never refetched on focus, reconnect or staleness. Paging the grid is not an open and logs nothing.
  */
-export default function ResultViewer({ jobId }: { jobId: string }) {
+export default function ResultViewer({ jobId, doors = OWNER_DOORS }: { jobId: string; doors?: ResultDoors }) {
   const { t } = useTranslation('report-viewer')
   const markOpened = useUnopenedRuns((s) => s.markOpened)
-  const detail = useQuery({ queryKey: reportJobKey(jobId), queryFn: () => reportJobsApi.detail(jobId), retry: false })
+  const detail = useQuery({ queryKey: doors.key(jobId), queryFn: () => doors.detail(jobId), ...ONE_OPEN })
 
   useEffect(() => {
     if (detail.data) markOpened(jobId)
@@ -57,8 +61,18 @@ export default function ResultViewer({ jobId }: { jobId: string }) {
   if (detail.isError) return <ErrorBanner message={openFailure(detail.error, t)} className="p-3" />
   const done = detail.data.job.status === 'Done' && !detail.data.job.fileDeletedTime
   if (!done) return <ErrorBanner message={detail.data.job.fileDeletedTime ? t('viewer.gone') : t('viewer.notReady')} className="p-3" />
-  return <ViewerBody detail={detail.data} />
+  return <ViewerBody detail={detail.data} doors={doors} />
 }
+
+/** The detail query's options: read once per open (each read is a logged open on the server) — kept while the page
+ * shows it, dropped when it closes, so the next open reads (and is logged) again. */
+export const ONE_OPEN = {
+  retry: false,
+  staleTime: Infinity,
+  gcTime: 0,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
 
 function openFailure(err: unknown, t: (k: string) => string): string {
   const code = apiErrorCode(err)
@@ -77,14 +91,19 @@ export const summaryPageKey = (jobId: string, tableKey: string) => ['reporting',
 export interface GridProps {
   jobId: string
   table: ReportJobTable & { schema: ReportTableSchema }
+  /** The doors the pages come through (the owner's by default). */
+  doors?: ResultDoors
 }
 
 export function ViewerBody({
   detail,
   Grid = ResultGrid,
   initialTab,
+  doors = OWNER_DOORS,
 }: {
   detail: ReportJobDetail
+  /** The doors the run is read through: the owner's by default, the auditor's on the audit page (ticket 4833). */
+  doors?: ResultDoors
   /** The grid; a stub in markup tests (AG Grid draws nothing without a DOM). */
   Grid?: ComponentType<GridProps>
   initialTab?: string
@@ -97,7 +116,7 @@ export function ViewerBody({
   const tabs = drawn.filter((x) => !x.schema.isSummary)
   const [tab, setTab] = useState(initialTab ?? tabs[0]?.key)
   const [paramsOpen, setParamsOpen] = useState(false)
-  const download = useRunDownload()
+  const download = useRunDownload(doors.file)
   const current = tabs.find((x) => x.key === tab) ?? tabs[0]
 
   return (
@@ -123,7 +142,7 @@ export function ViewerBody({
         </div>
       </div>
 
-      {summary && <SummaryCards jobId={job.jobId} table={summary.schema} lang={lang} />}
+      {summary && <SummaryCards jobId={job.jobId} table={summary.schema} lang={lang} doors={doors} />}
 
       {tabs.length > 0 && (
         <div className="flex flex-wrap items-end gap-1 border-b border-border/60" role="tablist">
@@ -154,7 +173,7 @@ export function ViewerBody({
         </p>
       )}
 
-      {current && <Grid key={job.jobId + '/' + current.key} jobId={job.jobId} table={current} />}
+      {current && <Grid key={job.jobId + '/' + current.key} jobId={job.jobId} table={current} doors={doors} />}
 
       {paramsOpen && <ParametersSheet detail={detail} onClose={() => setParamsOpen(false)} />}
     </div>
@@ -185,6 +204,20 @@ function ParametersSheet({ detail, onClose }: { detail: ReportJobDetail; onClose
           </div>
         ))}
       </dl>
+      {detail.access && detail.access.length > 0 && (
+        <section className="border-t border-border/60 p-4 text-sm" data-access-log="">
+          <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('viewer.accessTitle')}</h3>
+          <ul className="flex flex-col gap-0.5">
+            {detail.access.map((a, i) => (
+              <li key={i} className="flex flex-wrap gap-x-2" data-access={a.via}>
+                <Ltr>{a.userId}</Ltr>
+                <span className="text-muted-foreground">{t(`viewer.accessVia.${a.via}`)}</span>
+                <Ltr>{formatDateTime(a.accessTime)}</Ltr>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </SideSheet>
   )
 }
@@ -210,11 +243,11 @@ export function formatValue(value: unknown, column: ReportColumnSchema): string 
 
 const isNonZero = (value: unknown) => value != null && value !== '' && Number(value) !== 0
 
-function SummaryCards({ jobId, table, lang }: { jobId: string; table: ReportTableSchema; lang: Lang }) {
+function SummaryCards({ jobId, table, lang, doors }: { jobId: string; table: ReportTableSchema; lang: Lang; doors: ResultDoors }) {
   const { t } = useTranslation('report-viewer')
   const row = useQuery({
     queryKey: summaryPageKey(jobId, table.key),
-    queryFn: () => reportJobsApi.page(jobId, table.key, { start: 0, end: 1 }),
+    queryFn: () => doors.page(jobId, table.key, { start: 0, end: 1 }),
     staleTime: Infinity,
   })
   const values = row.data?.rows[0] ?? {}
@@ -303,7 +336,7 @@ export function gridColumns(schema: ReportTableSchema, lang: Lang): (ColDef | Co
 const pinnedRowClass = (p: RowClassParams) => (p.node.rowPinned ? 'bg-muted font-semibold' : undefined)
 
 /** One table on the infinite row model: every page, sort and filter is the server's. */
-export function ResultGrid({ jobId, table }: GridProps) {
+export function ResultGrid({ jobId, table, doors = OWNER_DOORS }: GridProps) {
   const { t, i18n } = useTranslation('report-viewer')
   const lang: Lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
   const [pinned, setPinned] = useState<Record<string, unknown>[]>([])
@@ -314,7 +347,7 @@ export function ResultGrid({ jobId, table }: GridProps) {
   const datasource = useMemo<IDatasource>(
     () => ({
       getRows: (p: IGetRowsParams) => {
-        reportJobsApi
+        doors
           .page(jobId, table.key, {
             start: p.startRow,
             end: p.endRow,
@@ -333,7 +366,7 @@ export function ResultGrid({ jobId, table }: GridProps) {
           })
       },
     }),
-    [jobId, table.key, schema, t],
+    [jobId, table.key, schema, t, doors],
   )
 
   return (

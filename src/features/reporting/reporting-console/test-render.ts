@@ -1,6 +1,6 @@
 /**
  * Test-only: draw a reporting-console component to static markup (no DOM, no effects) inside a router, a query cache
- * and an i18next instance holding the `reporting-console` namespace in both languages. Not imported by app code.
+ * and an i18next instance holding the `reporting-console` and `report-viewer` (the in-place result, 4832) namespaces in both languages. Not imported by app code.
  * (The shape of `@/core/inquiry-export/test-render`.)
  */
 import { createElement, type ReactElement } from 'react'
@@ -11,15 +11,20 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router'
 import en from '@/locales/en/reporting-console.json'
 import ar from '@/locales/ar/reporting-console.json'
+import viewerEn from '@/locales/en/report-viewer.json'
+import viewerAr from '@/locales/ar/report-viewer.json'
 
 export function drawConsole(element: ReactElement, lng: 'en' | 'ar' = 'en', client = new QueryClient(), url = '/'): string {
   const i18n = i18next.createInstance()
   void i18n.init({
     lng,
     fallbackLng: 'en',
-    ns: ['reporting-console'],
+    ns: ['reporting-console', 'report-viewer'],
     defaultNS: 'reporting-console',
-    resources: { en: { 'reporting-console': en }, ar: { 'reporting-console': ar } },
+    resources: {
+      en: { 'reporting-console': en, 'report-viewer': viewerEn },
+      ar: { 'reporting-console': ar, 'report-viewer': viewerAr },
+    },
     interpolation: { escapeValue: false },
     initAsync: false,
   })

@@ -50,4 +50,13 @@ describe('a finished run', () => {
     expect(announceFinished([job()], [job()], t, vi.fn())).toEqual([])
     expect(toast).not.toHaveBeenCalled()
   })
+
+  it('a Display the page already showed in place raises nothing and stays opened (4832)', () => {
+    const toast = vi.spyOn(notify, 'withAction').mockImplementation(() => {})
+    const before = [job({ jobId: 'D1', status: 'Running', startedAs: 'Display' }), job({ jobId: 'R1', status: 'Running' })]
+    const after = [job({ jobId: 'D1', startedAs: 'Display' }), job({ jobId: 'R1' })]
+
+    expect(announceFinished(before, after, t, vi.fn(), ['D1'])).toEqual(['R1'])
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
 })

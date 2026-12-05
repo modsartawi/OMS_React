@@ -1,5 +1,6 @@
-import { Activity, FolderTree, History, LibraryBig } from 'lucide-react'
+import { Activity, FileSearch, FolderTree, History, LibraryBig } from 'lucide-react'
 import { MY_REPORTS_OFFER, canOpenMyReports } from '@/features/reporting/my-reports/access'
+import { canAuditReportRuns } from '@/features/reporting/report-audit/access'
 import { canAdministerReportFolders } from '@/features/reporting/report-folders/access'
 import { canOpenReportingConsole, REPORTING_CONSOLE_OFFER } from '@/features/reporting/reporting-console/access'
 import { canSeeRunningReports } from '@/features/reporting/running-reports/access'
@@ -40,6 +41,15 @@ export const REPORTING_MENU: ShellMenuItem = {
       requires: canOpenMyReports,
       offered: MY_REPORTS_OFFER,
       countKey: 'reporting.unopened',
+    },
+    // Report runs (audit) (ticket 4833): every user's runs, searched and opened by an auditor, behind ReportJobAudit:03
+    // alone — an auditor who may run no report still sees the group with this leaf.
+    {
+      labelKey: 'report-audit:menu.audit',
+      icon: FileSearch,
+      routerLink: '/reporting/audit',
+      activePrefix: '/reporting/audit',
+      requires: canAuditReportRuns,
     },
     // Running reports (ticket 4834): the admin's live view — load per source, cancel any run with a reason, pause a
     // source. Behind ReportJobAdmin:03 alone, like Folders & permissions.

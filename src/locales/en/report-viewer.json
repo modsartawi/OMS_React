@@ -16,7 +16,12 @@
     "filteredTotalCut": "Filtered total (of these rows)",
     "summary": "Summary",
     "serverSide": "Sorting and filtering run on the server over every row; the grid holds only the rows in view.",
-    "pageFailed": "These rows could not be read."
+    "pageFailed": "These rows could not be read.",
+    "accessTitle": "Opened",
+    "accessVia": {
+      "Grid": "opened the grid",
+      "Excel": "downloaded the Excel"
+    }
   },
   "download": {
     "removed": "File removed",

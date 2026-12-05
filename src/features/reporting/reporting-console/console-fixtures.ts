@@ -45,5 +45,6 @@ export const ITEM_COMPARE: ReportDefinition = {
   tables: [],
   waitingCount: 1,
   maxWaiting: 3,
+  displayWaitSeconds: 30,
   runs: [],
 }

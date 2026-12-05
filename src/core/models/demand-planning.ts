@@ -43,6 +43,10 @@ export interface Run {
   lines: number
   /** oms 1034 (BackOffice 4732): the warehouse's masters mode when the run started (`Off` | `Shadow` | `On`); absent before 4732. */
   mastersMode?: string
+  /** Spec 4791 ticket 4793: the warehouse's average mode when the run started (`Off` | `Shadow` | `On`); absent before it. */
+  averageMode?: string
+  /** Spec 4791 ticket 4796: the warehouse's slow-items mode when the run started; absent before it. */
+  slowItemsMode?: string
   /** Only on `GET DemandPlanning/Runs/{runId}`; empty on the day's list. */
   stores: RunStore[]
 }

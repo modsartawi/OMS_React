@@ -17,7 +17,8 @@
     "itemLists": "Item lists",
     "cover": "Cover settings",
     "blocks": "Blocks and uplifts",
-    "changes": "Change requests"
+    "changes": "Change requests",
+    "bench": "Test bench"
   },
   "title": "Demand planning runs",
   "subtitle": "Start the auto order for a warehouse and its stores on the server, and watch every store finish.",
@@ -425,6 +426,36 @@
       },
       "request": {
         "imported": "Imported, no request"
+      }
+    },
+    "shadow": {
+      "title": "The new calculations beside today's",
+      "hint": "For each mode switched on for this warehouse: the latest run of the day, and the lines where the new quantity differs from today's.",
+      "failedTitle": "The differences could not be read",
+      "failed": "Try again in a moment.",
+      "failedStores": "{{count}} stores could not be calculated",
+      "none": "No line differs.",
+      "totals": "{{lines}} lines differ: {{today}} units today, {{new}} with the new calculation. {{higher}} higher, {{lower}} lower.",
+      "largest": "The {{shown}} largest differences of {{total}}.",
+      "state": {
+        "trial": "Shadow: today's quantity ordered",
+        "on": "On: the new quantity ordered"
+      },
+      "col": {
+        "store": "Store",
+        "item": "Item",
+        "description": "Description",
+        "speedClass": "Speed class"
+      },
+      "average": {
+        "title": "The average that leaves out out-of-stock days",
+        "today": "Desktop average",
+        "new": "In-stock average"
+      },
+      "slowItems": {
+        "title": "Slow items ordered to a shelf minimum",
+        "today": "Average x days",
+        "new": "Shelf minimum"
       }
     }
   },
@@ -889,7 +920,8 @@
       "supplier": "Supplier",
       "cluster": "Cluster",
       "warehouses": "Ordered from",
-      "unknown": "not known"
+      "unknown": "not known",
+      "speedClass": "Speed class"
     },
     "line": {
       "none": "No line was ever calculated for this store and item: no run ordered it. The settings in force are below.",
@@ -996,6 +1028,24 @@
       "Expected": "Expected",
       "NoDeliveryExpected": "No delivery expected",
       "NotCovered": "Not covered by what is on its way"
+    },
+    "forecast": {
+      "used": {
+        "desktop": "The desktop's average ordered: {{average}} over {{days}} days.",
+        "in-stock": "The in-stock average ordered: {{average}} over {{days}} in-stock days.",
+        "fell-back": "Too few in-stock days: the desktop's average {{average}} over {{days}} days ordered."
+      },
+      "leftOut": "{{days}} out-of-stock days left out ({{units}} units).",
+      "other": {
+        "desktop": "The desktop's average {{average}} would order {{qty}}.",
+        "in-stock": "The in-stock average {{average}} would order {{qty}}."
+      },
+      "shelf": {
+        "ordered": "Ordered to its shelf minimum of {{minimum}}: {{shelf}} (by the average: {{average}}).",
+        "shadow": "Its shelf minimum of {{minimum}} would order {{shelf}}; the average ordered {{average}}.",
+        "byRule": "The minimum is set by a rule.",
+        "onePack": "No rule: the minimum is one pack."
+      }
     }
   },
   "masterChange": {
@@ -1451,6 +1501,126 @@
         "notFound": "This request no longer exists.",
         "grant": "This request needs the category manager's grant."
       }
+    }
+  },
+  "bench": {
+    "title": "Test bench",
+    "subtitle": "Replay a past period of a warehouse under each method and compare the scores.",
+    "noOrder": "The bench changes no order: it replays the past and only scores the methods.",
+    "assumption": "Deliveries are assumed to arrive on time and in full.",
+    "goal": "The goal: the same stock value with fewer empty-shelf days.",
+    "off": "The test bench is switched off on this server.",
+    "listSeparator": ", ",
+    "start": {
+      "title": "Start a run",
+      "warehouse": "Warehouse",
+      "choose": "Choose…",
+      "from": "First day",
+      "to": "Last day",
+      "methods": "Methods",
+      "warehousesFailed": "The warehouses could not be read.",
+      "refused": "The run was refused",
+      "failed": "The run could not be started. Try again in a moment.",
+      "go": "Start the run",
+      "block": {
+        "warehouse": "Choose a warehouse.",
+        "period": "Choose a first and a last day, in order.",
+        "past": "The bench replays a past period: its last day must be before today.",
+        "tooLong": "A period is at most 366 days.",
+        "methods": "Choose at least one method."
+      }
+    },
+    "refusal": {
+      "history": "The sales history starts on {{from}}; this period needs it from {{needed}}. Choose a later period.",
+      "noHistory": "No sales history is held for this period. Choose a later period."
+    },
+    "method": {
+      "today": "Today's calculation",
+      "in-stock-days": "In-stock days",
+      "shelf-minimum": "Shelf minimum"
+    },
+    "runs": {
+      "title": "Runs",
+      "refresh": "Refresh",
+      "failedTitle": "The runs could not be read",
+      "failed": "Try again in a moment.",
+      "none": "No run yet.",
+      "col": {
+        "started": "Started",
+        "warehouse": "Warehouse",
+        "period": "Period",
+        "methods": "Methods",
+        "by": "By",
+        "state": "State"
+      }
+    },
+    "state": {
+      "waiting": "Waiting",
+      "running": "Replaying",
+      "done": "Done",
+      "failed": "Failed",
+      "refused": "Refused"
+    },
+    "result": {
+      "failedTitle": "The run could not be read",
+      "failed": "Try again in a moment.",
+      "loading": "Reading the run…",
+      "noScore": "—",
+      "title": "{{warehouse}}, {{period}}",
+      "size": "{{stores}} stores, {{items}} store-items, {{days}} days",
+      "runFailed": "The run failed",
+      "noStockHistory": "No stock history is held yet: every day counts as in stock.",
+      "figure": "Figure",
+      "by": "Show by",
+      "bySpeedClass": "Speed class",
+      "byCategory": "Category",
+      "metric": "Figure"
+    },
+    "verdict": {
+      "more": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, holding {{change}}% more stock value.",
+      "less": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, holding {{change}}% less stock value.",
+      "same": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, with the same stock value."
+    },
+    "metric": {
+      "emptyShelfDays": "Empty-shelf days",
+      "unitsShort": "Units short",
+      "stockValueAvg": "Stock value held (average, at cost)",
+      "stockUnitsAvg": "Units held (average)",
+      "stockDays": "Days of stock",
+      "units": "Units ordered",
+      "lines": "Order lines"
+    },
+    "better": {
+      "title": "Better",
+      "same": "The same",
+      "method": "{{method}} is better"
+    }
+  },
+  "speedClass": {
+    "label": {
+      "fast": "Daily",
+      "medium": "Weekly",
+      "slow": "Monthly",
+      "rare": "Rarer",
+      "none": "No sale",
+      "new": "New"
+    },
+    "title": "Speed classes of a store",
+    "hint": "Last night's classes: how often each item sells in the store, from its in-stock days of 120. Not a grade, and not a health class.",
+    "store": "Store",
+    "show": "Show",
+    "off": "Speed classes are switched off on this server.",
+    "failedTitle": "The speed classes could not be read",
+    "failed": "Try again in a moment.",
+    "noNight": "No night has classed the items yet.",
+    "night": "Store {{store}}, the night of {{night}}.",
+    "total": "Every class",
+    "col": {
+      "class": "Speed class",
+      "items": "Items",
+      "stocked": "With stock",
+      "units": "Units held",
+      "value": "Stock value (at cost)"
     }
   }
 }

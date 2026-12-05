@@ -582,6 +582,15 @@ export const MENU: ShellMenuItem[] = [
             activePrefix: '/demand-planning/why',
             requires: canOpenDemandPlanning,
           },
+          {
+            // The test bench (oms 1049, BackOffice spec 4791): a past period replayed under each method, the scores side by
+            // side, and a store's speed classes. It changes no order.
+            labelKey: 'demand-planning-runs:menu.bench',
+            icon: FlaskConical,
+            routerLink: '/demand-planning/bench',
+            activePrefix: '/demand-planning/bench',
+            requires: canOpenDemandPlanning,
+          },
         ],
       },
       {

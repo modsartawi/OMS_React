@@ -1399,7 +1399,9 @@
       "stores": "Stores",
       "sales": "Sales vs peers",
       "stockDays": "Days of stock vs peers",
-      "reading": "Reading"
+      "reading": "Reading",
+      "source": "Proposed by",
+      "basis": "What it rests on"
     },
     "measured": {
       "status": {
@@ -1422,6 +1424,20 @@
       "stores": "{{scope}} vs {{peers}} peers",
       "detail": "The stores changed: {{scope}}; their peers: {{peers}}",
       "windows": "Before: {{before}}. After: {{after}}."
+    },
+    "source": {
+      "person": "A person",
+      "cover-targets": "Cover targets",
+      "event": "An event",
+      "promotion": "A planned promotion"
+    },
+    "basis": {
+      "bench": "Bench: {{proposed}} empty-shelf days against {{today}} today; {{proposedDays}} days of stock against {{todayDays}}",
+      "factor": "Factor {{value}}",
+      "factorFor": "{{subject}}: factor {{value}}",
+      "note": "No bench score: {{note}}",
+      "none": "No figures sent",
+      "percent": "{{value}} %"
     }
   },
   "change": {
@@ -1501,6 +1517,38 @@
         "notFound": "This request no longer exists.",
         "grant": "This request needs the category manager's grant."
       }
+    },
+    "source": {
+      "title": "What proposed it",
+      "hint": "The system proposed this request; a person approves or refuses it.",
+      "source": "Source",
+      "ref": "Proposal key",
+      "storeItems": "Store-items it changes",
+      "factor": "Factor",
+      "factorValue": "{{value}} on the need",
+      "benchTitle": "The bench over {{from}} to {{to}}",
+      "benchTitleNoPeriod": "The bench",
+      "benchCaption": "The bench's figures: today's calculation against the proposal",
+      "benchFigure": "Figure",
+      "benchToday": "Today",
+      "benchProposed": "Proposed",
+      "note": "Bench note",
+      "noBench": "No bench score.",
+      "event": "Event",
+      "eventDays": "Proposed for",
+      "eventLast": "Last occurrence",
+      "eventDaily": "Daily sale during it, against the eight weeks before",
+      "eventDailyValue": "{{during}} against {{before}}",
+      "eventOutOfStock": "Store-item days left out (empty shelf)",
+      "eventWhere": "Category and cluster",
+      "eventWhereValue": "{{category}}, cluster {{cluster}}, {{stores}} stores",
+      "promotion": "Promotion",
+      "promotionDays": "Runs",
+      "promotionStores": "Stores",
+      "promotionAllStores": "Every open store ({{stores}})",
+      "promotionPast": "Measured on these past promotions",
+      "promotionPastValue": "{{change}} over {{from}} to {{to}}",
+      "promotionNoPast": "No past promotion measured."
     }
   },
   "bench": {

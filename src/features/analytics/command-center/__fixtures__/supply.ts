@@ -6,7 +6,9 @@
  */
 import type { AnalyticsLabel } from '@/core/models/analytics'
 import type {
+  CcForecastFigures,
   CcSupplyCard,
+  CcSupplyForecast,
   CcSupplyInbound,
   CcSupplyLevel,
   CcSupplyOwed,
@@ -268,4 +270,41 @@ export function cardsFixture(): CcSupplyCard[] {
 /** Head office's room with every 1045 section and card. */
 export function fullRoomFixture(): CcSupplyRoom {
   return { ...roomFixture(), owed: owedFixture(), shortages: shortagesFixture(), inbound: inboundFixture(), cards: cardsFixture() }
+}
+
+/**
+ * oms 1050: the room's `forecast` (`DpForecastAccuracyView`, BackOffice 4799) in the shape the server ships — every warehouse
+ * read, the latest stored night 2026-12-04, error and bias as shares of the units sold (four places), null when nothing sold.
+ */
+export function forecastFixture(over: Partial<CcSupplyForecast> = {}): CcSupplyForecast {
+  const row = (warehouse: string, speedClass: string, category: string, error: number | null, bias: number | null, storeItems = 120): CcForecastFigures => ({
+    warehouse,
+    speedClass,
+    category,
+    storeItems,
+    forecastUnits: 1000,
+    soldUnits: error == null ? 0 : 950,
+    absErrorUnits: 180,
+    biasUnits: 50,
+    error,
+    bias,
+  })
+  return {
+    warehouse: '',
+    available: true,
+    night: '2026-12-04T00:00:00',
+    keptSince: '2026-08-01T00:00:00',
+    daysKept: 126,
+    daysNeeded: 28,
+    classes: [row('', 'fast', '', 0.1834, 0.0526, 900), row('', 'medium', '', 0.4120, -0.0815, 600), row('', 'new', '', null, null, 4)],
+    categories: [row('', 'fast', 'Skin care', 0.15, 0.04), row('', 'fast', '', 0.2, 0.0003), row('', 'medium', 'Skin care', 0.38, -0.09)],
+    warehouses: [row('DR01', 'fast', '', 0.17, 0.05), row('DR01', 'medium', '', 0.4, -0.08), row('DR02', 'fast', '', 0.2, 0.06)],
+    history: [
+      { night: '2026-11-27T00:00:00', speedClass: 'fast', error: 0.19, bias: 0.06 },
+      { night: '2026-11-27T00:00:00', speedClass: 'medium', error: 0.42, bias: -0.07 },
+      { night: '2026-12-04T00:00:00', speedClass: 'fast', error: 0.1834, bias: 0.0526 },
+      { night: '2026-12-04T00:00:00', speedClass: 'medium', error: 0.412, bias: -0.0815 },
+    ],
+    ...over,
+  }
 }

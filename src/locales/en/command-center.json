@@ -461,6 +461,53 @@
         "title": "Urgent requests",
         "waitingToday": "Waiting for an answer today"
       }
+    },
+    "forecast": {
+      "title": "Forecast accuracy",
+      "note": "How far the forecast was from what sold over the 28 days to {{night}}, by speed class over every warehouse. The error counts every miss; the bias says which way the forecast leaned. Read by class and category, never per item.",
+      "notYet": "Forecast accuracy is not available yet: a measure needs {{needed}} days of averages, and {{kept}} are kept so far.",
+      "notYetSince": "Averages kept since {{date}}.",
+      "chain": "Every warehouse",
+      "byWarehouse": "By warehouse",
+      "byCategory": "By speed class and category",
+      "weeks": {
+        "title": "The 13 weeks behind",
+        "note": "One night a week, the latest stored in it, by speed class.",
+        "gap": "No night stored this week"
+      },
+      "caption": {
+        "chain": "Forecast error and bias by speed class over every warehouse",
+        "warehouse": "Forecast error and bias by warehouse and speed class",
+        "category": "Forecast error and bias by speed class and category",
+        "weeks": "Forecast error and bias by speed class, one night a week over 13 weeks"
+      },
+      "head": {
+        "warehouse": "Warehouse",
+        "class": "Speed class",
+        "category": "Category",
+        "storeItems": "Store-items",
+        "error": "Error (share of sales)",
+        "bias": "Bias",
+        "week": "Week ending",
+        "night": "Night read"
+      },
+      "bias": {
+        "over": "Ordered too much, by {{value}}",
+        "under": "Ordered too little, by {{value}}",
+        "even": "On the mark",
+        "unknown": "Nothing sold"
+      },
+      "nothingSold": "Nothing sold",
+      "noCategory": "No category",
+      "speedClass": {
+        "fast": "Daily",
+        "medium": "Weekly",
+        "slow": "Monthly",
+        "rare": "Rarer",
+        "none": "No sale",
+        "new": "New"
+      },
+      "notMeasured": "Not measured"
     }
   },
   "clusterAlert": {

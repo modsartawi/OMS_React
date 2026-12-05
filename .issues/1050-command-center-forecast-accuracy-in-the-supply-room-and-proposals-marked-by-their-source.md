@@ -14,13 +14,51 @@ The supply room gains a section: forecast error and bias per speed class for eac
 
 ## Proof
 
-- [ ] The section is absent when the route does not return it
-- [ ] Bias reads 'ordered too much' or 'too little' in words
-- [ ] A proposed change request shows what proposed it
-- [ ] No colour carries meaning alone
-- [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
+- [x] The section is absent when the route does not return it
+- [x] Bias reads 'ordered too much' or 'too little' in words
+- [x] A proposed change request shows what proposed it
+- [x] No colour carries meaning alone
+- [x] Arabic and English, right to left
+- [x] No hard-coded text; both locale files carry every label
 
 ## Done when
 
 The pages work against a local SIS.Api with the switches on, and the boxes are ticked.
+
+## Comments
+
+**2026-12-05 — built (branch `t1050`), stubbed-route proof; the live walk against a local SIS.Api is NOT done, so the
+ticket stays open** ("Done when" asks for the pages against a local SIS.Api with the switches on).
+
+What was built:
+
+- **Supply room** (`src/features/analytics/command-center/`): `supply-forecast.ts` (pure) reads the room's `forecast`
+  member (`DpForecastAccuracyView`, BackOffice 4799) into a section: absent / not available yet (days kept of days
+  needed, kept since) / ready. `ForecastSection` in `SupplySections.tsx` draws error and bias per speed class over every
+  warehouse, per warehouse and class, per class and category (never per item), and the 13 weeks behind — one night a
+  week, the latest stored in it; a week with none says "No night stored this week"; a class with no point says "Not
+  measured", never "Nothing sold". Bias > 0 (forecast ran over) reads "Ordered too much, by x%", < 0 "Ordered too
+  little", a bias that shows as 0.0% "On the mark", null "Nothing sold". Speed classes by label and code
+  (Daily/Weekly/Monthly/Rarer — O26). Not drawn for a restricted reader (the server sends none either).
+- **Change requests** (`src/features/demand-planning/runs/`): `proposal-source.ts` (pure) reads `source`, `sourceRef`,
+  `sourceFigures` (4795/4797/4798) into the row (`RequestRow.proposal`). The list gains "Proposed by" (cover targets / an
+  event / a planned promotion / a person; an unknown code shows as itself) and "What it rests on" (the bench's
+  empty-shelf days and days of stock, today against the proposal; or the factor with the event or promotion it is for;
+  or the bench's note). The request page gains "What proposed it": the bench table (empty-shelf days, days of stock,
+  units short, stock value) over its period, the note, the factor, the event's days, last occurrence and daily sales,
+  the promotion's days, stores and the past promotions it was measured on.
+
+Proof:
+
+- Tests: `supply-forecast.test.ts` (bias words, absent, not yet, layout, 13 weeks), `supply-forecast-section.test.ts`
+  (static render of the real page: absent when off / null / restricted; not-yet sentence with no table; bias in words;
+  no colour class in the section, every bias cell carries words; Arabic RTL; every key in both files, the same keys),
+  `proposal-source.test.ts`, `proposal-source-i18n.test.ts`. Mutation-checked: flipping the bias sign fails 7 tests;
+  dropping the restricted guard fails the absent test.
+- Browser drive `tools/supply-forecast-proposals-drive.mjs` (stubbed routes, LTR + RTL): 52/52. The demand-planning
+  pages run in the app's language (`lng: 'en'`) laid out right to left, as 1049's; their Arabic words are proven by the
+  locale test. The supply room renders in Arabic with `?lang=ar`.
+- `npm run typecheck`, `npm run lint` clean; `npm test` all green.
+
+Noticed, not changed (pre-existing): the list's **Value** column writes a negative uplift as "+-12.5 %"
+(`changes.percent` is `+{{value}} %`), seen with a promotion proposal whose factor is under 1.

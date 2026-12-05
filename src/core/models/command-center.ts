@@ -763,6 +763,51 @@ export interface CcSupplyInbound {
 }
 
 /**
+ * One row of the forecast accuracy (`DpAccuracyFigures`, BackOffice spec 4791 ticket 4799): a speed class over a warehouse
+ * (or every warehouse) and a category (or every category). `error` and `bias` are shares of the units sold (0.0857 =
+ * 8.57%), null when nothing was sold; `bias` above 0 = the forecast ran over the sales (ordered too much), below 0 under.
+ */
+export interface CcForecastFigures {
+  warehouse: string
+  speedClass: string
+  category: string
+  storeItems: number
+  forecastUnits: number
+  soldUnits: number
+  absErrorUnits: number
+  biasUnits: number
+  error: number | null
+  bias: number | null
+}
+
+/** One speed class's error and bias on one stored night (`DpAccuracyPoint`). */
+export interface CcForecastPoint {
+  night: string
+  speedClass: string
+  error: number | null
+  bias: number | null
+}
+
+/**
+ * The supply room's forecast accuracy (`DpForecastAccuracyView`, ticket 4799): the latest stored night, by speed class over
+ * every warehouse, per warehouse and class, per class and category, and 13 weeks of nights per class. `available: false`
+ * until a night has measured 28 days (`keptSince`, `daysKept` of `daysNeeded`). By class and category only, never per item.
+ * Absent from the room with `DemandPlanning:Forecast:Accuracy` off and for a reader restricted to their stores.
+ */
+export interface CcSupplyForecast {
+  warehouse: string
+  available: boolean
+  night: string | null
+  keptSince: string | null
+  daysKept: number
+  daysNeeded: number
+  classes: CcForecastFigures[]
+  categories: CcForecastFigures[]
+  warehouses: CcForecastFigures[]
+  history: CcForecastPoint[]
+}
+
+/**
  * `GET CommandCenter/Supply` (`CommandCenterSupplyRoom`): last night's stored service level. `available: false` before the
  * first night or when the scored day had no outcome line ("not available", never 0%). A restricted reader gets `band`,
  * no warehouse, and the chain, regions and categories over their own stores. The route is absent (404) while
@@ -781,6 +826,8 @@ export interface CcSupplyRoom {
   owed?: CcSupplyOwed | null
   shortages?: CcSupplyShortages | null
   inbound?: CcSupplyInbound | null
+  /** Spec 4791 ticket 4799 (drawn by oms 1050); absent when switched off or for a restricted reader. */
+  forecast?: CcSupplyForecast | null
 }
 
 /** One night of the 13-week line. A night that did not run has no point (a gap); one that ran on no line is `available: false`. */

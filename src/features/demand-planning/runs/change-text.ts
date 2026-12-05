@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ROUND_TYPES } from '@/core/models/demand-planning-why'
 import type { RequestRow } from './changes'
 import { num } from './DpGrid'
+import type { ProposalView } from './proposal-source'
 
 const NS = 'demand-planning-runs'
 
@@ -34,6 +35,31 @@ export function useChangeText() {
           return type ? t(`why.rounding.${type}`, { defaultValue: type }) : num(r.value, 2)
         }
         return num(r.value, 2)
+      },
+      /** Who proposed it (spec 4791): a person, or the system's source in words; a source the locale does not know shows as its code. */
+      proposedBy: (p: ProposalView | null) => (p ? t(`changes.source.${p.source}`, { defaultValue: p.source }) : t('changes.source.person')),
+      /** The figure a proposal rests on: the bench's score, the factor (and what it is for), or the bench's note. */
+      basis: (p: ProposalView | null) => {
+        if (!p) return ''
+        const factor = (value: number) => t('changes.basis.percent', { value: `${value > 0 ? '+' : ''}${num(value, 2)}` })
+        const subject = p.promotion ? [p.promotion.number, p.promotion.name].filter(Boolean).join(' ') : p.subject
+        switch (p.basis) {
+          case 'bench':
+            return t('changes.basis.bench', {
+              proposed: num(p.bench!.emptyShelfProposed),
+              today: num(p.bench!.emptyShelfToday),
+              proposedDays: num(p.bench!.stockDaysProposed, 1),
+              todayDays: num(p.bench!.stockDaysToday, 1),
+            })
+          case 'factor':
+            return subject
+              ? t('changes.basis.factorFor', { subject, value: factor(p.factorPercent!) })
+              : t('changes.basis.factor', { value: factor(p.factorPercent!) })
+          case 'note':
+            return t('changes.basis.note', { note: p.note })
+          default:
+            return t('changes.basis.none')
+        }
       },
       effect: (r: Shape) =>
         r.net != null ? t('changes.net', { units: r.net > 0 ? `+${num(r.net)}` : num(r.net) }) : t(`changes.effectState.${r.effect}`, { defaultValue: r.effect ?? '' }),

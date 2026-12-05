@@ -142,6 +142,24 @@ function RequestsGrid({ rows, decided }: { rows: RequestRow[]; decided: boolean 
     () => [
       ...base,
       {
+        // Spec 4791: a proposal is marked by its source (cover targets, an event, a promotion); a person's request says so.
+        colId: 'source',
+        headerName: t('changes.col.source'),
+        width: 170,
+        valueGetter: (p) => (p.data ? text.proposedBy(p.data.proposal) : ''),
+        cellRenderer: (p: { data?: RequestRow; value?: string }) =>
+          p.data ? <span data-dp-changes-source={p.data.proposal?.source ?? 'person'}>{p.value}</span> : null,
+      },
+      {
+        colId: 'basis',
+        headerName: t('changes.col.basis'),
+        width: 300,
+        valueGetter: (p) => (p.data ? text.basis(p.data.proposal) : ''),
+        tooltipValueGetter: (p) => (p.data ? text.basis(p.data.proposal) : ''),
+        cellRenderer: (p: { data?: RequestRow; value?: string }) =>
+          p.data?.proposal ? <span data-dp-changes-basis={p.data.proposal.basis}>{p.value}</span> : null,
+      },
+      {
         colId: 'effect',
         headerName: t('changes.col.effect'),
         width: 170,

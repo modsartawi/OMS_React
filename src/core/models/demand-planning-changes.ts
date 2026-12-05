@@ -107,6 +107,91 @@ export interface DpChangeRequest {
   target: DpRequestRule | null
   /** Ticket 4731; absent from a server older than it. */
   effect?: DpChangeEffect | null
+  /** Spec 4791 ticket 4795: who proposed it when no person did (`DpProposalSources`); `''` = a person. Absent from an older server. */
+  source?: string
+  /** The proposer's key of what it proposed (`cover|DR01|C12|3`, an event and year, a promotion's number); `''` for a person. */
+  sourceRef?: string
+  /** The figures behind a proposal (the bench's score, a factor); null when there are none. */
+  sourceFigures?: DpSourceFigures | null
+}
+
+/** `DpProposalSources` (spec 4791): cover targets (4795), an event (4797), a planned promotion (4798). */
+export const PROPOSAL_SOURCES = ['cover-targets', 'event', 'promotion'] as const
+export type ProposalSource = (typeof PROPOSAL_SOURCES)[number]
+
+/** One method's total over the bench's period (`DpBenchFigure`). */
+export interface DpBenchFigure {
+  method: string
+  storeItems: number
+  units: number
+  emptyShelfDays: number
+  unitsShort: number
+  stockUnitsAvg: number
+  stockValueAvg: number
+  stockDays: number
+}
+
+/** The event behind an event proposal (`DpEventFigures`, ticket 4797). Days are local stamps. */
+export interface DpEventFigures {
+  eventKey: string
+  eventName: string
+  eventFrom: string
+  eventTo: string
+  lastFrom: string
+  lastTo: string
+  beforeFrom: string
+  beforeTo: string
+  category: string
+  cluster: number
+  stores: number
+  eventUnits: number
+  eventInStockDays: number
+  beforeUnits: number
+  beforeInStockDays: number
+  outOfStockDays: number
+  eventDailySale: number
+  beforeDailySale: number
+}
+
+/** A past promotion the uplift was measured on (`DpPastPromotionFigure`); `change` a fraction (0.25 = a quarter more). */
+export interface DpPastPromotionFigure {
+  number: string
+  name: string
+  from: string
+  to: string
+  change: number
+}
+
+/** The promotion behind a promotion proposal (`DpPromotionFigures`, ticket 4798). */
+export interface DpPromotionFigures {
+  number: string
+  name: string
+  from: string
+  to: string
+  type: string
+  category: string
+  items: number
+  stores: number
+  allStores: boolean
+  upliftPercent: number
+  past: DpPastPromotionFigure[]
+}
+
+/**
+ * The figures behind a proposal (`DpSourceFigures`): every member optional. Cover targets carry the bench (today's
+ * calculation and the proposal's over the last period, or a note why not); an event and a promotion carry the factor
+ * (1.25 = a quarter more) and what it was measured on.
+ */
+export interface DpSourceFigures {
+  benchFrom?: string | null
+  benchTo?: string | null
+  benchToday?: DpBenchFigure | null
+  benchProposed?: DpBenchFigure | null
+  benchNote?: string
+  storeItems?: number
+  factor?: number | null
+  event?: DpEventFigures | null
+  promotion?: DpPromotionFigures | null
 }
 
 export interface DpChangeRequestPage {

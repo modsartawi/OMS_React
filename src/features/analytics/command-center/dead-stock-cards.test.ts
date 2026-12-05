@@ -207,6 +207,9 @@ describe('the supply room’s dead-stock card', () => {
     expect(sarChange(-250.4, tOf('en'))).toBe('SAR -250')
     expect(sarChange(0, tOf('en'))).toBe('SAR 0')
     expect(sarChange(null, tOf('en'))).toBe('')
+    // A change smaller than half a riyal is 0, never -0.
+    expect(sarChange(-0.4, tOf('en'))).toBe('SAR 0')
+    expect(sarChange(0.4, tOf('en'))).toBe('SAR 0')
   })
 })
 

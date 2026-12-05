@@ -1,7 +1,12 @@
 import { ChartLine, PackageSearch, PackageX, Undo2 } from 'lucide-react'
 // The dead stock's own view grant (BackOffice 4803's seed, `DemandPlanningDeadStock:01`).
 import { canViewDeadStock } from '@/core/demand-planning-dead-stock'
-import { DEAD_STOCK_FIGURES_PATH, DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, DEAD_STOCK_SELLS_NOWHERE_PATH } from '@/core/demand-planning-routes'
+import {
+  DEAD_STOCK_FIGURES_PATH,
+  DEAD_STOCK_PATH,
+  DEAD_STOCK_RETURNS_PATH,
+  DEAD_STOCK_SELLS_NOWHERE_PATH,
+} from '@/core/demand-planning-routes'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 

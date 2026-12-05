@@ -25,5 +25,14 @@ export const canApproveDeadStockReturns = (p: Permissions): boolean => p.has('De
 /** `DemandPlanningDeadStock:06` — mark an item that sells nowhere (oms 1052). */
 export const canMarkDeadStock = (p: Permissions): boolean => p.has('DemandPlanningDeadStock:06')
 
+/**
+ * The code of a refusal (`DP-RETURN-*`, `DP-DEAD-*`): the error line's, else the refusal's `data.code`; '' for a failure
+ * with no code (the network, a 500).
+ */
+export function refusalCode(err: unknown): string {
+  const data = err instanceof ApiError ? err.data : null
+  return apiErrorCode(err) || (data && typeof data === 'object' && 'code' in data ? String((data as { code: unknown }).code) : '')
+}
+
 /** The route is not mapped: its switch is off. */
 export const deadStockAbsent = (err: unknown): boolean => err instanceof ApiError && err.statusCode === 404 && !apiErrorCode(err)

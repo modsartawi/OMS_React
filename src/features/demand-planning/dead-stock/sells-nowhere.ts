@@ -2,9 +2,8 @@
 // the manager's mark. Pure: no React, no `t` — the page turns the keys returned here into words.
 // A mark is a decision recorded, nothing more: no price changes, nothing is returned or written off by it.
 
-import { ApiError, apiErrorCode } from '@/core/api'
-import { deadStockAbsent } from '@/core/demand-planning-dead-stock'
-import { DEAD_MARKS, type SellsNowhereItem, type SellsNowhereList } from '@/core/models/demand-planning-dead-stock'
+import { deadStockAbsent, refusalCode } from '@/core/demand-planning-dead-stock'
+import { DEAD_MARKS, known, type SellsNowhereItem, type SellsNowhereList } from '@/core/models/demand-planning-dead-stock'
 
 /** The items a page asks for (the server's default; its most is 500). */
 export const SELLS_NOWHERE_PAGE = 100
@@ -28,13 +27,18 @@ export const MARK_FILTERS = ['unmarked', 'marked', ...DEAD_MARKS] as const
 export const MARK_NOTE_MAX = 200
 
 /** The note's width: the server's (`noteWidth`), else 200. */
-export const noteMax = (list: Pick<SellsNowhereList, 'noteWidth'> | undefined): number => (list?.noteWidth && list.noteWidth > 0 ? list.noteWidth : MARK_NOTE_MAX)
+export const noteMax = (list: Pick<SellsNowhereList, 'noteWidth'> | undefined): number =>
+  list?.noteWidth && list.noteWidth > 0 ? list.noteWidth : MARK_NOTE_MAX
 
 /**
  * Why a mark cannot be saved, else null: a mark of the server's list is required, a note is required with every mark
  * (decision C7), and the note is at most `max` characters after trimming (the server refuses a longer one, it never cuts).
  */
-export function markBlock(input: { mark: string; note: string }, marks: readonly string[], max = MARK_NOTE_MAX): 'mark' | 'note' | 'noteTooLong' | null {
+export function markBlock(
+  input: { mark: string; note: string },
+  marks: readonly string[],
+  max = MARK_NOTE_MAX,
+): 'mark' | 'note' | 'noteTooLong' | null {
   if (!input.mark || !marks.includes(input.mark)) return 'mark'
   const note = input.note.trim()
   if (!note) return 'note'
@@ -49,10 +53,8 @@ export function mayMark(item: Pick<SellsNowhereItem, 'canMark'>, canMark: boolea
   return canMark && item.canMark === true
 }
 
-const MARKS: readonly string[] = DEAD_MARKS
-
 /** A mark's key for its words (`mark.<key>`): the mark, `none` when not marked, `unknown` otherwise — never a raw code. */
-export const markKey = (mark: string): string => (!mark ? 'none' : MARKS.includes(mark) ? mark : 'unknown')
+export const markKey = (mark: string): string => (!mark ? 'none' : known(DEAD_MARKS, mark))
 
 /** Who made the current mark: their name when the server knows it, else their user id; '' when not marked. */
 export function whoMarked(item: Pick<SellsNowhereItem, 'mark' | 'markedBy' | 'markedByName'>): string {
@@ -73,13 +75,16 @@ const MARK_CODES: Record<string, MarkFailure> = {
 /** The refusal's kind: the code is the error line's, else the refusal's `data.code`. */
 export function markFailure(err: unknown): MarkFailure {
   if (deadStockAbsent(err)) return 'off'
-  const data = err instanceof ApiError ? err.data : null
-  const code = apiErrorCode(err) || (data && typeof data === 'object' && 'code' in data ? String((data as { code: unknown }).code) : '')
-  return MARK_CODES[code] ?? 'other'
+  return MARK_CODES[refusalCode(err)] ?? 'other'
 }
 
-/** The list with the row the server answered in place of the one listed, the order unchanged; unchanged if not on the page. */
-export function withItem(list: SellsNowhereList, row: SellsNowhereItem): SellsNowhereList {
+/**
+ * The list with the row the server answered in place of the one listed, the order unchanged; unchanged if not on the
+ * page. The server answers NO row when the night made a new list current between the write and the read (the mark is
+ * saved; the item is not on that list): the list is left as it is, and the page reads it again.
+ */
+export function withItem(list: SellsNowhereList, row: SellsNowhereItem | null | undefined): SellsNowhereList {
+  if (!row) return list
   const at = list.items.findIndex((i) => i.item === row.item)
   if (at < 0) return list
   const items = [...list.items]

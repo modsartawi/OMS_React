@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { DeadLedger, DeadLedgerWeek } from '@/core/models/demand-planning-dead-stock'
-import { LEDGER_COLUMNS, childTarget, figuresTarget, ledgerNotes, ledgerRows, riyals, shareText, signed } from './ledger'
+import { LEDGER_COLUMNS, childTarget, figuresTarget, ledgerNotes, ledgerRows, printedFigures, riyals, shareText, signed } from './ledger'
 
 const week = (over: Partial<DeadLedgerWeek> = {}): DeadLedgerWeek => ({
   weekEnding: '2026-12-04T00:00:00', nights: 7, opening: 1000, entered: 300, sold: 120, transferred: 50, returned: 80, writtenDown: 0, other: 25, closing: 1025,
@@ -39,13 +39,33 @@ describe('the ledger’s rows', () => {
     ])
   })
 
-  it('🚩 the web computes nothing: a row is printed as sent, in the server’s order, even when it does not add up', () => {
+  it('🚩 the rows keep the server’s figures as sent, in the server’s order, even when a week does not add up', () => {
     const rows = ledgerRows(ledger({ weeks: [week({ weekEnding: '2026-11-27T00:00:00', closing: 999 }), week({ opening: 999, other: -40, closing: 1109 })] }))
     expect(rows.map((r) => r.weekEnding)).toEqual(['2026-11-27', '2026-12-04'])
     // The first week's figures give 1,025; the server said 999 and 999 is what the page shows.
     expect(rows[0].figures.at(-1)).toEqual(['closing', 999])
     // A negative exit (a correction that raised the value) keeps its sign.
     expect(rows[1].figures[6]).toEqual(['other', -40])
+  })
+
+  it('🚩 a printed row adds up: the cells are not each rounded on their own', () => {
+    const printed = (w: Partial<DeadLedgerWeek>) => Object.fromEntries(printedFigures(ledgerRows(ledger({ weeks: [week(w)] }))[0]))
+    // 100.4 + 0.4 = 100.8. Each cell rounded alone would print 100 + 0 = 101.
+    const small = printed({ opening: 100.4, entered: 0.4, sold: 0, transferred: 0, returned: 0, writtenDown: 0, other: 0, closing: 100.8 })
+    expect(small).toEqual({ opening: 100, entered: 1, sold: 0, transferred: 0, returned: 0, writtenDown: 0, other: 0, closing: 101 })
+    // 1,000.5 + 300.2 - 120.3 - 50.1 - 80.1 - 0 - 25.1 = 1,025.1. Rounded alone: 1,001 + 300 - 120 - 50 - 80 - 25 = 1,026, not 1,025.
+    const week8 = printed({ opening: 1000.5, entered: 300.2, sold: 120.3, transferred: 50.1, returned: 80.1, writtenDown: 0, other: 25.1, closing: 1025.1 })
+    expect(week8).toEqual({ opening: 1001, entered: 300, sold: 121, transferred: 50, returned: 80, writtenDown: 0, other: 25, closing: 1025 })
+    expect(week8.opening + week8.entered - week8.sold - week8.transferred - week8.returned - week8.writtenDown - week8.other).toBe(week8.closing)
+    // The opening and the closing are the plain rounding: a week's closing is the next week's opening, and the top's value.
+    expect([week8.opening, week8.closing]).toEqual([1001, 1025])
+    // Whole figures are printed as they are.
+    expect(printed({})).toEqual({ opening: 1000, entered: 300, sold: 120, transferred: 50, returned: 80, writtenDown: 0, other: 25, closing: 1025 })
+  })
+
+  it('a row the server sent that does not add up is not made to: every cell is its own figure', () => {
+    const broken = Object.fromEntries(printedFigures(ledgerRows(ledger({ weeks: [week({ closing: 999.4 })] }))[0]))
+    expect(broken).toEqual({ opening: 1000, entered: 300, sold: 120, transferred: 50, returned: 80, writtenDown: 0, other: 25, closing: 999 })
   })
 
   it('a week the ledger did not run every night of says how many; a week that started the ledger says so', () => {
@@ -75,6 +95,17 @@ describe('what the top says', () => {
     expect(signed(undefined)).toBeNull()
   })
 
+  it('🚩 a change smaller than half a riyal is 0, never -0', () => {
+    expect(signed(-0.4)).toBe('0')
+    expect(signed(0.4)).toBe('0')
+    expect(riyals(-0.4)).toBe('0')
+    expect(riyals(-0.5)).toBe('-1')
+    // A correction of a few halalas each way: no cell of the row prints -0.
+    const tiny = printedFigures(ledgerRows(ledger({ weeks: [week({ opening: 0, entered: 0, sold: -0.2, transferred: 0, returned: 0, writtenDown: 0, other: 0.2, closing: 0 })] }))[0])
+    expect(tiny.map(([, value]) => Object.is(value, -0))).toEqual(Array(8).fill(false))
+    expect(tiny.map(([, value]) => riyals(value))).toEqual(Array(8).fill('0'))
+  })
+
   it('money to the riyal, grouped; a share as a percent with one decimal, null until something was measured', () => {
     expect(riyals(1234567.49)).toBe('1,234,567')
     expect(riyals(-40)).toBe('-40')
@@ -95,9 +126,17 @@ describe('the address', () => {
     expect(target('by=store&key=1204&region=Center')).toEqual({ by: 'store', key: '1204', region: 'Center' })
   })
 
-  it('anything unknown or without its key is the chain', () => {
+  it('🚩 the stores with no region open their own figures: a region with an empty key is asked for as it is', () => {
+    expect(target('by=region&key=')).toEqual({ by: 'region', key: '', region: '' })
+    expect(target('by=region')).toEqual({ by: 'region', key: '', region: '' })
+    expect(childTarget({ by: 'chain', key: '' }, { key: '' })).toEqual({ by: 'region', key: '' })
+    // A store of theirs opens like any other; its way back is the chain.
+    expect(childTarget({ by: 'region', key: '' }, { key: '1204' })).toEqual({ by: 'store', key: '1204', region: '' })
+  })
+
+  it('anything unknown, or a store without its code, is the chain', () => {
     expect(target('by=warehouse&key=C100')).toEqual({ by: 'chain', key: '', region: '' })
-    expect(target('by=region')).toEqual({ by: 'chain', key: '', region: '' })
+    expect(target('by=store')).toEqual({ by: 'chain', key: '', region: '' })
     expect(target('by=store&key=%20')).toEqual({ by: 'chain', key: '', region: '' })
     expect(target('by=chain&key=x&region=y')).toEqual({ by: 'chain', key: '', region: '' })
   })
@@ -105,8 +144,8 @@ describe('the address', () => {
   it('a region of the chain opens the region; a store of a region opens the store, remembering the region', () => {
     expect(childTarget({ by: 'chain', key: '' }, { key: 'Center' })).toEqual({ by: 'region', key: 'Center' })
     expect(childTarget({ by: 'region', key: 'Center' }, { key: '1204' })).toEqual({ by: 'store', key: '1204', region: 'Center' })
-    // The stores with no region have no key to ask for: no link.
-    expect(childTarget({ by: 'chain', key: '' }, { key: '' })).toBeNull()
+    // A store has no children; a region's row without a store code is no store.
     expect(childTarget({ by: 'store', key: '1204' }, { key: 'x' })).toBeNull()
+    expect(childTarget({ by: 'region', key: 'Center' }, { key: '' })).toBeNull()
   })
 })

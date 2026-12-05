@@ -4,10 +4,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
-import type { DeadLine, DeadPart, DeadStoreRow, DeadSummary } from '@/core/models/demand-planning-dead-stock'
+import type { DeadLine, DeadPart, DeadStoreList, DeadStoreRow, DeadSummary } from '@/core/models/demand-planning-dead-stock'
 import { deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref } from '@/core/demand-planning-routes'
-import { lineRoutes, listTarget, money, nightProblem, pickStore, qty, saleWords, storesOf, switchNotes } from './dead-stock'
+import { lineRoutes, listTarget, money, nightProblem, pickStore, qty, saleWords, storesOf, switchNotes, withinStore } from './dead-stock'
 
 const part = (over: Partial<DeadPart>): DeadPart => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', refStateNow: '', ...over })
 const line = (over: Partial<DeadLine>): DeadLine => ({
@@ -126,6 +126,18 @@ describe('the stores a reader picks from', () => {
   it('a region narrows the stores listed', () => {
     expect(storesOf(rows, 'Center').map((s) => s.store)).toEqual(['1204', '1087'])
     expect(storesOf(rows, '').map((s) => s.store)).toEqual(['1204', '1533', '1087'])
+  })
+})
+
+describe('the lines kept on screen while the next page is read', () => {
+  it('🚩 another store never shows the previous store’s lines', () => {
+    const shown = { store: '1204' } as DeadStoreList
+    // The next page, or another route, of the same store: the lines stay until the new ones arrive.
+    expect(withinStore(shown, '1204')).toBe(shown)
+    expect(withinStore(shown, ' 1204 ')).toBe(shown)
+    // Another store: nothing of the first is kept under the new store's name.
+    expect(withinStore(shown, '1533')).toBeUndefined()
+    expect(withinStore(undefined, '1204')).toBeUndefined()
   })
 })
 

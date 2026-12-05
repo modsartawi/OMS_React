@@ -77,12 +77,12 @@ describe('dead stock api', () => {
 describe('dead stock api — the ledger and the items that sell nowhere (oms 1052)', () => {
   it('reads the ledger of the chain, a region or a store over 13 weeks; weeks, children and measures never missing', async () => {
     api.get.mockResolvedValueOnce({ by: 'chain', day: null })
-    const empty = await deadStockApi.ledger({ by: 'chain', key: '' })
+    const empty = await deadStockApi.ledger({ by: 'chain', key: '' }, 13)
     expect(api.get).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Ledger', { by: 'chain', key: '', weeks: 13 })
     expect([empty.weeks, empty.children]).toEqual([[], []])
     expect(empty.measures).toMatchObject({ transferSoldShare: null, returnReissuedShare: null, transfersMeasured: 0, returnsMeasured: 0 })
     api.get.mockResolvedValueOnce({ by: 'region', key: 'Center', measures: { transferSoldShare: 0.4, transfersMeasured: 3 } })
-    const region = await deadStockApi.ledger({ by: 'region', key: 'Center' })
+    const region = await deadStockApi.ledger({ by: 'region', key: 'Center' }, 13)
     expect(api.get).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Ledger', { by: 'region', key: 'Center', weeks: 13 })
     // The server's measure is kept as sent; only a missing one is filled.
     expect(region.measures).toMatchObject({ transferSoldShare: 0.4, transfersMeasured: 3, returnReissuedShare: null })
@@ -90,7 +90,7 @@ describe('dead stock api — the ledger and the items that sell nowhere (oms 105
 
   it('reads a manager’s list by its filters and page; the lists never missing', async () => {
     api.get.mockResolvedValueOnce({ day: null, total: { items: 0 } })
-    const list = await deadStockApi.sellsNowhere({ manager: 'all', category: '', topCategory: 'Skin Care', classB: '', mark: 'unmarked', page: 2 })
+    const list = await deadStockApi.sellsNowhere({ manager: 'all', category: '', topCategory: 'Skin Care', classB: '', mark: 'unmarked', page: 2, pageSize: 100 })
     expect(api.get).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/SellsNowhere', {
       manager: 'all', category: '', topCategory: 'Skin Care', classB: '', mark: 'unmarked', page: 2, pageSize: 100,
     })

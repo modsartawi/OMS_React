@@ -373,6 +373,91 @@ describe('the returns to approve', () => {
     expect(cardOf(html, 'RET1')).toMatch(/Reason:.*<bdi>Other \(say what\)<\/bdi>/)
   })
 
+  const filters = (html: string) => html.slice(html.indexOf('data-dp-returns-filters=""'), html.indexOf('role="tablist"'))
+
+  it('🚩 the returns’ store filter offers only the stores the reader may see', () => {
+    const html = draw(ReturnsPage, RETURNS_URL, APPROVER, (client) => {
+      returnsSeed(returnList([ret()]))(client)
+      client.setQueryData(deadStockKeys.summary(), summary())
+    })
+    const bar = filters(html)
+    // The reader's own regions and stores, as the store list offers them: picked, never typed.
+    const region = bar.slice(bar.indexOf('data-dp-returns-region=""'), bar.indexOf('</select>', bar.indexOf('data-dp-returns-region=""')))
+    expect([...region.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])).toEqual(['', 'Center', 'West'])
+    const store = bar.slice(bar.indexOf('data-dp-returns-store=""'), bar.indexOf('</select>', bar.indexOf('data-dp-returns-store=""')))
+    expect([...store.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])).toEqual(['', '1204', '1533'])
+    expect(bar).not.toContain('<input')
+  })
+
+  it('a region narrows the stores offered; a store named by a link stays a choice though the reader’s list does not hold it', () => {
+    const html = draw(ReturnsPage, `${RETURNS_URL}?region=West&store=1999`, APPROVER, (client) => {
+      client.setQueryData(deadStockKeys.returns({ state: 'proposed', region: 'West', store: '1999', page: 1 }), returnList([]))
+      client.setQueryData(deadStockKeys.summary(), summary())
+    })
+    const bar = filters(html)
+    const store = bar.slice(bar.indexOf('data-dp-returns-store=""'), bar.indexOf('</select>', bar.indexOf('data-dp-returns-store=""')))
+    expect([...store.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])).toEqual(['', '1999', '1533'])
+  })
+
+  it('🚩 a partial store code is never sent: the filters are typed only when the reader’s stores could not be read, and sent when the typing ends', () => {
+    const html = draw(ReturnsPage, `${RETURNS_URL}?store=1204`, APPROVER, (client) => {
+      client.setQueryData(deadStockKeys.returns({ state: 'proposed', region: '', store: '1204', page: 1 }), returnList([ret()]))
+      fail(client, deadStockKeys.summary(), new ApiError('server', 'Boom', 500))
+    })
+    const bar = filters(html)
+    expect(bar).toContain('data-dp-returns-store-text=""')
+    expect(bar).toContain('data-dp-returns-region-text=""')
+    expect(bar).not.toContain('<select')
+    // The list read is the address's filter (what Enter or leaving the field set), shown as it stands.
+    expect(html).toContain('data-dp-return="RET1"')
+  })
+
+  it('🚩 an empty list under a filter says the filter matches nothing', () => {
+    const html = draw(ReturnsPage, `${RETURNS_URL}?region=West`, APPROVER, (client) => {
+      client.setQueryData(deadStockKeys.returns({ state: 'proposed', region: 'West', store: '', page: 1 }), returnList([], { regionFilter: 'West' }))
+      client.setQueryData(deadStockKeys.summary(), summary())
+    })
+    expect(html).toContain(en.returns.emptyFiltered)
+    expect(html).not.toContain(en.returns.empty.proposed)
+    // With no filter the tab's own sentence stays.
+    expect(draw(ReturnsPage, RETURNS_URL, APPROVER, returnsSeed(returnList([])))).toContain(en.returns.empty.proposed)
+  })
+
+  it.each([
+    ['DP-RETURN-NOT-FOUND', 'This return is no longer proposed: the night withdrew it.'],
+    ['ANALYTICS-440', 'Store 1533 is not one of your stores.'],
+  ])('🚩 a linked return that cannot be read says why (%s)', (code, words) => {
+    const html = draw(ReturnsPage, `${RETURNS_URL}?return=RET9`, APPROVER, (client) => {
+      returnsSeed(returnList([ret()]))(client)
+      fail(client, deadStockKeys.oneReturn('RET9'), new ApiError('business', words, 400, [{ errorCode: code, errorMessage: words, internalErrorCode: '' }]))
+    })
+    const missing = html.slice(html.indexOf('data-dp-return-missing="RET9"'), html.indexOf('data-dp-return="RET1"'))
+    expect(html).toContain('data-dp-return-missing="RET9"')
+    expect(missing).toContain(words)
+    // A way out: the list alone.
+    expect(missing).toContain('data-dp-return-missing-clear=""')
+    // The list is still the list.
+    expect(html).toContain('data-dp-return="RET1"')
+  })
+
+  it('a linked return that the list holds and whose lines cannot be read says so on its card, not above the list', () => {
+    const html = draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, APPROVER, (client) => {
+      returnsSeed(returnList([ret()]))(client)
+      fail(client, deadStockKeys.oneReturn('RET1'), new ApiError('server', 'Boom', 500))
+    })
+    expect(html).not.toContain('data-dp-return-missing')
+    expect(cardOf(html, 'RET1')).toContain(en.returns.card.linesFailed)
+  })
+
+  it('🚩 an emptied page still offers the pages that have returns, and does not say that nothing waits', () => {
+    // 120 waited; the approver decided the 20 of page 3. The re-read of page 3 answers 100 and no return.
+    const html = draw(ReturnsPage, `${RETURNS_URL}?page=3`, APPROVER, (client) =>
+      client.setQueryData(deadStockKeys.returns({ state: 'proposed', region: '', store: '', page: 3 }), returnList([], { total: 100, page: 3 })),
+    )
+    expect(html).not.toContain(en.returns.empty.proposed)
+    expect(html).toContain('data-dp-returns-pager=""')
+  })
+
   it('the send switch off is said once, and nobody sees Approve; the returns switch off draws nothing else', () => {
     const sendOff = draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, APPROVER, returnsSeed(returnList([ret({ canApprove: false })], { sendOn: false }), { ...opened, canApprove: false }))
     expect(sendOff.split(en.returns.sendOff)).toHaveLength(2)

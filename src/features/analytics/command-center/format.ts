@@ -22,8 +22,9 @@ export const sar = (value: number | null | undefined, t: CcT, decimals = 0): str
 /** A change in SAR to the riyal, signed (`SAR +750`, `SAR -250`, `SAR 0`); null (not known) is `''`, never 0 (oms 1052). */
 export const sarChange = (value: number | null | undefined, t: CcT): string => {
   if (!isNumber(value)) return ''
-  const text = fixed(value)
-  return t('format.sar', { value: value > 0 && text !== '0' ? `+${text}` : text })
+  // Whole riyals, half away from zero; a change under half a riyal is 0, never -0.
+  const riyal = Math.sign(value) * Math.round(Math.abs(value)) || 0
+  return t('format.sar', { value: riyal > 0 ? `+${fixed(riyal)}` : fixed(riyal) })
 }
 
 /** A fraction as a percent with one decimal (`0.914` → `91.4%`); null is `''`. */

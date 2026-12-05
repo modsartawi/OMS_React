@@ -54,6 +54,15 @@ const KEYS = [
   ),
   'returns.decide.failed',
   ...['confirmed', 'issued', 'received'].map((q) => `returns.line.${q}`),
+  // The review's fix pass: a part's trip or return that is gone, a store's open return, the lapse, the filters.
+  ...['transfer', 'return'].map((r) => `list.gone.${r}`),
+  'list.stores.openReturn',
+  'returns.card.lapsedAt',
+  ...['emptyFiltered', 'openFailed', 'showList', 'typedHint'].map((k) => `returns.${k}`),
+  'figures.summary.since',
+  'sellsNowhere.unclassified',
+  // The last sale, said by `SaleWords` in four places.
+  ...['list.sale', 'sellsNowhere.row.sale', 'sellsNowhere.holders.sale'].flatMap((base) => [`${base}.days`, `${base}.never`]),
   // oms 1052: the figures with the ledger, and the items that sell nowhere.
   'menu.figures',
   'menu.sellsNowhere',
@@ -102,6 +111,12 @@ describe('demand-planning-dead-stock — the keys the pages build exist', () => 
     expect(ar.list.left.undervalue).toMatch(/الحد الأدنى.*{{min}}/)
     expect(en.state.lapsed).toMatch(/^Lapsed/)
     expect(ar.state.lapsed).toMatch(/انقضت مهلته/)
+  })
+
+  it('the equation’s sentence says the figures are rounded to the riyal, and that a row still adds up', () => {
+    expect(en.figures.ledger.equation).toMatch(/riyal/)
+    expect(en.figures.ledger.equation).toMatch(/rounded.*adds up/)
+    expect(ar.figures.ledger.equation).toMatch(/مقرّبة/)
   })
 
   it('oms 1052: every word of a page’s source is a key of both files (no hard-coded text)', () => {

@@ -145,7 +145,7 @@ describe('the dead-stock figures', () => {
     expect(cut(html, 'data-dp-figures-child=""', '</tr>')).toContain(en.figures.summary.unknown)
   })
 
-  it('the chain’s regions open their own figures, the largest value first; the stores with no region are named and not a link', () => {
+  it('the chain’s regions open their own figures, the largest value first; the stores with no region are named and open theirs', () => {
     const html = draw(FiguresPage, DEAD_STOCK_FIGURES_PATH, VIEW, figuresSeed(ledger()))
     const children = cut(html, 'data-dp-figures-children=""', '</table>')
     expect(children).toContain('href="/demand-planning/dead-stock/figures?by=region&amp;key=Center"')
@@ -154,7 +154,30 @@ describe('the dead-stock figures', () => {
     expect(center).toMatch(/<bdi dir="ltr">800,000<\/bdi>.*<bdi dir="ltr">-60,000<\/bdi>.*<bdi dir="ltr">50,000<\/bdi>.*<bdi dir="ltr">110,000<\/bdi>/)
     const none = cut(children, 'data-dp-figures-child=""', '</tr>')
     expect(none).toContain(en.figures.scope.noRegion)
-    expect(none).not.toContain('href=')
+    expect(none).toContain('href="/demand-planning/dead-stock/figures?by=region&amp;key="')
+  })
+
+  it('🚩 the stores with no region open their own figures and list their stores', () => {
+    const noRegion = ledger({
+      by: 'region', key: '', name: '', value: 448500.4,
+      children: [{ key: '1900', name: 'Online store', value: 448500.4, lines: 11250, change4w: null, entered4w: 40500, left4w: 32000 }],
+    })
+    const html = draw(FiguresPage, `${DEAD_STOCK_FIGURES_PATH}?by=region&key=`, VIEW, figuresSeed(noRegion))
+    expect(html).toContain('data-dp-figures="region"')
+    // Where the figures are: the chain (a link back), then "No region".
+    const trail = cut(html, 'data-dp-figures-trail=""', '</nav>')
+    expect(trail).toContain('href="/demand-planning/dead-stock/figures"')
+    expect(trail).toContain(en.figures.scope.noRegion)
+    expect(cut(html, 'data-dp-figures-summary=""', '</dl>')).toMatch(/data-dp-figures-value="".*<bdi dir="ltr">448,500<\/bdi>/)
+    expect(cut(html, 'data-dp-figures-child="1900"', '</tr>')).toContain('href="/demand-planning/dead-stock/figures?by=store&amp;key=1900"')
+  })
+
+  it('a printed week adds up when its figures have halalas: the cells are not each rounded on their own', () => {
+    const odd = ledger({ weeks: [week({ opening: 1000.5, entered: 300.2, sold: 120.3, transferred: 50.1, returned: 80.1, writtenDown: 0, other: 25.1, closing: 1025.1 })] })
+    const row = cut(draw(FiguresPage, DEAD_STOCK_FIGURES_PATH, VIEW, figuresSeed(odd)), 'data-dp-ledger-week="2026-12-04"', '</tr>')
+    const n = [...row.matchAll(/data-dp-ledger-cell="\w+"[^>]*><bdi dir="ltr">([-\d,]+)<\/bdi>/g)].map((m) => Number(m[1].replace(/,/g, '')))
+    expect(n).toHaveLength(8)
+    expect(n[0] + n[1] - n[2] - n[3] - n[4] - n[5] - n[6]).toBe(n[7])
   })
 
   it('a region lists its stores, each opening its figures; a store links to its dead-stock list and has no children', () => {

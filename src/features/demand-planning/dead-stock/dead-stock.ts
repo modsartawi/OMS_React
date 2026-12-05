@@ -10,6 +10,7 @@ import {
   type DeadLine,
   type DeadPart,
   type DeadRoute,
+  type DeadStoreList,
   type DeadStoreRow,
   type DeadTop,
 } from '@/core/models/demand-planning-dead-stock'
@@ -109,6 +110,11 @@ export function listTarget(params: URLSearchParams): ListTarget {
 
 // ── The stores a reader picks from ─────────────────────────────────────────────────────────────────────────────────
 
+/** The regions of the stores a reader may see, each once, in the stores' order; a store with no region names none. */
+export function regionsOf(stores: readonly Pick<DeadStoreRow, 'region'>[]): string[] {
+  return [...new Set(stores.map((s) => s.region).filter(Boolean))]
+}
+
 /** The stores of a region ('' = all), in the server's order (the largest value first). */
 export function storesOf(stores: readonly DeadStoreRow[], region: string): DeadStoreRow[] {
   return region ? stores.filter((s) => s.region === region) : [...stores]
@@ -123,11 +129,22 @@ export function pickStore(stores: readonly Pick<DeadStoreRow, 'store'>[], asked:
   return stores.length === 1 ? stores[0].store : ''
 }
 
+/**
+ * The lines kept on screen while the next read is under way: only the same store's (its next page, another route).
+ * Another store starts empty, so its name is never drawn over the previous store's lines.
+ */
+export function withinStore(shown: DeadStoreList | undefined, store: string): DeadStoreList | undefined {
+  return shown && shown.store.trim().toUpperCase() === store.trim().toUpperCase() ? shown : undefined
+}
+
 // ── What the top says ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The routes switched off on this server, each said once at the top (a line then never takes that route). */
 export function switchNotes(top: Pick<DeadTop, 'transferRouteOn' | 'returnsOn'>): ('transferOff' | 'returnsOff')[] {
-  return [...(top.transferRouteOn === false ? (['transferOff'] as const) : []), ...(top.returnsOn === false ? (['returnsOff'] as const) : [])]
+  return [
+    ...(top.transferRouteOn === false ? (['transferOff'] as const) : []),
+    ...(top.returnsOn === false ? (['returnsOff'] as const) : []),
+  ]
 }
 
 /** The newest night failed (the list shown is an earlier night's), or no night has built a list yet; else null. */

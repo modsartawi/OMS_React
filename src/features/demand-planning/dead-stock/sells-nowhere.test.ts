@@ -130,6 +130,12 @@ describe('the list after a mark', () => {
     expect(list.items[1].mark).toBe('')
   })
 
+  it('🚩 a mark answered with no row reads the list again: the list is left as it is, nothing throws', () => {
+    // The mark is saved, but the night made a new list current before the row was read back: the server answers no row.
+    expect(withItem(list, null)).toBe(list)
+    expect(withItem(list, undefined)).toBe(list)
+  })
+
   it('an item that is not on the page leaves it unchanged', () => {
     expect(withItem(list, item({ item: '9', mark: 'keep' }))).toBe(list)
   })

@@ -73,9 +73,12 @@ export const DEAD_STOCK_SELLS_NOWHERE_PATH = '/demand-planning/dead-stock/sells-
 
 /**
  * `/demand-planning/dead-stock/figures?by=&key=&region=` (`by`: region or store, absent = the chain; `key`: the region's
- * name or the store's code; `region`: the region a store was opened from, for the way back only).
+ * name, empty for the stores with no region, or the store's code; `region`: the region a store was opened from, for
+ * the way back only).
  */
 export function deadStockFiguresHref(target: { by?: string; key?: string; region?: string } = {}): string {
+  // The stores with no region are a region with an empty key: the one empty value the address keeps.
+  if (target.by === 'region' && !target.key?.trim()) return `${DEAD_STOCK_FIGURES_PATH}?by=region&key=`
   return withQuery(DEAD_STOCK_FIGURES_PATH, target, ['by', 'key', 'region'])
 }
 
@@ -84,6 +87,8 @@ export function deadStockFiguresHref(target: { by?: string; key?: string; region
  * reader's own categories, a user id, `none` or `all`; `category`: a C code; `topCategory` / `classB`: the category
  * profile's keys; `mark`: unmarked, marked or one mark).
  */
-export function deadStockSellsNowhereHref(target: { manager?: string; category?: string; topCategory?: string; classB?: string; mark?: string } = {}): string {
+export function deadStockSellsNowhereHref(
+  target: { manager?: string; category?: string; topCategory?: string; classB?: string; mark?: string } = {},
+): string {
   return withQuery(DEAD_STOCK_SELLS_NOWHERE_PATH, target, ['manager', 'category', 'topCategory', 'classB', 'mark'])
 }

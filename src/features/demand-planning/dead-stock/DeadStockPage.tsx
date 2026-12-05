@@ -1,11 +1,18 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { apiErrorMessage } from '@/core/api'
 import { canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref, transferProposalsHref } from '@/core/demand-planning-routes'
 import { canViewTransfers } from '@/core/demand-planning-transfers'
-import { DEAD_ROUTES, RETURN_STATES, known, type DeadLine, type DeadStoreRow, type DeadSummary } from '@/core/models/demand-planning-dead-stock'
+import {
+  DEAD_ROUTES,
+  RETURN_STATES,
+  known,
+  type DeadLine,
+  type DeadStoreRow,
+  type DeadSummary,
+} from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
@@ -17,13 +24,30 @@ import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { deadStockApi, deadStockKeys } from './api'
-import { LIST_PAGE, dayOf, lineRoutes, listTarget, money, nightProblem, pickStore, qty, saleWords, storesOf, switchNotes, type LineRoute, type ListTarget } from './dead-stock'
+import SaleWords from './SaleWords'
+import {
+  LIST_PAGE,
+  dayOf,
+  lineRoutes,
+  listTarget,
+  money,
+  nightProblem,
+  pickStore,
+  qty,
+  regionsOf,
+  storesOf,
+  switchNotes,
+  withinStore,
+  type LineRoute,
+  type ListTarget,
+} from './dead-stock'
+import { LINK } from './link'
+import { usePatchParams } from './params'
 import { returnStatus, toneSeverity } from './returns'
 
 const NS = 'demand-planning-dead-stock'
 /** The transfer trips' own words for a trip's state (`proposals.state.*`). */
 const RUNS = 'demand-planning-runs'
-const LINK = 'text-primary underline-offset-2 hover:underline'
 
 /**
  * Demand planning — dead stock, a store's list (oms 1051, BackOffice spec 4802): the stock that no longer sells in a
@@ -46,16 +70,8 @@ export default function DeadStockPage() {
 
 function DeadStock() {
   const { t } = useTranslation(NS)
-  const [params, setParams] = useSearchParams()
+  const [params, set] = usePatchParams()
   const target = listTarget(params)
-  const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v)
-      else next.delete(k)
-    }
-    setParams(next, { replace: true })
-  }
 
   // The night, the switches and the stores this reader may see: the picker, and the page's first read.
   const summary = useQuery({ queryKey: deadStockKeys.summary(), queryFn: () => deadStockApi.stores(), retry: false })
@@ -66,12 +82,13 @@ function DeadStock() {
         {t('list.off')}
       </p>
     )
-  if (summary.isError) return <ErrorBanner className="p-2.5" title={t('list.failedTitle')} message={apiErrorMessage(summary.error, t('list.failed'))} />
+  if (summary.isError)
+    return <ErrorBanner className="p-2.5" title={t('list.failedTitle')} message={apiErrorMessage(summary.error, t('list.failed'))} />
   if (!summary.data) return <p className="text-sm text-muted-foreground">{t('list.loading')}</p>
 
   const top = summary.data
   const store = pickStore(top.stores, target.store)
-  const regions = [...new Set(top.stores.map((s) => s.region).filter(Boolean))]
+  const regions = regionsOf(top.stores)
   const stores = storesOf(top.stores, target.region)
 
   return (
@@ -81,7 +98,12 @@ function DeadStock() {
         <div className="flex flex-wrap items-end gap-3">
           {regions.length > 1 && (
             <Field label={t('list.region')}>
-              <Select value={target.region} onChange={(e) => set({ region: e.target.value, store: '', route: '', page: '' })} className="w-44 max-w-full" data-dp-dead-region="">
+              <Select
+                value={target.region}
+                onChange={(e) => set({ region: e.target.value, store: '', route: '', page: '' })}
+                className="w-44 max-w-full"
+                data-dp-dead-region=""
+              >
                 <option value="">{t('list.allRegions')}</option>
                 {regions.map((r) => (
                   <option key={r} value={r}>
@@ -92,10 +114,18 @@ function DeadStock() {
             </Field>
           )}
           <Field label={t('list.store')}>
-            <Select value={store} onChange={(e) => set({ store: e.target.value, route: '', page: '' })} className="w-72 max-w-full" data-dp-dead-store="">
+            <Select
+              value={store}
+              onChange={(e) => set({ store: e.target.value, route: '', page: '' })}
+              className="w-72 max-w-full"
+              data-dp-dead-store=""
+            >
               <option value="">{t('list.pickStore')}</option>
               {/* A store opened by a link that the region filter leaves out is still the one shown. */}
-              {(store && !stores.some((s) => s.store === store) ? [...top.stores.filter((s) => s.store === store), ...stores] : stores).map((s) => (
+              {(store && !stores.some((s) => s.store === store)
+                ? [...top.stores.filter((s) => s.store === store), ...stores]
+                : stores
+              ).map((s) => (
                 <option key={s.store} value={s.store}>
                   {fsi(formatPair(s.store, s.storeName))}
                 </option>
@@ -222,13 +252,15 @@ function StoreList({ store, target, set }: { store: string; target: ListTarget; 
     queryKey: deadStockKeys.store(store, target.route, target.page),
     queryFn: () => deadStockApi.store(store, { route: target.route, page: target.page, pageSize: LIST_PAGE }),
     retry: false,
-    placeholderData: keepPreviousData,
+    // The next page of the SAME store keeps the lines shown; another store never borrows the previous store's.
+    placeholderData: (shown) => withinStore(shown, store),
   })
   // The store's one return proposed or on its way. Its route is absent (404) while returns are off, and it may fail on
   // its own: the list never waits for it and draws nothing in its place.
   const storeReturn = useQuery({ queryKey: deadStockKeys.storeReturn(store), queryFn: () => deadStockApi.storeReturn(store), retry: false })
 
-  if (list.isError) return <ErrorBanner className="p-2.5" title={t('list.failedTitle')} message={apiErrorMessage(list.error, t('list.failed'))} />
+  if (list.isError)
+    return <ErrorBanner className="p-2.5" title={t('list.failedTitle')} message={apiErrorMessage(list.error, t('list.failed'))} />
   if (!list.data) return <p className="text-sm text-muted-foreground">{t('list.loading')}</p>
 
   const data = list.data
@@ -260,7 +292,12 @@ function StoreList({ store, target, set }: { store: string; target: ListTarget; 
         {ret && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-dp-dead-store-return={ret.returnId}>
             <span>
-              <Trans t={t} i18nKey="list.storeReturn" values={{ rows: qty(ret.rows), value: money(ret.value) }} components={{ n: <Ltr />, v: <Ltr /> }} />
+              <Trans
+                t={t}
+                i18nKey="list.storeReturn"
+                values={{ rows: qty(ret.rows), value: money(ret.value) }}
+                components={{ n: <Ltr />, v: <Ltr /> }}
+              />
             </span>
             <StatusBadge sev={toneSeverity(returnStatus(ret).tone)}>{t(`state.${returnStatus(ret).state}`)}</StatusBadge>
             <Link to={deadStockReturnsHref({ return: ret.returnId })} className={LINK}>
@@ -272,7 +309,13 @@ function StoreList({ store, target, set }: { store: string; target: ListTarget; 
 
       <div className="flex flex-wrap gap-1" role="tablist" aria-label={t('list.tabsAria')}>
         {tabs.map((key) => (
-          <Chip key={key} variant="tab" on={tab === key} onClick={() => set({ route: key === 'all' ? '' : key, page: '' })} data-dp-dead-tab={key}>
+          <Chip
+            key={key}
+            variant="tab"
+            on={tab === key}
+            onClick={() => set({ route: key === 'all' ? '' : key, page: '' })}
+            data-dp-dead-tab={key}
+          >
             {t(`list.tab.${key}`, { lines: fsi(qty(key === 'all' ? data.total.lines : (routeTotal(key)?.lines ?? 0))) })}
           </Chip>
         ))}
@@ -312,7 +355,13 @@ function StoreList({ store, target, set }: { store: string; target: ListTarget; 
         </table>
       )}
       {data.totalLines > data.pageSize && (
-        <GridPager page={data.page} pageSize={data.pageSize} totalMatches={data.totalLines} busy={list.isFetching} onPage={(page) => set({ page: page > 1 ? String(page) : '' })} />
+        <GridPager
+          page={data.page}
+          pageSize={data.pageSize}
+          totalMatches={data.totalLines}
+          busy={list.isFetching}
+          onPage={(page) => set({ page: page > 1 ? String(page) : '' })}
+        />
       )}
     </section>
   )
@@ -320,7 +369,6 @@ function StoreList({ store, target, set }: { store: string; target: ListTarget; 
 
 function LineRow({ line, minLineValue }: { line: DeadLine; minLineValue: number }) {
   const { t } = useTranslation(NS)
-  const sale = saleWords(line)
   return (
     <tr className="border-b border-border/50 align-top" data-dp-dead-line={line.item}>
       <td className="break-words py-1.5 pe-3">
@@ -328,7 +376,7 @@ function LineRow({ line, minLineValue }: { line: DeadLine; minLineValue: number 
           <Ltr>{line.item}</Ltr> <bdi>{line.itemName}</bdi>
         </div>
         <div className="text-muted-foreground">
-          {sale.key === 'never' ? t('list.sale.never') : <Trans t={t} i18nKey="list.sale.days" values={{ days: String(sale.days) }} components={{ d: <Ltr /> }} />}
+          <SaleWords of={line} base="list.sale" />
           {' · '}
           <Trans t={t} i18nKey="list.others" values={{ stores: String(line.otherStoresSelling30d) }} components={{ n: <Ltr /> }} />
           {' · '}

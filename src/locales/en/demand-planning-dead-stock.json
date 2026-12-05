@@ -167,6 +167,10 @@
     "store": "Store",
     "allStores": "All stores",
     "total": "<n>{{returns}}</n> returns · <v>{{value}}</v> at cost",
+    "emptyFiltered": "No return matches this filter.",
+    "openFailed": "This return could not be read.",
+    "showList": "Show the list only",
+    "typedHint": "Your stores could not be read: type the exact name or code, then press Enter.",
     "empty": {
       "proposed": "No return waits for approval.",
       "open": "No return is on its way.",
@@ -294,7 +298,7 @@
     "storeList": "Open this store's dead-stock list",
     "ledger": {
       "title": "What entered and what left, week by week",
-      "equation": "Each week: opening + entered − sold − transferred − returned − written down − other = closing. Value at cost, in riyals.",
+      "equation": "Each week: opening + entered − sold − transferred − returned − written down − other = closing. Value at cost, rounded to the riyal so that each row adds up: a figure may be up to a riyal off its exact value.",
       "empty": "No week is measured yet.",
       "col": {
         "week": "Week ending",

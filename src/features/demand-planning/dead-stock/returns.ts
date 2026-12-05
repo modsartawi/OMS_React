@@ -1,8 +1,7 @@
 // oms 1051 (BackOffice spec 4802; the returns 4805, the decision and the send 4806): the returns page's logic.
 // Pure: no React, no `t` — the page turns the keys returned here into words.
 
-import { ApiError, apiErrorCode } from '@/core/api'
-import { deadStockAbsent } from '@/core/demand-planning-dead-stock'
+import { deadStockAbsent, refusalCode } from '@/core/demand-planning-dead-stock'
 import type { DeadReturn, ReturnLine, ReturnList, ReturnRefusalReason } from '@/core/models/demand-planning-dead-stock'
 import type { Severity } from '@/core/ui/severity'
 
@@ -94,7 +93,8 @@ export const toneSeverity = (tone: ReturnTone): Severity => SEVERITY[tone]
 // ── Lines ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A line the approver can take off: a kept line of a return they may decide. */
-export const mayTakeOff = (line: Pick<ReturnLine, 'state' | 'removed'>, decide: boolean): boolean => decide && !line.removed && line.state === 'kept'
+export const mayTakeOff = (line: Pick<ReturnLine, 'state' | 'removed'>, decide: boolean): boolean =>
+  decide && !line.removed && line.state === 'kept'
 
 /** What stays when the lines in `off` are taken away: the lines still kept, their units and their value. */
 export function keptTotals(lines: readonly ReturnLine[], off: ReadonlySet<string>): { rows: number; qty: number; value: number } {
@@ -192,10 +192,16 @@ const DECISION_CODES: Record<string, DecisionFailure> = {
  */
 export function decisionFailure(err: unknown): DecisionFailure {
   if (deadStockAbsent(err)) return 'off'
-  const data = err instanceof ApiError ? err.data : null
-  const code = apiErrorCode(err) || (data && typeof data === 'object' && 'code' in data ? String((data as { code: unknown }).code) : '')
-  return DECISION_CODES[code] ?? 'other'
+  return DECISION_CODES[refusalCode(err)] ?? 'other'
 }
+
+/**
+ * Whether the refuse dialog closes on a refusal the server did not take: only when nothing is left for this reader to
+ * refuse (decided first, withdrawn, not theirs, switched off). A failure with no code (a dropped connection, a 500) and
+ * a reason or note to fix keep it open, with the note as typed.
+ */
+export const refuseDialogCloses = (why: DecisionFailure): boolean =>
+  why === 'decided' || why === 'notFound' || why === 'region' || why === 'ownStore' || why === 'off'
 
 /** What the page does with a refused decision. */
 export interface RefusalPlan {
@@ -234,7 +240,10 @@ export function afterRefusal(why: DecisionFailure): RefusalPlan {
 }
 
 /** What to say when a return read again was decided already: the reader's own earlier decision is not "someone else". */
-export function decidedKey(ret: Pick<DeadReturn, 'state' | 'decidedBy'>, user: string | null | undefined): 'approvedByYou' | 'refusedByYou' | 'decided' {
+export function decidedKey(
+  ret: Pick<DeadReturn, 'state' | 'decidedBy'>,
+  user: string | null | undefined,
+): 'approvedByYou' | 'refusedByYou' | 'decided' {
   const me = (user ?? '').trim().toUpperCase()
   if (!me || (ret.decidedBy ?? '').trim().toUpperCase() !== me) return 'decided'
   return ret.state === 'refused' ? 'refusedByYou' : 'approvedByYou'
@@ -263,6 +272,15 @@ export function returnsTarget(params: URLSearchParams): ReturnsTarget {
     return: get('return'),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
+}
+
+/**
+ * The page to show: the one asked for while it exists, else the last page that has returns (an approver who decides
+ * the whole of the last page, or a bookmark past the end, is not left on an empty page). 1 when there is nothing.
+ */
+export function pageToShow(total: number, pageSize: number, page: number): number {
+  if (!(total > 0) || !(pageSize > 0)) return 1
+  return Math.min(Math.max(page, 1), Math.ceil(total / pageSize))
 }
 
 /** Decided by a person and not final (`DpReturnStates.Decided`): the `open` tab's states. */

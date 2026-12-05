@@ -14,6 +14,7 @@ import {
   deadStockFiguresHref,
   deadStockSellsNowhereHref,
 } from '@/core/demand-planning-routes'
+import { patched } from './params'
 
 const routes: RouteObject[] = [{ path: '/', children: [demandPlanningRoute] }]
 const leaf = (url: string) => matchRoutes(routes, url)?.at(-1)
@@ -37,12 +38,21 @@ describe('dead stock routes', () => {
     expect(deadStockFiguresHref()).toBe('/demand-planning/dead-stock/figures')
     expect(deadStockFiguresHref({ by: 'region', key: 'Center' })).toBe('/demand-planning/dead-stock/figures?by=region&key=Center')
     expect(deadStockFiguresHref({ by: 'store', key: '1204', region: 'Center' })).toBe('/demand-planning/dead-stock/figures?by=store&key=1204&region=Center')
+    // The stores with no region: a region with an empty key, kept in the address.
+    expect(deadStockFiguresHref({ by: 'region', key: '' })).toBe('/demand-planning/dead-stock/figures?by=region&key=')
+    expect(deadStockFiguresHref({ by: 'store', key: '' })).toBe('/demand-planning/dead-stock/figures?by=store')
     expect(deadStockSellsNowhereHref()).toBe('/demand-planning/dead-stock/sells-nowhere')
     // The category profile's link: every manager's, narrowed to the profile's own category keys.
     expect(deadStockSellsNowhereHref({ manager: 'all', topCategory: 'Skin Care', classB: 'Face & Body' })).toBe(
       '/demand-planning/dead-stock/sells-nowhere?manager=all&topCategory=Skin+Care&classB=Face+%26+Body',
     )
     expect(deadStockSellsNowhereHref({ manager: 'none', mark: 'unmarked' })).toBe('/demand-planning/dead-stock/sells-nowhere?manager=none&mark=unmarked')
+  })
+
+  it('a page patches its own address: a value sets its key, an empty one removes it, the rest stays', () => {
+    const next = patched(new URLSearchParams('tab=open&store=1204&page=3'), { store: '', page: '', region: 'West' })
+    expect(next.toString()).toBe('tab=open&region=West')
+    expect(patched(new URLSearchParams(''), { return: 'RET 1' }).toString()).toBe('return=RET+1')
   })
 
   it('the transfer proposals keep their own address', () => {

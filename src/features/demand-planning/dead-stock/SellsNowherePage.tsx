@@ -1,32 +1,34 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { apiErrorMessage } from '@/core/api'
 import { canMarkDeadStock, canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
-import { DEAD_ROUTES, type SellsNowhereHolder, type SellsNowhereItem, type SellsNowhereList } from '@/core/models/demand-planning-dead-stock'
+import { DEAD_ROUTES, known, type SellsNowhereItem, type SellsNowhereList } from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import GridPager from '@/core/ui/GridPager'
 import Ltr from '@/core/ui/Ltr'
-import Modal from '@/core/ui/Modal'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
-import Textarea from '@/core/ui/Textarea'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { saveBlob } from '@/core/util/download-file'
+import ReasonNoteDialog from './ReasonNoteDialog'
+import SaleWords from './SaleWords'
 import { DEAD_STOCK_KEY, deadStockApi, deadStockKeys } from './api'
 import { dayOf, money, qty, saleWords, timeOf } from './dead-stock'
+import { useOneAtATime } from './one-at-a-time'
+import { usePatchParams } from './params'
 import {
   MANAGER_ALL,
   MANAGER_NONE,
   MARK_FILTERS,
   NO_CATEGORY,
+  SELLS_NOWHERE_PAGE,
   holderKey,
   markBlock,
   markFailure,
@@ -66,50 +68,42 @@ export default function SellsNowherePage() {
 
 function SellsNowhere() {
   const { t } = useTranslation(NS)
-  const [params, setParams] = useSearchParams()
+  const [params, set] = usePatchParams()
   const target = sellsNowhereTarget(params)
   const filter = sellsNowhereFilter(target)
   const canMark = canMarkDeadStock(usePermissions())
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState<SellsNowhereItem | null>(null)
 
-  const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v)
-      else next.delete(k)
-    }
-    setParams(next, { replace: true })
-  }
-
   const list = useQuery({
     queryKey: deadStockKeys.sellsNowhere({ ...filter, page: target.page }),
-    queryFn: () => deadStockApi.sellsNowhere({ ...filter, page: target.page }),
+    queryFn: () => deadStockApi.sellsNowhere({ ...filter, page: target.page, pageSize: SELLS_NOWHERE_PAGE }),
     retry: false,
     placeholderData: keepPreviousData,
   })
   // The file is of the list shown: its filters as the address holds them when the button is pressed.
   const exported = useMutation({
-    mutationFn: (v: { filter: SellsNowhereFilter; name: string }) => deadStockApi.exportSellsNowhere(v.filter).then((file) => ({ file, name: v.name })),
+    mutationFn: (v: { filter: SellsNowhereFilter; name: string }) =>
+      deadStockApi.exportSellsNowhere(v.filter).then((file) => ({ file, name: v.name })),
     retry: false,
     onSuccess: ({ file, name }) => saveBlob(file.filename || name, file.blob),
     onError: (err) => toast.error(apiErrorMessage(err, t('sellsNowhere.exportFailed'))),
   })
 
-  // One mark at a time, held by a ref: a second click lands before the pending state is drawn.
-  const sending = useRef(false)
+  const { once, settled } = useOneAtATime()
   const mark = useMutation({
-    mutationFn: (v: { item: SellsNowhereItem; mark: string; note: string }) => deadStockApi.mark(v.item.item, { mark: v.mark, note: v.note }),
+    mutationFn: (v: { item: SellsNowhereItem; mark: string; note: string }) =>
+      deadStockApi.mark(v.item.item, { mark: v.mark, note: v.note }),
     retry: false,
-    onSettled: () => {
-      sending.current = false
-    },
-    onSuccess: (row) => {
+    onSettled: settled,
+    onSuccess: (row, sent) => {
       setMarking(null)
       // The row the server answered takes its place; the totals, the other pages and the stores' lists are read again.
-      queryClient.setQueriesData<SellsNowhereList>({ queryKey: [...deadStockKeys.sellsNowhereAll(), 'list'] }, (l) => (l ? withItem(l, row) : l))
+      // No row (the night made a new list current meanwhile): the mark is saved all the same, and the read shows it.
+      const lists = { queryKey: [...deadStockKeys.sellsNowhereAll(), 'list'] }
+      queryClient.setQueriesData<SellsNowhereList>(lists, (l) => (l ? withItem(l, row) : l))
       void queryClient.invalidateQueries({ queryKey: DEAD_STOCK_KEY })
-      toast.success(t('sellsNowhere.saved', { item: fsi(row.item), mark: t(`mark.${markKey(row.mark)}`) }))
+      toast.success(t('sellsNowhere.saved', { item: fsi(row?.item ?? sent.item.item), mark: t(`mark.${markKey(row?.mark ?? sent.mark)}`) }))
     },
     onError: (err) => {
       const why = markFailure(err)
@@ -134,14 +128,18 @@ function SellsNowhere() {
         {t('sellsNowhere.off')}
       </p>
     )
-  if (list.isError) return <ErrorBanner className="p-2.5" title={t('sellsNowhere.failedTitle')} message={apiErrorMessage(list.error, t('sellsNowhere.failed'))} />
+  if (list.isError) {
+    const message = apiErrorMessage(list.error, t('sellsNowhere.failed'))
+    return <ErrorBanner className="p-2.5" title={t('sellsNowhere.failedTitle')} message={message} />
+  }
   if (!list.data) return <p className="text-sm text-muted-foreground">{t('sellsNowhere.loading')}</p>
 
   const data = list.data
   const max = noteMax(data)
   // The manager the address names is always among the choices, also one with nothing on the list today.
   const managers = data.managers.filter((m) => m.userId)
-  const named = target.manager && target.manager !== MANAGER_NONE && target.manager !== MANAGER_ALL && !managers.some((m) => m.userId === target.manager)
+  const someone = target.manager && target.manager !== MANAGER_NONE && target.manager !== MANAGER_ALL
+  const named = someone && !managers.some((m) => m.userId === target.manager)
   const categoryNamed = target.category && !data.categories.some((c) => c.category === target.category)
   // The profile's key for "no category" is said in words.
   const categoryWords = (key: string) => (key === NO_CATEGORY ? t('sellsNowhere.unclassified') : key)
@@ -173,7 +171,12 @@ function SellsNowhere() {
 
       <div className="flex flex-wrap items-end gap-3">
         <Field label={t('sellsNowhere.manager')}>
-          <Select value={target.manager} onChange={(e) => set({ manager: e.target.value, category: '', item: '', page: '' })} className="w-64 max-w-full" data-dp-sn-manager="">
+          <Select
+            value={target.manager}
+            onChange={(e) => set({ manager: e.target.value, category: '', item: '', page: '' })}
+            className="w-64 max-w-full"
+            data-dp-sn-manager=""
+          >
             <option value="">{t('sellsNowhere.mine')}</option>
             {named && <option value={target.manager}>{fsi(data.managerName || target.manager)}</option>}
             {managers.map((m) => (
@@ -186,7 +189,12 @@ function SellsNowhere() {
           </Select>
         </Field>
         <Field label={t('sellsNowhere.category')}>
-          <Select value={target.category} onChange={(e) => set({ category: e.target.value, item: '', page: '' })} className="w-64 max-w-full" data-dp-sn-category="">
+          <Select
+            value={target.category}
+            onChange={(e) => set({ category: e.target.value, item: '', page: '' })}
+            className="w-64 max-w-full"
+            data-dp-sn-category=""
+          >
             <option value="">{t('sellsNowhere.allCategories')}</option>
             {categoryNamed && <option value={target.category}>{fsi(target.category)}</option>}
             {data.categories.map((c) => (
@@ -197,7 +205,12 @@ function SellsNowhere() {
           </Select>
         </Field>
         <Field label={t('sellsNowhere.markFilter')}>
-          <Select value={target.mark} onChange={(e) => set({ mark: e.target.value, item: '', page: '' })} className="w-52 max-w-full" data-dp-sn-mark-filter="">
+          <Select
+            value={target.mark}
+            onChange={(e) => set({ mark: e.target.value, item: '', page: '' })}
+            className="w-52 max-w-full"
+            data-dp-sn-mark-filter=""
+          >
             <option value="">{t('sellsNowhere.markFilterOption.all')}</option>
             {MARK_FILTERS.map((m) => (
               <option key={m} value={m}>
@@ -213,7 +226,11 @@ function SellsNowhere() {
           disabled={!data.day || exported.isPending}
           data-dp-sn-export=""
         >
-          {exported.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Download className="h-3.5 w-3.5" aria-hidden />}
+          {exported.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden />
+          )}
           {exported.isPending ? t('sellsNowhere.exporting') : t('sellsNowhere.export')}
         </Button>
       </div>
@@ -245,7 +262,12 @@ function SellsNowhere() {
         </p>
         {data.total.items > 0 && (
           <p className="text-muted-foreground" data-dp-sn-unmarked="">
-            <Trans t={t} i18nKey="sellsNowhere.unmarked" values={{ items: qty(data.total.unmarked), value: money(data.total.unmarkedValue) }} components={{ i: <Ltr />, v: <Ltr /> }} />
+            <Trans
+              t={t}
+              i18nKey="sellsNowhere.unmarked"
+              values={{ items: qty(data.total.unmarked), value: money(data.total.unmarkedValue) }}
+              components={{ i: <Ltr />, v: <Ltr /> }}
+            />
           </p>
         )}
       </div>
@@ -298,7 +320,13 @@ function SellsNowhere() {
         </table>
       )}
       {data.total.items > data.pageSize && (
-        <GridPager page={data.page} pageSize={data.pageSize} totalMatches={data.total.items} busy={list.isFetching} onPage={(page) => set({ page: page > 1 ? String(page) : '', item: '' })} />
+        <GridPager
+          page={data.page}
+          pageSize={data.pageSize}
+          totalMatches={data.total.items}
+          busy={list.isFetching}
+          onPage={(page) => set({ page: page > 1 ? String(page) : '', item: '' })}
+        />
       )}
 
       <MarkDialog
@@ -307,11 +335,7 @@ function SellsNowhere() {
         max={max}
         busy={mark.isPending}
         onClose={() => !mark.isPending && setMarking(null)}
-        onSave={(code, note) => {
-          if (!marking || sending.current) return
-          sending.current = true
-          mark.mutate({ item: marking, mark: code, note })
-        }}
+        onSave={(code, note) => marking && once(() => mark.mutate({ item: marking, mark: code, note }))}
       />
     </div>
   )
@@ -334,7 +358,6 @@ function ItemRows({
   onMark: () => void
 }) {
   const { t } = useTranslation(NS)
-  const sale = saleWords(item)
   const mark = markKey(item.mark)
   const who = whoMarked(item)
   return (
@@ -355,7 +378,12 @@ function ItemRows({
           </div>
           <div className="text-muted-foreground">
             {item.manager ? (
-              <Trans t={t} i18nKey="sellsNowhere.row.manager" values={{ manager: item.managerName || item.manager }} components={{ m: <bdi /> }} />
+              <Trans
+                t={t}
+                i18nKey="sellsNowhere.row.manager"
+                values={{ manager: item.managerName || item.manager }}
+                components={{ m: <bdi /> }}
+              />
             ) : (
               t('sellsNowhere.row.noManager')
             )}
@@ -371,7 +399,13 @@ function ItemRows({
             <Trans t={t} i18nKey="sellsNowhere.row.units" values={{ units: qty(item.units) }} components={{ u: <Ltr /> }} />{' '}
             <Trans t={t} i18nKey="sellsNowhere.row.stores" values={{ stores: qty(item.stores) }} components={{ n: <Ltr /> }} />
           </div>
-          <div>{item.isCostMissing ? t('sellsNowhere.row.noCost') : <Trans t={t} i18nKey="sellsNowhere.row.value" values={{ value: money(item.value) }} components={{ v: <Ltr /> }} />}</div>
+          <div>
+            {item.isCostMissing ? (
+              t('sellsNowhere.row.noCost')
+            ) : (
+              <Trans t={t} i18nKey="sellsNowhere.row.value" values={{ value: money(item.value) }} components={{ v: <Ltr /> }} />
+            )}
+          </div>
           {warehouseStockRead && item.warehouses !== null && item.warehouseUnits !== null && (
             <div className="text-muted-foreground" data-dp-sn-warehouses="">
               {item.warehouses > 0 ? (
@@ -388,19 +422,13 @@ function ItemRows({
           )}
         </td>
         <td className="break-words py-1.5 pe-3">
-          {sale.key === 'never' ? (
-            t('sellsNowhere.row.sale.never')
-          ) : (
-            <>
-              <div>
-                <Trans t={t} i18nKey="sellsNowhere.row.sale.days" values={{ days: String(sale.days) }} components={{ d: <Ltr /> }} />
-              </div>
-              {item.lastSaleOn && (
-                <div className="text-muted-foreground">
-                  <Trans t={t} i18nKey="sellsNowhere.row.sale.on" values={{ day: dayOf(item.lastSaleOn) }} components={{ d: <Ltr /> }} />
-                </div>
-              )}
-            </>
+          <div>
+            <SaleWords of={item} base="sellsNowhere.row.sale" />
+          </div>
+          {saleWords(item).key === 'days' && item.lastSaleOn && (
+            <div className="text-muted-foreground">
+              <Trans t={t} i18nKey="sellsNowhere.row.sale.on" values={{ day: dayOf(item.lastSaleOn) }} components={{ d: <Ltr /> }} />
+            </div>
           )}
         </td>
         <td className="break-words py-1.5">
@@ -415,7 +443,12 @@ function ItemRows({
             )}
             {item.mark && who && (
               <p className="text-muted-foreground" data-dp-sn-marked-by="">
-                <Trans t={t} i18nKey="sellsNowhere.row.markedBy" values={{ who, at: timeOf(item.markedAt) }} components={{ w: <bdi />, a: <Ltr /> }} />
+                <Trans
+                  t={t}
+                  i18nKey="sellsNowhere.row.markedBy"
+                  values={{ who, at: timeOf(item.markedAt) }}
+                  components={{ w: <bdi />, a: <Ltr /> }}
+                />
               </p>
             )}
             <div className="flex flex-wrap gap-1.5">
@@ -442,20 +475,14 @@ function ItemRows({
   )
 }
 
-const ROUTES: readonly string[] = DEAD_ROUTES
-
 /** The stores (the largest value first), then the warehouses holding the item: the server's order. */
 function Holders({ item }: { item: string }) {
   const { t } = useTranslation(NS)
   const holders = useQuery({ queryKey: deadStockKeys.holders(item), queryFn: () => deadStockApi.holders(item), retry: false })
-  if (holders.isError) return <p className="text-xs text-muted-foreground">{apiErrorMessage(holders.error, t('sellsNowhere.holders.failed'))}</p>
+  if (holders.isError)
+    return <p className="text-xs text-muted-foreground">{apiErrorMessage(holders.error, t('sellsNowhere.holders.failed'))}</p>
   if (!holders.data) return <p className="text-xs text-muted-foreground">{t('sellsNowhere.holders.loading')}</p>
   const data = holders.data
-  const sale = (h: SellsNowhereHolder) => {
-    if (h.kind !== 'store') return null
-    const words = saleWords(h)
-    return words.key === 'never' ? t('sellsNowhere.holders.sale.never') : <Trans t={t} i18nKey="sellsNowhere.holders.sale.days" values={{ days: String(words.days) }} components={{ d: <Ltr /> }} />
-  }
   return (
     <div className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border/60 bg-muted/30 p-3">
       <h4 className="text-xs font-semibold">
@@ -494,7 +521,11 @@ function Holders({ item }: { item: string }) {
           </thead>
           <tbody>
             {data.holders.map((h) => (
-              <tr key={`${h.kind}|${h.code}`} className="border-b border-border/40 align-top last:border-0" data-dp-sn-holder={holderKey(h.kind)}>
+              <tr
+                key={`${h.kind}|${h.code}`}
+                className="border-b border-border/40 align-top last:border-0"
+                data-dp-sn-holder={holderKey(h.kind)}
+              >
                 <td className="break-words py-1 pe-2">
                   {t(`sellsNowhere.holders.kind.${holderKey(h.kind)}`)} <Ltr>{h.code}</Ltr> <bdi>{h.name}</bdi>
                   {h.region && (
@@ -510,8 +541,8 @@ function Holders({ item }: { item: string }) {
                 <td className="break-words py-1 pe-2 text-end tabular-nums">
                   <Ltr>{money(h.value)}</Ltr>
                 </td>
-                <td className="break-words py-1 pe-2">{sale(h)}</td>
-                <td className="break-words py-1">{h.route ? t(`sellsNowhere.holders.route.${ROUTES.includes(h.route) ? h.route : 'unknown'}`) : null}</td>
+                <td className="break-words py-1 pe-2">{h.kind === 'store' && <SaleWords of={h} base="sellsNowhere.holders.sale" />}</td>
+                <td className="break-words py-1">{h.route ? t(`sellsNowhere.holders.route.${known(DEAD_ROUTES, h.route)}`) : null}</td>
               </tr>
             ))}
           </tbody>
@@ -521,6 +552,7 @@ function Holders({ item }: { item: string }) {
   )
 }
 
+/** Mark an item: a mark from the server's list and a note, always (the note says why). */
 function MarkDialog({
   item,
   marks,
@@ -537,64 +569,40 @@ function MarkDialog({
   onSave: (mark: string, note: string) => void
 }) {
   const { t } = useTranslation(NS)
-  const [mark, setMark] = useState('')
-  const [note, setNote] = useState('')
-  const [tried, setTried] = useState(false)
-  const block = markBlock({ mark, note }, marks, max)
+  const width = { max: fsi(String(max)) }
   return (
-    <Modal
+    <ReasonNoteDialog
       open={!!item}
-      onClose={onClose}
-      onShow={() => {
-        // A change of mark starts from the current one; the note is always written anew.
-        setMark(item && marks.includes(item.mark) ? item.mark : '')
-        setNote('')
-        setTried(false)
+      busy={busy}
+      words={{
+        title: t('sellsNowhere.dialog.title', { item: fsi(item?.item ?? '') }),
+        pick: t('sellsNowhere.dialog.mark'),
+        placeholder: t('sellsNowhere.dialog.pick'),
+        note: t('sellsNowhere.dialog.note'),
+        noteHint: t('sellsNowhere.dialog.noteHint', width),
+        cancel: t('sellsNowhere.dialog.cancel'),
+        confirm: t('sellsNowhere.dialog.save'),
+        errors: {
+          mark: t('sellsNowhere.dialog.block.mark'),
+          note: t('sellsNowhere.dialog.block.note'),
+          noteTooLong: t('sellsNowhere.dialog.block.noteTooLong', width),
+        },
       }}
-      dismissable={!busy}
-      title={t('sellsNowhere.dialog.title', { item: fsi(item?.item ?? '') })}
-      footer={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={busy}>
-            {t('sellsNowhere.dialog.cancel')}
-          </Button>
-          <Button
-            onClick={() => {
-              setTried(true)
-              if (!block) onSave(mark, note)
-            }}
-            disabled={busy}
-            data-dp-sn-mark-save=""
-          >
-            {t('sellsNowhere.dialog.save')}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        {item && (
+      intro={
+        item && (
           <p className="break-words text-sm">
             <Ltr>{item.item}</Ltr> <bdi>{item.itemName}</bdi>
           </p>
-        )}
-        <Field label={t('sellsNowhere.dialog.mark')} error={tried && block === 'mark' ? t('sellsNowhere.dialog.block.mark') : undefined}>
-          <Select value={mark} onChange={(e) => setMark(e.target.value)} className="w-full" data-dp-sn-mark-pick="">
-            <option value="">{t('sellsNowhere.dialog.pick')}</option>
-            {marks.map((m) => (
-              <option key={m} value={m}>
-                {t(`mark.${markKey(m)}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label={t('sellsNowhere.dialog.note')}
-          hint={t('sellsNowhere.dialog.noteHint', { max: fsi(String(max)) })}
-          error={tried && (block === 'note' || block === 'noteTooLong') ? t(`sellsNowhere.dialog.block.${block}`, { max: fsi(String(max)) }) : undefined}
-        >
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={max + 50} className="w-full" data-dp-sn-mark-note-input="" />
-        </Field>
-      </div>
-    </Modal>
+        )
+      }
+      // A change of mark starts from the current one; the note is always written anew.
+      initial={item && marks.includes(item.mark) ? item.mark : ''}
+      options={marks.map((m) => ({ value: m, label: t(`mark.${markKey(m)}`) }))}
+      noteMax={max}
+      block={(mark, note) => markBlock({ mark, note }, marks, max)}
+      markers={{ choice: 'data-dp-sn-mark-pick', note: 'data-dp-sn-mark-note-input', confirm: 'data-dp-sn-mark-save' }}
+      onClose={onClose}
+      onConfirm={onSave}
+    />
   )
 }

@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { apiErrorMessage } from '@/core/api'
 import { canApproveDeadStockReturns, canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
-import { RETURN_LINE_STATES, RETURN_REFUSAL_REASONS, type DeadReturn, type ReturnLine, type ReturnList, type ReturnRefusalReason } from '@/core/models/demand-planning-dead-stock'
+import {
+  RETURN_LINE_STATES,
+  RETURN_REFUSAL_REASONS,
+  known,
+  type DeadReturn,
+  type DeadStoreRow,
+  type ReturnLine,
+  type ReturnList,
+  type ReturnRefusalReason,
+} from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import { useSession } from '@/core/session'
 import Button from '@/core/ui/Button'
@@ -15,16 +23,17 @@ import Field from '@/core/ui/Field'
 import GridPager from '@/core/ui/GridPager'
 import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
-import Modal from '@/core/ui/Modal'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
-import Textarea from '@/core/ui/Textarea'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { localizedName } from '@/core/util/localized-name'
-import { useDebounced } from '@/core/util/use-debounced'
+import ReasonNoteDialog from './ReasonNoteDialog'
+import SaleWords from './SaleWords'
 import { DEAD_STOCK_KEY, deadStockApi, deadStockKeys } from './api'
-import { dayOf, money, qty, saleWords, timeOf } from './dead-stock'
+import { dayOf, money, qty, regionsOf, storesOf, timeOf } from './dead-stock'
+import { useOneAtATime } from './one-at-a-time'
+import { usePatchParams } from './params'
 import {
   NOTE_MAX,
   RETURNS_PAGE,
@@ -39,8 +48,10 @@ import {
   mayRefuse,
   mayResend,
   mayTakeOff,
+  pageToShow,
   refusalReasons,
   refuseBlock,
+  refuseDialogCloses,
   returnStatus,
   returnsTarget,
   sendOn,
@@ -74,7 +85,7 @@ export default function ReturnsPage() {
 
 function Returns() {
   const { t } = useTranslation(NS)
-  const [params, setParams] = useSearchParams()
+  const [params, set] = usePatchParams()
   const target = returnsTarget(params)
   const canApprove = canApproveDeadStockReturns(usePermissions())
   const user = useSession((s) => s.userId)
@@ -84,24 +95,23 @@ function Returns() {
   const [off, setOff] = useState<{ returnId: string; lines: ReadonlySet<string> }>({ returnId: '', lines: NO_LINES })
   const offLines = off.returnId === target.return ? off.lines : NO_LINES
 
-  const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params)
-    for (const [k, v] of Object.entries(patch)) {
-      if (v) next.set(k, v)
-      else next.delete(k)
-    }
-    setParams(next, { replace: true })
-  }
-
-  // The store and region are typed: the read waits for the typing to stop.
-  const store = useDebounced(target.store.toUpperCase(), 400)
-  const region = useDebounced(target.region, 400)
-  const filter = { state: target.tab, region, store, page: target.page }
+  // The regions and stores this reader may see (the store list's own first read, usually cached already): the filters
+  // are picked from them. The server takes a filter as an exact match and refuses a store outside the reader's reach,
+  // so a half-typed code is never sent.
+  const summary = useQuery({ queryKey: deadStockKeys.summary(), queryFn: () => deadStockApi.stores(), retry: false })
+  const filter = { state: target.tab, region: target.region, store: target.store.toUpperCase(), page: target.page }
+  const filtered = !!(filter.region || filter.store)
   const list = useQuery({
     queryKey: deadStockKeys.returns(filter),
     queryFn: () => deadStockApi.returns({ ...filter, pageSize: RETURNS_PAGE }),
     retry: false,
   })
+  // An emptied last page (the approver decided all of it), or a bookmark past the end: back to the last page that has returns.
+  const lastPage = list.data ? pageToShow(list.data.total, list.data.pageSize, target.page) : target.page
+  useEffect(() => {
+    if (list.data && list.data.returns.length === 0 && lastPage !== target.page) set({ page: lastPage > 1 ? String(lastPage) : '' })
+    // Only when a read answers: `set` and `params` change with every render.
+  }, [list.data, lastPage, target.page])
   // The return opened (by a click, or a link from the store's list): read alone, with its lines.
   const opened = useQuery({
     queryKey: deadStockKeys.oneReturn(target.return),
@@ -155,16 +165,7 @@ function Returns() {
     }
   }
 
-  // One decision at a time, held by a ref: a second click lands before the pending state is drawn.
-  const sending = useRef(false)
-  const once = (send: () => void) => {
-    if (sending.current) return
-    sending.current = true
-    send()
-  }
-  const settled = () => {
-    sending.current = false
-  }
+  const { once, settled } = useOneAtATime()
 
   const approve = useMutation({
     mutationFn: (v: { ret: DeadReturn; removed: string[] }) => deadStockApi.approve(v.ret, v.removed),
@@ -178,7 +179,8 @@ function Returns() {
     onError: (err, v) => void onRefused(v.ret, err),
   })
   const refuse = useMutation({
-    mutationFn: (v: { ret: DeadReturn; reasonCode: string; note: string }) => deadStockApi.refuse(v.ret.returnId, { reasonCode: v.reasonCode, note: v.note }),
+    mutationFn: (v: { ret: DeadReturn; reasonCode: string; note: string }) =>
+      deadStockApi.refuse(v.ret.returnId, { reasonCode: v.reasonCode, note: v.note }),
     retry: false,
     onSettled: settled,
     onSuccess: (ret) => {
@@ -188,9 +190,9 @@ function Returns() {
       toast.success(t('returns.decide.refused', { store: fsi(ret.store) }))
     },
     onError: (err, v) => {
-      // A reason or note the server refuses is fixed in the dialog; anything else closes it.
-      const why = decisionFailure(err)
-      if (why !== 'reason' && why !== 'note') setRefusing(null)
+      // The dialog closes only when nothing is left to refuse: a failure to send, or a reason or note to fix, keeps it
+      // open with the note as typed.
+      if (refuseDialogCloses(decisionFailure(err))) setRefusing(null)
       void onRefused(v.ret, err)
     },
   })
@@ -219,6 +221,8 @@ function Returns() {
   const mayApprove = canApprove && sendOn(list.data)
   // A return opened by a link that the list does not hold (another page, another filter) is drawn first, alone.
   const apart = opened.data && !returns.some((r) => r.returnId === opened.data.returnId) ? opened.data : null
+  // A return named by a link that cannot be read and is not on the page shown: said above the list, never silence.
+  const missing = !!target.return && opened.isError && !returns.some((r) => r.returnId === target.return)
   const toggle = (returnId: string) => set({ return: target.return === returnId ? '' : returnId })
   const takeOff = (returnId: string, lineId: string) => {
     const next = new Set(off.returnId === returnId ? off.lines : NO_LINES)
@@ -253,14 +257,14 @@ function Returns() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-dp-returns="">
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label={t('returns.region')}>
-          <Input value={target.region} onChange={(e) => set({ region: e.target.value, page: '' })} placeholder={t('returns.allRegions')} className="w-36" data-dp-returns-region="" />
-        </Field>
-        <Field label={t('returns.store')}>
-          <Input value={target.store} onChange={(e) => set({ store: e.target.value, page: '' })} placeholder={t('returns.allStores')} className="w-32" data-dp-returns-store="" />
-        </Field>
-      </div>
+      <Filters
+        stores={summary.data?.stores ?? null}
+        typed={summary.isError}
+        region={target.region}
+        store={filter.store}
+        onRegion={(region) => set({ region, store: '', page: '' })}
+        onStore={(store) => set({ store, page: '' })}
+      />
       {list.data && !list.data.sendOn && (
         <p className="text-xs" data-dp-returns-send-off="">
           {t('returns.sendOff')}
@@ -277,23 +281,50 @@ function Returns() {
       </div>
 
       {apart && card(apart)}
+      {missing && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-dp-return-missing={target.return}>
+          <span className="break-words">
+            {decisionFailure(opened.error) === 'notFound'
+              ? t('returns.decide.notFound')
+              : apiErrorMessage(opened.error, t('returns.openFailed'))}
+          </span>
+          <Button variant="outlined" onClick={() => set({ return: '' })} data-dp-return-missing-clear="">
+            {t('returns.showList')}
+          </Button>
+        </p>
+      )}
 
       {list.isError ? (
         <ErrorBanner className="p-2.5" title={t('returns.failedTitle')} message={apiErrorMessage(list.error, t('returns.failed'))} />
       ) : !list.data ? (
         <p className="text-sm text-muted-foreground">{t('returns.loading')}</p>
-      ) : returns.length === 0 ? (
+      ) : list.data.total === 0 ? (
+        // Nothing at all, or nothing under the filter: the two are not the same sentence.
         <p className="text-sm text-muted-foreground" data-dp-returns-empty="">
-          {t(`returns.empty.${target.tab}`)}
+          {filtered ? t('returns.emptyFiltered') : t(`returns.empty.${target.tab}`)}
         </p>
       ) : (
         <>
           <p className="text-xs text-muted-foreground" data-dp-returns-total="">
-            <Trans t={t} i18nKey="returns.total" values={{ returns: qty(list.data.total), value: money(list.data.totalValue) }} components={{ n: <Ltr />, v: <Ltr /> }} />
+            <Trans
+              t={t}
+              i18nKey="returns.total"
+              values={{ returns: qty(list.data.total), value: money(list.data.totalValue) }}
+              components={{ n: <Ltr />, v: <Ltr /> }}
+            />
           </p>
           {returns.map(card)}
+          {/* Also under a page that holds none (it was emptied, or lies past the end): the way to the pages that do. */}
           {list.data.total > list.data.pageSize && (
-            <GridPager page={list.data.page} pageSize={list.data.pageSize} totalMatches={list.data.total} busy={list.isFetching} onPage={(page) => set({ page: page > 1 ? String(page) : '' })} />
+            <div data-dp-returns-pager="">
+              <GridPager
+                page={list.data.page}
+                pageSize={list.data.pageSize}
+                totalMatches={list.data.total}
+                busy={list.isFetching}
+                onPage={(page) => set({ page: page > 1 ? String(page) : '' })}
+              />
+            </div>
           )}
         </>
       )}
@@ -306,6 +337,115 @@ function Returns() {
         onRefuse={(reasonCode, note) => refusing && once(() => refuse.mutate({ ret: refusing, reasonCode, note }))}
       />
     </div>
+  )
+}
+
+/**
+ * The region and the store the returns are narrowed to, picked from the regions and stores this reader may see
+ * (`stores`; null while they are read). A value the address names stays a choice though the reader's list does not hold
+ * it (a link to a store with no dead stock today). `typed`: the reader's stores could not be read, so the two are typed
+ * instead, and sent only when the typing ends (Enter, or leaving the field): never one read a keystroke.
+ */
+function Filters({
+  stores,
+  typed,
+  region,
+  store,
+  onRegion,
+  onStore,
+}: {
+  stores: readonly DeadStoreRow[] | null
+  typed: boolean
+  region: string
+  store: string
+  onRegion: (region: string) => void
+  onStore: (store: string) => void
+}) {
+  const { t } = useTranslation(NS)
+  if (typed)
+    return (
+      <div className="flex flex-wrap items-end gap-3" data-dp-returns-filters="">
+        <Field label={t('returns.region')} hint={t('returns.typedHint')}>
+          <TypedFilter
+            value={region}
+            onCommit={onRegion}
+            placeholder={t('returns.allRegions')}
+            className="w-36"
+            marker="data-dp-returns-region-text"
+          />
+        </Field>
+        <Field label={t('returns.store')}>
+          <TypedFilter
+            value={store}
+            onCommit={onStore}
+            placeholder={t('returns.allStores')}
+            className="w-32"
+            marker="data-dp-returns-store-text"
+          />
+        </Field>
+      </div>
+    )
+  const all = stores ?? []
+  const regions = regionsOf(all)
+  const offered = storesOf(all, region)
+  return (
+    <div className="flex flex-wrap items-end gap-3" data-dp-returns-filters="">
+      <Field label={t('returns.region')}>
+        <Select value={region} onChange={(e) => onRegion(e.target.value)} className="w-44 max-w-full" data-dp-returns-region="">
+          <option value="">{t('returns.allRegions')}</option>
+          {region && !regions.includes(region) && <option value={region}>{fsi(region)}</option>}
+          {regions.map((r) => (
+            <option key={r} value={r}>
+              {fsi(r)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={t('returns.store')}>
+        <Select value={store} onChange={(e) => onStore(e.target.value)} className="w-72 max-w-full" data-dp-returns-store="">
+          <option value="">{t('returns.allStores')}</option>
+          {store && !offered.some((s) => s.store.toUpperCase() === store) && <option value={store}>{fsi(store)}</option>}
+          {offered.map((s) => (
+            <option key={s.store} value={s.store.toUpperCase()}>
+              {fsi(formatPair(s.store, s.storeName))}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </div>
+  )
+}
+
+/** A filter typed by hand: it keeps its own text and hands it over when the typing ends (Enter, or leaving the field). */
+function TypedFilter({
+  value,
+  onCommit,
+  placeholder,
+  className,
+  marker,
+}: {
+  value: string
+  onCommit: (value: string) => void
+  placeholder: string
+  className: string
+  marker: string
+}) {
+  const commit = (text: string) => {
+    if (text.trim() !== value) onCommit(text.trim())
+  }
+  return (
+    <Input
+      // The address is the truth: another value there (Back, a link) starts the field again.
+      key={value}
+      defaultValue={value}
+      onBlur={(e) => commit(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit(e.currentTarget.value)
+      }}
+      placeholder={placeholder}
+      className={className}
+      {...{ [marker]: '' }}
+    />
   )
 }
 
@@ -352,8 +492,7 @@ function ReturnCard({
   const block = lines ? approveBlock(lines, off) : null
   const reason = reasons.find((r) => r.code === ret.refusalReasonCode)
   const reasonName =
-    (reason && localizedName(reason, i18n.language)) ||
-    t(`refuseReason.${(RETURN_REFUSAL_REASONS as readonly string[]).includes(ret.refusalReasonCode) ? ret.refusalReasonCode : 'unknown'}`)
+    (reason && localizedName(reason, i18n.language)) || t(`refuseReason.${known(RETURN_REFUSAL_REASONS, ret.refusalReasonCode)}`)
   return (
     <section
       ref={ref}
@@ -364,7 +503,12 @@ function ReturnCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="break-words text-sm font-semibold">
-            <Trans t={t} i18nKey="returns.card.title" values={{ store: ret.store, warehouse: ret.warehouse }} components={{ s: <Ltr />, w: <Ltr /> }} />
+            <Trans
+              t={t}
+              i18nKey="returns.card.title"
+              values={{ store: ret.store, warehouse: ret.warehouse }}
+              components={{ s: <Ltr />, w: <Ltr /> }}
+            />
           </h3>
           <p className="break-words text-xs text-muted-foreground">
             <bdi>{ret.storeName}</bdi>
@@ -375,7 +519,12 @@ function ReturnCard({
               </>
             )}
             {' · '}
-            <Trans t={t} i18nKey="returns.card.figures" values={{ rows: qty(ret.rows), qty: qty(ret.qty), value: money(ret.value) }} components={{ n: <Ltr />, q: <Ltr />, v: <Ltr /> }} />
+            <Trans
+              t={t}
+              i18nKey="returns.card.figures"
+              values={{ rows: qty(ret.rows), qty: qty(ret.qty), value: money(ret.value) }}
+              components={{ n: <Ltr />, q: <Ltr />, v: <Ltr /> }}
+            />
             {' · '}
             <Trans t={t} i18nKey="returns.card.proposedOn" values={{ day: dayOf(ret.proposedOn) }} components={{ d: <Ltr /> }} />
           </p>
@@ -399,7 +548,12 @@ function ReturnCard({
           {ret.sentAt && (
             <>
               {' · '}
-              <Trans t={t} i18nKey="returns.card.sent" values={{ at: timeOf(ret.sentAt), draft: String(ret.drsDraftId ?? '') }} components={{ a: <Ltr />, d: <Ltr /> }} />
+              <Trans
+                t={t}
+                i18nKey="returns.card.sent"
+                values={{ at: timeOf(ret.sentAt), draft: String(ret.drsDraftId ?? '') }}
+                components={{ a: <Ltr />, d: <Ltr /> }}
+              />
             </>
           )}
           {ret.sapDocument && (
@@ -495,7 +649,12 @@ function ReturnCard({
               {block === 'empty' ? (
                 t('returns.card.empty')
               ) : (
-                <Trans t={t} i18nKey="returns.card.kept" values={{ rows: qty(kept.rows), qty: qty(kept.qty), value: money(kept.value) }} components={{ n: <Ltr />, q: <Ltr />, v: <Ltr /> }} />
+                <Trans
+                  t={t}
+                  i18nKey="returns.card.kept"
+                  values={{ rows: qty(kept.rows), qty: qty(kept.qty), value: money(kept.value) }}
+                  components={{ n: <Ltr />, q: <Ltr />, v: <Ltr /> }}
+                />
               )}
             </p>
           )}
@@ -517,7 +676,15 @@ function ReturnCard({
             </thead>
             <tbody>
               {lines.map((l) => (
-                <LineRow key={l.lineId} line={l} state={ret.state} decide={decide} taken={off.has(l.lineId)} busy={busy} onTakeOff={() => onTakeOff(l.lineId)} />
+                <LineRow
+                  key={l.lineId}
+                  line={l}
+                  state={ret.state}
+                  decide={decide}
+                  taken={off.has(l.lineId)}
+                  busy={busy}
+                  onTakeOff={() => onTakeOff(l.lineId)}
+                />
               ))}
             </tbody>
           </table>
@@ -527,13 +694,26 @@ function ReturnCard({
   )
 }
 
-function LineRow({ line, state, decide, taken, busy, onTakeOff }: { line: ReturnLine; state: string; decide: boolean; taken: boolean; busy: boolean; onTakeOff: () => void }) {
+function LineRow({
+  line,
+  state,
+  decide,
+  taken,
+  busy,
+  onTakeOff,
+}: {
+  line: ReturnLine
+  state: string
+  decide: boolean
+  taken: boolean
+  busy: boolean
+  onTakeOff: () => void
+}) {
   const { t } = useTranslation(NS)
-  const sale = saleWords(line)
   const q = lineQuantities(state, line)
   // No longer in the return (taken off at approval, refused, lapsed), or taken off on this page: struck out, and said in words.
   const gone = line.removed || taken
-  const lineState = (RETURN_LINE_STATES as readonly string[]).includes(line.state) ? line.state : 'unknown'
+  const lineState = known(RETURN_LINE_STATES, line.state)
   return (
     <tr className="border-b border-border/50 align-top" data-dp-return-line={line.lineId} data-dp-return-line-off={gone ? '' : undefined}>
       <td className={`break-words py-1.5 pe-3 ${gone ? 'text-muted-foreground line-through' : ''}`}>
@@ -541,7 +721,7 @@ function LineRow({ line, state, decide, taken, busy, onTakeOff }: { line: Return
           <Ltr>{line.item}</Ltr> <bdi>{line.itemName}</bdi>
         </div>
         <div className="text-muted-foreground">
-          {sale.key === 'never' ? t('list.sale.never') : <Trans t={t} i18nKey="list.sale.days" values={{ days: String(sale.days) }} components={{ d: <Ltr /> }} />}
+          <SaleWords of={line} base="list.sale" />
           {' · '}
           <Trans t={t} i18nKey="returns.line.others" values={{ stores: String(line.storesSelling30d) }} components={{ n: <Ltr /> }} />
           {line.expiry && (
@@ -581,6 +761,7 @@ function LineRow({ line, state, decide, taken, busy, onTakeOff }: { line: Return
   )
 }
 
+/** Refuse a return: a reason from the server's list, and a note (required with the reason that needs one). */
 function RefuseDialog({
   ret,
   reasons,
@@ -595,58 +776,35 @@ function RefuseDialog({
   onRefuse: (reasonCode: string, note: string) => void
 }) {
   const { t, i18n } = useTranslation(NS)
-  const [reasonCode, setReasonCode] = useState('')
-  const [note, setNote] = useState('')
-  const [tried, setTried] = useState(false)
-  const block = refuseBlock({ reasonCode, note }, reasons)
+  const max = { max: fsi(String(NOTE_MAX)) }
   return (
-    <Modal
+    <ReasonNoteDialog
       open={!!ret}
-      onClose={onClose}
-      onShow={() => {
-        setReasonCode('')
-        setNote('')
-        setTried(false)
+      busy={busy}
+      words={{
+        title: t('returns.refuse.title', { store: fsi(ret?.store ?? '') }),
+        pick: t('returns.refuse.reason'),
+        placeholder: t('returns.refuse.pick'),
+        note: t('returns.refuse.note'),
+        noteHint: t('returns.refuse.noteHint', max),
+        cancel: t('returns.refuse.cancel'),
+        confirm: t('returns.refuse.confirm'),
+        errors: {
+          reason: t('returns.refuse.block.reason'),
+          note: t('returns.refuse.block.note'),
+          noteTooLong: t('returns.refuse.block.noteTooLong', max),
+        },
       }}
-      dismissable={!busy}
-      title={t('returns.refuse.title', { store: fsi(ret?.store ?? '') })}
-      footer={
-        <>
-          <Button variant="outlined" onClick={onClose} disabled={busy}>
-            {t('returns.refuse.cancel')}
-          </Button>
-          <Button
-            onClick={() => {
-              setTried(true)
-              if (!block) onRefuse(reasonCode, note)
-            }}
-            disabled={busy}
-            data-dp-refuse-confirm=""
-          >
-            {t('returns.refuse.confirm')}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <Field label={t('returns.refuse.reason')} error={tried && block === 'reason' ? t('returns.refuse.block.reason') : undefined}>
-          <Select value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} className="w-full" data-dp-refuse-reason="">
-            <option value="">{t('returns.refuse.pick')}</option>
-            {reasons.map((r) => (
-              <option key={r.code} value={r.code}>
-                {fsi(localizedName(r, i18n.language) || t(`refuseReason.${(RETURN_REFUSAL_REASONS as readonly string[]).includes(r.code) ? r.code : 'unknown'}`))}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label={t('returns.refuse.note')}
-          hint={t('returns.refuse.noteHint', { max: fsi(String(NOTE_MAX)) })}
-          error={tried && (block === 'note' || block === 'noteTooLong') ? t(`returns.refuse.block.${block}`, { max: fsi(String(NOTE_MAX)) }) : undefined}
-        >
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={NOTE_MAX + 50} className="w-full" data-dp-refuse-note="" />
-        </Field>
-      </div>
-    </Modal>
+      // The server's own name for a reason; this build's words only when it sends none.
+      options={reasons.map((r) => ({
+        value: r.code,
+        label: fsi(localizedName(r, i18n.language) || t(`refuseReason.${known(RETURN_REFUSAL_REASONS, r.code)}`)),
+      }))}
+      noteMax={NOTE_MAX}
+      block={(reasonCode, note) => refuseBlock({ reasonCode, note }, reasons)}
+      markers={{ choice: 'data-dp-refuse-reason', note: 'data-dp-refuse-note', confirm: 'data-dp-refuse-confirm' }}
+      onClose={onClose}
+      onConfirm={onRefuse}
+    />
   )
 }

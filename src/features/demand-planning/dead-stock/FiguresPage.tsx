@@ -12,10 +12,22 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import { fsi } from '@/core/util/bidi'
 import { deadStockApi, deadStockKeys } from './api'
 import { dayOf, qty } from './dead-stock'
-import { LEDGER_COLUMNS, childTarget, figuresTarget, ledgerNotes, ledgerRows, riyals, shareText, signed, type FiguresTarget } from './ledger'
+import { LINK } from './link'
+import {
+  LEDGER_COLUMNS,
+  LEDGER_WEEKS,
+  childTarget,
+  figuresTarget,
+  ledgerNotes,
+  ledgerRows,
+  printedFigures,
+  riyals,
+  shareText,
+  signed,
+  type FiguresTarget,
+} from './ledger'
 
 const NS = 'demand-planning-dead-stock'
-const LINK = 'text-primary underline-offset-2 hover:underline'
 
 /**
  * Demand planning — the dead-stock figures (oms 1052, BackOffice spec 4802 ticket 4810): the value of the stock that no
@@ -24,8 +36,8 @@ const LINK = 'text-primary underline-offset-2 hover:underline'
  * the warehouse reissued of a return). The chain lists its regions, a region its stores.
  *
  * Route: `GET DemandPlanning/DeadStock/Ledger`, behind `DemandPlanningDeadStock:01`; absent (a bare 404) while the
- * ledger's switch is off. Every figure is the server's: the page prints each week's row as sent and computes nothing —
- * the row explains its own change because the night keeps `opening + entered - the five exits = closing`.
+ * ledger's switch is off. Every figure is the server's: the row explains its own change because the night keeps
+ * `opening + entered - the five exits = closing`, and a week is printed to the riyal so that the printed row adds up too.
  */
 export default function FiguresPage() {
   const { t } = useTranslation(NS)
@@ -40,7 +52,11 @@ function Figures() {
   const { t } = useTranslation(NS)
   const [params] = useSearchParams()
   const target = figuresTarget(params)
-  const ledger = useQuery({ queryKey: deadStockKeys.ledger(target.by, target.key), queryFn: () => deadStockApi.ledger(target), retry: false })
+  const ledger = useQuery({
+    queryKey: deadStockKeys.ledger(target.by, target.key),
+    queryFn: () => deadStockApi.ledger(target, LEDGER_WEEKS),
+    retry: false,
+  })
 
   if (deadStockAbsent(ledger.error))
     return (
@@ -70,6 +86,8 @@ function Figures() {
 function Trail({ target, name }: { target: FiguresTarget; name: string }) {
   const { t } = useTranslation(NS)
   const region = target.by === 'region' ? target.key : target.region
+  // The stores with no region are a scope of their own, named in words.
+  const noRegion = target.by === 'region' && !target.key
   return (
     <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" aria-label={t('figures.trailAria')} data-dp-figures-trail="">
       {target.by === 'chain' ? (
@@ -78,6 +96,14 @@ function Trail({ target, name }: { target: FiguresTarget; name: string }) {
         <Link to={deadStockFiguresHref()} className={LINK}>
           {t('figures.scope.chain')}
         </Link>
+      )}
+      {noRegion && (
+        <>
+          <span aria-hidden className="text-muted-foreground">
+            ›
+          </span>
+          <span className="font-semibold">{t('figures.scope.noRegion')}</span>
+        </>
       )}
       {region && (
         <>
@@ -101,7 +127,8 @@ function Trail({ target, name }: { target: FiguresTarget; name: string }) {
             ›
           </span>
           <span className="font-semibold">
-            <Trans t={t} i18nKey="figures.scope.store" values={{ store: target.key }} components={{ s: <Ltr /> }} /> {name && <bdi className="font-normal">{name}</bdi>}
+            <Trans t={t} i18nKey="figures.scope.store" values={{ store: target.key }} components={{ s: <Ltr /> }} />{' '}
+            {name && <bdi className="font-normal">{name}</bdi>}
           </span>
         </>
       )}
@@ -183,7 +210,10 @@ function Figure({ label, marker, children }: { label: string; marker: Record<str
   )
 }
 
-/** The ledger: one row a week, the oldest first, each figure as the server sent it. Nine columns of fixed share. */
+/**
+ * The ledger: one row a week, the oldest first, the server's figures printed to the riyal so that each row adds up
+ * (`printedFigures`). Nine columns of fixed share.
+ */
 function Weeks({ data }: { data: DeadLedger }) {
   const { t } = useTranslation(NS)
   const rows = ledgerRows(data)
@@ -222,7 +252,12 @@ function Weeks({ data }: { data: DeadLedger }) {
                   <Ltr>{row.weekEnding}</Ltr>
                   {row.partialNights !== null && (
                     <span className="block text-muted-foreground" data-dp-ledger-partial="">
-                      <Trans t={t} i18nKey="figures.ledger.nights" values={{ nights: String(row.partialNights) }} components={{ n: <Ltr /> }} />
+                      <Trans
+                        t={t}
+                        i18nKey="figures.ledger.nights"
+                        values={{ nights: String(row.partialNights) }}
+                        components={{ n: <Ltr /> }}
+                      />
                     </span>
                   )}
                   {row.baseline && (
@@ -231,8 +266,12 @@ function Weeks({ data }: { data: DeadLedger }) {
                     </span>
                   )}
                 </th>
-                {row.figures.map(([column, value]) => (
-                  <td key={column} className={`break-words py-1.5 ps-1 text-end tabular-nums ${column === 'closing' ? 'font-semibold' : ''}`} data-dp-ledger-cell={column}>
+                {printedFigures(row).map(([column, value]) => (
+                  <td
+                    key={column}
+                    className={`break-words py-1.5 ps-1 text-end tabular-nums ${column === 'closing' ? 'font-semibold' : ''}`}
+                    data-dp-ledger-cell={column}
+                  >
                     <Ltr>{riyals(value)}</Ltr>
                   </td>
                 ))}
@@ -260,7 +299,12 @@ function Measures({ measures }: { measures: DeadLedgerMeasures }) {
           <Trans
             t={t}
             i18nKey="figures.measures.transfer"
-            values={{ share: percent(measures.transferSoldShare), sold: qty(measures.transferSoldQty), received: qty(measures.transferReceivedQty), measured: qty(measures.transfersMeasured) }}
+            values={{
+              share: percent(measures.transferSoldShare),
+              sold: qty(measures.transferSoldQty),
+              received: qty(measures.transferReceivedQty),
+              measured: qty(measures.transfersMeasured),
+            }}
             components={{ p: <Ltr />, s: <Ltr />, r: <Ltr />, n: <Ltr /> }}
           />
         )}
@@ -272,7 +316,12 @@ function Measures({ measures }: { measures: DeadLedgerMeasures }) {
           <Trans
             t={t}
             i18nKey="figures.measures.return"
-            values={{ share: percent(measures.returnReissuedShare), reissued: qty(measures.returnReissuedQty), returned: qty(measures.returnReturnedQty), measured: qty(measures.returnsMeasured) }}
+            values={{
+              share: percent(measures.returnReissuedShare),
+              reissued: qty(measures.returnReissuedQty),
+              returned: qty(measures.returnReturnedQty),
+              measured: qty(measures.returnsMeasured),
+            }}
             components={{ p: <Ltr />, s: <Ltr />, r: <Ltr />, n: <Ltr /> }}
           />
         )}
@@ -324,7 +373,11 @@ function Children({ data }: { data: DeadLedger }) {
               <tr key={child.key || '-'} className="border-b border-border/50 align-top" data-dp-figures-child={child.key}>
                 <th scope="row" className="break-words py-1.5 pe-2 text-start font-normal">
                   {to ? (
-                    <Link to={deadStockFiguresHref(to)} className={LINK} title={t('figures.children.open', { name: fsi(child.name || child.key) })}>
+                    <Link
+                      to={deadStockFiguresHref(to)}
+                      className={LINK}
+                      title={t('figures.children.open', { name: fsi(child.name || child.key || t('figures.scope.noRegion')) })}
+                    >
                       {name(child)}
                     </Link>
                   ) : (

@@ -17,7 +17,9 @@ import {
   mayRefuse,
   mayResend,
   mayTakeOff,
+  pageToShow,
   refusalReasons,
+  refuseDialogCloses,
   refuseBlock,
   returnStatus,
   returnsTarget,
@@ -214,6 +216,13 @@ describe('a decision the server refused', () => {
     expect(decisionFailure(new Error('x'))).toBe('other')
   })
 
+  it('🚩 a refusal that could not be sent keeps the dialog and its note', () => {
+    // A dropped connection, a 500, or a reason / note the server wants fixed: the dialog stays, with what was typed.
+    for (const why of ['other', 'reason', 'note'] as const) expect([why, refuseDialogCloses(why)]).toEqual([why, false])
+    // Nothing is left for this reader to refuse: the dialog closes.
+    for (const why of ['decided', 'notFound', 'region', 'ownStore', 'off'] as const) expect([why, refuseDialogCloses(why)]).toEqual([why, true])
+  })
+
   it('decided first by the reader themself is not “someone else”', () => {
     expect(decidedKey(ret({ state: 'approved', decidedBy: 'MSartawi' }), 'msartawi')).toBe('approvedByYou')
     expect(decidedKey(ret({ state: 'refused', decidedBy: 'msartawi' }), 'msartawi')).toBe('refusedByYou')
@@ -227,6 +236,21 @@ describe('what the page opens on', () => {
     expect(RETURN_TABS).toEqual(['proposed', 'open', 'closed'])
     expect(returnsTarget(new URLSearchParams('tab=open&region= Center &store=1204&return=RET1&page=2'))).toEqual({ tab: 'open', region: 'Center', store: '1204', return: 'RET1', page: 2 })
     expect(returnsTarget(new URLSearchParams('tab=teleport&page=x'))).toEqual({ tab: 'proposed', region: '', store: '', return: '', page: 1 })
+  })
+})
+
+describe('the page of returns that is shown', () => {
+  it('🚩 an emptied last page goes back to the last page that has returns', () => {
+    // 120 waited on three pages of 50; the approver decided the 20 of page 3: 100 are left, on two pages.
+    expect(pageToShow(100, 50, 3)).toBe(2)
+    // A bookmarked page far past the end.
+    expect(pageToShow(100, 50, 9)).toBe(2)
+    expect(pageToShow(101, 50, 9)).toBe(3)
+    // A page that exists stays; nothing at all is page 1.
+    expect(pageToShow(120, 50, 3)).toBe(3)
+    expect(pageToShow(120, 50, 1)).toBe(1)
+    expect(pageToShow(0, 50, 4)).toBe(1)
+    expect(pageToShow(10, 0, 4)).toBe(1)
   })
 })
 

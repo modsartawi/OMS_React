@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { apiErrorMessage } from '@/core/api'
 import { canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref, deadStockSellsNowhereHref } from '@/core/demand-planning-routes'
-import { RETURN_STATES } from '@/core/models/demand-planning-dead-stock'
+import { RETURN_STATES, known } from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
 import { fsi } from '@/core/util/bidi'
@@ -27,7 +27,6 @@ import type { CcT } from './lang'
 
 const LINK = 'text-primary underline-offset-2 hover:underline'
 const DEAD_NS = 'demand-planning-dead-stock'
-const STATES: readonly string[] = RETURN_STATES
 
 function Card({ marker, title, children }: { marker: Record<string, string>; title: string; children: ReactNode }) {
   return (
@@ -103,7 +102,7 @@ export function StoreDeadStockCard({ store, t }: { store: string; t: CcT }) {
         <p className="flex flex-wrap items-baseline gap-x-2 break-words text-sm" data-cc-dead-stock-return={ret.returnId}>
           <span>{t('deadStock.returnOpen', { rows: fsi(count(ret.rows)), value: fsi(sar(ret.value, t)) })}</span>
           {/* The state in the dead stock's own words, in the page's language; never the raw code. */}
-          <span className="font-medium">{t(`${DEAD_NS}:state.${STATES.includes(ret.state) ? ret.state : 'unknown'}`)}</span>
+          <span className="font-medium">{t(`${DEAD_NS}:state.${known(RETURN_STATES, ret.state)}`)}</span>
           {may && (
             <Link to={deadStockReturnsHref({ return: ret.returnId })} className={LINK} data-cc-dead-stock-return-link="">
               {t('deadStock.openReturn')}

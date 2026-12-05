@@ -1745,5 +1745,5 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Dead stock (BackOffice spec 4802, 2026-12-05)
 
-- [1051](1051-dead-stock-a-store-s-list-with-each-line-s-route-and-the-returns-to-approve.md) — Dead stock: a store's list with each line's route, and the returns to approve · **open** · blocked by: BackOffice 4803, 4804, 4805, 4806
+- [1051](1051-dead-stock-a-store-s-list-with-each-line-s-route-and-the-returns-to-approve.md) — Dead stock: a store's list with each line's route, and the returns to approve · **proving** (built 2026-12-05; live walk left) · blocked by: BackOffice 4803, 4804, 4805, 4806
 - [1052](1052-dead-stock-the-chain-s-figures-the-ledger-and-the-category-manager-s-list-of-items-that-sell-nowhere.md) — Dead stock: the chain's figures, the ledger, and the category manager's list of items that sell nowhere · **open** · blocked by: BackOffice 4808, 4809, 4810

@@ -1,5 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
+import { DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH, TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
 
 /**
  * The demand planning area's routes (BackOffice specs 4700, 4714, 4715, 4716). ONE entry in `app/router.tsx` mounts this layout
@@ -128,6 +128,16 @@ export const demandPlanningRoute: RouteObject = {
     {
       path: TRANSFER_PROPOSALS_PATH.slice('/demand-planning/'.length),
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProposalsPage')).default }),
+    },
+    // Dead stock (oms 1051, BackOffice spec 4802; routes 4803, 4805, 4806): a store's list with each line's route, and the
+    // returns to the warehouse, approved or refused and followed to the receipt. Behind `DemandPlanningDeadStock:01`.
+    {
+      path: DEAD_STOCK_PATH.slice('/demand-planning/'.length),
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/dead-stock/DeadStockPage')).default }),
+    },
+    {
+      path: DEAD_STOCK_RETURNS_PATH.slice('/demand-planning/'.length),
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/dead-stock/ReturnsPage')).default }),
     },
   ],
 }

@@ -135,6 +135,11 @@ export const SCREEN_KEYS = [
   'DemandPlanningPushes:03',
   'DemandPlanningPushes:01',
   'DemandPlanningPushes:02',
+  // Dead stock (BackOffice spec 4802 / 4803): view, approve a return in the approver's region, approve everywhere, mark
+  'DemandPlanningDeadStock:01',
+  'DemandPlanningDeadStock:02',
+  'DemandPlanningDeadStock:03',
+  'DemandPlanningDeadStock:06',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

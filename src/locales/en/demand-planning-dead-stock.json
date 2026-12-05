@@ -1,0 +1,245 @@
+{
+  "menu": {
+    "group": "Dead stock",
+    "list": "Store list",
+    "returns": "Returns to the warehouse"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to dead stock",
+    "deniedHint": "Ask for the role DEMAND_PLANNING_DEADSTOCK_VIEWER.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Try again in a moment."
+  },
+  "state": {
+    "proposed": "Proposed, waiting for approval",
+    "approved": "Approved, being sent to the store",
+    "sent": "Sent to the store",
+    "sendfailed": "Not sent",
+    "waiting": "Waiting for the store",
+    "confirmed": "Confirmed by the store",
+    "issued": "Issued by the store",
+    "received": "Received by the warehouse",
+    "refused": "Refused",
+    "storerefused": "Refused by the store",
+    "lapsed": "Lapsed: the store did not issue it in time",
+    "unanswered": "No answer from DRS",
+    "unknown": "Unknown state"
+  },
+  "lineState": {
+    "kept": "In the return",
+    "removed": "Taken off at approval",
+    "refused": "Refused with the return",
+    "storerefused": "Refused by the store",
+    "lapsed": "Lapsed with the return",
+    "unknown": "Unknown state"
+  },
+  "refuseReason": {
+    "store-will-sell": "The store will sell it",
+    "warehouse-will-not-take": "The warehouse will not take it back",
+    "near-expiry": "Near expiry: it belongs on an expiry return",
+    "figures-wrong": "The figures are wrong",
+    "other": "Other",
+    "unknown": "Another reason"
+  },
+  "list": {
+    "title": "Dead stock",
+    "subtitle": "The stock that no longer sells in a store, line by line, with the route each line takes.",
+    "off": "Dead stock is switched off on this server.",
+    "loading": "Loading the list…",
+    "failedTitle": "The list could not be read",
+    "failed": "Try again in a moment.",
+    "night": "The list of <d>{{day}}</d>",
+    "nightProblem": {
+      "none": "No night has built a list yet.",
+      "failed": "The last night did not build a list. What is shown is the list before it."
+    },
+    "note": {
+      "transferOff": "The transfer route is switched off on this server: no line is proposed to another store.",
+      "returnsOff": "Returns to the warehouse are switched off on this server: no line is proposed for return."
+    },
+    "restricted": "You see your own stores only.",
+    "region": "Region",
+    "allRegions": "All regions",
+    "store": "Store",
+    "pickStore": "Pick a store",
+    "stores": {
+      "title": "Stores, the largest value first",
+      "empty": "No store holds dead stock.",
+      "open": "Open the list of store {{store}}",
+      "col": {
+        "store": "Store",
+        "lines": "Lines",
+        "units": "Units",
+        "value": "Value at cost",
+        "open": "No route yet"
+      }
+    },
+    "storeTitle": "Store <s>{{store}}</s>",
+    "total": "<l>{{lines}}</l> lines · <u>{{units}}</u> units · <v>{{value}}</v> at cost",
+    "storeReturn": "This store has a return of <n>{{rows}}</n> lines worth <v>{{value}}</v>:",
+    "openReturn": "Open the return",
+    "tabsAria": "Lines by route",
+    "tab": {
+      "all": "All · {{lines}}",
+      "transfer": "Transfer · {{lines}}",
+      "return": "Return · {{lines}}",
+      "markdown": "Mark-down list · {{lines}}",
+      "leave": "Left · {{lines}}"
+    },
+    "tabValue": "<v>{{value}}</v> at cost goes this way.",
+    "empty": "No lines.",
+    "col": {
+      "item": "Item",
+      "units": "Units",
+      "value": "Value at cost",
+      "route": "Route"
+    },
+    "sale": {
+      "days": "Last sale <d>{{days}}</d> days ago",
+      "never": "Never sold here"
+    },
+    "others": "sold in <n>{{stores}}</n> other stores",
+    "nights": "on the list for <n>{{nights}}</n> nights",
+    "route": {
+      "transfer": "Transfer to store <s>{{store}}</s>: <q>{{qty}}</q> units",
+      "return": "Return to warehouse <s>{{store}}</s>: <q>{{qty}}</q> units",
+      "markdown": "Mark-down list: <q>{{qty}}</q> units",
+      "leave": "Left: <q>{{qty}}</q> units",
+      "unknown": "Another route: <q>{{qty}}</q> units"
+    },
+    "part": {
+      "transferproposed": "Proposed, waiting for approval.",
+      "transferonitsway": "Approved, on its way.",
+      "chainsells": "The chain sells it and no nearby store needs it.",
+      "markmarkdown": "Marked: mark it down.",
+      "marksupplier": "Marked: return it to the supplier.",
+      "markwriteoff": "Marked: write it off.",
+      "markkeep": "Marked: keep it.",
+      "unknown": "No reason is given."
+    },
+    "left": {
+      "undervalue": "Under the minimum line value of <v>{{min}}</v>: never routed.",
+      "nocost": "No unit cost: listed for finance, never routed.",
+      "noroute": "No route found yet.",
+      "transferonitsway": "Held for an approved transfer that has not left yet.",
+      "shelflife": "Too little shelf life left for the warehouse to take it back.",
+      "excludedgroup": "Its material group is never returned.",
+      "openreturn": "Already in an open return.",
+      "chaindoesnotsell": "Too few other stores sell it for a return.",
+      "returnbelowminimum": "The store's return would be under the minimum value.",
+      "returnwaiting": "The store already has a return, or had one in the last weeks.",
+      "notcarried": "The store's warehouse does not carry the item.",
+      "returnsoff": "Returns to the warehouse are switched off.",
+      "notinpilot": "The store is not among the stores that return yet.",
+      "returnrefused": "A return of it was refused: it is not proposed again for a while.",
+      "returnlapsed": "A return of it lapsed: it is not proposed again for a while.",
+      "sellsnowhere": "It sells in no store: it waits for the category manager's mark.",
+      "unknown": "The reason is not known to this screen."
+    },
+    "trip": "Trip <t>{{trip}}</t>"
+  },
+  "returns": {
+    "title": "Returns to the warehouse",
+    "subtitle": "The returns the night proposes, one per store: approve or refuse each, then follow it to the receipt.",
+    "off": "Returns to the warehouse are switched off on this server.",
+    "sendOff": "Approving and sending are switched off on this server: returns are proposed and shown only.",
+    "restricted": "You see the returns of your own stores only.",
+    "loading": "Loading the returns…",
+    "failedTitle": "The returns could not be read",
+    "failed": "Try again in a moment.",
+    "tabsAria": "Returns by state",
+    "tab": {
+      "proposed": "To approve",
+      "open": "On their way",
+      "closed": "Closed"
+    },
+    "region": "Region",
+    "allRegions": "All regions",
+    "store": "Store",
+    "allStores": "All stores",
+    "total": "<n>{{returns}}</n> returns · <v>{{value}}</v> at cost",
+    "empty": {
+      "proposed": "No return waits for approval.",
+      "open": "No return is on its way.",
+      "closed": "No closed return."
+    },
+    "card": {
+      "title": "Store <s>{{store}}</s> returns to warehouse <w>{{warehouse}}</w>",
+      "figures": "<n>{{rows}}</n> lines · <q>{{qty}}</q> units · <v>{{value}}</v> at cost",
+      "proposedOn": "proposed on <d>{{day}}</d>",
+      "open": "Show the lines",
+      "close": "Hide the lines",
+      "approve": "Approve the return",
+      "refuse": "Refuse",
+      "resend": "Send again",
+      "approvedBy": "Approved by <w>{{who}}</w> at <a>{{at}}</a>",
+      "refusedBy": "Refused by <w>{{who}}</w> at <a>{{at}}</a>",
+      "refusalReason": "Reason:",
+      "removedRows": "<n>{{lines}}</n> lines are no longer in it",
+      "sent": "Sent to DRS at <a>{{at}}</a> (draft <d>{{draft}}</d>)",
+      "sap": "SAP document <d>{{doc}}</d>",
+      "issued": "Issued by the store at <a>{{at}}</a>",
+      "received": "Received by the warehouse at <a>{{at}}</a>",
+      "lapsesOn": "It lapses on <d>{{day}}</d> if the store has not issued it.",
+      "closedAt": "Closed at <a>{{at}}</a>",
+      "pollError": "DRS could not be read:",
+      "reason": {
+        "storerefused": "The store said:",
+        "sendfailed": "Why it was not sent:",
+        "approved": "The last send failed:",
+        "unanswered": "Why:"
+      },
+      "linesLoading": "Loading the lines…",
+      "linesFailed": "The lines could not be read.",
+      "kept": "After the lines taken off: <n>{{rows}}</n> lines · <q>{{qty}}</q> units · <v>{{value}}</v> at cost. Nothing is saved until you approve.",
+      "empty": "Every line is taken off. Refuse the return instead."
+    },
+    "col": {
+      "item": "Item",
+      "units": "Units",
+      "value": "Value at cost",
+      "line": "Line"
+    },
+    "line": {
+      "remove": "Take off",
+      "restore": "Put back",
+      "off": "Taken off: it is not returned if you approve",
+      "others": "sold in <n>{{stores}}</n> other stores",
+      "expiry": "first expiry <d>{{day}}</d>",
+      "confirmed": "confirmed <q>{{qty}}</q>",
+      "issued": "issued <q>{{qty}}</q>",
+      "received": "received <q>{{qty}}</q>"
+    },
+    "refuse": {
+      "title": "Refuse the return of store {{store}}",
+      "reason": "Reason",
+      "pick": "Pick a reason",
+      "note": "Note",
+      "noteHint": "Required with the reason Other. At most {{max}} characters.",
+      "cancel": "Cancel",
+      "confirm": "Refuse the return",
+      "block": {
+        "reason": "Pick a reason.",
+        "note": "This reason needs a note.",
+        "noteTooLong": "The note is over {{max}} characters."
+      }
+    },
+    "decide": {
+      "approved": "The return of store {{store}} is approved and goes to the store.",
+      "refused": "The return of store {{store}} is refused.",
+      "resent": "The return of store {{store}} is queued to be sent again.",
+      "decided": "Someone decided this return first. It is shown as it stands.",
+      "approvedByYou": "You approved this return already.",
+      "refusedByYou": "You refused this return already.",
+      "notFound": "This return is no longer proposed: the night withdrew it.",
+      "line": "The night rebuilt this return and a line you took off is gone. It is read again: check it and decide again.",
+      "empty": "Every line is taken off. Refuse the return instead.",
+      "notApprovable": "No line of this return has a whole unit to return.",
+      "region": "This store is outside your region.",
+      "ownStore": "A store does not decide its own return.",
+      "off": "Approving and sending are switched off on this server.",
+      "failed": "The decision could not be saved."
+    }
+  }
+}

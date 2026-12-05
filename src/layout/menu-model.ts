@@ -32,6 +32,7 @@ import { canOpenDemandPlanning } from '@/features/demand-planning/runs/access'
 import { canViewTransfers } from '@/core/demand-planning-transfers'
 import { TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
 import { OTHER_ORDERS_MENU } from './menu-other-orders'
+import { DEAD_STOCK_MENU } from './menu-dead-stock'
 import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
@@ -660,6 +661,8 @@ export const MENU: ShellMenuItem[] = [
       },
       // Other orders (oms 1035, BackOffice spec 4716): manual orders, then pushes, opening orders and urgent requests.
       OTHER_ORDERS_MENU,
+      // Dead stock (oms 1051, BackOffice spec 4802): a store's list and the returns to the warehouse.
+      DEAD_STOCK_MENU,
     ],
   },
   {

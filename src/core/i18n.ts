@@ -224,6 +224,9 @@ import demandPlanningRunsAr from '@/locales/ar/demand-planning-runs.json'
 // Demand planning's other orders (BackOffice spec 4716, oms 1035-1038): its own namespace, beside spec 4715's.
 import demandPlanningOtherOrders from '@/locales/en/demand-planning-other-orders.json'
 import demandPlanningOtherOrdersAr from '@/locales/ar/demand-planning-other-orders.json'
+// Dead stock (BackOffice spec 4802, oms 1051-1052): its own namespace, so other specs' edits to the demand planning locale do not collide.
+import demandPlanningDeadStock from '@/locales/en/demand-planning-dead-stock.json'
+import demandPlanningDeadStockAr from '@/locales/ar/demand-planning-dead-stock.json'
 // Stock console (oms 940, BackOffice spec 4157). Namespace == feature name, English and Arabic together.
 import stockConsole from '@/locales/en/stock-console.json'
 import stockConsoleAr from '@/locales/ar/stock-console.json'
@@ -361,7 +364,7 @@ i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: 'common',
-  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', ...INSURANCE_RULES_NS, 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'demand-planning-runs', 'demand-planning-other-orders'],
+  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', ...INSURANCE_RULES_NS, 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'demand-planning-runs', 'demand-planning-other-orders', 'demand-planning-dead-stock'],
   resources: {
     en: {
       common,
@@ -456,6 +459,7 @@ i18n.use(initReactI18next).init({
       'stock-health': stockHealth,
       'demand-planning-runs': demandPlanningRuns,
       'demand-planning-other-orders': demandPlanningOtherOrders,
+      'demand-planning-dead-stock': demandPlanningDeadStock,
       'stock-console': stockConsole,
       'hierarchy-board': hierarchyBoard,
       'store-duty': storeDuty,
@@ -535,6 +539,7 @@ i18n.use(initReactI18next).init({
       'stock-health': stockHealthAr,
       'demand-planning-runs': demandPlanningRunsAr,
       'demand-planning-other-orders': demandPlanningOtherOrdersAr,
+      'demand-planning-dead-stock': demandPlanningDeadStockAr,
       'stock-console': stockConsoleAr,
       'hierarchy-board': hierarchyBoardAr,
       'store-duty': storeDutyAr,

@@ -12,6 +12,7 @@ import { resolveMenu } from './useVisibleMenu'
 
 const NS = 'demand-planning-runs'
 const OO = 'demand-planning-other-orders'
+const DS = 'demand-planning-dead-stock'
 const group = MENU.find((g) => g.labelKey === `${NS}:menu.demandPlanning`)!
 const shape = (items: ShellMenuItem[]): unknown[] =>
   items.map((i) => (i.items ? { [i.labelKey]: shape(i.items) } : i.labelKey))
@@ -29,6 +30,8 @@ describe('demand planning menu — grouped', () => {
       {
         [`${OO}:menu.group`]: [`${OO}:menu.manual`, `${OO}:push.menu`, `${OO}:opening.menu`, `${OO}:menu.urgent`, `${OO}:menu.urgentStore`],
       },
+      // Spec 4802 (oms 1051): Dead stock, on its own grant.
+      { [`${DS}:menu.group`]: [`${DS}:menu.list`, `${DS}:menu.returns`] },
     ])
   })
 
@@ -50,7 +53,7 @@ describe('demand planning menu — grouped', () => {
     expect(resolveMenu([group], permissionsOf({ screens: [] })).items).toEqual([])
     const shown = resolveMenu([group], permissionsOf({ screens: ['DemandPlanning:03'] })).items
     expect(leaves(shown).map((l) => l.labelKey)).toEqual(
-      leaves(group.items!).map((l) => l.labelKey).filter((k) => !k.startsWith(`${OO}:`)),
+      leaves(group.items!).map((l) => l.labelKey).filter((k) => !k.startsWith(`${OO}:`) && !k.startsWith(`${DS}:`)),
     )
   })
 

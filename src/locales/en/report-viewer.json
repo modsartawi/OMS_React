@@ -1,0 +1,27 @@
+{
+  "viewer": {
+    "back": "My reports & exports",
+    "loading": "Opening the result…",
+    "loadFailed": "The result could not be opened.",
+    "denied": "You no longer hold the permission for this report, so its result cannot be opened.",
+    "gone": "This run's result was kept its days and has been removed. Run the report again.",
+    "notReady": "This run has no result to open yet.",
+    "parameters": "Parameters",
+    "parametersTitle": "Parameters of this run",
+    "parametersClose": "Close the parameters",
+    "download": "Download Excel",
+    "rows": "{{count}} rows",
+    "cut": "This table stopped at the limit of {{rows}} rows; the run had more, and the total is the total of these rows only. Narrow the parameters and run again.",
+    "filteredTotal": "Filtered total",
+    "filteredTotalCut": "Filtered total (of these rows)",
+    "summary": "Summary",
+    "serverSide": "Sorting and filtering run on the server over every row; the grid holds only the rows in view.",
+    "pageFailed": "These rows could not be read."
+  },
+  "download": {
+    "removed": "File removed",
+    "removedHint": "The file was kept its days and has been removed.",
+    "failed": "The download failed",
+    "failedHint": "The file could not be downloaded. Try again."
+  }
+}

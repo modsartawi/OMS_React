@@ -41,6 +41,10 @@ const STOCK_MOVES: readonly (readonly [string, string])[] = [
   ['hybris-stock/stores', '/stock/hybris/stores'],
   ['hybris-stock/materials', '/stock/hybris/materials'],
   ['hybris-stock/pushes', '/stock/hybris/pushes'],
+  // BackOffice spec 4822 (ticket 4831): My exports became My reports & exports, one page in the Reporting group.
+  ['collection/exports', '/reporting/runs'],
+  ['oms/exports', '/reporting/runs'],
+  ['insurance/exports', '/reporting/runs'],
 ]
 const movedTo =
   (to: string) =>
@@ -1086,20 +1090,6 @@ export const router = createBrowserRouter([
       },
       // Ready for collection (ticket 317, BackOffice 1994) — read-only, behind its OWN
       // grant (`CollectionReady`), same prefix, same probe, same in-page backstop.
-      // My exports (BackOffice spec 4314, ticket 4318): one page under both areas that export a month, so the
-      // group the user came from stays lit. No grant: every row is the caller's own, and the doors are owner-scoped.
-      {
-        path: 'collection/exports',
-        lazy: async () => ({
-          Component: (await import('@/features/inquiry-export/MyExportsPage')).default,
-        }),
-      },
-      {
-        path: 'oms/exports',
-        lazy: async () => ({
-          Component: (await import('@/features/inquiry-export/MyExportsPage')).default,
-        }),
-      },
       {
         path: 'collection/ready',
         lazy: async () => ({
@@ -1219,6 +1209,20 @@ export const router = createBrowserRouter([
         path: 'reporting/console',
         lazy: async () => ({
           Component: (await import('@/features/reporting/reporting-console/ReportingConsolePage')).default,
+        }),
+      },
+      // My reports & exports and the result viewer (ticket 4831): owner-scoped pages; the viewer's detail door checks
+      // the report's run grant.
+      {
+        path: 'reporting/runs',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/my-reports/MyReportsPage')).default,
+        }),
+      },
+      {
+        path: 'reporting/runs/:jobId',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/my-reports/RunResultPage')).default,
         }),
       },
       {

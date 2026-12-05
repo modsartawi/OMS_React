@@ -12,8 +12,6 @@ import { canManageCareConnect, canViewCareConnect } from '@/features/insurance/c
 import { HandHelping } from 'lucide-react'
 import { canViewReferrals } from '@/features/insurance/referrals/access'
 // 4605 · My exports for the two consoles' Export month… files (BackOffice spec 4314's rail)
-import { FileDown } from 'lucide-react'
-import { MY_EXPORTS_OFFER } from '@/core/inquiry-export/api'
 // 1012 · Insurance invoices (BackOffice spec 4649; 4650's seed `InsuranceInvoiceLookup:03` view only)
 import { FileSearch } from 'lucide-react'
 import { canViewInsuranceInvoices } from '@/features/insurance/invoices/access'
@@ -90,18 +88,6 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: FileSearch,
       routerLink: '/insurance/invoices',
       requires: canViewInsuranceInvoices,
-    },
-
-    // 4605 · My exports (`inquiry-export:menu.myExports`, `/insurance/exports`): the caller's export jobs, the same page as
-    // the OMS and Collections groups' leaves. For a reader of either console, and only while the rail is on and the
-    // session may export something (`offered`).
-    {
-      labelKey: 'inquiry-export:menu.myExports',
-      icon: FileDown,
-      routerLink: '/insurance/exports',
-      activePrefix: '/insurance/exports',
-      requires: (p) => canViewReferrals(p) || canViewCareConnect(p),
-      offered: MY_EXPORTS_OFFER,
     },
   ],
 }

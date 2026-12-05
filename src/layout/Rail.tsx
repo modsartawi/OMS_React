@@ -11,6 +11,7 @@ import { takesEscape } from '@/core/commands/key-layer'
 import DmscoLockup from '@/core/ui/DmscoLockup'
 import { RAIL_EDGE, RAIL_POPOVER } from '@/core/ui/overlay'
 import UserMenu from './UserMenu'
+import { useMenuCount } from '@/core/menu-counts'
 
 // The navy rail (spec 380 F10, ticket 385; the owner's shell D, 363 §"The frame").
 // Collapsed (56px, the default) it is one icon per visible group, each opening a
@@ -90,6 +91,7 @@ function RailLeaf({ item, onNavigate }: RowProps) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const active = markedLeaf(MENU, pathname) === item
+  const count = useMenuCount(item.countKey)
   const Icon = item.icon
   // 4509: a place kept for a screen not built yet — muted, not a link, said so to a screen reader.
   if (item.greyed)
@@ -120,6 +122,15 @@ function RailLeaf({ item, onNavigate }: RowProps) {
     >
       {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
       <span className="truncate">{t(item.labelKey)}</span>
+      {count > 0 && (
+        // 4831: the finished-but-unopened runs on My reports & exports.
+        <span
+          className="ms-auto min-w-5 shrink-0 rounded-full bg-rail-active px-1.5 text-center text-[11px] font-semibold text-rail-gradient-from"
+          data-menu-count={count}
+        >
+          {count}
+        </span>
+      )}
     </Link>
   )
 }

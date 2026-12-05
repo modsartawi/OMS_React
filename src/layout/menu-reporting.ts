@@ -1,4 +1,5 @@
-import { LibraryBig } from 'lucide-react'
+import { History, LibraryBig } from 'lucide-react'
+import { MY_REPORTS_OFFER, canOpenMyReports } from '@/features/reporting/my-reports/access'
 import { canOpenReportingConsole, REPORTING_CONSOLE_OFFER } from '@/features/reporting/reporting-console/access'
 import type { ShellMenuItem } from './menu-model'
 
@@ -24,6 +25,19 @@ export const REPORTING_MENU: ShellMenuItem = {
       activePrefix: '/reporting/console',
       requires: canOpenReportingConsole,
       offered: REPORTING_CONSOLE_OFFER,
+    },
+    {
+      // 4831 · My reports & exports: the caller's report runs AND inquiry exports on one page (My exports left the OMS,
+      // Collections and Insurance groups for it; their old addresses redirect here). Owner-scoped, so no grant of its
+      // own: offered while the session may run a report or export a month. The count is the runs that finished and
+      // were not opened since.
+      labelKey: 'my-reports:menu.myRuns',
+      icon: History,
+      routerLink: '/reporting/runs',
+      activePrefix: '/reporting/runs',
+      requires: canOpenMyReports,
+      offered: MY_REPORTS_OFFER,
+      countKey: 'reporting.unopened',
     },
   ],
 }

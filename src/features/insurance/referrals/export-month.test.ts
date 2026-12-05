@@ -36,7 +36,7 @@ describe('Tawuniya referrals offers Export month… only with its own export per
   })
 
   it('its file is collected from My exports in the Insurance area', () => {
-    expect(MY_EXPORTS_PATH.TawuniyaReferrals).toBe('/insurance/exports')
+    expect(MY_EXPORTS_PATH.TawuniyaReferrals).toBe('/reporting/runs')
   })
 })
 

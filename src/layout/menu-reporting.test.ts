@@ -27,19 +27,42 @@ describe('the Reporting nav group', () => {
     expect(leaf.offered).toBeDefined()
   })
 
-  it('a grant held and the catalogue listing a report → the group with its console', () => {
-    expect(visible()).toEqual(['reporting-console:menu.reporting', 'reporting-console:menu.console'])
+  it('a grant held and the doors offering → the group with its console and My reports & exports', () => {
+    expect(visible()).toEqual(['reporting-console:menu.reporting', 'reporting-console:menu.console', 'my-reports:menu.myRuns'])
   })
 
   it('🚩 the catalogue lists no report this session may run → NO group', () => {
     expect(visible(holding('POSSAPCompareReport:03'), false)).toEqual([])
   })
 
-  it('🚩 no grant at all, a failed or a pending answer → no group, and the catalogue door is never asked', () => {
-    const leaf = reporting!.items![0]
+  it('🚩 no grant at all, a failed or a pending answer → no group, and no door is ever asked', () => {
     for (const p of [holding(), errored, pending]) {
       expect(visible(p)).toEqual([])
-      expect(offerAsked(leaf, p)).toBe(false)
+      for (const leaf of reporting!.items!) expect(offerAsked(leaf, p)).toBe(false)
     }
+  })
+})
+
+// Ticket 4831: My reports & exports — the caller's runs and exports on one page, in this group; the old My exports
+// leaves of OMS, Collections and Insurance are gone, and the leaf carries the unopened count.
+describe('My reports & exports', () => {
+  const leaf = () => reporting!.items!.find((i) => i.routerLink === '/reporting/runs')
+  const everywhere = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => [i, ...everywhere(i.items ?? [])])
+
+  it('sits in the Reporting group after the console, gated, offered by the capabilities doors, with the unopened count', () => {
+    expect(reporting!.items!.map((i) => i.routerLink)).toEqual(['/reporting/console', '/reporting/runs'])
+    expect(leaf()).toMatchObject({ labelKey: 'my-reports:menu.myRuns', countKey: 'reporting.unopened' })
+    expect(isGated(leaf()!)).toBe(true)
+    expect(leaf()!.offered).toBeDefined()
+  })
+
+  it('is the only exports page in the menu: My exports left OMS, Collections and Insurance', () => {
+    const links = everywhere(MENU).map((i) => i.routerLink)
+    for (const old of ['/oms/exports', '/collection/exports', '/insurance/exports']) expect(links).not.toContain(old)
+    expect(everywhere(MENU).map((i) => i.labelKey)).not.toContain('inquiry-export:menu.myExports')
+  })
+
+  it('an export-only user (no report to run) still sees it when the exports door offers', () => {
+    expect(visible(holding('DocumentList:03'), true)).toContain('my-reports:menu.myRuns')
   })
 })

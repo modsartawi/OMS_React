@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, Home, Star, Table2, Zap } from 'lucide-react'
+import { REPORT_JOBS_KEY } from '@/core/reporting/api'
 import { apiErrorMessage } from '@/core/api'
 import { notify } from '@/core/services/notify'
 import Button from '@/core/ui/Button'
@@ -456,6 +457,8 @@ export function ReportForm({ definition, lang }: { definition: ReportDefinition;
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: reportDefinitionKey(definition.key) })
     void qc.invalidateQueries({ queryKey: REPORT_CATALOGUE_KEY })
+    // 4831: the shell's run poll wakes for the new run.
+    void qc.invalidateQueries({ queryKey: REPORT_JOBS_KEY })
   }
   const star = useMutation({
     mutationFn: (on: boolean) => reportingConsoleApi.favourite(definition.key, on),

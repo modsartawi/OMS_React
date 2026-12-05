@@ -38,7 +38,7 @@ describe('the Delivery list offers Export month… only with its own export perm
   })
 
   it('the file is collected from My exports in the OMS area', () => {
-    expect(MY_EXPORTS_PATH.DeliveryList).toBe('/oms/exports')
+    expect(MY_EXPORTS_PATH.DeliveryList).toBe('/reporting/runs')
   })
 })
 

@@ -797,6 +797,11 @@ export interface CcForecastPoint {
 export interface CcSupplyForecast {
   warehouse: string
   available: boolean
+  /**
+   * `DpForecastAccuracyView.ReadFailed` (BackOffice spec 4791 review): true only when the read threw — then `available` is
+   * false and the rest is default. Absent from an older server (read as false: "not available yet").
+   */
+  readFailed?: boolean
   night: string | null
   keptSince: string | null
   daysKept: number

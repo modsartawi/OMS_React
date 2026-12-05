@@ -534,6 +534,13 @@ const FORECAST_FIGURE_HEADS = (t: CcT) => [
  * are shares of the units sold; the bias reads in words (ordered too much, too little). Ink only.
  */
 export function ForecastSection({ view, t }: { view: Exclude<ForecastSectionView, { state: 'absent' }>; t: CcT }) {
+  if (view.state === 'readFailed')
+    return (
+      <section className="flex flex-col gap-3" data-cc-supply-section="forecast">
+        <SectionHead title={t('supply.forecast.title')} />
+        <NotAvailable attr="forecast-read-failed" text={t('supply.forecast.readFailed')} />
+      </section>
+    )
   if (view.state === 'notYet')
     return (
       <section className="flex flex-col gap-3" data-cc-supply-section="forecast">

@@ -66,6 +66,16 @@ describe('the supply page: forecast accuracy', () => {
     expect(html).not.toMatch(/DemandPlanning:|Forecast:Accuracy/)
   })
 
+  it('a read that failed says it could not be read, never "not available yet", and draws no table', () => {
+    const empty = { available: false, night: null, daysKept: 0, keptSince: null, classes: [], categories: [], warehouses: [], history: [] }
+    const html = forecastOf(draw({ room: withForecast({ ...empty, readFailed: true }) }))
+    expect(html).toContain('data-cc-supply-na="forecast-read-failed"')
+    expect(html).toContain(en.supply.forecast.readFailed)
+    expect(html).not.toContain('not available yet')
+    expect(html).not.toContain('<table')
+    expect(forecastOf(draw({ room: withForecast({ ...empty, readFailed: true }), url: `${SUPPLY_PATH}?lang=ar` }))).toContain(ar.supply.forecast.readFailed)
+  })
+
   it('error and bias per speed class over every warehouse and for each warehouse; the bias reads in words', () => {
     const html = forecastOf(draw())
     expect(html).toMatch(/data-cc-forecast-row="fast".*Daily.*<bdi dir="ltr">fast<\/bdi>.*<bdi dir="ltr">900<\/bdi>.*<bdi dir="ltr">18.3%<\/bdi>.*data-cc-forecast-bias="over">Ordered too much, by ⁨5.3%⁩/)

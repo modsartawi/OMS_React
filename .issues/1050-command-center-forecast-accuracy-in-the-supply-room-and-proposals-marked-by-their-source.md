@@ -67,5 +67,8 @@ Noticed, not changed (pre-existing): the list's **Value** column writes a negati
 in its bias as well as its error, never "Nothing sold". The "+-12.5 %" noted above is fixed: the uplift's sign is written in
 code and the `+` left `changes.percent` in both locales. A promotion's `number · name` (and each past one's) on the change
 request's page is one value isolated once (`formatPair` in one `Ltr`). Tests first: `supply-forecast-section.test.ts` and a new
-static render of the change request page, `change-page.test.ts`. Drive `tools/supply-forecast-proposals-drive.mjs` 52/52;
-`npm test` 1224 files / 15078 tests, typecheck and lint clean.
+static render of the change request page, `change-page.test.ts`. A failed read of the accuracy view (BackOffice's additive
+`forecast.readFailed`, `DpForecastAccuracyView.ReadFailed`) now says "Forecast accuracy could not be read this time"
+(`supply.forecast.readFailed`), never "not available yet", and draws no table; an older server without the flag still reads
+"not available yet" (`supply-forecast.test.ts`, `supply-forecast-section.test.ts`, drive step 2b). Drive
+`tools/supply-forecast-proposals-drive.mjs` 56/56; `npm test` 1224 files / 15080 tests, typecheck and lint clean.

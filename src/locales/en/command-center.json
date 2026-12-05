@@ -467,6 +467,7 @@
       "note": "How far the forecast was from what sold over the 28 days to {{night}}, by speed class over every warehouse. The error counts every miss; the bias says which way the forecast leaned. Read by class and category, never per item.",
       "notYet": "Forecast accuracy is not available yet: a measure needs {{needed}} days of averages, and {{kept}} are kept so far.",
       "notYetSince": "Averages kept since {{date}}.",
+      "readFailed": "Forecast accuracy could not be read this time. Try again later.",
       "chain": "Every warehouse",
       "byWarehouse": "By warehouse",
       "byCategory": "By speed class and category",

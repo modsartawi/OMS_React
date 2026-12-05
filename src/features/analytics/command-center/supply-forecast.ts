@@ -47,6 +47,8 @@ export interface ForecastWeek {
 
 export type ForecastSection =
   | { state: 'absent' }
+  /** The server's read threw: "could not be read", never "not available yet". */
+  | { state: 'readFailed' }
   | { state: 'notYet'; daysKept: number; daysNeeded: number; keptSince: string }
   | {
       state: 'ready'
@@ -92,6 +94,7 @@ function distinct(values: string[]): string[] {
 export function forecastSection(room: { forecast?: CcSupplyForecast | null }): ForecastSection {
   const f = room.forecast
   if (!f) return { state: 'absent' }
+  if (f.readFailed) return { state: 'readFailed' }
   if (!f.available || !f.night) return { state: 'notYet', daysKept: f.daysKept ?? 0, daysNeeded: f.daysNeeded ?? 28, keptSince: dayOf(f.keptSince) }
 
   const night = dayOf(f.night)

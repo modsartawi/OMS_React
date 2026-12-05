@@ -67,6 +67,13 @@ describe('forecastSection', () => {
     expect(none).toEqual({ state: 'notYet', daysKept: 0, daysNeeded: 28, keptSince: '' })
   })
 
+  it('a read that failed is told apart from "not available yet" (BackOffice spec 4791 review: `readFailed`)', () => {
+    const failed = forecastSection({ forecast: forecast({ readFailed: true, available: false, night: null, daysKept: 0, keptSince: null }) })
+    expect(failed).toEqual({ state: 'readFailed' })
+    // An older server sends no flag: still "not available yet".
+    expect(forecastSection({ forecast: forecast({ available: false, night: null, daysKept: 3 }) }).state).toBe('notYet')
+  })
+
   it('lays the warehouses out one row each, a cell per speed class in the order the server sent the classes', () => {
     const view = forecastSection({ forecast: forecast() })
     if (view.state !== 'ready') throw new Error(view.state)

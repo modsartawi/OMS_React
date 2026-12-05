@@ -185,6 +185,17 @@ for (const dir of ['ltr', 'rtl']) {
     check(`${dir} 6 no page errors (not yet)`, errors.length === 0, errors.join(' | '))
     await context.close()
   }
+  // 2b. a read that failed (spec 4791 review, `readFailed`): "could not be read", never "not available yet", no table
+  {
+    const { context, page, errors } = await open(dir, { forecast: { ...FORECAST, readFailed: true, available: false, night: null, daysKept: 0, keptSince: null, classes: [], categories: [], warehouses: [], history: [] } })
+    await page.goto(`${SUPPLY}?lang=${lang}`)
+    await page.waitForSelector('[data-cc-supply-section="forecast"]')
+    const section = page.locator('[data-cc-supply-section="forecast"]')
+    const text = plain(await section.innerText())
+    check(`${dir} 2b a failed read says so, not "not available yet", no table`, (await section.locator('[data-cc-supply-na="forecast-read-failed"]').count()) === 1 && !text.includes(w.notYet) && (await section.locator('table').count()) === 0, text)
+    check(`${dir} 6 no page errors (read failed)`, errors.length === 0, errors.join(' | '))
+    await context.close()
+  }
   // 3. the route without forecast
   {
     const { context, page, errors } = await open(dir, { forecast: undefined })

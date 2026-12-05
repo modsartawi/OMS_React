@@ -1,5 +1,7 @@
 import { api } from '@/core/api'
 import type {
+  HybrisStockBulkStoresBody,
+  HybrisStockBulkStoresResult,
   HybrisStockPushMaterialsBody,
   HybrisStockPushNowResult,
   HybrisStockReasonBody,
@@ -50,7 +52,16 @@ export const storesApi = {
     return api.post<HybrisStockStoreRow>(`${storePath(storeCode)}/Disable`, body)
   },
 
-  /** POST HybrisStockWeb/Stores/{storeCode}/Enable `{ reason }` (4181) — pushed again. Refusals: HYS-00001, 00002, 00007. */
+  /**
+   * POST HybrisStockWeb/Stores/Enable or /Disable `{ storeCodes, reason }` (BackOffice 4801) — a batch of stores, each
+   * changed and audited on its own (an enable requests the store's full). Answers `{ changed, refused }`: a store's own
+   * refusal never fails the batch. Refusals of the whole call: HYS-00001, HybrisStockInputInvalid (no code, over 500).
+   */
+  bulk(enable: boolean, body: HybrisStockBulkStoresBody): Promise<HybrisStockBulkStoresResult> {
+    return api.post<HybrisStockBulkStoresResult>(`HybrisStockWeb/Stores/${enable ? 'Enable' : 'Disable'}`, body)
+  },
+
+  /** POST HybrisStockWeb/Stores/{storeCode}/Enable `{ reason }` (4181; 4801: requests a full first). Refusals: HYS-00001, 00002, 00007. */
   enable(storeCode: string, body: HybrisStockReasonBody): Promise<HybrisStockStoreRow> {
     return api.post<HybrisStockStoreRow>(`${storePath(storeCode)}/Enable`, body)
   },

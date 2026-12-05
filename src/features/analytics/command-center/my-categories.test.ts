@@ -18,7 +18,7 @@ import { resolveMenu } from '@/layout/useVisibleMenu'
 import { canOpenCommandCenter } from './access'
 import type { CcCategoryManagerList, CcCategoryManagerView } from '@/core/models/command-center-price-index'
 import MyCategoriesPage from './MyCategoriesPage'
-import { managerListFixture, managerViewFixture, NO_NIGHT, withoutClusterAlerts } from './__fixtures__/price-index'
+import { coverageNotKnownLine, managerListFixture, managerViewFixture, NO_NIGHT, withoutClusterAlerts } from './__fixtures__/price-index'
 import { MY_CATEGORIES_KEYS, myCategoriesQuery } from './my-categories-api'
 import { withManager } from './my-categories-view'
 
@@ -168,6 +168,21 @@ describe('my categories', () => {
     const blank = draw({ view: noNight })
     expect(blank).toContain('Not available yet: no night has read the price index.')
     expect(blank).not.toContain('data-cc-price-competitor')
+  })
+
+  it('coverage not known: the figures stay, the coverage cell says “Not known” with the server’s sentence', () => {
+    const view = managerViewFixture()
+    view.categories[0] = { ...view.categories[0], competitors: [coverageNotKnownLine('NAHDI'), coverageNotKnownLine('ORANGE', { message: null })] }
+    const rows = categoryOf(draw({ view }), 'A001')
+    expect(rows).not.toContain('data-cc-price-sentence')
+    expect(rows).toContain('101.8')
+    expect(rows).toMatch(/data-cc-price-coverage="not-known"[^>]*title="[^"]*Coverage not known: the night read the prices before the day&#x27;s sales were ready\.[^"]*"[^>]*>Not known</)
+    // No sentence from the server: the label alone.
+    expect(rows.match(/data-cc-price-coverage="not-known"/g)).toHaveLength(2)
+    expect(rows.match(/data-cc-price-coverage="not-known"[^>]*title=/g)).toHaveLength(1)
+
+    const ar = categoryOf(draw({ url: `${MY_CATEGORIES_PATH}?lang=ar`, view }), 'A001')
+    expect(ar).toMatch(/data-cc-price-coverage="not-known"[^>]*title="[^"]*التغطية غير معروفة[^"]*"[^>]*>غير معروفة</)
   })
 
   it('the page and its menu entry are behind the command center’s view grant', () => {

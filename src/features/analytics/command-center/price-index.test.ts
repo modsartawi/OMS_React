@@ -16,7 +16,7 @@ import CategoryProfilePage from './CategoryProfilePage'
 import type { CategoryProfileRequest } from './category-profile'
 import { categoryProfileQuery } from './category-profile-api'
 import { categoryFixture } from './__fixtures__/category'
-import { NO_NIGHT, notMatchedLine, priceIndexFixture, pricedCategoryFixture, shownLine, tooFewLine } from './__fixtures__/price-index'
+import { coverageNotKnownLine, NO_NIGHT, notMatchedLine, priceIndexFixture, pricedCategoryFixture, shownLine, tooFewLine } from './__fixtures__/price-index'
 
 const answer: PermissionsAnswer = {
   screens: ['Analytics:03'],
@@ -118,6 +118,25 @@ describe('the price index on the category profile', () => {
     const blank = sectionOf(drawProfile(pricedCategoryFixture(empty)), 'price-index')
     expect(blank).toContain('Not available yet: no night has read the price index.')
     expect(blank).not.toContain('<table')
+  })
+
+  it('coverage not known: the figures stay, the coverage cell says “Not known” with the server’s sentence', () => {
+    const profile = pricedCategoryFixture(priceIndexFixture({ competitors: [coverageNotKnownLine('NAHDI'), coverageNotKnownLine('ORANGE', { message: null })] }))
+    const section = sectionOf(drawProfile(profile), 'price-index')
+    const nahdi = rowOf(section, 'NAHDI')
+    // Drawn as a shown line: the indexes and the product count stay.
+    expect(nahdi).not.toContain('data-cc-price-sentence')
+    expect(nahdi).toContain('104.2')
+    expect(nahdi).toContain('412')
+    // The coverage cell is never empty: the short label, the server's sentence as its tooltip.
+    expect(nahdi).toMatch(/data-cc-price-coverage="not-known"[^>]*title="[^"]*Coverage not known: the night read the prices before the day&#x27;s sales were ready\.[^"]*"[^>]*>Not known</)
+    // No sentence from the server: the label alone.
+    const orange = rowOf(section, 'ORANGE')
+    expect(orange).toMatch(/data-cc-price-coverage="not-known"[^>]*>Not known</)
+    expect(orange).not.toMatch(/data-cc-price-coverage="not-known"[^>]*title=/)
+
+    const ar = rowOf(sectionOf(drawProfile(profile, 'ar'), 'price-index'), 'NAHDI')
+    expect(ar).toMatch(/data-cc-price-coverage="not-known"[^>]*title="[^"]*التغطية غير معروفة: قُرئت الأسعار قبل أن تكتمل مبيعات اليوم\.[^"]*"[^>]*>غير معروفة</)
   })
 
   it('the price command center’s link is absent without its grant', () => {

@@ -266,6 +266,7 @@
     "coverageLimit": "Under {{limit}} coverage no index is shown: too few products to read.",
     "openPriceRoom": "Open the price command center",
     "notKnown": "Not known",
+    "coverageNotKnown": "Not known",
     "column": {
       "competitor": "Competitor",
       "shelf": "Shelf index",

@@ -15,7 +15,7 @@ import type { CcT } from './lang'
 import { categoryManagersQuery, myCategoriesQuery } from './my-categories-api'
 import { clusterAlertsListHref, isSwitchedOff, managerChoices, managerOf, whoseWords, withManager } from './my-categories-view'
 import PageFrame from './PageFrame'
-import { IndexWithWords, WeekChange } from './PriceIndexSection'
+import { Coverage, IndexWithWords, WeekChange } from './PriceIndexSection'
 import { inLang, lineState, priceAlertsHref } from './price-index-view'
 import QueryState from './QueryState'
 
@@ -252,9 +252,7 @@ function Competitor({ line, lang, t }: { line: CcPriceIndexLine; lang: CcLang; t
             <IndexWithWords share={line.paid} t={t} />
           </td>
           <WeekChange line={line} t={t} />
-          <td className={FIGURE}>
-            <Ltr>{percent(line.coverage, t)}</Ltr>
-          </td>
+          <Coverage line={line} lang={lang} t={t} />
         </>
       ) : (
         <td colSpan={3} className={`${CELL} text-muted-foreground`} data-cc-price-sentence={state}>

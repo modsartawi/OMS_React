@@ -266,6 +266,7 @@
     "coverageLimit": "تحت تغطية {{limit}} لا يُعرض المؤشر: عدد الأصناف قليل جداً للقراءة.",
     "openPriceRoom": "افتح مركز قيادة الأسعار",
     "notKnown": "غير معروف",
+    "coverageNotKnown": "غير معروفة",
     "column": {
       "competitor": "المنافس",
       "shelf": "مؤشر سعر الرف",

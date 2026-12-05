@@ -93,9 +93,7 @@ function PriceTable({ lines, lang, t }: { lines: readonly CcPriceIndexLine[]; la
                   <td className={FIGURE}>
                     <Ltr>{count(line.items)}</Ltr>
                   </td>
-                  <td className={FIGURE}>
-                    <Ltr>{percent(line.coverage, t)}</Ltr>
-                  </td>
+                  <Coverage line={line} lang={lang} t={t} />
                 </>
               ) : (
                 <td colSpan={head.length - 1} className="px-2 py-1.5 text-start text-muted-foreground" data-cc-price-sentence={lineState(line)}>
@@ -122,6 +120,28 @@ export function IndexWithWords({ share, t }: { share: number | null; t: CcT }) {
         </span>
       )}
     </span>
+  )
+}
+
+/**
+ * The coverage of a shown line, or "not known" when the server could not read it (BO spec 4773: the night read the prices
+ * before the day's sales were ready) — never an empty cell. The server's sentence saying why is the label's tooltip.
+ */
+export function Coverage({ line, lang, t }: { line: Pick<CcPriceIndexLine, 'coverage' | 'message'>; lang: CcLang; t: CcT }) {
+  if (line.coverage !== null && line.coverage !== undefined) {
+    return (
+      <td className={FIGURE}>
+        <Ltr>{percent(line.coverage, t)}</Ltr>
+      </td>
+    )
+  }
+  const why = inLang(line.message, lang)
+  return (
+    <td className={FIGURE}>
+      <span className="text-muted-foreground" data-cc-price-coverage="not-known" title={why ? fsi(why) : undefined}>
+        {t('priceIndex.coverageNotKnown')}
+      </span>
+    </td>
   )
 }
 

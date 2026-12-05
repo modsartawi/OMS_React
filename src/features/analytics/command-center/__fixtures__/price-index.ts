@@ -61,6 +61,15 @@ export const tooFewLine = (competitor: string): CcPriceIndexLine => ({
   message: tooFewWords('4.2%'),
 })
 
+export const COVERAGE_NOT_KNOWN = {
+  en: "Coverage not known: the night read the prices before the day's sales were ready.",
+  ar: 'التغطية غير معروفة: قُرئت الأسعار قبل أن تكتمل مبيعات اليوم.',
+}
+
+/** Coverage not known (BO spec 4773): the figures shown, `coverage` null, and the server's sentence saying why. */
+export const coverageNotKnownLine = (competitor: string, o: Partial<CcPriceIndexLine> = {}): CcPriceIndexLine =>
+  shownLine(competitor, { coverage: null, message: COVERAGE_NOT_KNOWN, ...o })
+
 /** No matched product: every figure null. */
 export const notMatchedLine = (competitor: string): CcPriceIndexLine => ({
   ...tooFewLine(competitor),

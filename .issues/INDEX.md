@@ -1732,3 +1732,13 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Command center: the price index (BackOffice spec 4773, 2026-12-04)
 
 - [1046](1046-command-center-the-price-index-on-the-category-profile-and-a-category-manager-s-page.md) — Command center: the price index on the category profile, and a category manager's page · **open** · blocked by: BackOffice 4774, 4776
+
+## Special requests (BackOffice spec 4780, 2026-12-05)
+
+- [1047](1047-special-requests-a-store-raises-a-request-follows-it-and-hands-it-over.md) — Special requests: a store raises a request, follows it and hands it over · **open** · blocked by: BackOffice 4781, 4785, 4786
+- [1048](1048-special-requests-the-insurance-list-the-purchasing-list-and-all-requests.md) — Special requests: the insurance list, the purchasing list and all requests · **open** · blocked by: BackOffice 4782, 4784, 4787
+
+## Demand planning: forecast and cover days (BackOffice spec 4791, 2026-12-05)
+
+- [1049](1049-demand-planning-the-test-bench-the-speed-class-and-the-shadow-differences.md) — Demand planning: the test bench, the speed class and the shadow differences · **open** · blocked by: BackOffice 4792, 4793, 4794, 4796
+- [1050](1050-command-center-forecast-accuracy-in-the-supply-room-and-proposals-marked-by-their-source.md) — Command center: forecast accuracy in the supply room, and proposals marked by their source · **open** · blocked by: BackOffice 4795, 4797, 4798, 4799

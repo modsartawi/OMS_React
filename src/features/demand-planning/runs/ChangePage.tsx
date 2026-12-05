@@ -14,7 +14,7 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
-import { formatRange, fsi } from '@/core/util/bidi'
+import { formatPair, formatRange, fsi } from '@/core/util/bidi'
 import { canApproveMasters, canApproveMastersAbove, canOpenDemandPlanning } from './access'
 import { useChangeText } from './change-text'
 import { decisionRefusal, decisionRights, effectPollMs, effectView, refusalError, stampOf, type EffectView } from './changes'
@@ -485,7 +485,7 @@ function ProposalPromotion({ p }: { p: ProposalView }) {
     <>
       <Fact label={t('change.source.promotion')}>
         <span data-dp-change-promotion={promo.number}>
-          <Ltr>{promo.number}</Ltr> <bdi>{promo.name}</bdi>
+          <Ltr>{formatPair(promo.number, promo.name)}</Ltr>
         </span>
       </Fact>
       <Fact label={t('change.source.promotionDays')}>
@@ -501,7 +501,7 @@ function ProposalPromotion({ p }: { p: ProposalView }) {
           <ul className="flex flex-col gap-0.5">
             {promo.past.map((x) => (
               <li key={x.number} data-dp-change-past={x.number}>
-                <Ltr>{x.number}</Ltr> <bdi>{x.name}</bdi>{' '}
+                <Ltr>{formatPair(x.number, x.name)}</Ltr>{' '}
                 {t('change.source.promotionPastValue', {
                   change: fsi(t('changes.basis.percent', { value: signed(x.changePercent) })),
                   from: fsi(x.from),

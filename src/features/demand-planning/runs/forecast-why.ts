@@ -21,6 +21,11 @@ export interface AverageNote {
   /** Out-of-stock days left out of the in-stock average, and their units. */
   daysLeftOut: number
   unitsLeftOut: number
+  /**
+   * How the days left out are said: `leftOut` when the in-stock average ordered (it left them out), `wouldLeaveOut` when the
+   * desktop's ordered or the in-stock one fell back (it would have); null when none were left out.
+   */
+  leftOut: 'leftOut' | 'wouldLeaveOut' | null
   /** The days the average that ordered is over. */
   days: number
   /** The other average and what it orders; null when the in-stock one fell back (they are the same). */
@@ -39,6 +44,7 @@ export function averageNote(line: { average?: LineAverage | null }): AverageNote
     average: a.avgUsed,
     daysLeftOut: a.daysLeftOut,
     unitsLeftOut: a.unitsLeftOut,
+    leftOut: a.daysLeftOut > 0 ? (inStock ? 'leftOut' : 'wouldLeaveOut') : null,
     days: inStock ? a.inStockDays : a.desktopDays,
     other: fellBack
       ? null

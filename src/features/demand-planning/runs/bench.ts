@@ -80,7 +80,11 @@ export function compareByGroup(run: BenchRun, by: 'speedClass' | 'category', met
   const methods = methodsOf(run)
   const cells = (run.scores ?? []).filter((s) => s.speedClass !== 'all' && s.category !== 'all')
   const keys = [...new Set(cells.map((s) => s[by]))]
-  const order = (k: string) => (SPEED_CLASSES as readonly string[]).indexOf(k)
+  // A class the page does not know sorts after the known ones (indexOf's -1 would put it first).
+  const order = (k: string) => {
+    const at = (SPEED_CLASSES as readonly string[]).indexOf(k)
+    return at < 0 ? SPEED_CLASSES.length : at
+  }
   keys.sort(by === 'speedClass' ? (a, b) => order(a) - order(b) : (a, b) => a.localeCompare(b))
   return keys.map((key) => {
     const values: MethodValues = Object.fromEntries(
@@ -96,14 +100,26 @@ export function compareByGroup(run: BenchRun, by: 'speedClass' | 'category', met
   })
 }
 
+/** The server's category for an item with none (`UnmetDemandReads.Unclassified`); the page writes it in words. */
+export const BENCH_NO_CATEGORY = '(unclassified)'
+
+/** A category key that names no category: the server's sentinel, or an empty key. */
+export const isNoCategory = (key: string): boolean => !key || key === BENCH_NO_CATEGORY
+
 export interface Verdict {
   /** The method with the fewest empty-shelf days. */
   best: string
-  /** The method it is set against: the first listed other than it (today's, as a rule). */
+  /**
+   * The method it is set against: the first listed that leaves strictly more empty-shelf days (today's, as a rule) — never
+   * one that ties the best, which would read "0 fewer days".
+   */
   against: string
   fewerDays: number
-  /** The stock value held, best against the other, in percent (one place); negative = less stock. */
-  valueChange: number
+  /**
+   * The stock value held, best against the other, in percent (one place); negative = less stock. Null when the other held no
+   * stock value: there is no share of nothing, and it is not "the same".
+   */
+  valueChange: number | null
 }
 
 /** The goal in words: which method leaves the fewest empty-shelf days, and what it costs in stock value. */
@@ -112,16 +128,26 @@ export function verdict(run: BenchRun): Verdict | null {
   if (methods.length < 2) return null
   const days = (m: string) => totalOf(run, m)!.emptyShelfDays
   const best = methods.reduce((a, b) => (days(b) < days(a) ? b : a))
-  const against = methods.find((m) => m !== best)!
-  if (days(best) === days(against) && methods.every((m) => days(m) === days(best))) return null
+  const against = methods.find((m) => days(m) > days(best))
+  if (!against) return null
   const value = (m: string) => totalOf(run, m)!.stockValueAvg
   const base = value(against)
   return {
     best,
     against,
     fewerDays: round(days(against) - days(best), 3),
-    valueChange: base === 0 ? 0 : round(((value(best) - base) * 100) / base, 1),
+    valueChange: base === 0 ? null : round(((value(best) - base) * 100) / base, 1),
   }
+}
+
+/** The verdict's sentences: more, less or the same stock value held, or one that cannot be compared (the other held none). */
+export const VERDICT_SENTENCES = ['more', 'less', 'same', 'unknown'] as const
+export type VerdictSentence = (typeof VERDICT_SENTENCES)[number]
+
+/** Which sentence a verdict reads in: by the sign of its stock value change. */
+export function verdictSentence(v: Verdict): VerdictSentence {
+  if (v.valueChange === null) return 'unknown'
+  return v.valueChange > 0 ? 'more' : v.valueChange < 0 ? 'less' : 'same'
 }
 
 /** `DemandPlanningBenchRefusal.History`. */

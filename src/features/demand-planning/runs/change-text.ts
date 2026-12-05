@@ -28,7 +28,8 @@ export function useChangeText() {
       period: (r: Shape) => t('changes.period', { from: r.from || t('changes.always'), to: r.to || t('changes.noEnd') }),
       value: (r: Shape) => {
         if (r.kind === 'Block') return ''
-        if (r.kind === 'Uplift') return t('changes.percent', { value: num(r.value, 2) })
+        // The sign is written here, never in the template: a negative uplift (a promotion's, spec 4791) read "+-12.5 %".
+        if (r.kind === 'Uplift') return t('changes.percent', { value: `${r.value > 0 ? '+' : ''}${num(r.value, 2)}` })
         if (r.kind === 'List') return t(r.value > 0 ? 'changes.listAdd' : 'changes.listRemove')
         if (r.kind === 'Rounding' || r.kind === 'ZeroStockRounding') {
           const type = ROUND_TYPES[r.value]

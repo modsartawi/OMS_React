@@ -26,7 +26,9 @@ import {
   benchRefusal,
   compareByGroup,
   compareTotals,
+  isNoCategory,
   verdict,
+  verdictSentence,
   type Better,
   type GroupMetric,
   type MethodValues,
@@ -271,11 +273,11 @@ function BenchResult({ benchRunId }: { benchRunId: string }) {
       {r.state === 'done' && !r.stockFrom && <p className="text-xs text-muted-foreground">{t('bench.result.noStockHistory')}</p>}
       {said && (
         <p className="text-sm font-medium" data-dp-bench-verdict={said.best}>
-          {t(said.valueChange > 0 ? 'bench.verdict.more' : said.valueChange < 0 ? 'bench.verdict.less' : 'bench.verdict.same', {
+          {t(`bench.verdict.${verdictSentence(said)}`, {
             best: methodName(said.best),
             against: methodName(said.against),
             days: fsi(num(said.fewerDays, 2)),
-            change: fsi(num(Math.abs(said.valueChange), 1)),
+            change: fsi(num(Math.abs(said.valueChange ?? 0), 1)),
           })}
         </p>
       )}
@@ -314,7 +316,7 @@ function BenchResult({ benchRunId }: { benchRunId: string }) {
             methods={methods}
             rows={groups.map((g) => ({
               key: g.key,
-              label: by === 'speedClass' ? <SpeedClassName code={g.key} /> : <Ltr>{g.key}</Ltr>,
+              label: by === 'speedClass' ? <SpeedClassName code={g.key} /> : <bdi>{isNoCategory(g.key) ? t('bench.result.noCategory') : g.key}</bdi>,
               values: g.values,
               better: g.better,
             }))}

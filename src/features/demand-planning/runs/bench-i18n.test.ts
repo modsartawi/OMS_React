@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/demand-planning-runs.json'
 import ar from '@/locales/ar/demand-planning-runs.json'
 import { BENCH_METHODS, BENCH_STATES, SPEED_CLASSES } from '@/core/models/demand-planning-forecast'
-import { BENCH_METRICS } from './bench'
+import { BENCH_METRICS, VERDICT_SENTENCES } from './bench'
 import { SHADOW_MODES } from './shadow-differences'
 
 const has = (locale: unknown, key: string) =>
@@ -24,11 +24,12 @@ describe('oms 1049 — the keys exist in both locales', () => {
       ...['title', 'warehouse', 'choose', 'from', 'to', 'methods', 'warehousesFailed', 'refused', 'failed', 'go'].map((k) => `bench.start.${k}`),
       ...['warehouse', 'period', 'past', 'tooLong', 'methods'].map((b) => `bench.start.block.${b}`),
       'bench.refusal.history',
+      'bench.result.noCategory',
       'bench.refusal.noHistory',
       ...BENCH_METHODS.map((m) => `bench.method.${m}`),
       ...BENCH_STATES.map((s) => `bench.state.${s}`),
       ...BENCH_METRICS.map((m) => `bench.metric.${m}`),
-      ...['more', 'less', 'same'].map((v) => `bench.verdict.${v}`),
+      ...VERDICT_SENTENCES.map((v) => `bench.verdict.${v}`),
       ...['title', 'same', 'method'].map((b) => `bench.better.${b}`),
       ...['started', 'warehouse', 'period', 'methods', 'by', 'state'].map((c) => `bench.runs.col.${c}`),
       ...SPEED_CLASSES.map((c) => `speedClass.label.${c}`),
@@ -41,6 +42,7 @@ describe('oms 1049 — the keys exist in both locales', () => {
       ...['desktop', 'in-stock'].map((u) => `why.forecast.other.${u}`),
       ...['ordered', 'shadow', 'byRule', 'onePack'].map((s) => `why.forecast.shelf.${s}`),
       'why.forecast.leftOut',
+      'why.forecast.wouldLeaveOut',
     ]
     for (const key of keys) expect([key, has(locale, key)]).toEqual([key, true])
   })

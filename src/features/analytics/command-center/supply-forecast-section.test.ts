@@ -90,6 +90,12 @@ describe('the supply page: forecast accuracy', () => {
     expect(html).not.toMatch(/data-cc-supply-owed-item|data-cc-forecast-item/)
   })
 
+  it('a class the chain did not measure reads "Not measured" in its bias too, never "Nothing sold"', () => {
+    const f = forecastFixture()
+    const html = forecastOf(draw({ room: withForecast({ warehouses: [...f.warehouses, { ...f.warehouses[0], speedClass: 'slow' }] }) }))
+    expect(html).toMatch(/data-cc-forecast-row="slow".*?<bdi>Not measured<\/bdi>.*?data-cc-forecast-bias="unknown">Not measured</)
+  })
+
   it('no colour carries meaning: the section uses ink and muted text only', () => {
     const html = forecastOf(draw())
     const classes = [...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/))

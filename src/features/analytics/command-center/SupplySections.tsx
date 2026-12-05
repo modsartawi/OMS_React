@@ -498,12 +498,15 @@ function errorText(cell: ForecastCell, t: CcT): SupplyFigureText {
   return cell.error == null ? { kind: 'words', text: t('supply.forecast.nothingSold') } : { kind: 'number', text: percent(cell.error, t) }
 }
 
-/** The bias in words — which way the forecast leaned — with its size isolated inside the sentence. No colour carries it. */
+/**
+ * The bias in words — which way the forecast leaned — with its size isolated inside the sentence. No colour carries it. A
+ * class not measured there says so, as its error does, never "nothing sold".
+ */
 function BiasCell({ cell, t }: { cell: ForecastCell; t: CcT }) {
   const value = cell.bias == null ? '' : percent(Math.abs(cell.bias), t)
   return (
     <td className="py-1 text-end" data-cc-forecast-bias={cell.biasWord}>
-      {t(`supply.forecast.bias.${cell.biasWord}`, { value: fsi(value) })}
+      {cell.measured ? t(`supply.forecast.bias.${cell.biasWord}`, { value: fsi(value) }) : t('supply.forecast.notMeasured')}
     </td>
   )
 }

@@ -1036,6 +1036,7 @@
         "fell-back": "Too few in-stock days: the desktop's average {{average}} over {{days}} days ordered."
       },
       "leftOut": "{{days}} out-of-stock days left out ({{units}} units).",
+      "wouldLeaveOut": "The in-stock average would leave out {{days}} out-of-stock days ({{units}} units).",
       "other": {
         "desktop": "The desktop's average {{average}} would order {{qty}}.",
         "in-stock": "The in-stock average {{average}} would order {{qty}}."
@@ -1364,7 +1365,7 @@
     "period": "{{from}} to {{to}}",
     "always": "always",
     "noEnd": "no end",
-    "percent": "+{{value}} %",
+    "percent": "{{value}} %",
     "listAdd": "added to the list",
     "listRemove": "removed from the list",
     "net": "{{units}} units",
@@ -1614,6 +1615,7 @@
       "failed": "Try again in a moment.",
       "loading": "Reading the run…",
       "noScore": "—",
+      "noCategory": "No category",
       "title": "{{warehouse}}, {{period}}",
       "size": "{{stores}} stores, {{items}} store-items, {{days}} days",
       "runFailed": "The run failed",
@@ -1627,7 +1629,8 @@
     "verdict": {
       "more": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, holding {{change}}% more stock value.",
       "less": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, holding {{change}}% less stock value.",
-      "same": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, with the same stock value."
+      "same": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}, with the same stock value.",
+      "unknown": "{{best}} leaves {{days}} fewer empty-shelf days than {{against}}. The stock value cannot be compared: {{against}} held none."
     },
     "metric": {
       "emptyShelfDays": "Empty-shelf days",

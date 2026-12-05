@@ -139,8 +139,8 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
                     {s.key === 'averageSale' && averaged && (
                       <div className="text-xs text-muted-foreground" data-dp-why-average={averaged.used}>
                         {t(`why.forecast.used.${averaged.used}`, { average: fsi(num(averaged.average, 3)), days: fsi(String(averaged.days)) })}
-                        {averaged.daysLeftOut > 0 &&
-                          ` ${t('why.forecast.leftOut', { days: fsi(String(averaged.daysLeftOut)), units: fsi(num(averaged.unitsLeftOut, 3)) })}`}
+                        {averaged.leftOut &&
+                          ` ${t(`why.forecast.${averaged.leftOut}`, { days: fsi(String(averaged.daysLeftOut)), units: fsi(num(averaged.unitsLeftOut, 3)) })}`}
                         {averaged.other &&
                           ` ${t(`why.forecast.other.${averaged.other.used}`, { average: fsi(num(averaged.other.average, 3)), qty: fsi(num(averaged.other.qty, 3)) })}`}
                       </div>

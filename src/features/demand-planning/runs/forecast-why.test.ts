@@ -76,6 +76,7 @@ describe('averageNote — the average used and the days left out', () => {
       average: 1.5,
       daysLeftOut: 15,
       unitsLeftOut: 0,
+      leftOut: 'wouldLeaveOut',
       days: 60,
       other: { used: 'in-stock', average: 2, qty: 40 },
     })
@@ -94,6 +95,16 @@ describe('averageNote — the average used and the days left out', () => {
       days: 60,
       other: null,
     })
+  })
+})
+
+describe('averageNote — the days left out are said as what the in-stock average leaves out', () => {
+  it('only the in-stock average that ordered "left out" days; the desktop’s, or a fall-back, would have left them out', () => {
+    const leftOut = (used: string, daysLeftOut = 15) => averageNote({ average: average({ used, daysLeftOut }) })!.leftOut
+    expect(leftOut('in-stock')).toBe('leftOut')
+    expect(leftOut('desktop')).toBe('wouldLeaveOut')
+    expect(leftOut('fell-back')).toBe('wouldLeaveOut')
+    expect(leftOut('in-stock', 0)).toBeNull()
   })
 })
 

@@ -182,7 +182,7 @@ for (const dir of ['ltr', 'rtl']) {
     else {
       check(`${dir} 5 modes on: the speed class`, counts.speedClass === 1)
       const avg = plain(await page.locator('[data-dp-why-average]').innerText())
-      check(`${dir} 5 modes on: the average used and the days left out`, /desktop's average ordered: 1.5 over 60 days/.test(avg) && /15 out-of-stock days left out/.test(avg), avg)
+      check(`${dir} 5 modes on: the average used and the days left out`, /desktop's average ordered: 1.5 over 60 days/.test(avg) && /in-stock average would leave out 15 out-of-stock days/.test(avg), avg)
       const shelf = plain(await page.locator('[data-dp-why-shelf]').innerText())
       check(`${dir} 5 modes on: ordered to its shelf minimum`, /Ordered to its shelf minimum of 3/.test(shelf), shelf)
       await page.screenshot({ path: `${SHOTS}/why-${dir}.png`, fullPage: true })

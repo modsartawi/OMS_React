@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import type { BenchRun, BenchScore } from '@/core/models/demand-planning-forecast'
-import { benchBlock, benchPoll, benchRefusal, compareByGroup, compareTotals, verdict } from './bench'
+import { benchBlock, benchPoll, benchRefusal, compareByGroup, compareTotals, isNoCategory, verdict, verdictSentence } from './bench'
 
 const score = (over: Partial<BenchScore>): BenchScore => ({
   method: 'today',
@@ -90,6 +90,15 @@ describe('compareByGroup — by speed class and by category', () => {
     ])
   })
 
+  it('a speed class the page does not know sorts after the known ones, never first', () => {
+    const odd = [...scores, score({ method: 'today', speedClass: 'zz-unknown', category: 'A', emptyShelfDays: 1 })]
+    expect(compareByGroup(run({ scores: odd }), 'speedClass', 'emptyShelfDays').map((r) => r.key)).toEqual(['fast', 'slow', 'zz-unknown'])
+  })
+
+  it('the server’s no-category sentinel (and an empty key) is "no category", never shown as its code', () => {
+    expect(['(unclassified)', '', 'Skin care'].map(isNoCategory)).toEqual([true, true, false])
+  })
+
   it('by category: the classes summed, by name', () => {
     expect(compareByGroup(run(), 'category', 'stockValueAvg')).toEqual([
       { key: 'A', values: { today: 1000, 'in-stock-days': 1050.5 }, better: 'today' },
@@ -115,6 +124,23 @@ describe('verdict — the goal in words: fewer empty-shelf days for about the sa
     expect(verdict(run({ methods: ['today'] }))).toBeNull()
     const same = scores.map((s) => (s.speedClass === 'all' ? { ...s, emptyShelfDays: 40 } : s))
     expect(verdict(run({ scores: same }))).toBeNull()
+  })
+
+  it('set against a method strictly worse, never one that ties the best ("0 fewer days")', () => {
+    // today and in-stock-days tie on 28; the third leaves 35: the verdict sets the best against that one.
+    const third = score({ method: 'average', emptyShelfDays: 35, stockValueAvg: 1000 })
+    const tied = [...scores.map((s) => (s.speedClass === 'all' && s.method === 'today' ? { ...s, emptyShelfDays: 28 } : s)), third]
+    expect(verdict(run({ methods: ['today', 'in-stock-days', 'average'], scores: tied }))).toEqual({ best: 'today', against: 'average', fewerDays: 7, valueChange: 20 })
+  })
+
+  it('the stock value change is unknown when the method set against held none, never "the same stock value"', () => {
+    const none = scores.map((s) => (s.speedClass === 'all' && s.method === 'today' ? { ...s, stockValueAvg: 0 } : s))
+    expect(verdict(run({ scores: none }))).toEqual({ best: 'in-stock-days', against: 'today', fewerDays: 12, valueChange: null })
+  })
+
+  it('the sentence: more, less or the same stock value, or a stock value that cannot be compared', () => {
+    const v = { best: 'a', against: 'b', fewerDays: 3 }
+    expect([4.2, -1, 0, null].map((valueChange) => verdictSentence({ ...v, valueChange }))).toEqual(['more', 'less', 'same', 'unknown'])
   })
 })
 

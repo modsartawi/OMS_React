@@ -5,6 +5,10 @@ import { create } from 'zustand'
  * `localStorage` so a reload does not forget a run that finished a minute ago; a run leaves the set when it is opened
  * in the viewer or its file is downloaded. `count` is what the menu draws — the shell's poll sets it from the set and
  * the current list (only runs still listed as Done count).
+ *
+ * `opened` (this session only) remembers every run opened, even before the shell saw it finish — a Display drawn in place
+ * on the report page (ticket 4832) is opened the moment it is Done, often before the shell's next read; such a run is
+ * never announced and never joins the set afterwards.
  */
 const STORAGE_KEY = 'oms.reporting.unopened'
 
@@ -28,6 +32,7 @@ function save(ids: string[]): void {
 
 interface UnopenedState {
   ids: string[]
+  opened: string[]
   count: number
   add: (ids: readonly string[]) => void
   markOpened: (id: string) => void
@@ -36,19 +41,23 @@ interface UnopenedState {
 
 export const useUnopenedRuns = create<UnopenedState>((set) => ({
   ids: load(),
+  opened: [],
   count: 0,
   add: (ids) =>
     set((prev) => {
-      const next = [...new Set([...prev.ids, ...ids])].slice(-200)
+      const fresh = ids.filter((id) => !prev.opened.includes(id))
+      if (fresh.length === 0) return prev
+      const next = [...new Set([...prev.ids, ...fresh])].slice(-200)
       save(next)
       return { ids: next }
     }),
   markOpened: (id) =>
     set((prev) => {
-      if (!prev.ids.includes(id)) return prev
+      const opened = prev.opened.includes(id) ? prev.opened : [...prev.opened, id].slice(-200)
+      if (!prev.ids.includes(id)) return opened === prev.opened ? prev : { opened }
       const next = prev.ids.filter((x) => x !== id)
       save(next)
-      return { ids: next, count: Math.max(0, prev.count - 1) }
+      return { ids: next, opened, count: Math.max(0, prev.count - 1) }
     }),
   setCount: (count) => set((prev) => (prev.count === count ? prev : { count })),
 }))

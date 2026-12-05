@@ -8,16 +8,19 @@ import { finishedSince } from './runs'
  * The shell's poll saw runs finish between two reads (ticket 4831): one toast each — a finished run "is ready" with
  * **Open** (a report opens in the viewer, an export on My reports & exports, where its file is), a failed one "failed"
  * with Open to the list. Answers the finished runs' ids, which join the menu's unopened count. `t` is the `my-reports`
- * namespace's; `open` navigates.
+ * namespace's; `open` navigates. `shown` are runs the caller already opened (a Display drawn in place on the report
+ * page, ticket 4832): they finish silently and never join the count.
  */
 export function announceFinished(
   before: readonly ReportJob[] | undefined,
   after: readonly ReportJob[],
   t: TFunction,
   open: (path: string) => void,
+  shown: readonly string[] = [],
 ): string[] {
   const unopened: string[] = []
   for (const job of finishedSince(before, after)) {
+    if (shown.includes(job.jobId)) continue
     const title = fsi(job.kind === 'Report' ? job.title : t(`inquiry-export:screens.${job.reportKey}`, { defaultValue: job.reportKey }))
     const number = fsi(job.jobNumber)
     if (job.status === 'Done') {

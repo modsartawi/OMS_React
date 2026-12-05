@@ -36,7 +36,13 @@ export function useReportRunPoll(): void {
   const seen = useRef<ReportJob[] | undefined>(undefined)
   useEffect(() => {
     if (!runs.data) return
-    const finished = announceFinished(seen.current, runs.data, t, (path) => void navigate(path))
+    const finished = announceFinished(
+      seen.current,
+      runs.data,
+      t,
+      (path) => void navigate(path),
+      useUnopenedRuns.getState().opened,
+    )
     if (finished.length > 0) add(finished)
     seen.current = runs.data
   }, [runs.data, t, navigate, add])

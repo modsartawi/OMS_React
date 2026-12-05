@@ -82,9 +82,6 @@ export function returnStatus(ret: DeadReturn): ReturnStatus {
   return { state: ret.state, tone, reason: (REASONS[ret.state]?.(ret) ?? '').trim() }
 }
 
-/** A state's key for its words (`state.<key>`): the state itself, or `unknown` — a raw code is never printed. */
-export const returnStateKey = (state: string): string => (TONES[state] ? state : 'unknown')
-
 const SEVERITY: Record<ReturnTone, Severity> = { ok: 'ok', warn: 'go', bad: 'bad', off: 'mute', info: 'warn' }
 
 /** The badge a tone is drawn with (the words beside it carry the meaning; colour never does alone). */

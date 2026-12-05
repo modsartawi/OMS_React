@@ -3,6 +3,8 @@
  * (camelCase of `DemandPlanningRuns` / `RunView` / `RunStoreView` / `RunWarehouseView`, ticket 4703).
  */
 
+import type { TypedLine } from './demand-planning-other-orders'
+
 /** The two orders MRP Process calculates. */
 export const ORDER_KINDS = ['regular', 'direct'] as const
 export type OrderKind = (typeof ORDER_KINDS)[number]
@@ -39,6 +41,8 @@ export interface Run {
   done: number
   failed: number
   lines: number
+  /** oms 1034 (BackOffice 4732): the warehouse's masters mode when the run started (`Off` | `Shadow` | `On`); absent before 4732. */
+  mastersMode?: string
   /** Only on `GET DemandPlanning/Runs/{runId}`; empty on the day's list. */
   stores: RunStore[]
 }
@@ -104,8 +108,23 @@ export interface RunOrderLine {
   openOrderQty?: number
   /** oms 1024: today's quantity, nothing on the way counted. */
   desktopQuantity?: number
-  /** oms 1024: the quantity with `openOrderQty` subtracted, rounded to packs after. */
+  /** oms 1024: the quantity with `openOrderQty` (and, BackOffice 4751, `transferQty`) subtracted, rounded to packs after. */
   reducedQuantity?: number
+  /** oms 1040 (BackOffice 4751): what approved store transfers have on their way to the store (0 when Off or none). */
+  transferQty?: number
+  /** oms 1040: the giving store code(s), comma-separated; '' when none. */
+  transferFrom?: string
+  /** oms 1040: the trip id(s) bringing it, comma-separated; '' when none. */
+  transferTrips?: string
+  /** Review fix (BackOffice 4751): each trip on its way with its giving store and quantity, oldest first. Absent from an older server. */
+  transfers?: RunOrderTransfer[]
+}
+
+/** One approved trip on its way to an order line's store (BackOffice `RunOrderTransferView`). `qty` is 0 on a run before the fix. */
+export interface RunOrderTransfer {
+  from: string
+  tripId: string
+  qty: number
 }
 
 /** `GET DemandPlanning/Runs/{runId}/Order/{store}?page=&pageSize=`. */
@@ -136,8 +155,8 @@ export interface StoreListBody {
 export const RELEASE_MODES = ['Off', 'Shadow', 'On'] as const
 export type ReleaseMode = (typeof RELEASE_MODES)[number]
 
-/** What happened to an order line (`DpOutcomes`). */
-export const OUTCOMES = ['Pending', 'Sent', 'SentDifferentQuantity', 'SentReduced', 'NotSent'] as const
+/** What happened to an order line (`DpOutcomes`). `Skipped` (spec 4716 / 4741): a push line a guard skipped — not unmet. */
+export const OUTCOMES = ['Pending', 'Sent', 'SentDifferentQuantity', 'SentReduced', 'NotSent', 'Skipped'] as const
 
 /** Why a line was not sent, or not sent in full (`DpReasons`, in the server's order). */
 export const REASONS = [
@@ -149,6 +168,15 @@ export const REASONS = [
   'ZeroedByPercentage',
   'CountLock',
   'Unexplained',
+  // Spec 4716 / 4739: short stock a higher order type took first (the nearest higher tier that took any).
+  'TakenByUrgent',
+  'TakenByOpening',
+  'TakenByRegular',
+  'TakenByPush',
+  // Spec 4716 / 4741: a push guard skipped or reduced the line (`DpPushGuardReasons`).
+  'PushBlocked',
+  'PushCoverAboveCeiling',
+  'PushShelfMaximum',
 ] as const
 
 /** How a warehouse's release removes lines (`DpReleaseMethods`) and shares short stock (`DpSharingRules`). */
@@ -163,6 +191,8 @@ export interface Release {
   mode: ReleaseMode | string
   method: string
   sharing: string
+  /** The order types' priority the release used when short (BackOffice 4739, normalized comma list); '' at parity, absent before. */
+  priority?: string
   released: boolean
   releaseId: string
   waveCode: string
@@ -177,7 +207,7 @@ export interface Release {
 }
 
 /** One line of a release: what was asked, what is sent, and why not all of it. */
-export interface ReleaseLine {
+export interface ReleaseLine extends TypedLine {
   store: string
   item: string
   material: string
@@ -257,6 +287,49 @@ export interface Comparison {
   lines: ComparisonLine[]
 }
 
+// ---- a run on the new masters beside the old (oms 1034, BackOffice 4732 / 4733) ------------------------------------------
+
+/** `DpMasterModes`: read when a run starts and kept on it. Anything else is `Off`. */
+export const MASTERS_MODES = ['Off', 'Shadow', 'On'] as const
+
+/** `DpMasterDifferenceKinds`: the two `ruleKind`s that are not a rule's kind. */
+export const DIFFERENCE_FAILED = 'failed'
+export const DIFFERENCE_EXCLUDED_LIST = 'excluded-list'
+
+/** One line whose quantity differs between the desktop's masters and the new ones (`DpMasterDifferenceRow`). */
+export interface MasterDifference {
+  store: string
+  /** `''` on a `failed` row: the store's rules could not be read, the reason in `note`. */
+  item: string
+  description: string
+  desktopQty: number
+  mastersQty: number
+  /** The rule that made the difference; `''` when the matrix decided, or none explains it. */
+  ruleId: string
+  /** The rule's change request (BackOffice review fix 6); `''` for an imported rule, or no rule. */
+  requestId: string
+  /** A rule kind (`CoverDays`…, `Block`, `Uplift`, `List`), `failed` or `excluded-list`. */
+  ruleKind: string
+  note: string
+  /** 4733: the excluded list would remove this line (recorded by a Shadow run's release in warehouse mode). */
+  onExcludedList: boolean
+  /** 4733: the warehouse's stock of the item at the release. */
+  stockAtWarehouse: number
+}
+
+/** `GET DemandPlanning/Runs/{runId}/MasterDifferences?store=&page=&pageSize=` (`DpMasterDifferenceView`). */
+export interface MasterDifferenceView {
+  runId: string
+  day: string
+  warehouse: string
+  mode: string
+  total: number
+  failedStores: number
+  page: number
+  pageSize: number
+  rows: MasterDifference[]
+}
+
 // ---- unmet demand (BackOffice 4710) -------------------------------------------------------------------------------------
 
 export interface UnmetDay {
@@ -296,7 +369,8 @@ export interface UnmetSummary {
 }
 
 /** `GET DemandPlanning/Unmet/OtherWarehouse`: an unmet line another warehouse held the stock for. */
-export interface UnmetLine {
+/** An unmet line; its order type (`TypedLine`) once the server sends it (BackOffice follow-up of oms 1035's review). */
+export interface UnmetLine extends TypedLine {
   day: string
   store: string
   item: string

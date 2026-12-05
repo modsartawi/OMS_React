@@ -110,6 +110,31 @@ export const SCREEN_KEYS = [
   'DemandPlanning:03',
   'DemandPlanning:06',
   'DemandPlanning:02',
+  // Store transfers (BackOffice spec 4717, 4747 D10): view, approve a trip
+  'DemandPlanningTransfers:01',
+  'DemandPlanningTransfers:02',
+  // Demand planning masters (BackOffice spec 4715 / 4730): propose a change request; approve or refuse one (02, the lead's),
+  // and above the store threshold (06, the category manager's, on top of 02).
+  'DemandPlanningMasters:01',
+  'DemandPlanningMasters:02',
+  'DemandPlanningMasters:06',
+  // Demand planning's other orders (BackOffice spec 4716 / 4738): view, enter, approve
+  'DemandPlanningOtherOrders:03',
+  'DemandPlanningOtherOrders:01',
+  'DemandPlanningOtherOrders:02',
+  // Demand planning's urgent requests (BackOffice spec 4716 / 4743): raise (store user), view, answer, admin (store users)
+  'DemandPlanningUrgent:01',
+  'DemandPlanningUrgent:03',
+  'DemandPlanningUrgent:02',
+  'DemandPlanningUrgent:06',
+  // Demand planning's opening orders (BackOffice spec 4716 / 4742): view, enter, approve
+  'DemandPlanningOpening:03',
+  'DemandPlanningOpening:01',
+  'DemandPlanningOpening:02',
+  // Demand planning's pushes (BackOffice spec 4716 / 4740): view, plan, approve
+  'DemandPlanningPushes:03',
+  'DemandPlanningPushes:01',
+  'DemandPlanningPushes:02',
   // Stock console (BackOffice spec 4157 / 4158): `BackOfficeScreen[StockConsole, 03]`, role STOCK_CONSOLE_VIEWER.
   'StockConsole:03',
   'BupaLineOutcomes:03',

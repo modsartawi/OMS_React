@@ -8,6 +8,7 @@
 import { api, type FileResponse } from '@/core/api'
 import type {
   Comparison,
+  MasterDifferenceView,
   Release,
   ReleaseLinePage,
   ReleasePreview,
@@ -22,6 +23,7 @@ import type {
   UnmetLine,
   UnmetSummary,
 } from '@/core/models/demand-planning'
+import { READ_CAP, readAll } from './paging'
 
 export const RUNS_KEY = ['demand-planning', 'runs'] as const
 export const LISTS_KEY = ['demand-planning', 'store-lists'] as const
@@ -120,6 +122,15 @@ export const runsApi = {
     return { ...answer, lines: answer?.lines ?? [] }
   },
 
+  /**
+   * Every line of a released run (oms 1035 review), read page by page up to `READ_CAP`: the order types and the extra-only
+   * lines need all of them, not the first page. `total` is the server's, so a page can say "first N of M" at the cap.
+   */
+  async allReleaseLines(runId: string, query: { removed?: boolean; reason?: string; store?: string }): Promise<ReleaseLinePage> {
+    const read = await readAll((page, pageSize) => runsApi.releaseLines(runId, { ...query, page, pageSize }), ORDER_PAGE, READ_CAP)
+    return { total: read.total, page: 1, pageSize: read.lines.length, lines: read.lines }
+  },
+
   /** `POST DemandPlanning/Runs/{runId}/Release/Preview` → the release as it would be now; nothing is kept. */
   async preview(runId: string, waveCode: string): Promise<ReleasePreview> {
     const answer = await api.post<ReleasePreview>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/Release/Preview`, { waveCode })
@@ -150,6 +161,23 @@ export const runsApi = {
       day,
     })
     return { ...answer, lines: answer?.lines ?? [] }
+  },
+
+  /**
+   * `GET DemandPlanning/Runs/{runId}/MasterDifferences` → the run's masters mode and every difference, all pages read (the
+   * filter and the export work on the whole list). A 404 is `DemandPlanning:Masters` off on the server.
+   */
+  async masterDifferences(runId: string): Promise<MasterDifferenceView> {
+    const rows: MasterDifferenceView['rows'] = []
+    for (let page = 1; ; page++) {
+      const answer = await api.get<MasterDifferenceView>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/MasterDifferences`, {
+        page,
+        pageSize: ORDER_PAGE,
+      })
+      const got = answer?.rows ?? []
+      rows.push(...got)
+      if (got.length < ORDER_PAGE || rows.length >= (answer?.total ?? 0)) return { ...answer, rows }
+    }
   },
 
   /** `GET DemandPlanning/Unmet` → unmet demand by warehouse and day, and the top items with their stores. */

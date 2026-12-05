@@ -20,9 +20,13 @@ export function openOrderColumns(mode: string | undefined): ('openOrderQty' | 'r
   return []
 }
 
-/** The open quantity changes the line: something counted, and the reduced quantity is not today's (after the packs). */
-export const changedByOpenOrders = (line: Pick<RunOrderLine, 'openOrderQty' | 'desktopQuantity' | 'reducedQuantity'>): boolean =>
-  (line.openOrderQty ?? 0) > 0 && (line.reducedQuantity ?? 0) !== (line.desktopQuantity ?? 0)
+/**
+ * What is on the way changes the line: an open order or (oms 1040, BackOffice 4751) an approved store transfer counted, and
+ * the reduced quantity is not today's (after the packs).
+ */
+export const changedByOpenOrders = (
+  line: Pick<RunOrderLine, 'openOrderQty' | 'transferQty' | 'desktopQuantity' | 'reducedQuantity'>,
+): boolean => ((line.openOrderQty ?? 0) > 0 || (line.transferQty ?? 0) > 0) && (line.reducedQuantity ?? 0) !== (line.desktopQuantity ?? 0)
 
 /** The lines shown: only the changed ones when the filter is on, else the same list. */
 export const linesShown = <T extends RunOrderLine>(lines: T[], changedOnly: boolean): T[] =>

@@ -585,3 +585,73 @@ export interface CcCategoryAvailability {
 }
 
 // ── Cluster alerts (oms 1042-1043, BackOffice spec 4756): every wire shape lives in `./cluster-alert`. ───────────────
+
+// ── Store transfers (oms 1040, BackOffice spec 4717 ticket 4754) ─────────────────────────────────────────────────
+// Both routes are absent (404) unless `CommandCenter:Home` and `DemandPlanning:Transfers` are `X`. A proposal is a trip
+// that may be approved (the trips route's own `canApprove`); a trip below its region's minimum is counted apart, held back.
+
+/** Proposals and the trips held back (`CommandCenterTransferTotals`). Value at the giving pharmacy's cost. */
+export interface CcTransferTotals {
+  trips: number
+  lines: number
+  qty: number
+  value: number
+  heldBack: number
+  heldBackValue: number
+}
+
+/** One proposal line of a trip (`CommandCenterTransferItem`). */
+export interface CcTransferItem {
+  item: string
+  itemName: string
+  qty: number
+  unitCost: number
+  value: number
+  isCostMissing: boolean
+}
+
+/** One proposed trip of a pharmacy (`CommandCenterStoreTransferTrip`); `store` is the OTHER pharmacy. */
+export interface CcStoreTransferTrip {
+  tripId: string
+  rank: number
+  case: string
+  store: string
+  city: string
+  region: string
+  /** `city` | `region`. */
+  pairedBy: string
+  lines: number
+  qty: number
+  value: number
+  hasCostMissing: boolean
+  items: CcTransferItem[]
+}
+
+export interface CcStoreTransferSide extends CcTransferTotals {
+  proposals: CcStoreTransferTrip[]
+}
+
+/** `GET CommandCenter/StoreProfile/{store}/Transfers?day=` (`CommandCenterStoreTransfers`). */
+export interface CcStoreTransfers {
+  day: string
+  store: string
+  nightStatus: string
+  nightError: string
+  gives: CcStoreTransferSide
+  receives: CcStoreTransferSide
+}
+
+/** One region of the room's card (`CommandCenterTransferRegion`): the receiver's region. */
+export interface CcTransferRegion extends CcTransferTotals {
+  region: string
+}
+
+/** `GET CommandCenter/Supply/Transfers?day=` (`CommandCenterTransferRoom`): the day's proposals in total and by region. */
+export interface CcTransferRoom extends CcTransferTotals {
+  day: string
+  /** A reader restricted to their stores: only the trips their pharmacies give or receive are counted. */
+  restricted: boolean
+  nightStatus: string
+  nightError: string
+  regions: CcTransferRegion[]
+}

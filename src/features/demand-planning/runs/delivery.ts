@@ -70,3 +70,14 @@ export function expectedOf(line: Pick<OutcomeLine, 'expectedStatus' | 'expectedO
   if (status === 'NotCovered') return { kind: 'notCovered', date: '', po: '' }
   return { kind: '', date: '', po: '' }
 }
+
+/**
+ * The lines heading's count (oms 1035 review): with an order type kept, the lines shown (the filter narrows on the page);
+ * with none, the server's total. `more` when the read stopped short of the total (the cap), for "first N of M".
+ */
+export function lineCount(page: { total: number; read: number }, shown: number, kept: string): { n: number; more: { shown: number; total: number } | null } {
+  return {
+    n: kept === '' ? page.total : shown,
+    more: page.total > page.read ? { shown: page.read, total: page.total } : null,
+  }
+}

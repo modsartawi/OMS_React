@@ -1,7 +1,7 @@
 // oms 1021 (BackOffice 4720, 4723): the Unmet demand page's delivery rules. Pure: no React, no `t`.
 import { describe, expect, it } from 'vitest'
 import type { OutcomeLine, OutcomeWarehouseTotals } from '@/core/models/demand-planning-delivery'
-import { deliveryRow, expectedOf } from './delivery'
+import { deliveryRow, expectedOf, lineCount } from './delivery'
 
 const totals = (over: Partial<OutcomeWarehouseTotals> = {}): OutcomeWarehouseTotals => ({
   warehouse: 'DR01',
@@ -149,5 +149,20 @@ describe('expectedOf — the expected date beside a line', () => {
         }),
       ).kind,
     ).toBe('')
+  })
+})
+
+describe('lineCount — the lines heading follows the order-type filter', () => {
+  it('🚩 a type kept: the heading counts the lines shown, not every line of the day', () => {
+    expect(lineCount({ total: 120, read: 120 }, 7, 'Push')).toEqual({ n: 7, more: null })
+  })
+
+  it('no type kept: the server’s total', () => {
+    expect(lineCount({ total: 120, read: 120 }, 120, '')).toEqual({ n: 120, more: null })
+  })
+
+  it('a read stopped short of the total says so, the filter then counting within what was read', () => {
+    expect(lineCount({ total: 30000, read: 20000 }, 20000, '')).toEqual({ n: 30000, more: { shown: 20000, total: 30000 } })
+    expect(lineCount({ total: 30000, read: 20000 }, 12, 'Urgent')).toEqual({ n: 12, more: { shown: 20000, total: 30000 } })
   })
 })

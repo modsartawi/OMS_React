@@ -41,6 +41,8 @@ export interface Run {
   done: number
   failed: number
   lines: number
+  /** oms 1034 (BackOffice 4732): the warehouse's masters mode when the run started (`Off` | `Shadow` | `On`); absent before 4732. */
+  mastersMode?: string
   /** Only on `GET DemandPlanning/Runs/{runId}`; empty on the day's list. */
   stores: RunStore[]
 }
@@ -268,6 +270,49 @@ export interface Comparison {
   quantityDifferences: number
   unexplained: number
   lines: ComparisonLine[]
+}
+
+// ---- a run on the new masters beside the old (oms 1034, BackOffice 4732 / 4733) ------------------------------------------
+
+/** `DpMasterModes`: read when a run starts and kept on it. Anything else is `Off`. */
+export const MASTERS_MODES = ['Off', 'Shadow', 'On'] as const
+
+/** `DpMasterDifferenceKinds`: the two `ruleKind`s that are not a rule's kind. */
+export const DIFFERENCE_FAILED = 'failed'
+export const DIFFERENCE_EXCLUDED_LIST = 'excluded-list'
+
+/** One line whose quantity differs between the desktop's masters and the new ones (`DpMasterDifferenceRow`). */
+export interface MasterDifference {
+  store: string
+  /** `''` on a `failed` row: the store's rules could not be read, the reason in `note`. */
+  item: string
+  description: string
+  desktopQty: number
+  mastersQty: number
+  /** The rule that made the difference; `''` when the matrix decided, or none explains it. */
+  ruleId: string
+  /** The rule's change request (BackOffice review fix 6); `''` for an imported rule, or no rule. */
+  requestId: string
+  /** A rule kind (`CoverDays`…, `Block`, `Uplift`, `List`), `failed` or `excluded-list`. */
+  ruleKind: string
+  note: string
+  /** 4733: the excluded list would remove this line (recorded by a Shadow run's release in warehouse mode). */
+  onExcludedList: boolean
+  /** 4733: the warehouse's stock of the item at the release. */
+  stockAtWarehouse: number
+}
+
+/** `GET DemandPlanning/Runs/{runId}/MasterDifferences?store=&page=&pageSize=` (`DpMasterDifferenceView`). */
+export interface MasterDifferenceView {
+  runId: string
+  day: string
+  warehouse: string
+  mode: string
+  total: number
+  failedStores: number
+  page: number
+  pageSize: number
+  rows: MasterDifference[]
 }
 
 // ---- unmet demand (BackOffice 4710) -------------------------------------------------------------------------------------

@@ -8,6 +8,7 @@
 import { api, type FileResponse } from '@/core/api'
 import type {
   Comparison,
+  MasterDifferenceView,
   Release,
   ReleaseLinePage,
   ReleasePreview,
@@ -160,6 +161,23 @@ export const runsApi = {
       day,
     })
     return { ...answer, lines: answer?.lines ?? [] }
+  },
+
+  /**
+   * `GET DemandPlanning/Runs/{runId}/MasterDifferences` → the run's masters mode and every difference, all pages read (the
+   * filter and the export work on the whole list). A 404 is `DemandPlanning:Masters` off on the server.
+   */
+  async masterDifferences(runId: string): Promise<MasterDifferenceView> {
+    const rows: MasterDifferenceView['rows'] = []
+    for (let page = 1; ; page++) {
+      const answer = await api.get<MasterDifferenceView>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/MasterDifferences`, {
+        page,
+        pageSize: ORDER_PAGE,
+      })
+      const got = answer?.rows ?? []
+      rows.push(...got)
+      if (got.length < ORDER_PAGE || rows.length >= (answer?.total ?? 0)) return { ...answer, rows }
+    }
   },
 
   /** `GET DemandPlanning/Unmet` → unmet demand by warehouse and day, and the top items with their stores. */

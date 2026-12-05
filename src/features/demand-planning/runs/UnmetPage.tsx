@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { apiErrorMessage } from '@/core/api'
@@ -16,6 +17,7 @@ import DpGrid, { num } from './DpGrid'
 import { daysBefore, reasonKey } from './runs'
 import { typeView } from './order-types'
 import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
+import { deliveryQuery, unmetQuery } from './today'
 
 const NS = 'demand-planning-runs'
 
@@ -38,9 +40,12 @@ export default function UnmetPage() {
 
 function Unmet() {
   const { t } = useTranslation(NS)
-  const [from, setFrom] = useState(() => daysBefore(8))
-  const [to, setTo] = useState(() => daysBefore(2))
-  const [warehouse, setWarehouse] = useState('')
+  // oms 1029: Today opens this page on its count's own filters (`?from=&to=&warehouse=`, and `&day=&state=` for the lines).
+  const [params] = useSearchParams()
+  const [opened] = useState(() => ({ summary: unmetQuery(params.toString()), lines: deliveryQuery(params.toString()) }))
+  const [from, setFrom] = useState(() => opened.summary.from ?? daysBefore(8))
+  const [to, setTo] = useState(() => opened.summary.to ?? daysBefore(2))
+  const [warehouse, setWarehouse] = useState(opened.summary.warehouse ?? '')
   const query = { from, to, warehouse: warehouse.trim().toUpperCase() }
   const summary = useQuery({
     queryKey: [...RUNS_KEY, 'unmet', query],
@@ -205,7 +210,7 @@ function Unmet() {
           marker={{ 'data-dp-unmet-days': '' }}
         />
       </section>
-      <DeliverySection warehouse={query.warehouse} />
+      <DeliverySection warehouse={query.warehouse} opened={opened.lines} />
       <section className="flex flex-col gap-1.5">
         <h3 className="text-sm font-semibold">{t('unmet.topItems')}</h3>
         <DpGrid

@@ -10,6 +10,7 @@ import type { ShellRouteHandle } from '@/layout/shell-route'
 import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
+import { demandPlanningRoute } from './demand-planning-routes'
 import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
@@ -561,78 +562,9 @@ export const router = createBrowserRouter([
         path: 'mini-pos/scorecard',
         lazy: async () => ({ Component: (await import('@/features/mini-pos/scorecard/MiniPosScorecardPage')).default }),
       },
-      // Demand planning - Runs (oms 1018, BackOffice spec 4700 / ticket 4703): start the auto order on the server and watch
-      // each store finish. Behind `DemandPlanning:03` (the start form `:06`).
-      {
-        path: 'demand-planning/runs',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/RunsPage')).default }),
-      },
-      // A run's order by store, and its file (oms 1019, BackOffice 4704).
-      {
-        path: 'demand-planning/runs/:runId/order',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/OrderPage')).default }),
-      },
-      // A run's release, its removed lines and the file (oms 1020, BackOffice 4706 / 4708).
-      {
-        path: 'demand-planning/runs/:runId/release',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ReleasePage')).default }),
-      },
-      // Unmet demand (oms 1020, BackOffice 4710) and the side-by-side with the desktop's orders (4709).
-      {
-        path: 'demand-planning/unmet',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/UnmetPage')).default }),
-      },
-      {
-        path: 'demand-planning/comparison',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
-      },
-      // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way
-      // to a warehouse. The warehouse picked on one is the other's.
-      {
-        path: 'demand-planning/suppliers',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/SuppliersPage')).default }),
-      },
-      {
-        path: 'demand-planning/inbound',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/InboundPage')).default }),
-      },
-      // Supply ahead (oms 1023, BackOffice spec 4714 / 4722, 4724): the items that run out before their next delivery, and an
-      // item's stock projected by day for 28 days.
-      {
-        path: 'demand-planning/shortages',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ShortagesPage')).default }),
-      },
-      {
-        path: 'demand-planning/projection',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProjectionPage')).default }),
-      },
-      // Demand planning - Other orders (oms 1035, BackOffice spec 4716 / 4738): manual orders, entered with a reason, approved
-      // by another planner, drawn into each store's next release. Behind `DemandPlanningOtherOrders:03`. 1036-1038 add here.
-      {
-        path: 'demand-planning/other-orders/manual',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/ManualOrdersPage')).default }),
-      },
-      // Urgent requests (oms 1038, BackOffice 4743): the planner's list (`DemandPlanningUrgent:03`), and the store's own page
-      // (`:01`), where a store user raises a request for the stores listed for them and reads the answers.
-      {
-        path: 'demand-planning/other-orders/urgent',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/UrgentRequestsPage')).default }),
-      },
-      {
-        path: 'demand-planning/other-orders/urgent/store',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/UrgentStorePage')).default }),
-      },
-      // oms 1036 (BackOffice 4740 / 4741 / 4744): plan a push, see it store by store, approve it, read how it sold.
-      // Behind `DemandPlanningPushes:03`.
-      {
-        path: 'demand-planning/other-orders/pushes',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/PushesPage')).default }),
-      },
-      // oms 1037 (BackOffice 4742): a new store's opening order, reviewed and released in parts. Behind `DemandPlanningOpening:03`.
-      {
-        path: 'demand-planning/other-orders/opening',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/other-orders/OpeningOrdersPage')).default }),
-      },
+      // Demand planning (BackOffice specs 4700, 4714, 4715): the whole area at `/demand-planning/*` — its leaves live in
+      // `./demand-planning-routes` (oms 1029).
+      demandPlanningRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

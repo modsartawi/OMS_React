@@ -110,6 +110,11 @@ export const SCREEN_KEYS = [
   'DemandPlanning:03',
   'DemandPlanning:06',
   'DemandPlanning:02',
+  // Demand planning masters (BackOffice spec 4715 / 4730): propose a change request; approve or refuse one (02, the lead's),
+  // and above the store threshold (06, the category manager's, on top of 02).
+  'DemandPlanningMasters:01',
+  'DemandPlanningMasters:02',
+  'DemandPlanningMasters:06',
   // Demand planning's other orders (BackOffice spec 4716 / 4738): view, enter, approve
   'DemandPlanningOtherOrders:03',
   'DemandPlanningOtherOrders:01',

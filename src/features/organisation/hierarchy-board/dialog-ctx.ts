@@ -25,6 +25,67 @@ export function childLevel(levelCode: string): string | null {
   return i >= 0 && i < OPS_LEVELS.length - 1 ? OPS_LEVELS[i + 1] : null
 }
 
+/**
+ * Each line's levels, top first (ticket 1041), as BackOffice's `OrgLevel` seed ranks them. Pro has one level: every Pro
+ * supervisor is a top position.
+ */
+export const LINE_LEVELS: Readonly<Record<string, readonly string[]>> = {
+  OPS: OPS_LEVELS,
+  OPX: ['OPX_REGIONAL', 'OPX_SENIOR', 'OPX_SUPERVISOR'],
+  PRO: ['PRO_SUPERVISOR'],
+}
+
+/** The level a line's top position opens at (rank 1, no parent); null for a line the board does not know. */
+export function lineTopLevel(lineCode: string): string | null {
+  return LINE_LEVELS[lineCode]?.[0] ?? null
+}
+
+/** The level a position opened under `levelCode` takes, on any line; null under a line's last level. */
+export function lineChildLevel(levelCode: string): string | null {
+  for (const levels of Object.values(LINE_LEVELS)) {
+    const i = levels.indexOf(levelCode)
+    if (i >= 0) return i < levels.length - 1 ? levels[i + 1] : null
+  }
+  return null
+}
+
+/** Where a position opens: under this parent, or at the top of its line when there is none. */
+export interface OpenParent {
+  positionId: string
+  levelCode: string
+}
+
+/**
+ * The `OrganisationWeb/Positions` body (ticket 1041): at the top, the line's rank-1 level and no parent; under a parent,
+ * the level below it. Null when nothing can open there (under a line's last level).
+ */
+export function openInLineBody<D extends object>(
+  lineCode: string,
+  parent: OpenParent | null,
+  names: { nameEn: string; nameAr: string },
+  personId: string,
+  dated: D,
+) {
+  const levelCode = parent ? lineChildLevel(parent.levelCode) : lineTopLevel(lineCode)
+  if (!levelCode) return null
+  return {
+    levelCode,
+    parentPositionId: parent?.positionId ?? null,
+    nameEn: names.nameEn.trim(),
+    nameAr: names.nameAr.trim(),
+    personId: personId || null,
+    ...dated,
+  }
+}
+
+/**
+ * BackOffice's BusinessMonitor seed (4481) runs only on an empty organisation. While the Operations tree is empty, a
+ * position opened by hand ends that, so the open dialog says so.
+ */
+export function seedStillPossible(roots: readonly BoardNode[]): boolean {
+  return roots.length === 0
+}
+
 /** The first holder up the chain from a position (who acts when it falls vacant); null at the top. */
 export function holderAbove(roots: readonly BoardNode[], positionId: string): OrgPersonView | null {
   const byId = new Map(flatten(roots).map((n) => [n.position.positionId, n.position]))

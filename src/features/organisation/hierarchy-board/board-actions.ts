@@ -4,6 +4,7 @@
  * 1001 markup tests) every action is off.
  */
 import { createContext, useContext } from 'react'
+import type { OpenParent } from './dialog-ctx'
 import type { OrgBoardPerson, OrgLinePosition } from './wire'
 import type { BoardDrag } from './drop-target'
 import type { Selection, SelectionAction } from './selection'
@@ -15,6 +16,8 @@ export type BoardDialog =
   | { kind: 'vacate' | 'open' | 'close' | 'rename' | 'merge' | 'reparent' | 'cover'; positionId: string }
   | { kind: 'person'; person?: OrgBoardPerson }
   | { kind: 'attach'; line: OrgLinePosition }
+  /** Ticket 1041: open on a line, at its top (`parent` null) or under an OPX row. */
+  | { kind: 'openIn'; lineCode: string; parent: (OpenParent & { nameEn: string; nameAr: string }) | null }
   | { kind: 'storeClass'; storeCode: string; storeName: string; current: string | null }
 
 export interface BoardActions {

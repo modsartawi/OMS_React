@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
@@ -29,6 +29,8 @@ import OpenOrdersList from './OpenOrdersList'
 import DpGrid from './DpGrid'
 import { extraOnlyKey, hasExtra, matchesType, orderTypeRows } from './order-types'
 import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
+import { oldOpenOrderReason } from './today'
+import { whyHref } from './why'
 
 const NS = 'demand-planning-runs'
 
@@ -67,6 +69,9 @@ function Order() {
   const { runId = '' } = useParams()
   const permissions = usePermissions()
   const [store, setStore] = useState<string | null>(null)
+  // oms 1029: Today's old open orders open this page on the whole run's list of one reason (`?old=TooOld`).
+  const [params, setParams] = useSearchParams()
+  const oldReason = oldOpenOrderReason(params.toString())
 
   const run = useQuery({ queryKey: [...RUNS_KEY, 'one', runId], queryFn: () => runsApi.one(runId), retry: false })
   const stores = useQuery({
@@ -135,6 +140,14 @@ function Order() {
         <ErrorBanner className="p-2.5" title={t('order.exportFailedTitle')} message={apiErrorMessage(exported.error, t('order.exportFailed'))} />
       )}
       {stores.isError && <ErrorBanner className="p-2.5" title={t('order.failedTitle')} message={apiErrorMessage(stores.error, t('order.failed'))} />}
+      {oldReason && (
+        <div className="flex flex-col gap-1.5" data-dp-old-open-orders="">
+          <OpenOrdersList runId={runId} store="" reason={oldReason} />
+          <Button variant="ghost" onClick={() => setParams({}, { replace: true })} className="w-fit text-xs" data-dp-old-open-orders-hide="">
+            {t('openOrders.oldBack')}
+          </Button>
+        </div>
+      )}
       <div className="flex min-h-0 gap-3">
         <ul className="flex max-h-[34rem] w-52 shrink-0 flex-col overflow-y-auto rounded-lg border border-border" data-dp-order-stores="">
           {(stores.data ?? []).map((s) => (
@@ -162,13 +175,13 @@ function Order() {
             </li>
           ))}
         </ul>
-        <div className="min-w-0 flex-1">{chosen ? <StoreLines key={chosen} runId={runId} store={chosen} mode={openOrderModeOf(stores.data, chosen)} released={release.data?.released === true} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
+        <div className="min-w-0 flex-1">{chosen ? <StoreLines key={chosen} runId={runId} day={r.day} store={chosen} mode={openOrderModeOf(stores.data, chosen)} released={release.data?.released === true} /> : <p className="text-sm text-muted-foreground">{t('order.noLines')}</p>}</div>
       </div>
     </div>
   )
 }
 
-function StoreLines({ runId, store, mode, released }: { runId: string; store: string; mode: string; released: boolean }) {
+function StoreLines({ runId, day, store, mode, released }: { runId: string; day: string; store: string; mode: string; released: boolean }) {
   const { t } = useTranslation(NS)
   // oms 1024: with the warehouse's open-order switch Off (or a run before 4721) nothing below changes the page.
   const counts = countsOpenOrders(mode)
@@ -190,6 +203,23 @@ function StoreLines({ runId, store, mode, released }: { runId: string; store: st
   const columns = useMemo<ColDef<OrderRow>[]>(
     () => [
       { field: 'item', headerName: t('order.col.item'), width: 110 },
+      {
+        // oms 1030: the line opens Why this quantity for this store, item and run.
+        colId: 'why',
+        headerName: t('order.col.why'),
+        width: 80,
+        sortable: false,
+        cellRenderer: (p: { data?: RunOrderLine }) =>
+          p.data ? (
+            <Link
+              to={whyHref({ store, item: p.data.item, day, run: runId })}
+              className="text-xs font-medium text-primary hover:underline"
+              data-dp-why-link={p.data.item}
+            >
+              {t('order.col.why')}
+            </Link>
+          ) : null,
+      },
       { field: 'description', headerName: t('order.col.description'), flex: 1, minWidth: 160, tooltipField: 'description' },
       ...(extra ? orderTypeColumns<OrderRow>(t, (r) => r.typed ?? {}) : []),
       { field: 'storageLocation', headerName: t('order.col.storageLocation'), width: 130 },
@@ -217,7 +247,7 @@ function StoreLines({ runId, store, mode, released }: { runId: string; store: st
         }),
       ),
     ],
-    [t, mode, counts, extra],
+    [t, mode, counts, extra, store, day, runId],
   )
   const filtered = useMemo(() => linesShown(lines.data ?? [], counts && changedOnly), [lines.data, counts, changedOnly])
   const { shown, extraOnly } = useMemo((): { shown: OrderRow[]; extraOnly: ReleaseLine[] } => {

@@ -14,3 +14,10 @@ export const canOpenCommandCenter = (p: Permissions): boolean => canViewAnalytic
 
 /** The grant is held but the server does not offer the command center: the page is absent (the app's not-found, `./PageFrame`). */
 export const commandCenterNotOffered = (p: Permissions): boolean => canViewAnalytics(p) && !p.extras.commandCenterOn
+
+/**
+ * "My categories" links a category's open cluster alerts to their list (oms 1046; the list is spec 4756's page, behind
+ * `ClusterAlerts:03`): a count links there only for a reader who holds that grant, and is plain text otherwise. The price
+ * alerts' link reads the server's `canOpenPriceRoom` instead (decision P7).
+ */
+export const canOpenClusterAlertList = (p: Permissions): boolean => p.has('ClusterAlerts:03')

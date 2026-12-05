@@ -2,7 +2,8 @@
   "title": "Command center",
   "subtitle": "Last night's picture of the chain: the morning brief, and the pharmacies and regions behind it.",
   "menu": {
-    "commandCenter": "Command center"
+    "commandCenter": "Command center",
+    "myCategories": "My categories"
   },
   "access": {
     "checking": "Checking your access…",
@@ -257,5 +258,69 @@
     "percent": "{{value}}%",
     "points": "{{value}} pts",
     "minutes": "{{value}} min"
+  },
+  "priceIndex": {
+    "dataAsOf": "Prices of {{date}}.",
+    "notAvailable": "The price index is not available.",
+    "noCompetitor": "No competitor was read on this day.",
+    "coverageLimit": "Under {{limit}} coverage no index is shown: too few products to read.",
+    "openPriceRoom": "Open the price command center",
+    "notKnown": "Not known",
+    "column": {
+      "competitor": "Competitor",
+      "shelf": "Shelf index",
+      "paid": "Paid index",
+      "shelfWeek": "Shelf index, 7 days",
+      "paidWeek": "Paid index, 7 days",
+      "change": "Change against last week",
+      "items": "Products in the index",
+      "coverage": "Coverage"
+    },
+    "tone": {
+      "dearer": "The competitor is dearer",
+      "level": "Level with us",
+      "cheaper": "The competitor is cheaper"
+    },
+    "state": {
+      "too-few": "Too few products to read.",
+      "not-available": "Not available: no product of this category is matched with this competitor."
+    }
+  },
+  "myCategories": {
+    "title": "My categories",
+    "subtitle": "Your categories with their price index, its coverage and the alerts waiting for you.",
+    "loading": "Reading the categories…",
+    "loadFailed": "The categories could not be read.",
+    "switchedOff": "My categories is switched off. Ask an administrator to turn on the price index in the command center.",
+    "picker": {
+      "label": "Category manager",
+      "me": "My own categories",
+      "manager": "{{name}} ({{count}})",
+      "none": "No category manager ({{count}})"
+    },
+    "whose": {
+      "me": "Your categories",
+      "other": "Categories of {{name}}",
+      "none": "Categories with no category manager"
+    },
+    "itemMasterNames": "Named in the item master as {{names}}.",
+    "managersNotKnown": "The category managers could not be read, so no category has a manager.",
+    "priceAlertsNotAvailable": "The price alerts could not be read: their counts are not available.",
+    "notAvailable": "Not available",
+    "clusterCounts": "{{open}} open, {{overdue}} overdue",
+    "empty": {
+      "me": "No category has you as its category manager.",
+      "other": "This manager has no category.",
+      "none": "Every category has a category manager."
+    },
+    "column": {
+      "category": "Category",
+      "competitor": "Competitor",
+      "paid": "Paid index",
+      "change": "Change against last week",
+      "coverage": "Coverage",
+      "priceAlerts": "Open price alerts",
+      "clusterAlerts": "Cluster alerts"
+    }
   }
 }

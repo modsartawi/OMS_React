@@ -28,7 +28,14 @@ export const CC_ROUTES = {
   home: COMMAND_CENTER_PATH.slice(1),
   storeProfile: `${COMMAND_CENTER_PATH.slice(1)}/store/:storeCode`,
   categoryProfile: `${COMMAND_CENTER_PATH.slice(1)}/category/:level/:code`,
+  myCategories: `${COMMAND_CENTER_PATH.slice(1)}/my-categories`,
 } as const
+
+/** A category manager's page, "My categories" (oms 1046, BackOffice spec 4773): their categories' price index and alerts. */
+export const MY_CATEGORIES_PATH = `/${CC_ROUTES.myCategories}`
+
+/** `manager=none`: the categories no manager owns (BO 4776 `CommandCenterCategoryManagerPage.NoManager`). */
+export const NO_CATEGORY_MANAGER = 'none'
 
 /** The store profile's pattern (948), the route names the pharmacy. */
 export const STORE_PROFILE_PATTERN = `/${CC_ROUTES.storeProfile}`
@@ -148,6 +155,10 @@ export const categoryProfileHref = ({
     ...periodPairs(period),
     ['lang', lang],
   ])}`
+
+/** "My categories" (1046): the reader's own (no `manager`), another manager's, or the unowned list (`none`), in a language. */
+export const myCategoriesHref = ({ manager, lang }: { manager?: string; lang?: CcLang } = {}): string =>
+  `${MY_CATEGORIES_PATH}${query([['manager', manager || undefined], ['lang', lang]])}`
 
 /** How a page builds its links: its language, where a pharmacy goes, and what a profile link keeps. */
 export interface TargetHrefOptions {

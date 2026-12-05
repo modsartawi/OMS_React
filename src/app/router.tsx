@@ -323,6 +323,12 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/CategoryProfilePage')).default }),
       },
       {
+        // 1046 (BackOffice spec 4773): a category manager's page. Gated in the page; its route's 404 means
+        // `CommandCenter:PriceIndex` is off.
+        path: CC_ROUTES.myCategories,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/MyCategoriesPage')).default }),
+      },
+      {
         // 948: a pharmacy's store profile (`STORE_PROFILE_PATTERN`, `@/core/command-center-routes`), its period in the query string.
         path: CC_ROUTES.storeProfile,
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),

@@ -18,9 +18,9 @@ const holding = (...screens: string[]) => permissionsOf({ screens })
 const shown = (p: Permissions, offered = true) => resolveMenu([group!], p, () => offered).items.length > 0
 
 describe('the Analytics nav group', () => {
-  it('menu lists nine library leaves (951: Help last) behind a grant, then My schedules behind its door, then the command center', () => {
+  it('menu lists nine library leaves (951: Help last) behind a grant, then My schedules behind its door, then the command center and My categories', () => {
     expect(MENU.filter((g) => g.labelKey === 'boards:menu.analytics')).toHaveLength(1)
-    const library = ownLeaves().slice(0, -3)
+    const library = ownLeaves().slice(0, -4)
     expect(library.map((l) => l.routerLink)).toEqual([
       '/analytics',
       '/analytics/boards',
@@ -34,7 +34,7 @@ describe('the Analytics nav group', () => {
     ])
     expect(new Set(library.map((l) => l.labelKey)).size).toBe(9)
     for (const leaf of library) expect(isGated(leaf)).toBe(true)
-    const mine = ownLeaves().at(-3)!
+    const mine = ownLeaves().at(-4)!
     expect([mine.labelKey, mine.routerLink, mine.offered?.queryKey]).toEqual([
       'boards:menu.mySchedules',
       MY_SCHEDULES_PATH,
@@ -42,9 +42,13 @@ describe('the Analytics nav group', () => {
     ])
     expect(isGated(mine)).toBe(true)
     // 946: the Retail Command Center, before the price command center (which stays last).
-    const cc = ownLeaves().at(-2)!
+    const cc = ownLeaves().at(-3)!
     expect([cc.labelKey, cc.routerLink]).toEqual(['command-center:menu.commandCenter', '/analytics/command-center'])
     expect(isGated(cc)).toBe(true)
+    // 1046: a category manager's page, right after it, on the same predicate.
+    const myCategories = ownLeaves().at(-2)!
+    expect([myCategories.labelKey, myCategories.routerLink]).toEqual(['command-center:menu.myCategories', '/analytics/command-center/my-categories'])
+    expect(isGated(myCategories)).toBe(true)
   })
 
   it('934: the price command center comes last, on its own PriceWatch grant — a PriceWatch-only user sees the group', () => {

@@ -258,3 +258,13 @@ describe('the own-open-alerts question reads as far as the server allows (review
     expect(al.ownOpenAlertsRequest()).toEqual({ scope: 'mine', query: { status: 'live', take: 500 } })
   })
 })
+
+describe('a link may open the list narrowed (oms 1046: the command center’s category manager page counts open alerts)', () => {
+  it('reads whose, state and A-level off the URL; anything unknown keeps the default', () => {
+    expect(al.alertFilterOf(new URLSearchParams('tab=alerts&scope=all&state=open&category=A001'))).toEqual({ scope: 'all', state: 'open', category: 'A001', competitor: '' })
+    expect(al.alertFilterOf(new URLSearchParams('tab=alerts'))).toEqual(al.DEFAULT_ALERT_FILTER)
+    expect(al.alertFilterOf(new URLSearchParams('scope=everyone&state=closed&category=%20'))).toEqual(al.DEFAULT_ALERT_FILTER)
+    // What the list then asks the server: everyone's live alerts of that A-level, narrowed to the open ones on the page.
+    expect(al.alertsRequest(al.alertFilterOf(new URLSearchParams('scope=all&state=open&category=A001')))).toEqual({ scope: 'all', query: { status: 'live', category: 'A001' } })
+  })
+})

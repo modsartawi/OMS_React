@@ -39,6 +39,22 @@ export interface AlertFilter {
 
 export const DEFAULT_ALERT_FILTER: AlertFilter = { scope: 'mine', state: 'live', category: '', competitor: '' }
 
+/**
+ * The filter a link opens the tab with (oms 1046: the command center's "My categories" links a category's open alerts as
+ * `?tab=alerts&scope=all&state=open&category=<A-level>`): whose, the state and the A-level read off the URL; anything
+ * missing or unknown keeps the default. Read once, when the tab opens; the filters own it from then on.
+ */
+export function alertFilterOf(params: URLSearchParams): AlertFilter {
+  const scope = params.get('scope')
+  const state = ALERT_STATES.find((s) => s === params.get('state'))
+  return {
+    ...DEFAULT_ALERT_FILTER,
+    ...(scope === 'mine' || scope === 'all' ? { scope } : {}),
+    ...(state ? { state } : {}),
+    category: (params.get('category') ?? '').trim(),
+  }
+}
+
 const NARROWED: Partial<Record<AlertState, PriceAlertStatus>> = { open: 'OPEN', accepted: 'ACCEPTED', dismissed: 'DISMISSED' }
 
 /** The door and query a filter reads. Blank filters are left for `buildQuery` to drop. */

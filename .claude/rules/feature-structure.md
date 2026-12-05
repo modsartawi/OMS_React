@@ -18,6 +18,10 @@ An **area** = a top-level nav group / URL prefix. It is a folder under `features
   `hybris-stores`/`-materials`/`-pushes` (URLs `/stock/*`; owner 2026-11-20). Stock is its own subject, not a part of
   orders: batch stock, held stock, ATP and accuracy screens go here. Old `/oms/...`, `/materials/stock` and
   `/hybris-stock/...` addresses redirect (router `STOCK_MOVES`).
+- `features/reporting/` — `reporting-console` (URLs `/reporting/*`; BackOffice spec 4822, ticket 4830): the report rail's
+  **Reporting** group, beside the older `features/reports/` (**Reports**: invoices, IDoc inspector, SAP export console),
+  which keeps its own name and screens. Later report-rail pages (My reports & exports, Report runs, Folders & permissions,
+  Running reports) join this area.
 - `features/auth/` — **top-level, NOT an area.** Login, session, `StoreSwitcher`, `ProtectedLayout`
   are cross-cutting platform, not a nav destination — they stay directly under `features/`.
 - `features/copilot/` — **top-level, NOT an area** (spec 734 D11, enforced in `tools/check-boundaries.mjs`).

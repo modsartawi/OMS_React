@@ -41,6 +41,7 @@ import { canAuthorRules, canReadAuthoring, canSupportRules, canSwitchEngine } fr
 import { canViewPrescriptionSessions } from '@/features/oms/prescription-sessions/access'
 // Analytics (spec 766, ticket 767): declared in `./menu-analytics`, where 770–780 add their leaves.
 import { ANALYTICS_MENU } from './menu-analytics'
+import { REPORTING_MENU } from './menu-reporting'
 import { canOpenLoyMember } from '@/features/loy/member/api'
 import { canViewLoyGroups } from '@/core/loy-groups/api'
 import {
@@ -1202,6 +1203,8 @@ export const MENU: ShellMenuItem[] = [
       },
     ],
   },
+  // Reporting (BackOffice spec 4822, ticket 4830): the report rail's console, right after the older Reports group.
+  REPORTING_MENU,
   // Analytics (spec 766, ticket 767): `/analytics/*` is a new URL prefix and nav group, beside Reports. Not appended
   // last: the Campaigns, Deliverect, HungerStation and Insurance rules tests pin the groups from Pricing on by position.
   ANALYTICS_MENU,

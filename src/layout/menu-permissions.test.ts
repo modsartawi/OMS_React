@@ -66,6 +66,7 @@ describe('the real MENU over the one permissions answer', () => {
     expect(labels(MENU).filter((l) => !shown.includes(l))).toEqual([
       'inquiry-export:menu.myExports',
       'inquiry-export:menu.myExports',
+      'reporting-console:menu.console',
       'boards:menu.mySchedules',
       'inquiry-export:menu.myExports',
     ])
@@ -84,7 +85,10 @@ describe('the real MENU over the one permissions answer', () => {
   })
 
   it('a single grant shows exactly its own leaves', () => {
-    expect(labels(resolveMenu(MENU, permissionsOf({ screens: ['CallCenter:03'] }), offered).items)).toEqual([
+    // The Reporting console (BackOffice 4830) is offered by the catalogue door, which checks each report's own run
+    // grant server-side: for a call-centre-only session it lists no report, so its door says no.
+    const catalogueSaysNo = (item: ShellMenuItem) => item.routerLink !== '/reporting/console'
+    expect(labels(resolveMenu(MENU, permissionsOf({ screens: ['CallCenter:03'] }), catalogueSaysNo).items)).toEqual([
       'callcenter:menu.console',
     ])
   })

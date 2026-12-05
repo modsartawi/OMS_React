@@ -1,0 +1,126 @@
+{
+  "menu": {
+    "reporting": "التقارير الإدارية",
+    "console": "منصة التقارير"
+  },
+  "access": {
+    "checking": "جارٍ التحقق من صلاحياتك…",
+    "deniedTitle": "لا توجد تقارير مسموح لك بتشغيلها",
+    "deniedHint": "كل تقرير يحتاج صلاحيته الخاصة. اطلب من مسؤول النظام صلاحية التقرير الذي تحتاجه.",
+    "unreachableTitle": "تعذّرت قراءة صلاحياتك",
+    "unreachableHint": "أعد تحميل الصفحة للمحاولة مرة أخرى."
+  },
+  "page": {
+    "title": "منصة التقارير",
+    "subtitle": "ابحث عن تقرير مسموح لك به، واملأ معاييره، وشغّله في الخلفية.",
+    "loading": "جارٍ تحميل التقارير…",
+    "loadFailed": "تعذّر تحميل التقارير.",
+    "off": "تشغيل التقارير غير متاح على هذا الخادم.",
+    "none": "لا توجد تقارير مسموح لك بتشغيلها.",
+    "noneHint": "كل تقرير يحتاج صلاحيته الخاصة. اطلب من مسؤول النظام صلاحية التقرير الذي تحتاجه."
+  },
+  "nav": {
+    "search": "ابحث في التقارير…",
+    "clear": "امسح البحث",
+    "home": "الرئيسية",
+    "tree": "المجلدات",
+    "expand": "افتح المجلد",
+    "collapse": "أغلق المجلد"
+  },
+  "home": {
+    "summary_zero": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "summary_one": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "summary_two": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "summary_few": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "summary_many": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "summary_other": "{{count}} تقرير مسموح لك بتشغيله، في {{folders}} مجلدات.",
+    "favourites": "المفضلة",
+    "noFavourites": "ضع نجمة على تقرير ليبقى هنا.",
+    "recent": "شغّلتها مؤخرًا",
+    "noRecent": "لم تشغّل أي تقرير بعد.",
+    "folders": "المجلدات",
+    "reports_zero": "{{count}} تقرير",
+    "reports_one": "{{count}} تقرير",
+    "reports_two": "{{count}} تقرير",
+    "reports_few": "{{count}} تقرير",
+    "reports_many": "{{count}} تقرير",
+    "reports_other": "{{count}} تقرير",
+    "subfolders_zero": "{{count}} مجلد",
+    "subfolders_one": "{{count}} مجلد",
+    "subfolders_two": "{{count}} مجلد",
+    "subfolders_few": "{{count}} مجلد",
+    "subfolders_many": "{{count}} مجلد",
+    "subfolders_other": "{{count}} مجلد"
+  },
+  "search": {
+    "results_zero": "{{count}} تقرير يطابق {{q}}",
+    "results_one": "{{count}} تقرير يطابق {{q}}",
+    "results_two": "{{count}} تقرير يطابق {{q}}",
+    "results_few": "{{count}} تقرير يطابق {{q}}",
+    "results_many": "{{count}} تقرير يطابق {{q}}",
+    "results_other": "{{count}} تقرير يطابق {{q}}"
+  },
+  "mode": {
+    "Quick": "سريع",
+    "Heavy": "في الخلفية · دقائق"
+  },
+  "status": {
+    "Waiting": "في الانتظار",
+    "Running": "قيد التنفيذ",
+    "Done": "اكتمل",
+    "Failed": "فشل",
+    "Cancelled": "أُلغي"
+  },
+  "report": {
+    "crumbRoot": "منصة التقارير",
+    "parameters": "المعايير",
+    "run": "شغّل في الخلفية",
+    "queuing": "جارٍ الإدراج…",
+    "heavyHint": "يستغرق دقائق: يعمل في الخلفية وينتظرك في تقاريري وتصديراتي.",
+    "quickHint": "يعمل في الخلفية؛ ويُحفظ كل تشغيل مع معاييره.",
+    "favourite": "أضف إلى المفضلة",
+    "unfavourite": "أزل من المفضلة",
+    "favouriteFailed": "تعذّر حفظ المفضلة",
+    "queued": "أُدرج برقم {{job}}",
+    "queuedHint": "يعمل في الخلفية وستجده في تقاريري وتصديراتي عند اكتماله.",
+    "runFailed": "تعذّر إدراج التقرير",
+    "loadFailed": "تعذّر فتح هذا التقرير.",
+    "yourRuns": "مرات تشغيلك لهذا التقرير",
+    "noRuns": "لا شيء بعد. ما تشغّله هنا يظهر أيضًا في تقاريري وتصديراتي.",
+    "youRan": "شغّلته {{when}}",
+    "fixProblems": "صحّح المعايير أولًا.",
+    "rows_zero": "{{count}} صف",
+    "rows_one": "{{count}} صف",
+    "rows_two": "{{count}} صف",
+    "rows_few": "{{count}} صف",
+    "rows_many": "{{count}} صف",
+    "rows_other": "{{count}} صف"
+  },
+  "form": {
+    "from": "من",
+    "to": "إلى",
+    "maxDays": "(بحد أقصى {{days}} يومًا)",
+    "all": "(الكل)",
+    "codes_zero": "{{count}} رمز",
+    "codes_one": "{{count}} رمز",
+    "codes_two": "{{count}} رمز",
+    "codes_few": "{{count}} رمز",
+    "codes_many": "{{count}} رمز",
+    "codes_other": "{{count}} رمز",
+    "pasteHint": "رمز في كل سطر، أو الصق عمودًا من Excel. الفارغ يعني الكل.",
+    "forced": "مفعّل ومقفل:",
+    "choose": "اختر…",
+    "fixed": "ثابت في هذا التقرير",
+    "waiting_zero": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "waiting_one": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "waiting_two": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "waiting_few": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "waiting_many": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "waiting_other": "لديك {{count}} تشغيل في الانتظار (بحد أقصى {{max}})",
+    "problem": {
+      "required": "اختر البداية والنهاية.",
+      "order": "النهاية قبل البداية.",
+      "tooLong": "بحد أقصى {{days}} يومًا."
+    }
+  }
+}

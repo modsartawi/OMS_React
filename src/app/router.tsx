@@ -1213,6 +1213,14 @@ export const router = createBrowserRouter([
       // and the double-send list (465) are placeholders until they land; the store-day is the
       // console's deepest view. Its own grant and probe key; each Page guards itself on that
       // key, and the doors' grant filter is the real boundary.
+      // The Reporting console (BackOffice spec 4822, ticket 4830): `/reporting/*` is the Reporting group's area. The page
+      // guards itself, and every report is invisible until its run grant is held (the catalogue door filters).
+      {
+        path: 'reporting/console',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/reporting-console/ReportingConsolePage')).default,
+        }),
+      },
       {
         path: 'reports/sap-export',
         lazy: async () => ({

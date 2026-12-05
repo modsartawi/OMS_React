@@ -10,13 +10,17 @@ import type { RunOpenOrderPage } from '@/core/models/demand-planning-open-orders
 export const OPEN_ORDER_PAGE = 1000
 
 export const openOrdersApi = {
-  /** A store's open lines that were not subtracted (`old=true`), every page of them. */
-  async notCounted(runId: string, store: string): Promise<RunOpenOrderPage['lines']> {
+  /**
+   * A store's open lines that were not subtracted (`old=true`), every page of them. `store` '' = every store of the run;
+   * `reason` narrows to one reason (oms 1029: Today's old open orders open `reason=TooOld`, BackOffice 4735).
+   */
+  async notCounted(runId: string, store: string, reason = ''): Promise<RunOpenOrderPage['lines']> {
     const lines: RunOpenOrderPage['lines'] = []
     for (let page = 1; ; page++) {
       const answer = await api.get<RunOpenOrderPage>(`DemandPlanning/Runs/${encodeURIComponent(runId)}/OpenOrders`, {
         store,
         old: true,
+        reason,
         page,
         pageSize: OPEN_ORDER_PAGE,
       })

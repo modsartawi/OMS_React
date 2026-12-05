@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse, CalendarRange } from 'lucide-react'
+import { Activity, ArrowLeftRight, ArrowUpDown, Banknote, Box, Boxes, Calculator, ChartColumn, ClipboardCheck, CloudUpload, CreditCard, FileBarChart, FileCheck2, FilePen, FileSearch, FileSpreadsheet, FileText, Gem, UserCheck, MapPinned, PackageSearch, PackageX, Pill, Radar, ReceiptText, Repeat, Headset, HeartPulse, History, Hourglass, KeyRound, Landmark, Network, LifeBuoy, ListChecks, Receipt, Scale, ScanBarcode, ScanSearch, Search, Send, ShieldCheck, Tags, Ticket, Unlock, UserCog, UserSearch, Wallet, Warehouse, CalendarRange, Sun, SlidersHorizontal, BookOpen } from 'lucide-react'
 import type { Permissions, ScreenKey } from '@/core/permissions'
 // oms 914 (BackOffice spec 4002): every leaf reads the ONE permissions answer. Each predicate below is named beside its
 // area (its feature's or core's `access`/`api` module) so the leaf and that screen's `ScreenGate` read the same one;
@@ -31,6 +31,7 @@ import { canOpenStockConsole } from '@/features/stock/stock-console/access'
 import { canOpenDemandPlanning } from '@/features/demand-planning/runs/access'
 import { canViewTransfers } from '@/core/demand-planning-transfers'
 import { TRANSFER_PROPOSALS_PATH } from '@/core/demand-planning-routes'
+import { OTHER_ORDERS_MENU } from './menu-other-orders'
 import { canViewOrganisation, canViewStoreCard, canViewStoreDuty } from '@/core/organisation/access'
 import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
@@ -73,9 +74,10 @@ import {
 } from '@/core/hungerstation/access'
 import { canViewHybrisStock } from '@/core/hybris-stock/access'
 import { Ban, CalendarX, ClipboardX, FileDiff, Gauge, Layers, ListTree, PackageMinus, Route, ShieldAlert, Trophy, Waypoints } from 'lucide-react'
-import { UsersRound } from 'lucide-react'
+import { GitPullRequest, UsersRound } from 'lucide-react'
 import { ScrollText } from 'lucide-react'
 import { Undo2 } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { FileCog } from 'lucide-react'
 import { Workflow } from 'lucide-react'
 import { Radio } from 'lucide-react'
@@ -527,58 +529,137 @@ export const MENU: ShellMenuItem[] = [
     // Demand planning (BackOffice spec 4700): the auto order calculated on the server, released from the web, and every
     // line accounted for. `/demand-planning/*` is the area's URL prefix and `features/demand-planning/` its folder. One
     // grant for the area, `BackOfficeScreen[DemandPlanning, 03|06|02]` (view, run, release).
+    //
+    // oms 1029 (BackOffice spec 4715): grouped — Today; Order; Supply. A page not built is not drawn at all (no greyed
+    // place): Why this quantity joined Order with oms 1030; the Masters group opened with oms 1032 (item lists, cover
+    // settings), blocks and uplifts came with oms 1031 and change requests with oms 1033. Each sub-group's header opens its first page.
     labelKey: 'demand-planning-runs:menu.demandPlanning',
     icon: CalendarRange,
     items: [
       {
-        // Runs (oms 1018, BackOffice 4703): start a run, watch each store finish.
-        labelKey: 'demand-planning-runs:menu.runs',
-        icon: CalendarRange,
+        // Today (oms 1029, BackOffice 4735): the area's first page.
+        labelKey: 'demand-planning-runs:menu.today',
+        icon: Sun,
+        routerLink: '/demand-planning/today',
+        activePrefix: '/demand-planning/today',
+        requires: canOpenDemandPlanning,
+      },
+      {
+        labelKey: 'demand-planning-runs:menu.order',
+        icon: ClipboardList,
         routerLink: '/demand-planning/runs',
-        activePrefix: '/demand-planning/runs',
-        requires: canOpenDemandPlanning,
+        items: [
+          {
+            // Runs (oms 1018, BackOffice 4703): start a run, watch each store finish.
+            labelKey: 'demand-planning-runs:menu.runs',
+            icon: CalendarRange,
+            routerLink: '/demand-planning/runs',
+            activePrefix: '/demand-planning/runs',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // The side-by-side with the desktop's orders (oms 1020, BackOffice 4709).
+            labelKey: 'demand-planning-runs:menu.comparison',
+            icon: CalendarRange,
+            routerLink: '/demand-planning/comparison',
+            activePrefix: '/demand-planning/comparison',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Unmet demand (oms 1020, BackOffice 4710): the lines calculated and not sent.
+            labelKey: 'demand-planning-runs:menu.unmet',
+            icon: CalendarRange,
+            routerLink: '/demand-planning/unmet',
+            activePrefix: '/demand-planning/unmet',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Why this quantity (oms 1030, BackOffice 4726): one store and item, every figure behind the line, the rule that
+            // set each setting, and how far the line got. An Order page line opens it for its store, item and run.
+            labelKey: 'demand-planning-runs:menu.why',
+            icon: CircleHelp,
+            routerLink: '/demand-planning/why',
+            activePrefix: '/demand-planning/why',
+            requires: canOpenDemandPlanning,
+          },
+        ],
       },
       {
-        // Unmet demand (oms 1020, BackOffice 4710): the lines calculated and not sent.
-        labelKey: 'demand-planning-runs:menu.unmet',
-        icon: CalendarRange,
-        routerLink: '/demand-planning/unmet',
-        activePrefix: '/demand-planning/unmet',
-        requires: canOpenDemandPlanning,
-      },
-      {
-        // The side-by-side with the desktop's orders (oms 1020, BackOffice 4709).
-        labelKey: 'demand-planning-runs:menu.comparison',
-        icon: CalendarRange,
-        routerLink: '/demand-planning/comparison',
-        activePrefix: '/demand-planning/comparison',
-        requires: canOpenDemandPlanning,
-      },
-      {
-        // Supplier lead times (oms 1022, BackOffice 4718): each supplier's measured lead time, slowest first.
-        labelKey: 'demand-planning-runs:menu.suppliers',
-        icon: CalendarRange,
-        routerLink: '/demand-planning/suppliers',
-        activePrefix: '/demand-planning/suppliers',
-        requires: canOpenDemandPlanning,
-      },
-      {
-        // Inbound (oms 1022, BackOffice 4719): open purchase order lines on their way to a warehouse, overdue first.
-        labelKey: 'demand-planning-runs:menu.inbound',
-        icon: CalendarRange,
-        routerLink: '/demand-planning/inbound',
-        activePrefix: '/demand-planning/inbound',
-        requires: canOpenDemandPlanning,
-      },
-      {
-        // Shortages (oms 1023, BackOffice 4724): the items that run out before their next delivery; a row opens the item's
-        // projected stock (4722), which is under the same leaf.
-        labelKey: 'demand-planning-runs:menu.shortages',
-        icon: PackageX,
+        labelKey: 'demand-planning-runs:menu.supply',
+        icon: Truck,
         routerLink: '/demand-planning/shortages',
-        activePrefix: ['/demand-planning/shortages', '/demand-planning/projection'],
-        requires: canOpenDemandPlanning,
+        items: [
+          {
+            // Shortages (oms 1023, BackOffice 4724): the items that run out before their next delivery; a row opens the
+            // item's projected stock (4722), which is under the same leaf.
+            labelKey: 'demand-planning-runs:menu.shortages',
+            icon: PackageX,
+            routerLink: '/demand-planning/shortages',
+            activePrefix: ['/demand-planning/shortages', '/demand-planning/projection'],
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Inbound (oms 1022, BackOffice 4719): open purchase order lines on their way to a warehouse, overdue first.
+            labelKey: 'demand-planning-runs:menu.inbound',
+            icon: CalendarRange,
+            routerLink: '/demand-planning/inbound',
+            activePrefix: '/demand-planning/inbound',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Supplier lead times (oms 1022, BackOffice 4718): each supplier's measured lead time, slowest first.
+            labelKey: 'demand-planning-runs:menu.suppliers',
+            icon: CalendarRange,
+            routerLink: '/demand-planning/suppliers',
+            activePrefix: '/demand-planning/suppliers',
+            requires: canOpenDemandPlanning,
+          },
+        ],
       },
+      {
+        // Masters (oms 1032, BackOffice spec 4715): what the order is calculated from, each change a change request. In the
+        // spec's order — Change requests, Blocks and uplifts, Item lists, Cover settings — and the header opens Change requests.
+        labelKey: 'demand-planning-runs:menu.masters',
+        icon: BookOpen,
+        routerLink: '/demand-planning/changes',
+        items: [
+          {
+            // Change requests (oms 1033, BackOffice 4730 / 4731 / 4734): every change to the masters, waiting, decided and
+            // measured; a request's page lights the same leaf.
+            labelKey: 'demand-planning-runs:menu.changes',
+            icon: GitPullRequest,
+            routerLink: '/demand-planning/changes',
+            activePrefix: '/demand-planning/changes',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Blocks and uplifts (oms 1031, BackOffice 4727 / 4728 / 4730): each with a place, a period and a reason.
+            labelKey: 'demand-planning-runs:menu.blocks',
+            icon: Ban,
+            routerLink: '/demand-planning/blocks',
+            activePrefix: '/demand-planning/blocks',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Item lists (oms 1032, BackOffice 4729): a store's list, the matrix plus the exceptions added and removed.
+            labelKey: 'demand-planning-runs:menu.itemLists',
+            icon: ListChecks,
+            routerLink: '/demand-planning/item-lists',
+            activePrefix: '/demand-planning/item-lists',
+            requires: canOpenDemandPlanning,
+          },
+          {
+            // Cover settings (oms 1032, BackOffice 4726): the rules in force for a store and item, with scope and rank.
+            labelKey: 'demand-planning-runs:menu.cover',
+            icon: SlidersHorizontal,
+            routerLink: '/demand-planning/cover',
+            activePrefix: '/demand-planning/cover',
+            requires: canOpenDemandPlanning,
+          },
+        ],
+      },
+      // Other orders (oms 1035, BackOffice spec 4716): manual orders, then pushes, opening orders and urgent requests.
+      OTHER_ORDERS_MENU,
     ],
   },
   {

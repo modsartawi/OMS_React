@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FileText, Loader2, Play, RefreshCw } from 'lucide-react'
@@ -33,6 +33,7 @@ import {
   timeOf,
   today,
 } from './runs'
+import { runsQuery, storesShown } from './today'
 
 const NS = 'demand-planning-runs'
 
@@ -55,13 +56,29 @@ export default function RunsPage() {
 
 function Runs() {
   const permissions = usePermissions()
-  const [day, setDay] = useState(today)
-  const [selected, setSelected] = useState<string | null>(null)
+  // oms 1029: Today opens this page on a day and a run (`?day=&run=`), its failed stores only (`&stores=failed`).
+  const [params, setParams] = useSearchParams()
+  const opened = runsQuery(params.toString())
+  const [day, setDay] = useState(() => opened.day ?? today())
+  const [selected, setSelected] = useState<string | null>(opened.run)
+  const showAll = () =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p)
+        next.delete('stores')
+        return next
+      },
+      { replace: true },
+    )
+  const select = (runId: string) => {
+    setSelected(runId)
+    if (opened.failedOnly) showAll()
+  }
   return (
     <div className="flex flex-col gap-4">
-      {canRunDemandPlanning(permissions) && <StartForm onStarted={(run) => { setDay(run.day); setSelected(run.runId) }} />}
-      <DayRuns day={day} onDay={setDay} selected={selected} onSelect={setSelected} />
-      {selected && <RunStores runId={selected} />}
+      {canRunDemandPlanning(permissions) && <StartForm onStarted={(run) => { setDay(run.day); select(run.runId) }} />}
+      <DayRuns day={day} onDay={setDay} selected={selected} onSelect={select} />
+      {selected && <RunStores runId={selected} failedOnly={opened.failedOnly} onShowAll={showAll} />}
     </div>
   )
 }
@@ -290,7 +307,7 @@ function DayRuns({
   )
 }
 
-function RunStores({ runId }: { runId: string }) {
+function RunStores({ runId, failedOnly, onShowAll }: { runId: string; failedOnly: boolean; onShowAll: () => void }) {
   const { t } = useTranslation(NS)
   const run = useQuery({
     queryKey: [...RUNS_KEY, 'one', runId],
@@ -300,7 +317,7 @@ function RunStores({ runId }: { runId: string }) {
   })
   if (run.isError) return <ErrorBanner className="p-2.5" title={t('stores.failedTitle')} message={apiErrorMessage(run.error, t('stores.failed'))} />
   if (!run.data) return <p className="text-sm text-muted-foreground">{t('stores.loading')}</p>
-  const stores = [...run.data.stores].sort((a, b) => (a.status === 'failed' ? 0 : 1) - (b.status === 'failed' ? 0 : 1))
+  const stores = storesShown(run.data.stores, failedOnly)
 
   return (
     <section className="flex flex-col gap-2" data-dp-run-stores={runId}>
@@ -314,6 +331,14 @@ function RunStores({ runId }: { runId: string }) {
           <FileText className="h-3.5 w-3.5" aria-hidden />
           {t('stores.openOrder')}
         </Link>
+        {failedOnly && (
+          <span className="flex items-center gap-2 text-xs" data-dp-failed-only="">
+            <span className="text-danger-800">{t('stores.failedOnly')}</span>
+            <Button variant="ghost" onClick={onShowAll} className="h-auto px-1 py-0 text-xs text-primary-800 hover:underline">
+              {t('stores.showAll')}
+            </Button>
+          </span>
+        )}
       </div>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">

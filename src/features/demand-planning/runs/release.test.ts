@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REASONS } from '@/core/models/demand-planning'
+import { OUTCOMES, REASONS } from '@/core/models/demand-planning'
 import { daysBefore, percent, reasonCounts, reasonKey, releaseBlock, showsRelease } from './runs'
 
 const run = { orderKind: 'regular', status: 'done' } as const
@@ -53,6 +53,12 @@ describe('release — reasons', () => {
     for (const r of REASONS) expect(reasonKey(r)).toBe(`reason.${r}`)
     expect(reasonKey('Whatever')).toBe('reason.other')
     expect(reasonKey('')).toBe('reason.none')
+  })
+
+  it('oms 1036: the reasons of spec 4716 (the priority’s TakenBy*, the push guards) and the Skipped outcome have their own keys', () => {
+    for (const r of ['TakenByUrgent', 'TakenByOpening', 'TakenByRegular', 'TakenByPush', 'PushBlocked', 'PushCoverAboveCeiling', 'PushShelfMaximum'])
+      expect(reasonKey(r)).toBe(`reason.${r}`)
+    expect(OUTCOMES).toContain('Skipped')
   })
 
   it('shares and days', () => {

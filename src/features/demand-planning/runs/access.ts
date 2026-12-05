@@ -14,3 +14,18 @@ export const canRunDemandPlanning = (p: Permissions): boolean => p.has('DemandPl
 
 /** `DemandPlanning:02` — preview, confirm and download a release. */
 export const canReleaseDemandPlanning = (p: Permissions): boolean => p.has('DemandPlanning:02')
+
+/**
+ * `DemandPlanningMasters:01` — propose a change to the masters (BackOffice 4730, `DemandPlanningMastersGrants.Propose`;
+ * roles in `Seed-DemandPlanning-Masters-Authorization.sql`). The forms that open a change request (oms 1031, 1032).
+ */
+export const canProposeMasters = (p: Permissions): boolean => p.has('DemandPlanningMasters:01')
+
+/**
+ * `DemandPlanningMasters:02` — approve or refuse a change request (oms 1033, BackOffice 4730 `DemandPlanningMastersGrants.Approve`,
+ * the planner's lead). The routes need it for every request.
+ */
+export const canApproveMasters = (p: Permissions): boolean => p.has('DemandPlanningMasters:02')
+
+/** `DemandPlanningMasters:06` — a request above the store threshold (approver `category`) also needs it: the category manager's. */
+export const canApproveMastersAbove = (p: Permissions): boolean => p.has('DemandPlanningMasters:06')

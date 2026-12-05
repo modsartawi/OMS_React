@@ -7,6 +7,7 @@ import Pill from './Pill'
 import { HolderLine, LevelLabel } from './PositionBits'
 import { useBoardActions } from './board-actions'
 import { indentClass } from './board-tree'
+import { lineChildLevel, lineTopLevel } from './dialog-ctx'
 import { OPS_LINE, lineRows } from './line-view'
 import type { OrgLineView } from './wire'
 
@@ -26,7 +27,8 @@ export function LineSwitcher({ choices, value, onChange }: { choices: readonly s
 
 /**
  * Another line (OPX / Pro), read-only (ticket 1001): one indented row per position with its level, name, holder or
- * vacant/acting, what it is attached to and how many stores it reaches. Attach and Deputy cover are ticket 1002's.
+ * vacant/acting, what it is attached to and how many stores it reaches. Attach and Deputy cover are ticket 1002's;
+ * Open a top position and Open under are ticket 1041's (shown disabled on a read-only board, as Attach).
  */
 export default function LineView({ line }: { line: OrgLineView }) {
   const { t, i18n } = useTranslation('hierarchy-board')
@@ -35,7 +37,20 @@ export default function LineView({ line }: { line: OrgLineView }) {
   const rows = lineRows(line)
   return (
     <section className="flex flex-col gap-2" data-line-view={line.lineCode}>
-      <p className="text-xs text-muted-foreground">{t('lines.note')}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-1 text-xs text-muted-foreground">{t('lines.note')}</p>
+        {lineTopLevel(line.lineCode) && (
+          <Button
+            variant="outlined"
+            disabled={!editor}
+            title={editor ? undefined : t('actions.notYours')}
+            onClick={editor ? () => editor.open({ kind: 'openIn', lineCode: line.lineCode, parent: null }) : undefined}
+            data-open-top={line.lineCode}
+          >
+            {t('openTop.line')}
+          </Button>
+        )}
+      </div>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('lines.empty')}</p>
       ) : (
@@ -59,6 +74,17 @@ export default function LineView({ line }: { line: OrgLineView }) {
                   {t('lines.reach')} <Ltr>{p.reachCount}</Ltr>
                 </span>
                 <span className="ms-auto flex gap-1">
+                  {lineChildLevel(p.levelCode) && (
+                    <Button
+                      variant="outlined"
+                      disabled={!editor}
+                      title={editor ? undefined : t('actions.notYours')}
+                      onClick={editor ? () => editor.open({ kind: 'openIn', lineCode: line.lineCode, parent: p }) : undefined}
+                      data-line-open={p.positionId}
+                    >
+                      {t('actions.open')}
+                    </Button>
+                  )}
                   <Button
                     variant="outlined"
                     disabled={!editor}

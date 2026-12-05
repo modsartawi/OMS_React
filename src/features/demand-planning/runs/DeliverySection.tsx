@@ -15,11 +15,13 @@ import { usePermissions } from '@/core/permissions'
 import { fsi } from '@/core/util/bidi'
 import { useDebounced } from '@/core/util/use-debounced'
 import { DELIVERY_KEY, deliveryApi } from './delivery-api'
-import { deliveryRow, expectedOf, type DeliveryRow } from './delivery'
+import { deliveryRow, expectedOf, lineCount, type DeliveryRow } from './delivery'
 import DpGrid, { num } from './DpGrid'
 import { daysBefore, percent } from './runs'
 import { givingStoreOfLine, givingStores } from './transfers'
 import { TRANSFERS_KEY, transfersApi } from './transfers-api'
+import { typeView } from './order-types'
+import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
 
 const NS = 'demand-planning-runs'
 
@@ -34,10 +36,17 @@ const NS = 'demand-planning-runs'
  * cover), linking to the Proposals page on that trip. Only with the transfers view grant; with the transfers switch off
  * (the route 404s) the column is not drawn at all.
  */
-export default function DeliverySection({ warehouse }: { warehouse: string }) {
+export default function DeliverySection({
+  warehouse,
+  opened = null,
+}: {
+  warehouse: string
+  /** oms 1029: the day and state Today's unmet count opened the page on; null = the section's defaults. */
+  opened?: { day: string; state: string } | null
+}) {
   const { t } = useTranslation(NS)
-  const [day, setDay] = useState(() => daysBefore(2))
-  const [state, setState] = useState<string>('Unmet')
+  const [day, setDay] = useState(() => opened?.day ?? daysBefore(2))
+  const [state, setState] = useState<string>(opened?.state ?? 'Unmet')
   const [picked, setPicked] = useState('')
   // A row picked belongs to the page's warehouse filter it was picked under: a new filter forgets it.
   const [pickedUnder, setPickedUnder] = useState(warehouse)
@@ -137,6 +146,11 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
     return [sent, unmet]
   }, [t])
 
+  // oms 1035 (BackOffice 4738): while a line of an extra order is in view, its type and its regular and extra parts show,
+  // and the order-type filter kept between the pages narrows the lines read; with none, the list is as before.
+  const [kept, setKept] = useOrderTypeFilter()
+  const typed = useMemo(() => typeView(lines.data?.lines ?? [], kept), [lines.data, kept])
+
   const lineColumns = useMemo<ColDef<OutcomeLine>[]>(() => {
     const columns: ColDef<OutcomeLine>[] = [
       {
@@ -157,6 +171,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
         headerName: t('delivery.col.warehouse'),
         width: 90,
       },
+      ...(typed.show ? orderTypeColumns<OutcomeLine>(t, (l) => l) : []),
       {
         field: 'qty',
         headerName: t('delivery.col.qty'),
@@ -267,9 +282,11 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
     // Beside the expected date: the line's owed quantity and when the warehouse would bring it, then who can give it now.
     const at = columns.findIndex((c) => c.colId === 'expected')
     return [...columns.slice(0, at + 1), givingColumn, ...columns.slice(at + 1)]
-  }, [t, giving])
+  }, [t, giving, typed.show])
 
   const page = lines.data
+  // oms 1035 review: the heading counts what the grid shows — the lines of the type kept, else the server's total.
+  const count = lineCount({ total: page?.total ?? 0, read: page?.lines.length ?? 0 }, typed.rows.length, typed.filter)
   return (
     <section className="flex flex-col gap-1.5" data-dp-delivery="">
       <h3 className="text-sm font-semibold">{t('delivery.title')}</h3>
@@ -317,7 +334,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
 
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <h3 className="text-sm font-semibold" data-dp-delivery-lines-title="">
-          {t('delivery.lines', { n: fsi(String(page?.total ?? 0)) })}
+          {t('delivery.lines', { n: fsi(String(count.n)) })}
           {lineWarehouse && (
             <>
               {' · '}
@@ -335,6 +352,7 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
             <option value="">{t('delivery.filter.all')}</option>
           </Select>
         </Field>
+        {typed.show && <OrderTypeFilter value={typed.filter} onChange={setKept} />}
       </div>
       {linesOff ? (
         <p className="text-xs text-muted-foreground" data-dp-delivery-lines-off="">
@@ -350,16 +368,16 @@ export default function DeliverySection({ warehouse }: { warehouse: string }) {
           {lines.error && (
             <ErrorBanner className="p-2.5" title={t('delivery.failedTitle')} message={apiErrorMessage(lines.error, t('delivery.failed'))} />
           )}
-          {page && page.total > page.lines.length && (
-            <p className="text-xs text-muted-foreground">
+          {count.more && (
+            <p className="text-xs text-muted-foreground" data-dp-delivery-more="">
               {t('delivery.more', {
-                shown: fsi(String(page.lines.length)),
-                total: fsi(String(page.total)),
+                shown: fsi(String(count.more.shown)),
+                total: fsi(String(count.more.total)),
               })}
             </p>
           )}
           <DpGrid
-            rows={page?.lines ?? []}
+            rows={typed.rows}
             columns={lineColumns}
             rowId={(l) => `${l.day}|${l.warehouse}|${l.store}|${l.item}`}
             height="h-[24rem]"

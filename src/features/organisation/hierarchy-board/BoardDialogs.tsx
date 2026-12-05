@@ -2,7 +2,7 @@ import AttachDialog from './AttachDialog'
 import CoverDialog from './CoverDialog'
 import MoveDialog from './MoveDialog'
 import PersonDialog from './PersonDialog'
-import { ClosePositionDialog, MergeDialog, OpenPositionDialog, RenameDialog, ReparentDialog, VacateDialog } from './PositionDialogs'
+import { ClosePositionDialog, MergeDialog, OpenInLineDialog, OpenPositionDialog, RenameDialog, ReparentDialog, VacateDialog } from './PositionDialogs'
 import SeatDialog from './SeatDialog'
 import StoreClassDialog from './StoreClassDialog'
 import type { BoardDialog } from './board-actions'
@@ -31,6 +31,8 @@ export default function BoardDialogs({ dialog, ctx, onClose, onMoved }: { dialog
       return <CoverDialog ctx={ctx} positionId={dialog.positionId} onClose={onClose} />
     case 'person':
       return <PersonDialog ctx={ctx} person={dialog.person} onClose={onClose} />
+    case 'openIn':
+      return <OpenInLineDialog ctx={ctx} lineCode={dialog.lineCode} parent={dialog.parent} onClose={onClose} />
     case 'attach':
       return <AttachDialog ctx={ctx} line={dialog.line} onClose={onClose} />
     case 'storeClass':

@@ -11,8 +11,9 @@
  * - `GET  Reports/Jobs/{jobId}/Tables/{tableKey}?start=&end=&sort=&filter=` → {@link ReportTablePage}
  * - `GET  Reports/Jobs/{jobId}/Excel` → the XLSX
  * - `GET  InquiryExport/Jobs/{jobId}/File` → an export's XLSX
- * - `POST InquiryExport/Jobs/{jobId}/Cancel` → cancels a **Waiting** job of either kind (one ledger). Ticket 4828's
- *   cancel door (Waiting or Running) replaces it when it lands.
+ * - `POST Reports/Jobs/{jobId}/Cancel` → ticket 4828: cancels my job of either kind — Waiting is Cancelled at once,
+ *   Running answers still Running with `cancelRequested` (its worker stops it at the next heartbeat); `RPTJ` NotCancellable
+ *   once finished
  * - `POST Reports/Jobs` → run a report again with a past run's parameters
  */
 import { api, type FileResponse } from '@/core/api'
@@ -55,6 +56,10 @@ export interface ReportJob {
   errorMessage: string
   /** The result opens in the viewer: a finished report, kept, whose run grant the caller still holds. */
   canOpen: boolean
+  /** A cancel was asked for (ticket 4828): a Running job with it set is being stopped. */
+  cancelRequested?: boolean
+  /** An admin's reason (ticket 4834); empty for the owner's own cancel. */
+  cancelReason?: string
 }
 
 export interface ReportColumnSchema {
@@ -141,7 +146,7 @@ export const reportJobsApi = {
       : api.blob(`InquiryExport/Jobs/${id(job.jobId)}/File`)
   },
   cancel(jobId: string): Promise<unknown> {
-    return api.post<unknown>(`InquiryExport/Jobs/${id(jobId)}/Cancel`, {})
+    return api.post<unknown>(`Reports/Jobs/${id(jobId)}/Cancel`, {})
   },
   runAgain(job: Pick<ReportJob, 'reportKey' | 'parametersJson'>, language: 'en' | 'ar'): Promise<ReportJob> {
     let parameters: unknown = {}

@@ -23,8 +23,8 @@ import { REPORT_JOBS_KEY, reportJobsApi, runResultPath } from './api'
  * **My reports & exports** (BackOffice spec 4822, ticket 4831) at `/reporting/runs`: the caller's report runs and inquiry
  * exports on one list, newest first (the old My exports addresses redirect here). Each row shows its state — a waiting
  * run, a running one's phase and live row count, a failed one's reason, a cut table, a swept file, a report whose run
- * grant was lost — and its actions: Open (the viewer), Download, Cancel (while Waiting — the waiting-cancel door, until
- * 4828's cancel door lands) and Run again (an expired, failed or cancelled report, with the same parameters).
+ * grant was lost — and its actions: Open (the viewer), Download, Cancel (while Waiting or Running, ticket 4828's door; a
+ * Running one then says it is being stopped) and Run again (an expired, failed or cancelled report, same parameters).
  *
  * The list is the shell's poll's cache entry (`REPORT_JOBS_KEY`), so it re-reads every few seconds while a run waits or
  * runs. The doors are owner-scoped; the gate is the menu's predicate.
@@ -188,6 +188,16 @@ function RunsTable({ runs }: { runs: ReportJob[] }) {
                       ) : (
                         t('page.failedNoReason')
                       )}
+                    </p>
+                  )}
+                  {can.cancelling && (
+                    <p className="mt-1 text-xs text-muted-foreground" data-run-cancelling="">
+                      {t('page.cancelling')}
+                    </p>
+                  )}
+                  {job.status === 'Cancelled' && job.cancelReason && (
+                    <p className="mt-1 max-w-xs text-xs text-muted-foreground" data-run-cancel-reason="">
+                      <bdi>{t('page.cancelledBecause', { reason: job.cancelReason })}</bdi>
                     </p>
                   )}
                   {can.lostGrant && (

@@ -1225,6 +1225,14 @@ export const router = createBrowserRouter([
           Component: (await import('@/features/reporting/my-reports/RunResultPage')).default,
         }),
       },
+      // Folders & permissions (BackOffice spec 4822, ticket 4835): the admin files reports into folders. The page guards
+      // itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
+      {
+        path: 'reporting/folders',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-folders/ReportFoldersPage')).default,
+        }),
+      },
       {
         path: 'reports/sap-export',
         lazy: async () => ({

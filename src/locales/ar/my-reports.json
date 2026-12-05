@@ -52,7 +52,9 @@
     "runAgainDone": "شغّل مرة أخرى: في الانتظار",
     "runAgainDoneHint": "التشغيل الجديد في أعلى القائمة.",
     "runAgainFailed": "تعذّر تشغيل التقرير مرة أخرى",
-    "runAgainFailedHint": "افتح التقرير في وحدة التقارير وشغّله من هناك."
+    "runAgainFailedHint": "افتح التقرير في وحدة التقارير وشغّله من هناك.",
+    "cancelling": "جارٍ الإيقاف…",
+    "cancelledBecause": "ألغاه المسؤول: {{reason}}"
   },
   "status": {
     "Waiting": "في الانتظار",

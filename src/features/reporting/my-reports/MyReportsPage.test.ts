@@ -13,6 +13,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const RUNS: ReportJob[] = [
   job({ jobId: 'R-RUN', status: 'Running', phase: 'Reading SAP', rowCount: 12000, canOpen: false, fileAvailable: false, processedTime: null }),
+  job({ jobId: 'R-STOP', status: 'Running', cancelRequested: true, canOpen: false, fileAvailable: false, processedTime: null }),
   job({ jobId: 'R-WAIT', status: 'Waiting', rowCount: 0, canOpen: false, fileAvailable: false, processedTime: null }),
   job({ jobId: 'R-DONE', isCut: true, rowCount: 1000000 }),
   job({ jobId: 'R-LOST', canOpen: false }),
@@ -47,7 +48,9 @@ describe('My reports & exports', () => {
 
   it('each state offers its actions', () => {
     const html = draw()
-    expect(actions(html, 'R-RUN')).toEqual([])
+    expect(actions(html, 'R-RUN')).toEqual(['cancel'])
+    expect(actions(html, 'R-STOP')).toEqual([])
+    expect(row(html, 'R-STOP')).toContain('data-run-cancelling')
     expect(actions(html, 'R-WAIT')).toEqual(['cancel'])
     expect(actions(html, 'R-DONE')).toEqual(['open', 'download'])
     expect(actions(html, 'R-LOST')).toEqual([])
@@ -89,10 +92,10 @@ describe('My reports & exports', () => {
 })
 
 describe('the doors', () => {
-  it('cancel posts the waiting-cancel door (until 4828’s lands)', async () => {
+  it('cancel posts 4828’s cancel door (either kind, Waiting or Running)', async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({})
     await reportJobsApi.cancel('01J/X')
-    expect(post).toHaveBeenCalledWith('InquiryExport/Jobs/01J%2FX/Cancel', {})
+    expect(post).toHaveBeenCalledWith('Reports/Jobs/01J%2FX/Cancel', {})
   })
 
   it('run again posts the same report with the same parameters, in the background', async () => {

@@ -7,7 +7,9 @@ import { RUN_REFRESH_MS, finishedSince, runActions, runsRefreshEvery, unopenedCo
 
 describe('a run’s actions', () => {
   it('a finished report: open and download', () => {
-    expect(runActions(job())).toEqual({ open: true, download: true, cancel: false, runAgain: false, removed: false, lostGrant: false })
+    expect(runActions(job())).toEqual({
+      open: true, download: true, cancel: false, cancelling: false, runAgain: false, removed: false, lostGrant: false,
+    })
   })
 
   it('a finished report whose run grant was lost: listed, neither opened nor downloaded', () => {
@@ -17,19 +19,19 @@ describe('a run’s actions', () => {
   it('a waiting run of either kind: cancel only', () => {
     for (const kind of ['Report', 'Export'] as const)
       expect(runActions(job({ kind, status: 'Waiting', canOpen: false, fileAvailable: false }))).toEqual({
-        open: false, download: false, cancel: true, runAgain: false, removed: false, lostGrant: false,
+        open: false, download: false, cancel: true, cancelling: false, runAgain: false, removed: false, lostGrant: false,
       })
   })
 
-  it('a running run: nothing yet (4828 adds cancel while running)', () => {
-    expect(runActions(job({ status: 'Running', canOpen: false, fileAvailable: false }))).toMatchObject({
-      open: false, download: false, cancel: false,
-    })
+  it('a running run: cancel (4828), until its cancel is asked for — then it says it is being stopped', () => {
+    const running = job({ status: 'Running', canOpen: false, fileAvailable: false })
+    expect(runActions(running)).toMatchObject({ open: false, download: false, cancel: true, cancelling: false })
+    expect(runActions({ ...running, cancelRequested: true })).toMatchObject({ cancel: false, cancelling: true })
   })
 
   it('an expired report: removed, and Run again with the same parameters', () => {
     expect(runActions(job({ fileDeletedTime: '2027-01-05T02:00:00', fileAvailable: false, canOpen: false }))).toEqual({
-      open: false, download: false, cancel: false, runAgain: true, removed: true, lostGrant: false,
+      open: false, download: false, cancel: false, cancelling: false, runAgain: true, removed: true, lostGrant: false,
     })
   })
 
@@ -40,7 +42,9 @@ describe('a run’s actions', () => {
 
   it('an export: download while kept, removed once swept, never opened nor run again', () => {
     const exp = job({ kind: 'Export', reportKey: 'DeliveryList', canOpen: false })
-    expect(runActions(exp)).toEqual({ open: false, download: true, cancel: false, runAgain: false, removed: false, lostGrant: false })
+    expect(runActions(exp)).toEqual({
+      open: false, download: true, cancel: false, cancelling: false, runAgain: false, removed: false, lostGrant: false,
+    })
     expect(runActions({ ...exp, fileAvailable: false, fileDeletedTime: '2026-12-12T02:00:00' })).toMatchObject({
       download: false, removed: true, runAgain: false,
     })

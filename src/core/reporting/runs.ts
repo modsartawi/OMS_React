@@ -16,8 +16,10 @@ export interface RunActions {
   open: boolean
   /** Download the file: a report's Excel (same grant check) or an export's XLSX, while kept. */
   download: boolean
-  /** Cancel: a Waiting run of either kind. (Ticket 4828's door adds Running.) */
+  /** Cancel: a Waiting or Running run of either kind (ticket 4828's door), not one already being stopped. */
   cancel: boolean
+  /** A Running run whose cancel was asked for: its worker stops it at the next heartbeat. */
+  cancelling: boolean
   /** Run again with the same parameters: a report whose result expired, or that failed or was cancelled. */
   runAgain: boolean
   /** The file was kept its days and swept. */
@@ -34,7 +36,8 @@ export function runActions(job: ReportJob): RunActions {
   return {
     open: report && done && !removed && job.canOpen,
     download: kept && (!report || job.canOpen),
-    cancel: job.status === 'Waiting',
+    cancel: job.status === 'Waiting' || (job.status === 'Running' && !job.cancelRequested),
+    cancelling: job.status === 'Running' && !!job.cancelRequested,
     runAgain: report && ((done && removed) || job.status === 'Failed' || job.status === 'Cancelled'),
     removed,
     lostGrant: report && done && !removed && !job.canOpen,

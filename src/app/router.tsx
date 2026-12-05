@@ -12,6 +12,7 @@ import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
 import { demandPlanningRoute } from './demand-planning-routes'
+import { specialRequestsRoute } from './special-requests-routes'
 import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
@@ -582,6 +583,8 @@ export const router = createBrowserRouter([
       // Demand planning (BackOffice specs 4700, 4714, 4715): the whole area at `/demand-planning/*` — its leaves live in
       // `./demand-planning-routes` (oms 1029).
       demandPlanningRoute,
+      // Special requests (oms 1047, BackOffice spec 4780): the whole area at `/special-requests/*`, in `./special-requests-routes`.
+      specialRequestsRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

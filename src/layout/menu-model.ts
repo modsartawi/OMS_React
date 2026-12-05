@@ -37,6 +37,7 @@ import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
 import { RETURNS_MENU } from './menu-returns'
 import { POS_MENU } from './menu-pos'
+import { SPECIAL_REQUESTS_MENU } from './menu-special-requests'
 import { canAuthorRules, canReadAuthoring, canSupportRules, canSwitchEngine } from '@/core/rules/access'
 import { canViewPrescriptionSessions } from '@/features/oms/prescription-sessions/access'
 // Analytics (spec 766, ticket 767): declared in `./menu-analytics`, where 770–780 add their leaves.
@@ -679,6 +680,8 @@ export const MENU: ShellMenuItem[] = [
       },
     ],
   },
+  // Special requests (oms 1047, BackOffice spec 4780): a customer's request raised by the store, followed to the sale.
+  SPECIAL_REQUESTS_MENU,
   {
     // Mini POS (oms 915, BackOffice spec 4032): `/mini-pos/*` is a new URL prefix and a new nav group, right after Stock
     // (the tail's order is pinned by the channel groups' tests) — the operations lead's assignments, pharmacies and item

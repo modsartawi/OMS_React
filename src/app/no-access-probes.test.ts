@@ -6,6 +6,10 @@
  * The one allowed read (brief 3995, "Not covered by the answer"): the AuthzAdmin page's assignable / revocable role
  * lists, which are data rather than a menu fact, still come from `AuthzAdminWeb/Access` until BackOffice gives the page
  * its own call. Allowed by exact file and exact literal.
+ *
+ * The second (oms 1047, BackOffice spec 4780 / 4781): `SpecialRequests/Access` answers the STORES a reader raises special
+ * requests for (the demand planning store-user list, or their seat), which is data the permissions answer does not carry;
+ * the menu leaf still reads the one answer (`SpecialRequests:01|03`). Its door, and its own test's stub of it.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -14,6 +18,11 @@ import { describe, expect, it } from 'vitest'
 const SRC = path.resolve(__dirname, '..')
 
 const ALLOWED_ACCESS_READ = { file: 'features/admin/authz-admin/api.ts', literal: "'AuthzAdminWeb/Access'" }
+const ALLOWED_DATA_READS = [
+  ALLOWED_ACCESS_READ,
+  { file: 'features/special-requests/requests/api.ts', literal: "'SpecialRequests/Access'" },
+  { file: 'features/special-requests/requests/api.test.ts', literal: "'SpecialRequests/Access'" },
+]
 
 /** Line and block comments out, string contents kept (a probe path IS a string). */
 function stripComments(source: string): string {
@@ -76,7 +85,7 @@ const RULES: [string, RegExp][] = [
 /** Every violation in one source text, the allowed read excepted. */
 function violations(relFile: string, source: string): string[] {
   let code = stripComments(source)
-  if (relFile === ALLOWED_ACCESS_READ.file) code = code.split(ALLOWED_ACCESS_READ.literal).join("''")
+  for (const allowed of ALLOWED_DATA_READS) if (relFile === allowed.file) code = code.split(allowed.literal).join("''")
   return RULES.filter(([, re]) => re.test(code)).map(([name]) => `${relFile}: ${name}`)
 }
 

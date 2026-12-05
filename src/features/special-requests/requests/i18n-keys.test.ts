@@ -9,6 +9,8 @@ import ar from '@/locales/ar/special-requests.json'
 import { SR_EVENT_KINDS, SR_KINDS, SR_LINE_REASONS, SR_REQUEST_STATES } from '@/core/models/special-requests'
 import { LINE_WORD_KEYS } from '@/core/special-requests/requests'
 import { RAISE_BLOCKS } from './form'
+import { REQUEST_WAIT_WORD_KEYS, SR_LIST_STATES } from '@/core/special-requests/lists'
+import { SR_INSURANCE_STATES } from '@/core/models/special-requests'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]
@@ -59,6 +61,17 @@ describe('special-requests — the keys the pages build exist', () => {
       'cancel.block.reason',
       'cancel.block.tooLong',
       ...['en', 'ar'].map((k) => `lang.${k}`),
+      // oms 1048: the lists.
+      ...['insurance', 'purchasing', 'all'].map((k) => `menu.${k}`),
+      ...['insuranceAccess', 'purchasingAccess', 'allAccess'].flatMap((p) =>
+        ['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((k) => `${p}.${k}`),
+      ),
+      ...REQUEST_WAIT_WORD_KEYS.map((k) => `wait.${k}`),
+      ...['reason', 'note', 'tooLong', 'date', 'item'].map((k) => `lists.block.${k}`),
+      ...SR_INSURANCE_STATES.flatMap((s) => [`insurance.tab.${s}`, `insurance.empty.${s}`]),
+      ...['approve', 'sendBack', 'refuse'].flatMap((m) => [`insurance.send.${m}`, `insurance.sent.${m}`]),
+      ...['expect', 'code', 'refuse'].flatMap((m) => [`purchasing.send.${m}`, `purchasing.sent.${m}`]),
+      ...SR_LIST_STATES.map((s) => `state.${s}`),
     ]
     for (const key of keys) expect([key, typeof get(locale, key)]).toEqual([key, 'string'])
   })

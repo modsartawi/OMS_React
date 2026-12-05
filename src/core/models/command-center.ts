@@ -54,6 +54,8 @@ export type CcTarget =
   | { kind: 'category'; level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope }
   /** oms 1043: one cluster alert's page (a profile's alert row). */
   | { kind: 'cluster-alert'; alertId: string }
+  /** oms 1048: an address outside the command center, built by its owner (the store profile's special requests counts). */
+  | { kind: 'link'; href: string }
 
 /** A sentence in parts, so a pharmacy code or a category name can be a link — page view, not wire. */
 export interface CcPart {

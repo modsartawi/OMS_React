@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), del: vi.fn() }))
 vi.mock('@/core/api', async (actual) => ({ ...(await actual<typeof import('@/core/api')>()), api }))
 
-const { srApi, SR_ATTACHMENT_CATEGORY, srAttachmentTarget } = await import('./api')
+const { srApi, srListsApi, SR_ATTACHMENT_CATEGORY, srAttachmentTarget } = await import('./api')
 
 beforeEach(() => {
   for (const f of Object.values(api)) f.mockReset()
@@ -45,6 +45,8 @@ describe('special requests api', () => {
     expect(api.post).toHaveBeenLastCalledWith('SpecialRequests/R1/Answer', { note: 'Card attached' })
     await srApi.handOver('R1', { trxNumber: '000123', lineId: '' })
     expect(api.post).toHaveBeenLastCalledWith('SpecialRequests/R1/HandOver', { trxNumber: '000123', lineId: '' })
+    await srApi.arrived('R1', 'L1')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequests/R1/Arrived', { lineId: 'L1' })
     await srApi.cancel('R1', 'The customer bought it elsewhere')
     expect(api.post).toHaveBeenLastCalledWith('SpecialRequests/R1/Cancel', { reason: 'The customer bought it elsewhere' })
   })
@@ -52,5 +54,46 @@ describe('special requests api', () => {
   it('files documents on the request: owner kind and category SPECIAL_REQUEST, keyed by the request id', () => {
     expect(SR_ATTACHMENT_CATEGORY).toBe('SPECIAL_REQUEST')
     expect(srAttachmentTarget('R1')).toEqual({ ownerKind: 'SPECIAL_REQUEST', ownerKey: 'R1', category: 'SPECIAL_REQUEST', kind: 'PRESCRIPTION' })
+  })
+})
+
+describe('the lists’ doors (oms 1048; BackOffice 4782, 4784, 4787)', () => {
+  it('all requests with the filters; a missing answer reads as none', async () => {
+    api.get.mockResolvedValueOnce(null)
+    const q = { store: 'P101', state: 'Supply', item: '', minAgeDays: 3, overdue: true }
+    expect(await srListsApi.all(q)).toEqual([])
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequests/All', q)
+  })
+
+  it('the insurance list by tab, its reasons, and the three answers', async () => {
+    api.get.mockResolvedValueOnce([{ request: { requestId: 'R1' } }])
+    expect(await srListsApi.insurance('WaitingForStore')).toHaveLength(1)
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequestsInsurance', { state: 'WaitingForStore' })
+    api.get.mockResolvedValueOnce(null)
+    expect(await srListsApi.insuranceReasons()).toEqual([])
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequestsInsurance/Reasons')
+    api.post.mockResolvedValue({ requestId: 'R/1' })
+    await srListsApi.approve('R/1', 'ok')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsInsurance/R%2F1/Approve', { reason: '', note: 'ok' })
+    await srListsApi.sendBack('R1', 'The card is unreadable')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsInsurance/R1/SendBack', { reason: '', note: 'The card is unreadable' })
+    await srListsApi.refuseInsurance('R1', 'OTHER', 'Out of network')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsInsurance/R1/Refuse', { reason: 'OTHER', note: 'Out of network' })
+  })
+
+  it('the purchasing list, its reasons, and a line’s three answers', async () => {
+    api.get.mockResolvedValueOnce(null)
+    expect(await srListsApi.purchasing()).toEqual([])
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequestsPurchasing')
+    api.get.mockResolvedValueOnce([{ code: 'OTHER' }])
+    expect(await srListsApi.purchasingReasons()).toHaveLength(1)
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequestsPurchasing/Reasons')
+    api.post.mockResolvedValue({ requestId: 'R1' })
+    await srListsApi.expect('L/1', '2026-12-20')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsPurchasing/Lines/L%2F1/Expect', { expectedOn: '2026-12-20' })
+    await srListsApi.refuseLine('L1', 'DISCONTINUED', '')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsPurchasing/Lines/L1/Refuse', { reason: 'DISCONTINUED', note: '' })
+    await srListsApi.code('L1', '100234')
+    expect(api.post).toHaveBeenLastCalledWith('SpecialRequestsPurchasing/Lines/L1/Code', { item: '100234' })
   })
 })

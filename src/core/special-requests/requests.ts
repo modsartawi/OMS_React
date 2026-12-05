@@ -139,6 +139,16 @@ export function offeredActions(
   }
 }
 
+/**
+ * BackOffice 4789: a request moved over from BusinessMonitor already shipped there has lines on the way with no delivery
+ * record (`stateReason` `ImportedOnTheWay`); the store's own reader confirms their arrival by hand, once, while the request is
+ * in supply. The server checks again (the old number, the line's state).
+ */
+export function confirmableLines(r: SrRequest, access: Pick<SrAccess, 'stores'> | null | undefined): SrLine[] {
+  if (!canActOn(r, access) || r.state !== 'Supply') return []
+  return r.lines.filter((l) => l.state === 'OnTheWay' && l.stateReason === 'ImportedOnTheWay')
+}
+
 /** The lines a receipt may hand over: on the way or arrived. */
 export const handOverLines = (r: SrRequest): SrLine[] => r.lines.filter((l) => l.state === 'Arrived' || l.state === 'OnTheWay')
 

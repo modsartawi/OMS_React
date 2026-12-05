@@ -16,3 +16,19 @@ export const canViewAllSpecialRequests = (p: Permissions): boolean => p.has('Spe
 
 /** The store's page (`/special-requests/store`) and one request's page: Raise or ViewAll (the doors admit either). */
 export const canOpenSpecialRequests = (p: Permissions): boolean => canRaiseSpecialRequests(p) || canViewAllSpecialRequests(p)
+
+/** `SpecialRequestsInsurance:03` — the insurance team's list (every store's insurance requests, the customer masked). */
+export const canListSpecialRequestsInsurance = (p: Permissions): boolean => p.has('SpecialRequestsInsurance:03')
+
+/** `SpecialRequestsInsurance:02` — approve, send back or refuse an insurance request. */
+export const canAnswerSpecialRequestsInsurance = (p: Permissions): boolean => p.has('SpecialRequestsInsurance:02')
+
+/** `SpecialRequestsPurchasing:03` — purchasing's list (every store's lines waiting for stock). */
+export const canListSpecialRequestsPurchasing = (p: Permissions): boolean => p.has('SpecialRequestsPurchasing:03')
+
+/** `SpecialRequestsPurchasing:02` — set an expected day, code a described line, refuse a line. */
+export const canAnswerSpecialRequestsPurchasing = (p: Permissions): boolean => p.has('SpecialRequestsPurchasing:02')
+
+/** One request's page: any reader of a list may open a request from it (the server's read admits each of them). */
+export const canOpenSpecialRequest = (p: Permissions): boolean =>
+  canOpenSpecialRequests(p) || canListSpecialRequestsInsurance(p) || canListSpecialRequestsPurchasing(p)

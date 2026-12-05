@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Loader2, Plus } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import type { SrAccess, SrRequest } from '@/core/models/special-requests'
 import { canOpenSpecialRequests } from '@/core/special-requests/access'
 import { dayOf, daysSince, isFinalLine, storeListOrder } from '@/core/special-requests/requests'
-import { srNewHref, srRequestHref } from '@/core/special-requests/routes'
+import { serverQueryOf, shownRows, srListFilterOf } from '@/core/special-requests/lists'
+import { srNewHref, srRequestHref, srStoreHref } from '@/core/special-requests/routes'
 import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
@@ -56,13 +57,19 @@ function StoreRequests() {
 
 function RequestList({ access }: { access: SrAccess }) {
   const { t, lang } = useSr()
-  const [store, setStore] = useState('')
+  // oms 1048: a link (the command center's store profile) may name the store and a state (`?store=&state=`, the filter its
+  // count reads); the list then shows exactly those requests, until the reader clears it.
+  const [params] = useSearchParams()
+  const linked = srListFilterOf(params)
+  const [store, setStore] = useState(linked.store)
   const [tab, setTab] = useState<Tab>('open')
-  const list = useQuery({ queryKey: SR_KEYS.list(store, ''), queryFn: () => srApi.list({ store, state: '' }), retry: false })
+  const state = serverQueryOf(linked).state
+  const list = useQuery({ queryKey: SR_KEYS.list(store, state), queryFn: () => srApi.list({ store, state }), retry: false })
   const rows = useMemo(() => {
     const all = storeListOrder(list.data ?? [])
+    if (linked.state) return shownRows(all, linked)
     return tab === 'all' ? all : all.filter((r) => (r.state === 'Closed') === (tab === 'closed'))
-  }, [list.data, tab])
+  }, [list.data, tab, linked.state])
   const severalStores = access.canViewAll || access.stores.length > 1
 
   return (
@@ -80,13 +87,22 @@ function RequestList({ access }: { access: SrAccess }) {
             </Select>
           </Field>
         )}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('store.show')}>
-          {TABS.map((k) => (
-            <Chip key={k} on={tab === k} onClick={() => setTab(k)} data-sr-tab={k}>
-              {t(`store.tab.${k}`)}
-            </Chip>
-          ))}
-        </div>
+        {linked.state ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm" data-sr-linked={linked.state}>
+            <span>{t('store.linked', { state: t(`state.${linked.state}`) })}</span>
+            <Link to={srStoreHref(lang)} className="text-primary underline-offset-2 hover:underline" data-sr-linked-clear="">
+              {t('store.showAll')}
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('store.show')}>
+            {TABS.map((k) => (
+              <Chip key={k} on={tab === k} onClick={() => setTab(k)} data-sr-tab={k}>
+                {t(`store.tab.${k}`)}
+              </Chip>
+            ))}
+          </div>
+        )}
         {access.canRaise && access.stores.length > 0 && (
           <Link to={srNewHref(lang)} className={buttonClass('primary', 'ms-auto')} data-sr-raise="">
             <Plus className="h-3.5 w-3.5" aria-hidden />

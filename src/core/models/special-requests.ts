@@ -27,6 +27,8 @@ export const SR_LINE_REASONS = [
   'NotDelivered',
   'NotSent',
   'PurchasingRefused',
+  'ImportedOnTheWay',
+  'ArrivalConfirmed',
 ] as const
 
 /** `SrEventKinds`: what an event row records. */
@@ -45,6 +47,8 @@ export const SR_EVENT_KINDS = [
   'Issued',
   'CustomerMessaged',
   'Cancelled',
+  'Imported',
+  'ArrivalConfirmed',
 ] as const
 
 /** `SpecialRequestRefusal` codes the store's doors answer with (400, the code on the envelope). */
@@ -83,6 +87,8 @@ export interface SrLine {
   collectedOn: string
   /** `HANDOVER` | `NIGHT` | ''. */
   collectedBy: string
+  /** 4787: the line's current wait; null once final or while its request waits itself. Absent from an older server. */
+  wait?: SrWait | null
 }
 
 export interface SrEvent {
@@ -119,6 +125,12 @@ export interface SrRequest {
   arrived: boolean
   /** Oldest first; empty in a list. */
   events: SrEvent[]
+  /** 4787: the request's own wait (Insurance, WaitingForStore); null in Supply (its lines wait) and once closed. */
+  wait?: SrWait | null
+  /** 4787: the longest current wait, in days. */
+  ageDays?: number
+  /** 4787: any current wait past its limit. */
+  overdue?: boolean
 }
 
 /** `GET SpecialRequests/Access`. `stores` = the stores the reader raises for (never the session's store). */
@@ -160,3 +172,57 @@ export interface SrItemSearch {
   limited: boolean
   rows: SrItemHit[]
 }
+
+// ── oms 1048: the lists (BackOffice 4782, 4784, 4787) ──────────────────────────────────────────────────────────────
+
+/** `SrWait` (4787): how long a request or a line has waited in its step, the days the step allows, and whether it is past them. */
+export interface SrWait {
+  /** `SrWaitSteps`: Insurance, WaitingForStore, Supply, WaitingForStock, OnTheWay, Arrived. */
+  step: string
+  since: string
+  ageHours: number
+  ageDays: number
+  /** null = the step has no limit of days (on the way; waiting for stock, which is late after its expected day). */
+  limitDays: number | null
+  dueBy: string
+  overdue: boolean
+}
+
+/** One row of `GET SpecialRequestsInsurance?state=` (`SrInsuranceItem`), oldest first. */
+export interface SrInsuranceItem {
+  request: SrRequest
+  waitingSince: string
+  ageHours: number
+  ageDays: number
+  limitDays: number | null
+  overdue: boolean
+}
+
+/** One row of `GET SpecialRequestsPurchasing` (`SrPurchasingItem`): a line waiting for stock, oldest request first. */
+export interface SrPurchasingItem {
+  request: SrRequest
+  line: SrLine
+  waitingSince: string
+  ageHours: number
+  ageDays: number
+  limitDays: number | null
+  overdue: boolean
+  /** What the line's warehouse has on open purchase orders for the item. */
+  openQty: number
+  /** Of which past its delivery date. */
+  overdueQty: number
+  /** The next open order's delivery day; `0001-01-01…` = none. */
+  nextExpected: string
+}
+
+/** A refusal reason of a fixed list (`GET SpecialRequestsInsurance/Reasons`, `GET SpecialRequestsPurchasing/Reasons`). */
+export interface SrReason {
+  code: string
+  label: string
+  labelArabic: string
+  /** OTHER: the refusal needs words. */
+  needsNote: boolean
+}
+
+/** The insurance team's tabs: waiting for the team, and sent back to the store. */
+export const SR_INSURANCE_STATES = ['Insurance', 'WaitingForStore'] as const

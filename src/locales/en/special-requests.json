@@ -1,7 +1,10 @@
 {
   "menu": {
     "group": "Special requests",
-    "store": "Store's requests"
+    "store": "Store's requests",
+    "insurance": "Insurance list",
+    "purchasing": "Purchasing list",
+    "all": "All requests"
   },
   "access": {
     "checking": "Checking your access…",
@@ -37,7 +40,9 @@
     "raised": "Raised {{date}}",
     "age": "Days in this state: {{days}}",
     "lines": "Lines: {{n}}",
-    "open": "Open the request"
+    "open": "Open the request",
+    "linked": "Showing: {{state}}",
+    "showAll": "Show all the requests"
   },
   "state": {
     "arrived": "Arrived — call the customer",
@@ -78,7 +83,9 @@
     "UrgentRefused": "refused by the planner",
     "NotDelivered": "the warehouse never delivered it",
     "NotSent": "the warehouse had none left to send",
-    "PurchasingRefused": "refused by purchasing"
+    "PurchasingRefused": "refused by purchasing",
+    "ImportedOnTheWay": "shipped before the move from the old system: confirm it when it arrives",
+    "ArrivalConfirmed": "arrival confirmed by the store"
   },
   "event": {
     "title": "What happened",
@@ -99,12 +106,14 @@
     "Cancelled": "Cancelled by the store",
     "other": "Other",
     "by": "by {{user}}",
-    "line": "line {{line}}"
+    "line": "line {{line}}",
+    "Imported": "Moved over from the old system",
+    "ArrivalConfirmed": "Arrival confirmed by the store"
   },
   "request": {
     "title": "Special request",
     "subtitle": "One customer's request: its lines, what happened, and what you can do.",
-    "back": "Back to the store's requests",
+    "back": "Back to the list",
     "notFound": "There is no such request, or it is not one you can read.",
     "customer": "Customer",
     "mobile": "Mobile",
@@ -226,5 +235,129 @@
       "duplicate": "An item is on the request twice: write it once.",
       "noteTooLong": "The note is too long."
     }
+  },
+  "insuranceAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the insurance list",
+    "deniedHint": "Ask your administrator for the special requests insurance role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "purchasingAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the purchasing list",
+    "deniedHint": "Ask your administrator for the special requests purchasing role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "allAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to all requests",
+    "deniedHint": "Ask your administrator for the role that reads every store's special requests.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "wait": {
+    "overdue": "Overdue — days waiting: {{days}}, limit: {{limit}}",
+    "overdueExpected": "Overdue — past the day purchasing expected; days waiting: {{days}}",
+    "overdueLine": "Overdue — a line is past its limit; days waiting: {{days}}",
+    "within": "Days waiting: {{days}} of {{limit}} allowed",
+    "noLimit": "Days waiting: {{days}}"
+  },
+  "lists": {
+    "open": "Open the request",
+    "waitingSince": "Waiting since {{date}}",
+    "reason": "Reason",
+    "pickReason": "Pick the reason",
+    "noteRequired": "Why (required for this reason)",
+    "noteOptional": "Note (optional)",
+    "refusedTitle": "The answer was not taken",
+    "block": {
+      "reason": "Pick the reason from the list.",
+      "note": "Write why: this reason needs words.",
+      "tooLong": "The note is too long.",
+      "date": "Pick a day from today to a year ahead.",
+      "item": "Type or pick the item number."
+    }
+  },
+  "insurance": {
+    "title": "Insurance list",
+    "subtitle": "Every store's insurance requests waiting for the insurance team, the oldest first.",
+    "tab": {
+      "Insurance": "Waiting for the team",
+      "WaitingForStore": "Sent back to the store"
+    },
+    "empty": {
+      "Insurance": "No request waits for the insurance team.",
+      "WaitingForStore": "No request waits for a store's answer."
+    },
+    "approve": "Approve",
+    "sendBack": "Send back to the store",
+    "refuse": "Refuse",
+    "sendBackNote": "What is missing (the store reads this)",
+    "send": {
+      "approve": "Approve the request",
+      "sendBack": "Send back",
+      "refuse": "Refuse the request"
+    },
+    "sent": {
+      "approve": "Approved: the request goes to supply.",
+      "sendBack": "Sent back to the store.",
+      "refuse": "Refused."
+    }
+  },
+  "purchasing": {
+    "title": "Purchasing list",
+    "subtitle": "Every store's lines waiting for stock, the oldest request first, with what is on order.",
+    "count": "Lines: {{n}}",
+    "empty": "No line waits for stock.",
+    "warehouse": "Warehouse",
+    "openQty": "On open purchase orders",
+    "overdueQty": "Of which past due",
+    "nextExpected": "Next delivery due",
+    "noOrder": "no open order",
+    "expect": "Set the expected day",
+    "code": "Give the item number",
+    "refuse": "Refuse the line",
+    "expectedOn": "Expected on",
+    "expectHint": "An expectation the store reads as such, not a promise.",
+    "itemNumber": "Item number",
+    "pick": "Use this item",
+    "noHit": "No item found.",
+    "searchFailed": "The item search did not answer. Type the item number instead.",
+    "send": {
+      "expect": "Save the expected day",
+      "code": "Save the item",
+      "refuse": "Refuse the line"
+    },
+    "sent": {
+      "expect": "Expected day saved.",
+      "code": "Item saved: the stock is checked again.",
+      "refuse": "Line refused."
+    }
+  },
+  "all": {
+    "title": "All requests",
+    "subtitle": "Every store's special requests, newest first, with how long each has waited.",
+    "empty": "No request matches these filters.",
+    "filter": {
+      "state": "State",
+      "anyState": "Any state",
+      "store": "Store",
+      "item": "Item",
+      "minAge": "Waiting at least (days)",
+      "overdue": "Overdue",
+      "overdueAny": "Either",
+      "overdueYes": "Overdue only",
+      "overdueNo": "Not overdue",
+      "apply": "Apply",
+      "clear": "Clear"
+    }
+  },
+  "confirmArrival": {
+    "hint": "Shipped before the move from the old system: there is no delivery record to follow. Confirm it once it is in the pharmacy.",
+    "send": "It has arrived",
+    "sent": "Marked arrived.",
+    "refusedTitle": "The arrival was not taken"
   }
 }

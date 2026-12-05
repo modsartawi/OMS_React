@@ -61,6 +61,13 @@ export interface UrgentRequest {
   sentQty: number
   outcome: string
   outcomeReason: string
+  /**
+   * BackOffice 4783 (spec 4780, decision O5): who raised it — '' the store itself, `SpecialRequest` a customer's special
+   * request (`sourceRef` = its line, `sourceNumber` = the request). Absent from an older server.
+   */
+  sourceKind?: string
+  sourceRef?: string
+  sourceNumber?: string
 }
 
 /** A store's week (`UrgentStoreWeek`), Sunday to Saturday: how many it may raise, has raised, has left, and when it reopens. */

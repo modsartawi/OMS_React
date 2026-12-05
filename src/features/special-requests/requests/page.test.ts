@@ -217,6 +217,19 @@ describe('one request', () => {
     expect(html).toContain('only the store&#x27;s own staff act on it')
   })
 
+  it('🚩 a line moved over from BusinessMonitor already shipped: the store’s reader confirms its arrival; a reader outside the store cannot', () => {
+    const moved = request({
+      oldNumber: 'BM-7781',
+      lines: [line({ lineId: 'L1', state: 'OnTheWay', stateReason: 'ImportedOnTheWay' }), line({ lineId: 'L2', lineNumber: 2, item: '100235', state: 'OnTheWay' })],
+    })
+    const html = oneRequest(moved)
+    expect(html).toContain('data-sr-confirm-arrival="L1"')
+    expect(html).not.toContain('data-sr-confirm-arrival="L2"')
+    expect(html).toContain('It has arrived')
+    expect(oneRequest({ ...moved, customerMasked: true, mobileMasked: true }, { access: viewAll, screens: ['SpecialRequests:03'] })).not.toContain('data-sr-confirm-arrival')
+    expect(oneRequest(moved, { url: '/special-requests/requests/R1?lang=ar' })).toContain('وصل')
+  })
+
   it('shows the request’s documents to a reader of the SPECIAL_REQUEST category', () => {
     expect(oneRequest(request())).toContain('data-sr-documents=""')
     expect(oneRequest(request(), { screens: ['SpecialRequests:01'] })).toContain('data-sr-documents-denied=""')

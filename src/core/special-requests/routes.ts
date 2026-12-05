@@ -13,6 +13,13 @@ export const SR_NEW_PATH = `${SR_AREA_PATH}/store/new`
 /** One request's page: `/special-requests/requests/:requestId`. */
 export const SR_REQUEST_PATTERN = `${SR_AREA_PATH}/requests/:requestId`
 
+/** The insurance team's list (web 1048). */
+export const SR_INSURANCE_PATH = `${SR_AREA_PATH}/insurance`
+/** Purchasing's list (web 1048). */
+export const SR_PURCHASING_PATH = `${SR_AREA_PATH}/purchasing`
+/** All requests, every store's (web 1048). */
+export const SR_ALL_PATH = `${SR_AREA_PATH}/all`
+
 export type SrLang = 'en' | 'ar'
 
 export const srLangOf = (value: string | null | undefined): SrLang => langOf(value)
@@ -23,3 +30,29 @@ export const srStoreHref = (lang: SrLang = 'en') => withLang(SR_STORE_PATH, lang
 export const srNewHref = (lang: SrLang = 'en') => withLang(SR_NEW_PATH, lang)
 export const srRequestHref = (requestId: string, lang: SrLang = 'en') =>
   withLang(`${SR_AREA_PATH}/requests/${encodeURIComponent(requestId)}`, lang)
+
+/** The filter a list reads from its address (`./lists` `srListFilterOf`). */
+export interface SrListLink {
+  store?: string
+  /** A request state, or `arrived` ("arrived, call the customer"). */
+  state?: string
+  item?: string
+  minAgeDays?: number
+  overdue?: '' | 'yes' | 'no'
+}
+
+/** A list with its filter in the address: the store's page or all requests. Empty parts are left out. */
+export function srListHref(list: 'store' | 'all', f: SrListLink, lang: SrLang = 'en'): string {
+  const q = new URLSearchParams()
+  if (f.store) q.set('store', f.store)
+  if (f.state) q.set('state', f.state)
+  if (f.item) q.set('item', f.item)
+  if (f.minAgeDays) q.set('minAge', String(f.minAgeDays))
+  if (f.overdue) q.set('overdue', f.overdue)
+  if (lang === 'ar') q.set('lang', 'ar')
+  const s = q.toString()
+  return (list === 'all' ? SR_ALL_PATH : SR_STORE_PATH) + (s ? `?${s}` : '')
+}
+
+export const srInsuranceHref = (lang: SrLang = 'en') => withLang(SR_INSURANCE_PATH, lang)
+export const srPurchasingHref = (lang: SrLang = 'en') => withLang(SR_PURCHASING_PATH, lang)

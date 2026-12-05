@@ -2,6 +2,7 @@
 
 import { apiErrorCode, apiErrorData } from '@/core/api'
 import type { Severity } from '@/core/ui/severity'
+import { srRequestHref, type SrLang } from '@/core/special-requests/routes'
 import type { UrgentLastOrder, UrgentPlannerRow, UrgentRequest, UrgentStoreWeek } from '@/core/models/demand-planning-urgent'
 
 /** The longest note or refusal reason the server keeps (`DpUrgentRequest.Note` / `.RefusalReason`, NVARCHAR(400)). */
@@ -153,4 +154,20 @@ export function lastOrderStep(last: UrgentLastOrder | null): { kind: LastOrderKi
     default:
       return { kind: 'sent', qty: last.sapQty || last.qty, on: day, reason: '' }
   }
+}
+
+/** `DpUrgentSources.SpecialRequest` (BackOffice 4783). */
+export const SPECIAL_REQUEST_SOURCE = 'SpecialRequest'
+
+/**
+ * oms 1048 (BackOffice spec 4780, decision O5): an urgent request raised for a customer's special request is marked on the
+ * planner's list ("customer's request"), opening that request's page; null for the store's own.
+ */
+export function customerRequestOf(
+  r: Pick<UrgentRequest, 'sourceKind' | 'sourceRef' | 'sourceNumber'>,
+  lang: SrLang,
+): { requestId: string; href: string | null } | null {
+  if (r.sourceKind !== SPECIAL_REQUEST_SOURCE) return null
+  const requestId = r.sourceNumber ?? ''
+  return { requestId, href: requestId ? srRequestHref(requestId, lang) : null }
 }

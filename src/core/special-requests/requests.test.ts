@@ -151,3 +151,15 @@ describe('the mobile as the reader sees it', () => {
     expect(shownMobile(request(), { stores: ['P202'] })).toEqual({ text: '******4567', masked: true })
   })
 })
+
+describe('an imported line already shipped (BackOffice 4789)', () => {
+  it('🚩 the store’s own reader confirms its arrival by hand, while the request is in supply; no one else, no other line', async () => {
+    const { confirmableLines } = await import('./requests')
+    const imported = line({ lineId: 'L1', state: 'OnTheWay', stateReason: 'ImportedOnTheWay' })
+    const r = request({ oldNumber: 'BM-1', lines: [imported, line({ lineId: 'L2', state: 'OnTheWay' })] })
+    expect(confirmableLines(r, { stores: ['P101'] }).map((l) => l.lineId)).toEqual(['L1'])
+    expect(confirmableLines(r, { stores: ['P202'] })).toEqual([])
+    expect(confirmableLines({ ...r, state: 'Closed' }, { stores: ['P101'] })).toEqual([])
+    expect(confirmableLines(request({ lines: [line({ state: 'Arrived', stateReason: 'ArrivalConfirmed' })] }), { stores: ['P101'] })).toEqual([])
+  })
+})

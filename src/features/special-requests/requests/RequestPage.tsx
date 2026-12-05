@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Ban, HandCoins, Loader2, Send } from 'lucide-react'
+import { ArrowLeft, Ban, HandCoins, Loader2, PackageCheck, Send } from 'lucide-react'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import AttachmentsPanel from '@/core/attachments/AttachmentsPanel'
 import { READ_ON_EVERY_OPENING, rereadAttachments } from '@/core/attachments/api'
@@ -11,9 +11,9 @@ import { useAttachmentUploads } from '@/core/attachments/upload-store'
 import type { SrAccess, SrEvent, SrRequest } from '@/core/models/special-requests'
 import { SR_EVENT_KINDS, SR_REFUSALS } from '@/core/models/special-requests'
 import { usePermissions } from '@/core/permissions'
-import { canOpenSpecialRequests } from '@/core/special-requests/access'
-import { canActOn, dayOf, handOverLines, offeredActions } from '@/core/special-requests/requests'
-import { srStoreHref } from '@/core/special-requests/routes'
+import { canOpenSpecialRequest } from '@/core/special-requests/access'
+import { srBackHref } from '@/core/special-requests/lists'
+import { canActOn, confirmableLines, dayOf, handOverLines, offeredActions } from '@/core/special-requests/requests'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
@@ -38,7 +38,7 @@ export default function RequestPage() {
   const { t } = useSr()
   return (
     <SrFrame>
-      <ScreenGate can={canOpenSpecialRequests} ns={NS} t={(k) => t(k)} title={t('request.title')} subtitle={t('request.subtitle')}>
+      <ScreenGate can={canOpenSpecialRequest} ns={NS} t={(k) => t(k)} title={t('request.title')} subtitle={t('request.subtitle')}>
         <RequestBody />
       </ScreenGate>
     </SrFrame>
@@ -51,7 +51,7 @@ function RequestBody() {
   const { access, off } = useSrAccess()
   const request = useQuery({ queryKey: SR_KEYS.one(requestId), queryFn: () => srApi.get(requestId), retry: false, enabled: !off })
   const back = (
-    <Link to={srStoreHref(lang)} className="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-sr-back="">
+    <Link to={srBackHref(access.data, lang)} className="inline-flex items-center gap-1 text-sm text-primary hover:underline" data-sr-back="">
       <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
       {t('request.back')}
     </Link>
@@ -79,6 +79,7 @@ function RequestView({ request, access }: { request: SrRequest; access: SrAccess
   const { t } = useSr()
   const acts = offeredActions(request, access)
   const mine = canActOn(request, access)
+  const confirmable = new Set(confirmableLines(request, access).map((l) => l.lineId))
   return (
     <>
       <section className="flex min-w-0 flex-col gap-2 rounded-lg border border-border p-3" data-sr-header="">
@@ -119,6 +120,7 @@ function RequestView({ request, access }: { request: SrRequest; access: SrAccess
                 <span className="text-xs text-muted-foreground">{t('line.qty', { qty: fsi(String(l.qty)) })}</span>
               </span>
               <LineState line={l} request={request} />
+              {confirmable.has(l.lineId) && <ConfirmArrival request={request} lineId={l.lineId} />}
             </li>
           ))}
         </ul>
@@ -140,6 +142,46 @@ function useSettled(requestId: string) {
     queryClient.setQueryData(SR_KEYS.one(requestId), next)
     void queryClient.invalidateQueries({ queryKey: [...SR_KEY, 'list'] })
   }
+}
+
+/**
+ * BackOffice 4789: a line moved over from BusinessMonitor already shipped there has no delivery record to follow; the store
+ * confirms its arrival once (the server refuses a second time, or a line that is not such a line, in its own words).
+ */
+function ConfirmArrival({ request, lineId }: { request: SrRequest; lineId: string }) {
+  const { t } = useSr()
+  const sending = useRef(false)
+  const settled = useSettled(request.requestId)
+  const send = useMutation({
+    mutationFn: () => srApi.arrived(request.requestId, lineId),
+    onSettled: () => {
+      sending.current = false
+    },
+    onSuccess: (next) => {
+      notify.success(t('confirmArrival.sent'))
+      settled(next)
+    },
+  })
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-1.5" data-sr-confirm-arrival={lineId}>
+      <p className="break-words text-xs text-muted-foreground">{t('confirmArrival.hint')}</p>
+      {send.isError && <RefusalBanner error={send.error} titleKey="confirmArrival.refusedTitle" />}
+      <div className="flex flex-wrap justify-end">
+        <Button
+          onClick={() => {
+            if (sending.current) return
+            sending.current = true
+            send.mutate()
+          }}
+          disabled={send.isPending}
+          data-sr-confirm-arrival-send={lineId}
+        >
+          {send.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <PackageCheck className="h-3.5 w-3.5" aria-hidden />}
+          {t('confirmArrival.send')}
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 function AnswerForm({ request }: { request: SrRequest }) {

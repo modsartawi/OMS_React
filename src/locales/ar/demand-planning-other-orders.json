@@ -474,7 +474,9 @@
         "addedTime": "تاريخ الإضافة",
         "remove": "حذف"
       }
-    }
+    },
+    "customerRequest": "طلب عميل",
+    "openCustomerRequest": "افتح طلب العميل {{id}}"
   },
   "priority": {
     "line": "عند نقص المخزون يكون الترتيب: {{order}}.",

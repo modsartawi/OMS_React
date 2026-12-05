@@ -184,7 +184,9 @@ export interface TargetHrefOptions {
  * opens its category profile, narrowed as the server says or else as the page is.
  */
 export const targetHref = (target: CcTarget, { lang, store, filter, period, scope }: TargetHrefOptions): string =>
-  target.kind === 'cluster-alert'
+  target.kind === 'link'
+    ? target.href
+    : target.kind === 'cluster-alert'
     ? clusterAlertHref(target.alertId, { lang })
     : target.kind === 'store'
     ? store === 'scorecard'

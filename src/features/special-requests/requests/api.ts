@@ -8,7 +8,7 @@
  */
 import { api } from '@/core/api'
 import type { AttachmentTarget } from '@/core/attachments/upload'
-import type { SrAccess, SrItemSearch, SrRaiseBody, SrRequest } from '@/core/models/special-requests'
+import type { SrAccess, SrInsuranceItem, SrItemSearch, SrPurchasingItem, SrRaiseBody, SrReason, SrRequest } from '@/core/models/special-requests'
 
 export const SR_KEY = ['special-requests'] as const
 export const SR_KEYS = {
@@ -16,6 +16,21 @@ export const SR_KEYS = {
   list: (store: string, state: string) => [...SR_KEY, 'list', store, state] as const,
   one: (requestId: string) => [...SR_KEY, 'request', requestId] as const,
   items: (q: string) => [...SR_KEY, 'items', q] as const,
+  // oms 1048: under `list` too, so every answer that invalidates the lists reads these again.
+  all: (q: SrListQuery) => [...SR_KEY, 'list', 'all', q] as const,
+  insurance: (state: string) => [...SR_KEY, 'list', 'insurance', state] as const,
+  purchasing: [...SR_KEY, 'list', 'purchasing'] as const,
+  insuranceReasons: [...SR_KEY, 'reasons', 'insurance'] as const,
+  purchasingReasons: [...SR_KEY, 'reasons', 'purchasing'] as const,
+}
+
+/** A list's query (`@/core/special-requests/lists` `serverQueryOf`); unset parts are dropped by `@/core/api`. */
+export type SrListQuery = {
+  store: string
+  state: string
+  item?: string
+  minAgeDays?: number
+  overdue?: boolean
 }
 
 const BASE = 'SpecialRequests'
@@ -50,8 +65,11 @@ export const srApi = {
     }
   },
 
-  /** `GET SpecialRequests?store=&state=` → newest first (≤ 500); '' = every store the reader sees, every state. */
-  async list(query: { store: string; state: string }): Promise<SrRequest[]> {
+  /**
+   * `GET SpecialRequests?store=&state=&item=&minAgeDays=&overdue=` → newest first (≤ 500); '' = every store the reader sees,
+   * every state (4787 added the item, age and overdue filters).
+   */
+  async list(query: SrListQuery): Promise<SrRequest[]> {
     return (await api.get<SrRequest[] | null>(BASE, query)) ?? []
   },
 
@@ -81,8 +99,82 @@ export const srApi = {
     return api.post<SrRequest>(`${one(requestId)}/HandOver`, body)
   },
 
+  /**
+   * `POST …/{id}/Arrived` (BackOffice 4789) → a line moved over from BusinessMonitor already shipped there, confirmed arrived by
+   * the store (once; `lineId` '' = every such line).
+   */
+  arrived(requestId: string, lineId: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${one(requestId)}/Arrived`, { lineId })
+  },
+
   /** `POST …/{id}/Cancel` → cancelled, with the store's reason (before any line is on the way). */
   cancel(requestId: string, reason: string): Promise<SrRequest> {
     return api.post<SrRequest>(`${one(requestId)}/Cancel`, { reason })
+  },
+}
+
+const INSURANCE = 'SpecialRequestsInsurance'
+const PURCHASING = 'SpecialRequestsPurchasing'
+const insuranceOne = (requestId: string) => `${INSURANCE}/${encodeURIComponent(requestId)}`
+const purchasingLine = (lineId: string) => `${PURCHASING}/Lines/${encodeURIComponent(lineId)}`
+
+/**
+ * oms 1048 — the lists' doors (BackOffice 4782 insurance, 4784 purchasing, 4787 all requests), each behind its own grant;
+ * every answer returns the request as the server read it after the change.
+ */
+export const srListsApi = {
+  /** `GET SpecialRequests/All?…` (`SpecialRequests:03`) → every store's requests, newest first (≤ 500), with age and overdue. */
+  async all(query: SrListQuery): Promise<SrRequest[]> {
+    return (await api.get<SrRequest[] | null>(`${BASE}/All`, query)) ?? []
+  },
+
+  /** `GET SpecialRequestsInsurance?state=Insurance|WaitingForStore` (`:03`) → oldest first, with the wait. */
+  async insurance(state: string): Promise<SrInsuranceItem[]> {
+    return (await api.get<SrInsuranceItem[] | null>(INSURANCE, { state })) ?? []
+  },
+
+  /** `GET SpecialRequestsInsurance/Reasons` → the refusal reasons (code, English, Arabic, whether it needs words). */
+  async insuranceReasons(): Promise<SrReason[]> {
+    return (await api.get<SrReason[] | null>(`${INSURANCE}/Reasons`)) ?? []
+  },
+
+  /** `POST …/{id}/Approve` (`:02`) → to supply; the stock answer takes its lines. */
+  approve(requestId: string, note: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${insuranceOne(requestId)}/Approve`, { reason: '', note })
+  },
+
+  /** `POST …/{id}/SendBack` (`:02`) → to the store, with what is missing (required). */
+  sendBack(requestId: string, note: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${insuranceOne(requestId)}/SendBack`, { reason: '', note })
+  },
+
+  /** `POST …/{id}/Refuse` (`:02`) → closed, every open line refused; a reason of the list (OTHER with words). */
+  refuseInsurance(requestId: string, reason: string, note: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${insuranceOne(requestId)}/Refuse`, { reason, note })
+  },
+
+  /** `GET SpecialRequestsPurchasing` (`:03`) → every store's lines waiting for stock, with what is on order. */
+  async purchasing(): Promise<SrPurchasingItem[]> {
+    return (await api.get<SrPurchasingItem[] | null>(PURCHASING)) ?? []
+  },
+
+  /** `GET SpecialRequestsPurchasing/Reasons`. */
+  async purchasingReasons(): Promise<SrReason[]> {
+    return (await api.get<SrReason[] | null>(`${PURCHASING}/Reasons`)) ?? []
+  },
+
+  /** `POST …/Lines/{lineId}/Expect` (`:02`) → the day purchasing expects the item (today to a year ahead): not a promise. */
+  expect(lineId: string, expectedOn: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${purchasingLine(lineId)}/Expect`, { expectedOn })
+  },
+
+  /** `POST …/Lines/{lineId}/Refuse` (`:02`) → the line refused with a reason of the list (OTHER with words). */
+  refuseLine(lineId: string, reason: string, note: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${purchasingLine(lineId)}/Refuse`, { reason, note })
+  },
+
+  /** `POST …/Lines/{lineId}/Code` (`:02`) → a described line given its item; the stock answer takes it at once. */
+  code(lineId: string, item: string): Promise<SrRequest> {
+    return api.post<SrRequest>(`${purchasingLine(lineId)}/Code`, { item })
   },
 }

@@ -143,3 +143,40 @@ The contract is the built backend (BackOffice branch `spec4802`, tickets 4807-48
 
 **Found beside the ticket, not fixed here**
 - Web 1051's finding stands: `OTHER_ORDERS_MENU` has no `routerLink`, so the rail hides its leaves.
+
+**Review fix pass (2026-12-05, branch `fixweb4802`; review `review-web.md`, BackOffice `spec4802` at f56aaa4fb)**
+
+What the review and the backend's fix pass changed. Where a sentence above says otherwise, this is what holds now.
+
+- **A ledger week is printed so that it adds up** (W-B4; this replaces "each row its eight figures as the server sent
+  them … the web computes nothing"). The server keeps the equation to three decimals; eight cells each rounded to the
+  riyal on their own could miss their own sum by up to four riyals. Now the opening and the closing are plainly rounded
+  and the six figures between them share the difference by largest remainder (`printedFigures`), so every printed
+  figure is within a riyal of the server's and the row closes. A row that does not add up as SENT is not made to. The
+  sentence above the table says the figures are rounded. A figure under half a riyal prints `0`, never `-0` (the
+  figures page and the command center's signed change).
+- **The stores with no region open their own figures** (W-P2): the row "No region" is a link (`?by=region&key=`), the
+  page lists their stores, and the trail names it. Not a decision before; the route always answered it.
+- **A mark answered with no row** (the night made a new list current between the write and the read) no longer throws:
+  the mark is saved, the page says so and reads the list again (W-B7).
+- **An unclassified category is named to the list** (BackOffice F4 a, b; this replaces the detour to "the categories
+  nobody manages"). The category profile's block links with the profile's own keys at both levels,
+  `topCategory=(unclassified)` included; `OTHERS` is a real top-level category and is matched by its own name. The list
+  says "Unclassified" in words, never the raw key.
+- **The four-week change names the night it is measured from** (`referenceDay`, BackOffice F4 c): "since <day>" under
+  the figure on the figures page, and in the label of the store profile's card. No night named: the change stands alone.
+- **The store card's open return is the return's state now** (F4 d): no code change, the comment says so.
+- **An opening line says why the release skipped or reduced it** (BackOffice P3: `OpeningLineView.reason`), under
+  "Drawn into run …" on the Opening orders page, in the release's own words (`PushDeadStock`: the item is on the store's
+  dead-stock list). The gap noted above is closed.
+- **Standards**: as in web 1051's fix-pass comment (one dialog shell, one known-code guard, the page sizes handed in,
+  the long lines wrapped).
+- **Still not built, still by decision**: the Changes page's source column (C5) and the list on the category manager's
+  page (C3 / B12). The follow-up tickets are the BackOffice fix pass's to mint (W-P3).
+- **Still not done**: the live walk against a real SIS.Api (W-P1). "Done when" is not met.
+- **Checks**: `npm run typecheck` clean; `npm run lint` clean; vitest (demand-planning, analytics/command-center,
+  layout, core, app, tools) all pass; `tools/demand-planning-dead-stock-figures-drive.mjs` **134/134** in Chrome, LTR
+  and RTL (`DRIVE_DIST`): a region's 13 weeks with halalas each add up on the screen, the stores with no region, the
+  unclassified filter, the reference day, a mark answered with no row.
+- **Help**: BackOffice branch `fixweb4802-help` (the rounded ledger, "since" the reference day, the stores with no
+  region, **Open the list** for an unclassified category).

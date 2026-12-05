@@ -124,3 +124,42 @@ pages are proven by vitest and by a drive of the real app in Chrome against a st
   link to the current page and never shows its leaves (manual, pushes, opening, urgent requests): they are reachable by
   address and the palette only. Seen in the built app. The fix is one line (give the group its first page's address);
   the urgent drive does not catch it because it asserts the link of the page it is already on.
+
+**Review fix pass (2026-12-05, branch `fixweb4802`; review `review-web.md`, BackOffice `spec4802` at f56aaa4fb)**
+
+What the review and the backend's fix pass changed. Where a sentence above says otherwise, this is what holds now.
+
+- **An approval names the version it approves** (BackOffice B2, breaking). `Approve` sends `{ version, removedLines }`:
+  the return's `version` as it was read, never built or parsed. `DP-RETURN-CHANGED` (the night rebuilt the return since
+  it was read): the page says so, forgets the lines taken off, reads the return again and shows what it holds now; the
+  approver decides again. `DP-RETURN-LINE` does the same. Nothing is ever sent again by the page itself.
+- **The approve grant is `:02` only** (BackOffice B7). `:03` alone shows no Approve, Refuse or Take off: it only widens a
+  holder of `:02`, and the server works that out. The sentence above ("`:02` or `:03`") no longer holds.
+- **The filters are pickers** (W-B1; this replaces the decision "typed text: no route names the regions or stores",
+  which was wrong: `DeadStock/Stores` names both). Region and Store are picked from the reader's own stores, as on the
+  store list; a value a link names stays a choice. They are typed only when that read failed, and then sent on Enter or
+  on leaving the field, never one read a keystroke. An empty list under a filter says "No return matches this filter."
+- **A linked return that cannot be read says why** above the list (not the reader's store, withdrawn by the night, the
+  network), with a button back to the list alone (W-B2). **An emptied page** goes back to the last page that has
+  returns, and the pager is drawn under an empty page too (W-B3). **The refuse dialog** closes only when nothing is left
+  to refuse (decided, withdrawn, not theirs, switched off): a failure to send keeps it and its note (W-B5).
+- **Another store never shows the previous store's lines** while its first page is read (W-B6).
+- **The gaps of the contract are closed** (BackOffice F2): a route part says the trip's or the return's state as it
+  stands NOW (`refStateNow`; a trip in the transfer proposals' own words, a return in the returns'; one that no longer
+  exists says so and is not a link); the stores to pick from say each store's return that is not final, with a link, as
+  a sub-line (`openReturnId` / `openReturnState`); a lapsed return says when it lapsed (`lapsedAt`); the refusal reasons
+  come with a single return too, so the dialog has them when the list read failed. A new reason a line is left,
+  `notwholeunit`, has its words. Still open: a return line carries no chain units (not built by the backend).
+- **Standards**: one address helper (`params.ts`), one refusal-code reader (`refusalCode` in core), one dialog shell for
+  Refuse and Mark (`ReasonNoteDialog`), one "known code or `unknown`" guard (`known`), the last-sale words in one place
+  (`SaleWords`), the page sizes all handed to `api.ts`, and no line over 140 columns in the new files.
+- **Left as they were, by the orchestrator's ruling**: the status `proving` and the ticked boxes (W-S6), the state to
+  tone to severity tables and `sendOn`'s reading of an absent field (W-S4). `GET DemandPlanning/DeadStock/Access` exists
+  on the server and the web does not call it (it reads `Auth/Permissions`): nobody needs to look for its caller.
+- **Still not done**: the live walk against a real SIS.Api (W-P1). "Done when" is not met.
+- **Checks**: `npm run typecheck` clean; `npm run lint` clean; vitest (demand-planning, analytics/command-center,
+  layout, core, app, tools) all pass; `tools/demand-planning-dead-stock-drive.mjs` **134/134** in Chrome, LTR and RTL,
+  against a build answered from disk (`DRIVE_DIST`), its stub answering the new contract (the version, a rebuilt
+  return, the current states, the pickers, a missing return, grant 03 alone).
+- **Help**: BackOffice branch `fixweb4802-help` (the current state on the list, the lapse, "the return changed", the
+  pickers).

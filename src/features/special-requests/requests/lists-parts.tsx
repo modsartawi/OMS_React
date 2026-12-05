@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ExternalLink } from 'lucide-react'
 import type { SrReason, SrRequest, SrWait } from '@/core/models/special-requests'
 import { requestWaitWords, waitWords } from '@/core/special-requests/lists'
+import { labelOf } from '@/core/special-requests/lang'
 import { srRequestHref } from '@/core/special-requests/routes'
 import Field from '@/core/ui/Field'
 import Select from '@/core/ui/Select'
@@ -68,7 +69,7 @@ export function RefuseFields({
           <option value="">{t('lists.pickReason')}</option>
           {reasons.map((r) => (
             <option key={r.code} value={r.code}>
-              {fsi(lang === 'ar' ? r.labelArabic || r.label : r.label)}
+              {fsi(labelOf(r, lang))}
             </option>
           ))}
         </Select>

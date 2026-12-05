@@ -20,3 +20,7 @@ export function useSrLang(ns: string) {
   }
   return { lang, dir: dirOf(lang), t, setLang }
 }
+
+/** A server's reason (refusal lists) in the page language: its Arabic on an Arabic page when sent, else its English (review S3). */
+export const labelOf = (reason: { label: string; labelArabic?: string | null }, lang: SrLang): string =>
+  lang === 'ar' ? reason.labelArabic || reason.label : reason.label

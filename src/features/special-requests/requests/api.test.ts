@@ -26,6 +26,12 @@ describe('special requests api', () => {
     expect(api.get).toHaveBeenLastCalledWith('SpecialRequests', { store: '', state: '' })
   })
 
+  it('reads the stock not collected (review R6): a store or every store the reader sees, the days asked', async () => {
+    api.get.mockResolvedValueOnce(null)
+    expect(await srApi.notCollected('', 0)).toEqual([])
+    expect(api.get).toHaveBeenLastCalledWith('SpecialRequests/NotCollected', { store: '', days: 0 })
+  })
+
   it('reads one request, raises one, searches items', async () => {
     api.get.mockResolvedValue({ requestId: 'R/1' })
     await srApi.get('R/1')

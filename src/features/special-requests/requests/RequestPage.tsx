@@ -23,7 +23,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import Textarea from '@/core/ui/Textarea'
 import { notify } from '@/core/services/notify'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { SR_ATTACHMENT_CATEGORY, SR_KEY, SR_KEYS, srApi, srAttachmentTarget } from './api'
 import { cancelBlock, handOverBlock, NOTE_MAX } from './form'
 import { Customer, LineItem, LineState, NS, RefusalBanner, RequestBadge, SrFrame, SrOff, StorePair, useSr, useSrAccess } from './parts'
@@ -207,6 +207,10 @@ function AnswerForm({ request }: { request: SrRequest }) {
       <Field label={t('answer.note')} className="min-w-0">
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={NOTE_MAX} dir="auto" className="w-full" data-sr-answer-note="" />
       </Field>
+      {/* Review R5: the answer reaches the insurance team as typed - the customer stays in their own fields. */}
+      <p className="text-xs text-muted-foreground" data-sr-no-customer="answer">
+        {t('noCustomerInText')}
+      </p>
       {send.isError && <RefusalBanner error={send.error} titleKey="answer.refusedTitle" />}
       <div className="flex flex-wrap justify-end">
         <Button
@@ -259,7 +263,7 @@ function HandOverForm({ request }: { request: SrRequest }) {
               <option value="">{t('handOver.allLines')}</option>
               {lines.map((l) => (
                 <option key={l.lineId} value={l.lineId}>
-                  {fsi(l.item || String(l.lineNumber))} {fsi(l.description)}
+                  {fsi(formatPair(l.item || String(l.lineNumber), l.description))}
                 </option>
               ))}
             </Select>

@@ -19,6 +19,8 @@ export const SR_INSURANCE_PATH = `${SR_AREA_PATH}/insurance`
 export const SR_PURCHASING_PATH = `${SR_AREA_PATH}/purchasing`
 /** All requests, every store's (web 1048). */
 export const SR_ALL_PATH = `${SR_AREA_PATH}/all`
+/** Stock not collected - to return or transfer (BackOffice spec 4780 review R6). */
+export const SR_NOT_COLLECTED_PATH = `${SR_AREA_PATH}/not-collected`
 
 export type SrLang = 'en' | 'ar'
 

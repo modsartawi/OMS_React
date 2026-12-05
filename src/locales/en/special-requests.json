@@ -4,7 +4,8 @@
     "store": "Store's requests",
     "insurance": "Insurance list",
     "purchasing": "Purchasing list",
-    "all": "All requests"
+    "all": "All requests",
+    "notCollected": "Stock not collected"
   },
   "access": {
     "checking": "Checking your access…",
@@ -359,5 +360,24 @@
     "send": "It has arrived",
     "sent": "Marked arrived.",
     "refusedTitle": "The arrival was not taken"
+  },
+  "noCustomerInText": "No customer name or number here: the request already holds them, and this text is shown as typed to every reader.",
+  "notCollected": {
+    "title": "Stock not collected",
+    "subtitle": "Items that arrived for a customer who did not collect them in time: return them to the warehouse or transfer them.",
+    "pickStore": "Store",
+    "allStores": "All my stores",
+    "everyStore": "Every store",
+    "days": "Not collected in the last",
+    "days30": "30 days",
+    "days90": "90 days",
+    "days366": "Year",
+    "count": "Lines: {{n}}",
+    "empty": "Nothing to return or transfer in this period.",
+    "came": "Units that came: {{n}}",
+    "returnTo": "Return to {{warehouse}}",
+    "noWarehouse": "No warehouse recorded: ask the supply room.",
+    "arrivedOn": "Arrived on {{date}}",
+    "notCollectedOn": "Not collected since {{date}}"
   }
 }

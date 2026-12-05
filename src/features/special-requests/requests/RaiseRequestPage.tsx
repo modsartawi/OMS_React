@@ -188,6 +188,10 @@ function RaiseFormView({ access }: { access: SrAccess }) {
       <Field label={t('raise.note')} hint={t('raise.noteHint')} className="min-w-0">
         <Textarea value={form.note} onChange={(e) => set({ note: e.target.value })} rows={2} maxLength={NOTE_MAX} dir="auto" className="w-full" data-sr-raise-note="" />
       </Field>
+      {/* Review R5: a note reaches every reader as typed (never masked) - the customer stays in their own fields. */}
+      <p className="text-xs text-muted-foreground" data-sr-no-customer="raise">
+        {t('noCustomerInText')}
+      </p>
 
       <section className="flex min-w-0 flex-col gap-2" aria-label={t('raise.documents')}>
         <span className="text-xs font-medium text-muted-foreground">{t('raise.documents')}</span>

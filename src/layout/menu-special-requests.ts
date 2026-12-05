@@ -1,4 +1,4 @@
-import { HandHeart, ListChecks, ListTodo, PackageSearch, ShieldCheck } from 'lucide-react'
+import { HandHeart, ListChecks, ListTodo, PackageSearch, ShieldCheck, Undo2 } from 'lucide-react'
 // Special requests' grants (BackOffice spec 4780 / 4781 seed: raise `SpecialRequests:01`, view all `:03`).
 import {
   canListSpecialRequestsInsurance,
@@ -6,7 +6,7 @@ import {
   canOpenSpecialRequests,
   canViewAllSpecialRequests,
 } from '@/core/special-requests/access'
-import { SR_ALL_PATH, SR_AREA_PATH, SR_INSURANCE_PATH, SR_PURCHASING_PATH, SR_STORE_PATH } from '@/core/special-requests/routes'
+import { SR_ALL_PATH, SR_AREA_PATH, SR_INSURANCE_PATH, SR_NOT_COLLECTED_PATH, SR_PURCHASING_PATH, SR_STORE_PATH } from '@/core/special-requests/routes'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -51,6 +51,14 @@ export const SPECIAL_REQUESTS_MENU: ShellMenuItem = {
       icon: ListChecks,
       routerLink: SR_ALL_PATH,
       requires: canViewAllSpecialRequests,
+    },
+    // BackOffice spec 4780 review R6 · Stock not collected: lines to return or transfer. Raise (the reader's stores) or view all
+    // (every store) - the server's `SpecialRequests/NotCollected` admits the same two; a list grant alone does not.
+    {
+      labelKey: 'special-requests:menu.notCollected',
+      icon: Undo2,
+      routerLink: SR_NOT_COLLECTED_PATH,
+      requires: canOpenSpecialRequests,
     },
   ],
 }

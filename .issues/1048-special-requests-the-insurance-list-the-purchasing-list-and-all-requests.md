@@ -58,3 +58,7 @@ Built 2026-12-05 on oms-react branch t1048 (from spec4780 e4c6137b). All six Pro
   pharmacy's special requests page"; the counts are now links, and a view-all reader lands on **All requests** filtered to the
   pharmacy. Suggest: "Each count opens the list of those requests: All requests for a reader of every store, the pharmacy's
   page for its own staff." Labels otherwise match (the server sends the column titles).
+
+**Review-fix pass (t4780fixweb, 2026-12-05).** S3: one `labelOf(reason, lang)` in `core/special-requests/lang.ts` for a server
+reason in the page language. The server gap above is closed (BackOffice 4784 review fix (d): `SpecialRequests/Items` admits
+purchasing's Answer), and the help wording suggested above is in (BackOffice 4787 review fix (e)).

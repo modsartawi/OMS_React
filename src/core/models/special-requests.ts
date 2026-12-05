@@ -133,6 +133,31 @@ export interface SrRequest {
   overdue?: boolean
 }
 
+/**
+ * `GET SpecialRequests/NotCollected` (BackOffice 4786; review R6): a line the night moved to NotCollected - stock the store returns
+ * or transfers, with the warehouse it came from.
+ */
+export interface SrNotCollectedLine {
+  requestId: string
+  store: string
+  storeName: string
+  lineId: string
+  lineNumber: number
+  item: string
+  description: string
+  /** What the customer asked for. */
+  qty: number
+  /** What the planner approved (the units that came); 0 = not recorded. */
+  approvedQty: number
+  /** The warehouse that supplied it (the way back) and its storage location; '' = not recorded. */
+  warehouse: string
+  storageLocation: string
+  urgentRequestId: string
+  arrivedOn: string
+  /** When the line became NotCollected. */
+  notCollectedOn: string
+}
+
 /** `GET SpecialRequests/Access`. `stores` = the stores the reader raises for (never the session's store). */
 export interface SrAccess {
   canRaise: boolean

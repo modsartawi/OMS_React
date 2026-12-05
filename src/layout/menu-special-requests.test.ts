@@ -22,8 +22,8 @@ describe('the Special requests group (oms 1047)', () => {
   })
 
   it('🚩 shown for the raise grant or the view-all grant', () => {
-    expect(shown('SpecialRequests:01')).toEqual(['/special-requests/store'])
-    expect(shown('SpecialRequests:03')).toEqual(['/special-requests/store', '/special-requests/all'])
+    expect(shown('SpecialRequests:01')).toEqual(['/special-requests/store', '/special-requests/not-collected'])
+    expect(shown('SpecialRequests:03')).toEqual(['/special-requests/store', '/special-requests/all', '/special-requests/not-collected'])
   })
 
   it('🚩 absent without them: the urgent raise, an answer-only key, an error or pending show nothing', () => {
@@ -43,6 +43,7 @@ describe('the lists (oms 1048)', () => {
       '/special-requests/store',
       '/special-requests/insurance',
       '/special-requests/purchasing',
+      '/special-requests/not-collected',
     ])
     // All requests is the view-all grant's: the raise grant alone does not show it.
     expect(shown('SpecialRequests:01')).not.toContain('/special-requests/all')
@@ -52,5 +53,12 @@ describe('the lists (oms 1048)', () => {
     expect(markedLeaf(MENU, '/special-requests/insurance')?.labelKey).toBe('special-requests:menu.insurance')
     expect(markedLeaf(MENU, '/special-requests/purchasing')?.labelKey).toBe('special-requests:menu.purchasing')
     expect(markedLeaf(MENU, '/special-requests/all')?.labelKey).toBe('special-requests:menu.all')
+  })
+})
+
+describe('stock not collected (BackOffice spec 4780 review R6)', () => {
+  it('🚩 a leaf for Raise or view all, lit on its page; never for a list grant alone', () => {
+    expect(markedLeaf(MENU, '/special-requests/not-collected')?.labelKey).toBe('special-requests:menu.notCollected')
+    expect(shown('SpecialRequestsInsurance:03', 'SpecialRequestsPurchasing:03')).not.toContain('/special-requests/not-collected')
   })
 })

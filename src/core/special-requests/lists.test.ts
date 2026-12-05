@@ -19,6 +19,7 @@ import {
   waitWords,
 } from './lists'
 import { srListHref } from './routes'
+import { labelOf } from './lang'
 
 const req = (over: Partial<SrRequest>): SrRequest =>
   ({ requestId: 'R', store: 'P101', state: 'Supply', arrived: false, lines: [], ...over }) as SrRequest
@@ -159,5 +160,14 @@ describe('a request’s wait in a list', () => {
     expect(requestWaitWords({ state: 'Supply', wait: null, ageDays: 5, overdue: true })).toMatchObject({ key: 'overdueLine', days: 5, sev: 'bad' })
     expect(requestWaitWords({ state: 'Supply', wait: null, ageDays: 1, overdue: false })).toMatchObject({ key: 'noLimit', days: 1 })
     expect(requestWaitWords({ state: 'Closed', wait: null, ageDays: 0, overdue: false })).toBeNull()
+  })
+})
+
+describe('a server reason in the page language (review S3)', () => {
+  it('Arabic when the page is Arabic and the server sent it; else the English', () => {
+    const reason = { code: 'OTHER', label: 'Other', labelArabic: 'سبب آخر', needsNote: true }
+    expect(labelOf(reason, 'ar')).toBe('سبب آخر')
+    expect(labelOf(reason, 'en')).toBe('Other')
+    expect(labelOf({ ...reason, labelArabic: '' }, 'ar')).toBe('Other')
   })
 })

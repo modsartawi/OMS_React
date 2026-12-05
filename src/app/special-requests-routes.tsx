@@ -39,5 +39,10 @@ export const specialRequestsRoute: RouteObject = {
       path: 'all',
       lazy: async () => ({ Component: (await import('@/features/special-requests/requests/AllRequestsPage')).default }),
     },
+    // Stock not collected (spec 4780 review R6): lines to return or transfer. Behind `SpecialRequests:01` or `:03`.
+    {
+      path: 'not-collected',
+      lazy: async () => ({ Component: (await import('@/features/special-requests/requests/NotCollectedPage')).default }),
+    },
   ],
 }

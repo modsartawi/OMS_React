@@ -293,3 +293,18 @@ describe('a store’s small screen', () => {
     for (const html of pages().slice(0, 2)) expect(html).toContain('break-words')
   })
 })
+
+describe('the free text carries no customer (BackOffice spec 4780 review R5)', () => {
+  // The customer's name and mobile live in their own fields, masked outside the store; a note is shown to every reader as
+  // typed (the server does not mask it), so the page says what not to write there.
+  it('🚩 the raise form’s note and the store’s answer box each say so, in English and Arabic', () => {
+    const form = draw({ url: '/special-requests/store/new', path: '/special-requests/store/new', page: RaiseRequestPage })
+    expect(form).toContain('data-sr-no-customer="raise"')
+    expect(form).toContain('No customer name or number here')
+    const back = oneRequest(request({ kind: 'Insurance', state: 'WaitingForStore' }))
+    expect(back).toContain('data-sr-no-customer="answer"')
+    expect(back).toContain('No customer name or number here')
+    const ar = draw({ url: '/special-requests/store/new?lang=ar', path: '/special-requests/store/new', page: RaiseRequestPage })
+    expect(ar).toContain('لا تكتب هنا اسم العميل أو رقمه')
+  })
+})

@@ -8,7 +8,7 @@
  */
 import { api } from '@/core/api'
 import type { AttachmentTarget } from '@/core/attachments/upload'
-import type { SrAccess, SrInsuranceItem, SrItemSearch, SrPurchasingItem, SrRaiseBody, SrReason, SrRequest } from '@/core/models/special-requests'
+import type { SrAccess, SrInsuranceItem, SrItemSearch, SrNotCollectedLine, SrPurchasingItem, SrRaiseBody, SrReason, SrRequest } from '@/core/models/special-requests'
 
 export const SR_KEY = ['special-requests'] as const
 export const SR_KEYS = {
@@ -22,6 +22,8 @@ export const SR_KEYS = {
   purchasing: [...SR_KEY, 'list', 'purchasing'] as const,
   insuranceReasons: [...SR_KEY, 'reasons', 'insurance'] as const,
   purchasingReasons: [...SR_KEY, 'reasons', 'purchasing'] as const,
+  // Review R6: under `list` too - a hand-over or an answer reads it again.
+  notCollected: (store: string, days: number) => [...SR_KEY, 'list', 'not-collected', store, days] as const,
 }
 
 /** A list's query (`@/core/special-requests/lists` `serverQueryOf`); unset parts are dropped by `@/core/api`. */
@@ -71,6 +73,14 @@ export const srApi = {
    */
   async list(query: SrListQuery): Promise<SrRequest[]> {
     return (await api.get<SrRequest[] | null>(BASE, query)) ?? []
+  },
+
+  /**
+   * `GET SpecialRequests/NotCollected?store=&days=` (Raise on the store or ViewAll; review R6) → the lines not collected in the last
+   * `days` days (0 = the server's 30), newest first; '' = every store the reader sees.
+   */
+  async notCollected(store: string, days: number): Promise<SrNotCollectedLine[]> {
+    return (await api.get<SrNotCollectedLine[] | null>(`${BASE}/NotCollected`, { store, days })) ?? []
   },
 
   /** `GET SpecialRequests/{id}` → the request with its lines and events (read fresh: stock, answers, arrival). */

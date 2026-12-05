@@ -53,3 +53,11 @@ Decisions taken (deviations to review):
 - Live walk not done: the int worktree's SIS.Api is not built and has no `appsettings.json` (the host config lives outside the repo
   with production secrets), so no local SIS.Api with `SpecialRequests:Enabled` could be started from it in this run. Status stays open
   for that walk.
+
+**Review-fix pass (t4780fixweb, 2026-12-05).** R5: the raise form's note and the store's answer box say "no customer name or
+number here" (en + ar, `noCustomerInText`) - notes are not masked by the server (BackOffice 4781's Comments name the limit).
+R6: new page **Stock not collected** (`/special-requests/not-collected`, `NotCollectedPage.tsx`) from
+`GET SpecialRequests/NotCollected`: each line with the units that came, the warehouse to return it to, its days and its request;
+a store user reads their stores, a view-all reader every store; window 30 / 90 / 366 days. Menu leaf under Special requests on
+`SpecialRequests:01` or `:03` (a list grant alone does not show it); en + ar; tests `not-collected-page.test.ts`, menu, api.
+S1: the hand-over's line option isolates its code · name pair once (`fsi(formatPair(...))`).

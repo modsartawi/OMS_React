@@ -29,6 +29,7 @@ import {
   NOTE_MAX,
   RETURNS_PAGE,
   RETURN_TABS,
+  afterRefusal,
   approveBlock,
   decidedKey,
   decisionFailure,
@@ -38,6 +39,7 @@ import {
   mayRefuse,
   mayResend,
   mayTakeOff,
+  refusalReasons,
   refuseBlock,
   returnStatus,
   returnsTarget,
@@ -57,7 +59,7 @@ const NO_LINES: ReadonlySet<string> = new Set()
  * it: waiting for the store, issued, received, or lapsed.
  *
  * Routes: BackOffice 4805 (`Returns`, `Returns/{id}`), 4806 (`Approve`, `Refuse`, `Resend`). Behind
- * `DemandPlanningDeadStock:01`; the decisions with `:02` or `:03`, and only on a return the SERVER says this reader may
+ * `DemandPlanningDeadStock:01`; the decisions with `:02` (never `:03` alone), and only on a return the SERVER says this reader may
  * decide (`canApprove` / `canResend`: their region, never their own store). The returns' routes are absent (a bare 404)
  * while returns are off; the decisions' while the send is off (`sendOn: false` on the list).
  */
@@ -124,22 +126,19 @@ function Returns() {
   }
 
   /**
-   * A decision the server refused. `decided`: someone decided the return first; `line`: the night rebuilt it. Either way
-   * it is read again and shown as it stands; the decision is never sent again (no retry anywhere on this path).
+   * A decision the server refused (`afterRefusal`). `decided`: someone decided the return first; `changed` / `line`: the
+   * night rebuilt it since it was read. Each time it is read again and shown as it stands; the decision is never sent
+   * again (no retry anywhere on this path).
    */
   const onRefused = async (ret: DeadReturn, err: unknown) => {
     const why = decisionFailure(err)
-    if (why === 'other' || why === 'reason' || why === 'note') {
-      toast.error(apiErrorMessage(err, t('returns.decide.failed')))
-      return
-    }
-    if (why === 'off' || why === 'empty') {
-      toast.error(t(`returns.decide.${why}`))
-      return
-    }
-    if (why !== 'decided') toast.info(t(`returns.decide.${why}`))
-    if (why === 'line') setOff({ returnId: '', lines: NO_LINES })
-    if (why === 'notFound') {
+    const plan = afterRefusal(why)
+    if (plan.say === 'server') toast.error(apiErrorMessage(err, t('returns.decide.failed')))
+    if (plan.say === 'error') toast.error(t(`returns.decide.${why}`))
+    if (plan.say === 'info') toast.info(t(`returns.decide.${why}`))
+    if (plan.forgetLines) setOff({ returnId: '', lines: NO_LINES })
+    if (plan.then === 'stay') return
+    if (plan.then === 'gone') {
       // The night withdrew it: nothing is left to read.
       if (target.return === ret.returnId) set({ return: '' })
       void queryClient.invalidateQueries({ queryKey: DEAD_STOCK_KEY })
@@ -168,7 +167,7 @@ function Returns() {
   }
 
   const approve = useMutation({
-    mutationFn: (v: { ret: DeadReturn; removed: string[] }) => deadStockApi.approve(v.ret.returnId, v.removed),
+    mutationFn: (v: { ret: DeadReturn; removed: string[] }) => deadStockApi.approve(v.ret, v.removed),
     retry: false,
     onSettled: settled,
     onSuccess: (ret) => {
@@ -215,7 +214,7 @@ function Returns() {
     )
 
   const returns = list.data?.returns ?? []
-  const reasons = list.data?.reasons ?? []
+  const reasons = refusalReasons(list.data, opened.data)
   // Approve, Refuse and Send again only where the send is on: their routes are absent otherwise.
   const mayApprove = canApprove && sendOn(list.data)
   // A return opened by a link that the list does not hold (another page, another filter) is drawn first, alone.
@@ -421,11 +420,20 @@ function ReturnCard({
               <Trans t={t} i18nKey="returns.card.received" values={{ at: timeOf(ret.receivedAt) }} components={{ a: <Ltr /> }} />
             </>
           )}
-          {ret.closedAt && !ret.receivedAt && (
+          {/* A lapsed return says when it lapsed (the same stamp as its closing); any other final one when it closed. */}
+          {ret.lapsedAt ? (
             <>
               {' · '}
-              <Trans t={t} i18nKey="returns.card.closedAt" values={{ at: timeOf(ret.closedAt) }} components={{ a: <Ltr /> }} />
+              <Trans t={t} i18nKey="returns.card.lapsedAt" values={{ at: timeOf(ret.lapsedAt) }} components={{ a: <Ltr /> }} />
             </>
+          ) : (
+            ret.closedAt &&
+            !ret.receivedAt && (
+              <>
+                {' · '}
+                <Trans t={t} i18nKey="returns.card.closedAt" values={{ at: timeOf(ret.closedAt) }} components={{ a: <Ltr /> }} />
+              </>
+            )
           )}
         </p>
       )}

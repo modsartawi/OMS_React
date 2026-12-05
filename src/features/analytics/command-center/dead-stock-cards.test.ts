@@ -58,7 +58,7 @@ const tOf = (lang: 'en' | 'ar') => i18n.getFixedT(lang, 'command-center')
 // ── The store profile's card ───────────────────────────────────────────────────────────────────────────────────────
 
 const store = (over: Partial<StoreDeadStock> = {}): StoreDeadStock => ({
-  store: '1204', day: '2026-12-04T00:00:00', value: 61250.4, lines: 2900, units: 8000, change4w: -3200,
+  store: '1204', day: '2026-12-04T00:00:00', value: 61250.4, lines: 2900, units: 8000, change4w: -3200, referenceDay: '2026-11-06T00:00:00',
   openTransfers: { trips: 2, rows: 5, value: 1460 }, openReturn: { returnId: 'RET1', state: 'waiting', rows: 12, value: 4300 }, ...over,
 })
 const storeCard = (data: StoreDeadStock | ApiError | null, screens = WITH_DEAD, lang: 'en' | 'ar' = 'en') =>
@@ -78,6 +78,15 @@ describe('the store profile’s dead-stock card', () => {
     expect(html).toMatch(/data-cc-dead-stock-figure="change4w".*<bdi dir="ltr">SAR -3,200<\/bdi>/)
     expect(html).toContain('href="/demand-planning/dead-stock?store=1204"')
     expect(html).toContain('2026-12-04')
+  })
+
+  it('🚩 the change over four weeks says the night it is measured from', () => {
+    const figure = (html: string) => html.slice(html.indexOf('data-cc-dead-stock-figure="change4w"'), html.indexOf('</div>', html.indexOf('data-cc-dead-stock-figure="change4w"')))
+    expect(figure(storeCard(store()))).toMatch(/Change over four weeks \(since .?2026-11-06.?\)/)
+    // No night named: the plain label.
+    const plain = figure(storeCard(store({ referenceDay: null })))
+    expect(plain).toContain(en.deadStock.change4w)
+    expect(plain).not.toContain('since')
   })
 
   it('names the open transfers and the open return with its state in words, the return a link', () => {
@@ -206,9 +215,12 @@ describe('the supply room’s dead-stock card', () => {
 const block = (over: Partial<CategorySellsNowhere> = {}): CategorySellsNowhere => ({
   day: '2026-12-04T00:00:00', listed: true, category: 'Skin Care', classB: '', items: 42, units: 1300, value: 96400.2, unmarked: 30, unmarkedValue: 71000, ...over,
 })
-const categoryCard = (data: CategorySellsNowhere | ApiError | null, { classB = '', screens = WITH_DEAD, lang = 'en' as 'en' | 'ar' } = {}) =>
-  draw(createElement(CategorySellsNowhereCard, { category: 'Skin Care', classB, t: tOf(lang) }), screens, (client) => {
-    const key = ccCategorySellsNowhereQuery('Skin Care', classB).queryKey
+const categoryCard = (
+  data: CategorySellsNowhere | ApiError | null,
+  { category = 'Skin Care', classB = '', screens = WITH_DEAD, lang = 'en' as 'en' | 'ar' } = {},
+) =>
+  draw(createElement(CategorySellsNowhereCard, { category, classB, t: tOf(lang) }), screens, (client) => {
+    const key = ccCategorySellsNowhereQuery(category, classB).queryKey
     if (data instanceof ApiError) fail(client, key, data)
     else if (data) client.setQueryData(key, data)
   })
@@ -228,10 +240,22 @@ describe('the category profile’s block of items that sell nowhere', () => {
     expect(categoryCard(block({ classB: 'Face' }), { classB: 'Face' })).toContain('href="/demand-planning/dead-stock/sells-nowhere?manager=all&amp;topCategory=Skin+Care&amp;classB=Face"')
   })
 
-  it('an unclassified category cannot be named to the list: it opens the categories nobody manages, or its top level', () => {
-    expect(sellsNowhereListHref('Skin Care', '')).toBe('/demand-planning/dead-stock/sells-nowhere?manager=all&topCategory=Skin+Care')
-    expect(sellsNowhereListHref('(unclassified)', '')).toBe('/demand-planning/dead-stock/sells-nowhere?manager=none')
-    expect(sellsNowhereListHref('Skin Care', '(unclassified)')).toBe('/demand-planning/dead-stock/sells-nowhere?manager=all&topCategory=Skin+Care')
+  it('🚩 an unclassified category is named to the list by the profile’s own key, at either level; OTHERS is a category like any other', () => {
+    const LIST = '/demand-planning/dead-stock/sells-nowhere'
+    expect(sellsNowhereListHref('Skin Care', '')).toBe(`${LIST}?manager=all&topCategory=Skin+Care`)
+    // `(unclassified)` is the list's word too: the items with no top-level / no second-level category.
+    expect(sellsNowhereListHref('(unclassified)', '')).toBe(`${LIST}?manager=all&topCategory=%28unclassified%29`)
+    expect(sellsNowhereListHref('Skin Care', '(unclassified)')).toBe(`${LIST}?manager=all&topCategory=Skin+Care&classB=%28unclassified%29`)
+    // A real top-level category of the item masters, matched by its own name.
+    expect(sellsNowhereListHref('OTHERS', '')).toBe(`${LIST}?manager=all&topCategory=OTHERS`)
+    expect(new URLSearchParams(sellsNowhereListHref('(unclassified)', '').split('?')[1]).get('topCategory')).toBe('(unclassified)')
+  })
+
+  it('the block of an OTHERS profile and of an unclassified one link with the profile’s own key', () => {
+    expect(categoryCard(block({ category: 'OTHERS' }), { category: 'OTHERS' })).toContain('href="/demand-planning/dead-stock/sells-nowhere?manager=all&amp;topCategory=OTHERS"')
+    expect(categoryCard(block({ category: '(unclassified)' }), { category: '(unclassified)' })).toContain(
+      'href="/demand-planning/dead-stock/sells-nowhere?manager=all&amp;topCategory=%28unclassified%29"',
+    )
   })
 
   it('🚩 absent when the route does not return it; a reader without the dead-stock grant gets no link', () => {

@@ -55,12 +55,13 @@ describe('dead stock api', () => {
     expect(api.get).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Returns/R%2F1')
   })
 
-  it('🚩 approves with the lines taken off sent in the same call', async () => {
+  it('🚩 approves the version the approver read, with the lines taken off sent in the same call', async () => {
     api.post.mockResolvedValue({ returnId: 'R1', state: 'approved' })
-    await deadStockApi.approve('R1', ['L2', 'L5'])
-    expect(api.post).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Returns/R1/Approve', { removedLines: ['L2', 'L5'] })
-    await deadStockApi.approve('R/1', [])
-    expect(api.post).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Returns/R%2F1/Approve', { removedLines: [] })
+    // The version is the server's word, sent back as it came: never built, never parsed.
+    await deadStockApi.approve({ returnId: 'R1', version: '639006588000000000' }, ['L2', 'L5'])
+    expect(api.post).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Returns/R1/Approve', { version: '639006588000000000', removedLines: ['L2', 'L5'] })
+    await deadStockApi.approve({ returnId: 'R/1', version: 'v2' }, [])
+    expect(api.post).toHaveBeenLastCalledWith('DemandPlanning/DeadStock/Returns/R%2F1/Approve', { version: 'v2', removedLines: [] })
   })
 
   it('refuses with the reason’s code and the note trimmed; sends again with no body', async () => {

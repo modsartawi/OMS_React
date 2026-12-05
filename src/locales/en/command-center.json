@@ -727,6 +727,7 @@
     "value": "Value at cost",
     "lines": "Lines",
     "change4w": "Change over four weeks",
+    "change4wSince": "Change over four weeks (since {{day}})",
     "transfersOpen": "Transfers open: {{trips}} trips, {{rows}} lines, {{value}}",
     "returnOpen": "A return to the warehouse of {{rows}} lines, {{value}}:",
     "openReturn": "Open the return",

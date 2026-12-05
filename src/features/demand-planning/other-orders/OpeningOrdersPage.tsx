@@ -41,9 +41,12 @@ import {
   qtyBlock,
   refusalKey,
   releasable,
+  skipReasonKey,
 } from './opening'
 
 const NS = 'demand-planning-other-orders'
+/** The release's own words for why a line was skipped or reduced (`reason.*`). */
+const RUNS = 'demand-planning-runs'
 
 const DEFAULT_COL_DEF: ColDef = {
   ...OMS_GRID_BASE_COL_DEF,
@@ -518,6 +521,7 @@ function LineRow({
   const { t } = useTranslation(NS)
   const [text, setText] = useState<string | null>(null)
   const status = lineStatus(line, order.parts)
+  const skipReason = skipReasonKey(line)
   const editable = canEdit && !line.isReleased
   const typed = text ?? qtyText(line.qty)
   const block = text === null ? null : qtyBlock(text, line.packSize)
@@ -617,9 +621,17 @@ function LineRow({
       <td className={TD}>{days === null ? t('opening.days.noSale') : <Ltr>{days}</Ltr>}</td>
       <td className={`${TD} max-w-[18rem] truncate`} data-dp-open-where={status.kind}>
         {status.kind === 'drawn' ? (
-          <Link to={`/demand-planning/runs/${encodeURIComponent(line.drawnRunId)}/release`} className="text-primary hover:underline">
-            {t('opening.where.drawn', { run: fsi(line.drawnRunId), part: fsi(String(partNumber(order.parts, status.partId) ?? '')) })}
-          </Link>
+          <>
+            <Link to={`/demand-planning/runs/${encodeURIComponent(line.drawnRunId)}/release`} className="text-primary hover:underline">
+              {t('opening.where.drawn', { run: fsi(line.drawnRunId), part: fsi(String(partNumber(order.parts, status.partId) ?? '')) })}
+            </Link>
+            {/* Why the release skipped or reduced it (the item is on the store's dead-stock list…), in the release's words. */}
+            {skipReason && (
+              <span className="block truncate text-xs text-muted-foreground" title={t(`${RUNS}:${skipReason}`)} data-dp-open-reason={line.reason}>
+                {t(`${RUNS}:${skipReason}`)}
+              </span>
+            )}
+          </>
         ) : (
           t(`opening.where.${status.kind}`, {
             part: fsi(String(partNumber(order.parts, status.partId) ?? '')),

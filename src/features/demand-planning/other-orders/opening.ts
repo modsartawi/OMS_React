@@ -1,6 +1,7 @@
 // The Opening orders page's rules (oms 1037, BackOffice 4716 / 4742). Pure: no React, no `t`.
 
 import { apiErrorCode } from '@/core/api'
+import { REASONS } from '@/core/models/demand-planning'
 import { OPENING_REFUSALS, type OpeningLine, type OpeningOrder } from '@/core/models/demand-planning-opening'
 import { EXTRA_ORDER_REFUSALS, type ExtraOrder } from '@/core/models/demand-planning-other-orders'
 
@@ -72,6 +73,17 @@ export function lineStatus(
   if (line.removed) return { kind: 'removed', partId: '', partState: '' }
   if (!(line.qty > 0)) return { kind: 'zero', partId: '', partState: '' }
   return { kind: 'free', partId: '', partState: '' }
+}
+
+/**
+ * Why the release skipped or reduced a line it drew, as a key of the release's own words (`demand-planning-runs`,
+ * `reason.<code>`): `PushDeadStock` = the item is on the store's dead-stock list (BackOffice spec 4802). '' when the
+ * line went whole or is not drawn yet; a reason this build does not know reads `reason.other`, never the raw code.
+ */
+export function skipReasonKey(line: Pick<OpeningLine, 'drawnRunId' | 'reason'>): string {
+  const reason = (line.reason ?? '').trim()
+  if (!line.drawnRunId || !reason) return ''
+  return (REASONS as readonly string[]).includes(reason) ? `reason.${reason}` : 'reason.other'
 }
 
 /** Whether a line can go into a new part: an open order, the line kept, with a quantity, and in no part already. */

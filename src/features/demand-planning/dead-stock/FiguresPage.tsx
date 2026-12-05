@@ -145,6 +145,12 @@ function Body({ data, target }: { data: DeadLedger; target: FiguresTarget }) {
         </Figure>
         <Figure label={t('figures.summary.change4w')} marker={{ 'data-dp-figures-change': '' }}>
           <Change value={data.change4w} />
+          {/* The night the change (and every child's) is measured from: "four weeks" is the nearest night the ledger holds. */}
+          {data.change4w !== null && data.referenceDay && (
+            <span className="block text-xs font-normal text-muted-foreground" data-dp-figures-since="">
+              <Trans t={t} i18nKey="figures.summary.since" values={{ day: dayOf(data.referenceDay) }} components={{ d: <Ltr /> }} />
+            </span>
+          )}
         </Figure>
         <Figure label={t('figures.summary.lines')} marker={{ 'data-dp-figures-lines': '' }}>
           <Ltr>{qty(data.lines)}</Ltr>

@@ -13,7 +13,7 @@ const week = (over: Partial<DeadLedgerWeek> = {}): DeadLedgerWeek => ({
 })
 const ledger = (over: Partial<DeadLedger> = {}): DeadLedger => ({
   by: 'chain', key: '', name: '', day: '2026-12-04T00:00:00', listDay: '2026-12-04T00:00:00', restricted: false, band: null, value: 1025, lines: 40, units: 300,
-  change4w: -250, writeDownsConfigured: true, salesRead: true, weeks: [week()],
+  change4w: -250, referenceDay: '2026-11-06T00:00:00', writeDownsConfigured: true, salesRead: true, weeks: [week()],
   measures: {
     transferSoldShare: null, transfersMeasured: 0, transferReceivedQty: 0, transferSoldQty: 0, returnReissuedShare: null, returnsMeasured: 0, returnLinesMeasured: 0,
     returnReturnedQty: 0, returnReissuedQty: 0,

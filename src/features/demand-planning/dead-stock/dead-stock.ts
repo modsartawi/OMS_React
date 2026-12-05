@@ -5,11 +5,15 @@ import {
   DEAD_LEAVE_REASONS,
   DEAD_PART_REASONS,
   DEAD_ROUTES,
+  RETURN_STATES,
+  known,
   type DeadLine,
+  type DeadPart,
   type DeadRoute,
   type DeadStoreRow,
   type DeadTop,
 } from '@/core/models/demand-planning-dead-stock'
+import { TRIP_STATES } from '@/core/models/demand-planning-transfers'
 
 /** The lines a page asks for (the server's default; its most is 500). */
 export const LIST_PAGE = 100
@@ -29,11 +33,23 @@ export interface LineRoute {
   refId?: string
   refStore?: string
   refState?: string
+  /**
+   * The trip's (`TRIP_STATES`) or the return's (`RETURN_STATES`) state as it stands NOW: the words the list prints,
+   * because the night's go stale the moment a person decides. `gone` = it no longer exists; `unknown` = a state this
+   * build does not know. Absent for a mark, for what is left, and for a part that points at nothing.
+   */
+  now?: string
 }
 
-const PART_REASONS: readonly string[] = DEAD_PART_REASONS
-const LEAVE_REASONS: readonly string[] = DEAD_LEAVE_REASONS
 const ROUTES: readonly string[] = DEAD_ROUTES
+
+/** A part's trip or return as it stands now (the server's `refStateNow`; an answer without it is read as the night's). */
+function stateNow(part: DeadPart): string | undefined {
+  if (!part.refId || (part.route !== 'transfer' && part.route !== 'return')) return undefined
+  const state = part.refStateNow ?? part.refState ?? ''
+  if (!state) return part.refStateNow === '' ? 'gone' : undefined
+  return part.route === 'transfer' ? known(TRIP_STATES, state) : known(RETURN_STATES, state)
+}
 
 /**
  * A line's routes, in the order the night took them: each part with its quantity (one line may go by transfer in part
@@ -41,16 +57,20 @@ const ROUTES: readonly string[] = DEAD_ROUTES
  * minimum value reads `leave` / `undervalue`.
  */
 export function lineRoutes(line: DeadLine): LineRoute[] {
-  const routes: LineRoute[] = (line.parts ?? []).map((p) => ({
-    kind: p.route !== 'leave' && ROUTES.includes(p.route) ? (p.route as DeadRoute) : 'unknown',
-    reason: PART_REASONS.includes(p.reason) ? p.reason : 'unknown',
-    qty: p.qty,
-    value: p.value,
-    refId: p.refId ?? '',
-    refStore: p.refStore ?? '',
-    refState: p.refState ?? '',
-  }))
-  const leave = (code: string, qty: number): LineRoute => ({ kind: 'leave', reason: LEAVE_REASONS.includes(code) ? code : 'unknown', qty })
+  const routes: LineRoute[] = (line.parts ?? []).map((p) => {
+    const now = stateNow(p)
+    return {
+      kind: p.route !== 'leave' && ROUTES.includes(p.route) ? (p.route as DeadRoute) : 'unknown',
+      reason: known(DEAD_PART_REASONS, p.reason),
+      qty: p.qty,
+      value: p.value,
+      refId: p.refId ?? '',
+      refStore: p.refStore ?? '',
+      refState: p.refState ?? '',
+      ...(now ? { now } : {}),
+    }
+  })
+  const leave = (code: string, qty: number): LineRoute => ({ kind: 'leave', reason: known(DEAD_LEAVE_REASONS, code), qty })
   if (line.openQty > 0) routes.push(leave(line.openReason, line.openQty))
   // Nothing open and no part: the line still says its own reason.
   else if (routes.length === 0) routes.push(leave(line.reason, line.units))

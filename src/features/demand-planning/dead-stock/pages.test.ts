@@ -14,6 +14,7 @@ import { DEAD_STOCK_PATH, DEAD_STOCK_RETURNS_PATH } from '@/core/demand-planning
 import type { DeadLine, DeadPart, DeadReturn, DeadStoreList, DeadSummary, ReturnLine, ReturnList } from '@/core/models/demand-planning-dead-stock'
 import { PERMISSIONS_KEY, type PermissionsAnswer } from '@/core/permissions'
 import en from '@/locales/en/demand-planning-dead-stock.json'
+import runs from '@/locales/en/demand-planning-runs.json'
 import ar from '@/locales/ar/demand-planning-dead-stock.json'
 import DeadStockPage from './DeadStockPage'
 import ReturnsPage from './ReturnsPage'
@@ -50,12 +51,12 @@ const BY_ROUTE = [
 const summary = (over: Partial<DeadSummary> = {}): DeadSummary => ({
   ...TOP, regionFilter: '', total: { stores: 2, lines: 3100, units: 9200, value: 1234567.5 }, byRoute: BY_ROUTE, regions: [],
   stores: [
-    { store: '1204', storeName: 'الرياض ٤', region: 'Center', lines: 2900, units: 8000, value: 1000000, openValue: 320.5 },
-    { store: '1533', storeName: 'Jeddah 2', region: 'West', lines: 200, units: 1200, value: 234567.5, openValue: 0 },
+    { store: '1204', storeName: 'الرياض ٤', region: 'Center', lines: 2900, units: 8000, value: 1000000, openValue: 320.5, openReturnId: '', openReturnState: '' },
+    { store: '1533', storeName: 'Jeddah 2', region: 'West', lines: 200, units: 1200, value: 234567.5, openValue: 0, openReturnId: '', openReturnState: '' },
   ],
   ...over,
 })
-const part = (over: Partial<DeadPart>): DeadPart => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', ...over })
+const part = (over: Partial<DeadPart>): DeadPart => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', refStateNow: '', ...over })
 const line = (over: Partial<DeadLine>): DeadLine => ({
   store: '1204', item: '100234', itemName: 'Paracetamol 500 mg', category: 'C1', units: 10, value: 500, isCostMissing: false, daysSinceLastSale: 120, neverSold: false,
   otherStoresSelling30d: 6, firstSeenDead: '2026-11-01T00:00:00', nightsDead: 30, route: 'leave', reason: 'noroute', openQty: 10, openReason: 'noroute', parts: [], ...over,
@@ -65,8 +66,8 @@ const LINES: DeadLine[] = [
   line({
     item: '100234', route: 'transfer', reason: 'transferonitsway', openQty: 2, openReason: 'shelflife',
     parts: [
-      part({ reason: 'transferonitsway', qty: 3, value: 150, refId: 'TRIP1', refStore: '1533', refState: 'approved' }),
-      part({ route: 'return', reason: 'chainsells', qty: 5, value: 250, refId: 'RET1', refLine: 'L1', refStore: 'C100', refState: 'proposed' }),
+      part({ reason: 'transferonitsway', qty: 3, value: 150, refId: 'TRIP1', refStore: '1533', refState: 'approved', refStateNow: 'approved' }),
+      part({ route: 'return', reason: 'chainsells', qty: 5, value: 250, refId: 'RET1', refLine: 'L1', refStore: 'C100', refState: 'proposed', refStateNow: 'proposed' }),
     ],
   }),
   // Marked by the category manager.
@@ -85,9 +86,9 @@ const rline = (over: Partial<ReturnLine>): ReturnLine => ({
 })
 const ret = (over: Partial<DeadReturn> = {}): DeadReturn => ({
   returnId: 'RET1', store: '1204', storeName: 'الرياض ٤', region: 'Center', warehouse: 'C100', day: '2026-12-04T00:00:00', proposedOn: '2026-12-05T03:00:00',
-  updatedOn: '2026-12-05T03:00:00', rows: 2, qty: 7, value: 2600.5, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
+  updatedOn: '2026-12-05T03:00:00', version: 'v1', rows: 2, qty: 7, value: 2600.5, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
   refusalReasonCode: '', refusalNote: '', removedRows: 0, sentAt: null, drsDraftId: 0, drsState: '', sapDocument: '', issuedAt: null, receivedAt: null, lapsesOn: null,
-  closedAt: null, storeRefusalReason: '', sendError: '', lines: [], ...over,
+  lapsedAt: null, closedAt: null, storeRefusalReason: '', sendError: '', lines: [], reasons: null, ...over,
 })
 const REASONS = [
   { code: 'store-will-sell', nameEn: 'The store will sell it', nameAr: 'الفرع سيبيعه', needsNote: false },
@@ -163,13 +164,40 @@ describe('a store’s dead-stock list', () => {
 
   it('one line, two routes and a rest: each part in words with its quantity; the trip and the return are links', () => {
     const row = rowOf(draw(DeadStockPage, LIST_URL, [...VIEW, 'DemandPlanningTransfers:01'], listSeed()), '100234')
-    expect(row).toMatch(/data-dp-dead-route="transfer".*Transfer to store <bdi dir="ltr">1533<\/bdi>: <bdi dir="ltr">3<\/bdi> units.*Approved, on its way\./)
+    expect(row).toMatch(/data-dp-dead-route="transfer".*Transfer to store <bdi dir="ltr">1533<\/bdi>: <bdi dir="ltr">3<\/bdi> units.*Approved, being sent to the store/)
     expect(row).toContain('href="/demand-planning/transfers/proposals?trip=TRIP1"')
     expect(row).toMatch(/data-dp-dead-route="return".*Return to warehouse <bdi dir="ltr">C100<\/bdi>: <bdi dir="ltr">5<\/bdi> units.*Proposed, waiting for approval/)
     expect(row).toContain('href="/demand-planning/dead-stock/returns?return=RET1"')
     expect(row).toMatch(/data-dp-dead-route="leave".*Left: <bdi dir="ltr">2<\/bdi> units.*Too little shelf life/)
     // The mark-down list names the category manager's mark.
     expect(rowOf(draw(DeadStockPage, LIST_URL, VIEW, listSeed()), '100500')).toMatch(/Mark-down list: <bdi dir="ltr">4<\/bdi> units.*Marked: write it off\./)
+  })
+
+  it('🚩 a trip or a return decided after the night reads as it stands now, never as the night left it', () => {
+    const decided = storeList({
+      lines: [
+        line({
+          item: '100234', route: 'transfer', reason: 'transferproposed', openQty: 0, openReason: '',
+          parts: [
+            part({ reason: 'transferproposed', qty: 3, value: 150, refId: 'TRIP1', refStore: '1533', refState: 'proposed', refStateNow: 'refused' }),
+            part({ route: 'return', reason: 'chainsells', qty: 5, value: 250, refId: 'RET1', refStore: 'C100', refState: 'proposed', refStateNow: 'waiting' }),
+            part({ route: 'return', reason: 'chainsells', qty: 2, value: 100, refId: 'RET0', refStore: 'C100', refState: 'proposed', refStateNow: '' }),
+          ],
+        }),
+      ],
+    })
+    const row = rowOf(draw(DeadStockPage, LIST_URL, VIEW, listSeed(decided)), '100234')
+    const [trip, ret1, ret0] = row.split('data-dp-dead-route=').slice(1)
+    // The trip in the trips' own words; the night's "Proposed, waiting for approval." is gone.
+    expect(trip).toContain('data-dp-dead-now="refused"')
+    expect(trip).toContain(runs.proposals.state.refused)
+    expect(row).not.toContain(en.list.part.transferproposed)
+    expect(ret1).toContain('data-dp-dead-now="waiting"')
+    expect(ret1).toContain(en.state.waiting)
+    expect(ret1).not.toContain(en.state.proposed)
+    // A return the night has withdrawn since: said, and no link to a return that is not there.
+    expect(ret0).toContain(en.list.gone.return)
+    expect(ret0).not.toContain('/demand-planning/dead-stock/returns?return=RET0')
   })
 
   it('a reader without the transfers grant reads the trip’s number, not a link', () => {
@@ -209,6 +237,23 @@ describe('a store’s dead-stock list', () => {
     const single = draw(DeadStockPage, DEAD_STOCK_PATH, VIEW, listSeed(storeList(), one))
     expect(single).toContain('data-dp-dead-list="1204"')
     expect(single).toContain(en.list.restricted)
+  })
+
+  it('🚩 a store with a return that is not final says its state as it stands, under the store, with a link to it', () => {
+    const stores = summary().stores.map((s) => (s.store === '1204' ? { ...s, openReturnId: 'RET1', openReturnState: 'waiting' } : s))
+    const html = draw(DeadStockPage, DEAD_STOCK_PATH, VIEW, (client) => client.setQueryData(deadStockKeys.summary(), summary({ stores })))
+    const row = (store: string) => html.slice(html.indexOf(`data-dp-dead-store-row="${store}"`), html.indexOf('</tr>', html.indexOf(`data-dp-dead-store-row="${store}"`)))
+    expect(row('1204')).toMatch(/data-dp-dead-store-open-return="RET1".*Return: .*Waiting for the store/)
+    expect(row('1204')).toContain('href="/demand-planning/dead-stock/returns?return=RET1"')
+    // A sub-line of the store's cell, not a sixth column: five columns already fill a store's screen.
+    expect(row('1204').split('<td')).toHaveLength(6)
+    expect(row('1533')).not.toContain('data-dp-dead-store-open-return')
+    // A state this build does not know is never printed raw.
+    const odd = draw(DeadStockPage, DEAD_STOCK_PATH, VIEW, (client) =>
+      client.setQueryData(deadStockKeys.summary(), summary({ stores: stores.map((s) => ({ ...s, openReturnState: s.openReturnId ? 'teleported' : '' })) })),
+    )
+    expect(odd).toContain(en.state.unknown)
+    expect(odd).not.toContain('teleported')
   })
 
   it('switched off (a bare 404) says so and draws nothing else; no list yet says so', () => {
@@ -266,21 +311,36 @@ describe('the returns to approve', () => {
     // A reader with the view grant only, even when the server would let them.
     const viewer = cardOf(draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, VIEW, returnsSeed(returnList([ret()]), opened)), 'RET1')
     for (const control of ['data-dp-return-approve', 'data-dp-return-refuse', 'data-dp-return-line-remove']) expect(viewer).not.toContain(control)
-    // The approve-everywhere grant alone is an approve grant too.
-    expect(cardOf(draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, [...VIEW, 'DemandPlanningDeadStock:03'], returnsSeed(returnList([ret()]), opened)), 'RET1')).toContain(
-      'data-dp-return-approve=""',
-    )
+  })
+
+  it('🚩 the approve-everywhere grant alone approves nothing: it only widens a holder of the approve grant', () => {
+    // The server's every decision route asks for `:02`; `:03` without it is no approve grant, whatever a stale answer says.
+    const everywhere = [...VIEW, 'DemandPlanningDeadStock:03']
+    const alone = cardOf(draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, everywhere, returnsSeed(returnList([ret()]), opened)), 'RET1')
+    for (const control of ['data-dp-return-approve', 'data-dp-return-refuse', 'data-dp-return-line-remove']) expect(alone).not.toContain(control)
+    const both = cardOf(draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, [...APPROVER, 'DemandPlanningDeadStock:03'], returnsSeed(returnList([ret()]), opened)), 'RET1')
+    expect(both).toContain('data-dp-return-approve=""')
   })
 
   it('🚩 a lapsed return is named in words', () => {
-    const lapsed = ret({ state: 'lapsed', canApprove: false, decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', sentAt: '2026-12-05T09:11:00', drsDraftId: 812, closedAt: '2026-12-19T06:00:00' })
+    const lapsed = ret({
+      state: 'lapsed', canApprove: false, decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', sentAt: '2026-12-05T09:11:00', drsDraftId: 812,
+      lapsedAt: '2026-12-19T06:00:00', closedAt: '2026-12-19T06:00:00',
+    })
     const html = draw(ReturnsPage, `${RETURNS_URL}?tab=closed`, APPROVER, returnsSeed(returnList([lapsed], { stateFilter: 'closed' }), undefined, 'closed'))
     const card = cardOf(html, 'RET1')
     expect(card).toContain('data-dp-return-state="lapsed"')
     expect(card).toContain('Lapsed: the store did not issue it in time')
     expect(card).not.toContain('>lapsed<')
     expect(card).toMatch(/Approved by <bdi>planner2<\/bdi> at <bdi dir="ltr">2026-12-05 09:10<\/bdi>/)
-    expect(card).toMatch(/Closed at <bdi dir="ltr">2026-12-19 06:00<\/bdi>/)
+    // When it lapsed, in its own words: the general "Closed at" would say the same stamp twice.
+    expect(card).toMatch(/Lapsed at <bdi dir="ltr">2026-12-19 06:00<\/bdi>/)
+    expect(card).not.toContain('Closed at')
+    // Any other final return keeps "Closed at".
+    const unanswered = ret({ state: 'unanswered', canApprove: false, decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', closedAt: '2027-01-20T06:00:00' })
+    const other = cardOf(draw(ReturnsPage, `${RETURNS_URL}?tab=closed`, APPROVER, returnsSeed(returnList([unanswered], { stateFilter: 'closed' }), undefined, 'closed')), 'RET1')
+    expect(other).toMatch(/Closed at <bdi dir="ltr">2027-01-20 06:00<\/bdi>/)
+    expect(other).not.toContain('Lapsed at')
   })
 
   it('a return waiting for the store says the day it lapses; a refused one its reason and note; a failed send offers Send again', () => {
@@ -302,6 +362,15 @@ describe('the returns to approve', () => {
     expect(failed).toContain('data-dp-return-refuse=""')
     expect(failed).not.toContain('data-dp-return-approve')
     expect(failed).toContain('<bdi>PLANT_BLOCKED</bdi>')
+  })
+
+  it('a refused return opened by a link names its reason in the server’s words even when the list could not be read', () => {
+    const refused = ret({ state: 'refused', canApprove: false, decidedBy: 'planner2', decidedAt: '2026-12-05T09:10:00', refusalReasonCode: 'other', reasons: REASONS, lines: [rline({})] })
+    const html = draw(ReturnsPage, `${RETURNS_URL}?return=RET1`, APPROVER, (client) => {
+      fail(client, proposedKey, new ApiError('server', 'Boom', 500))
+      client.setQueryData(deadStockKeys.oneReturn('RET1'), refused)
+    })
+    expect(cardOf(html, 'RET1')).toMatch(/Reason:.*<bdi>Other \(say what\)<\/bdi>/)
   })
 
   it('the send switch off is said once, and nobody sees Approve; the returns switch off draws nothing else', () => {

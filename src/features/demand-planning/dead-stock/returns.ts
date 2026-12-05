@@ -19,7 +19,7 @@ export const RETURNS_PAGE = 50
 export const sendOn = (list: Pick<ReturnList, 'sendOn'> | undefined): boolean => list?.sendOn !== false
 
 /**
- * Approve shows only for a reader holding an approve grant (`DemandPlanningDeadStock:02` or `:03`), on a return the
+ * Approve shows only for a reader holding the approve grant (`DemandPlanningDeadStock:02`), on a return the
  * SERVER says this reader may decide (`canApprove`: their region, never their own store, the send switch on), still
  * `proposed`. The web never works out a region itself.
  */
@@ -144,14 +144,38 @@ export function refuseBlock(
   return note.length > NOTE_MAX ? 'noteTooLong' : null
 }
 
+/**
+ * The reasons the refuse dialog offers and a refused card names: the list's (it carries them once, at its top), else
+ * the opened return's own — a return opened by a link has them when the list could not be read or answered none.
+ */
+export function refusalReasons(
+  list: Pick<ReturnList, 'reasons'> | undefined,
+  opened: Pick<DeadReturn, 'reasons'> | undefined,
+): readonly ReturnRefusalReason[] {
+  return list?.reasons?.length ? list.reasons : (opened?.reasons ?? [])
+}
+
 // ── A decision the server refused ──────────────────────────────────────────────────────────────────────────────────
 
 /** Why the server refused an approval, a refusal or a resend (BackOffice 4806's `DP-RETURN-*`), or `off` (the send switch). */
-export type DecisionFailure = 'decided' | 'notFound' | 'line' | 'empty' | 'notApprovable' | 'region' | 'ownStore' | 'reason' | 'note' | 'off' | 'other'
+export type DecisionFailure =
+  | 'decided'
+  | 'notFound'
+  | 'changed'
+  | 'line'
+  | 'empty'
+  | 'notApprovable'
+  | 'region'
+  | 'ownStore'
+  | 'reason'
+  | 'note'
+  | 'off'
+  | 'other'
 
 const DECISION_CODES: Record<string, DecisionFailure> = {
   'DP-RETURN-DECIDED': 'decided',
   'DP-RETURN-NOT-FOUND': 'notFound',
+  'DP-RETURN-CHANGED': 'changed',
   'DP-RETURN-LINE': 'line',
   'DP-RETURN-EMPTY': 'empty',
   'DP-RETURN-NOT-APPROVABLE': 'notApprovable',
@@ -162,15 +186,51 @@ const DECISION_CODES: Record<string, DecisionFailure> = {
 }
 
 /**
- * The refusal's kind. `decided`: someone decided the return first; `line`: the night rebuilt the return and a line taken
- * off is gone. Either way the page reads the return again — it never sends the decision again. The code is the error
- * line's, else the refusal's `data.code`.
+ * The refusal's kind. `decided`: someone decided the return first; `changed`: the night rebuilt the return since the
+ * approver read it (the approval named an older version); `line`: a line taken off is gone. Each time the page reads
+ * the return again — it never sends the decision again. The code is the error line's, else the refusal's `data.code`.
  */
 export function decisionFailure(err: unknown): DecisionFailure {
   if (deadStockAbsent(err)) return 'off'
   const data = err instanceof ApiError ? err.data : null
   const code = apiErrorCode(err) || (data && typeof data === 'object' && 'code' in data ? String((data as { code: unknown }).code) : '')
   return DECISION_CODES[code] ?? 'other'
+}
+
+/** What the page does with a refused decision. */
+export interface RefusalPlan {
+  /** The toast: the server's sentence (`server`), the page's own as an error or as a notice, or none yet. */
+  say: 'server' | 'error' | 'info' | 'none'
+  /** The lines taken off on the page belong to a build of the return that is gone. */
+  forgetLines: boolean
+  /** Leave the return as it is; read it again and show it as it stands; or it is gone (close it, read the lists). */
+  then: 'stay' | 'read' | 'gone'
+}
+
+/**
+ * What follows each refusal. A return decided first, rebuilt by the night (`changed`, `line`) or not this reader's is
+ * read again and shown as it stands, so the person decides on what it holds now; a rebuilt one also forgets the lines
+ * taken off. Nothing here ever sends the decision again.
+ */
+export function afterRefusal(why: DecisionFailure): RefusalPlan {
+  switch (why) {
+    case 'other':
+    case 'reason':
+    case 'note':
+      return { say: 'server', forgetLines: false, then: 'stay' }
+    case 'off':
+    case 'empty':
+      return { say: 'error', forgetLines: false, then: 'stay' }
+    case 'notFound':
+      return { say: 'info', forgetLines: false, then: 'gone' }
+    case 'decided':
+      return { say: 'none', forgetLines: false, then: 'read' }
+    case 'changed':
+    case 'line':
+      return { say: 'info', forgetLines: true, then: 'read' }
+    default:
+      return { say: 'info', forgetLines: false, then: 'read' }
+  }
 }
 
 /** What to say when a return read again was decided already: the reader's own earlier decision is not "someone else". */

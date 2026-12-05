@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@/core/api'
 import { canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref, transferProposalsHref } from '@/core/demand-planning-routes'
 import { canViewTransfers } from '@/core/demand-planning-transfers'
-import { DEAD_ROUTES, type DeadLine, type DeadStoreRow, type DeadSummary } from '@/core/models/demand-planning-dead-stock'
+import { DEAD_ROUTES, RETURN_STATES, known, type DeadLine, type DeadStoreRow, type DeadSummary } from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
@@ -18,9 +18,11 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { deadStockApi, deadStockKeys } from './api'
 import { LIST_PAGE, dayOf, lineRoutes, listTarget, money, nightProblem, pickStore, qty, saleWords, storesOf, switchNotes, type LineRoute, type ListTarget } from './dead-stock'
-import { returnStateKey, returnStatus, toneSeverity } from './returns'
+import { returnStatus, toneSeverity } from './returns'
 
 const NS = 'demand-planning-dead-stock'
+/** The transfer trips' own words for a trip's state (`proposals.state.*`). */
+const RUNS = 'demand-planning-runs'
 const LINK = 'text-primary underline-offset-2 hover:underline'
 
 /**
@@ -183,6 +185,16 @@ function StoresTable({ stores }: { stores: DeadStoreRow[] }) {
                     <bdi>{s.region}</bdi>
                   </span>
                 )}
+                {/* The store's return that is not final, as it stands now: a sub-line, never a sixth column. */}
+                {s.openReturnId && (
+                  <div className="text-muted-foreground" data-dp-dead-store-open-return={s.openReturnId}>
+                    {t('list.stores.openReturn')} {t(`state.${known(RETURN_STATES, s.openReturnState)}`)}
+                    {' · '}
+                    <Link to={deadStockReturnsHref({ return: s.openReturnId })} className={LINK}>
+                      {t('list.openReturn')}
+                    </Link>
+                  </div>
+                )}
               </td>
               <td className="py-1.5 pe-3 text-end">
                 <Ltr>{qty(s.lines)}</Ltr>
@@ -340,31 +352,42 @@ function LineRow({ line, minLineValue }: { line: DeadLine; minLineValue: number 
   )
 }
 
-/** One route of a line in words: what took how many units, why, and a link to the trip or the return. */
+/**
+ * One route of a line in words: what took how many units, why, and a link to the trip or the return. A trip and a return
+ * are named by their state as it stands NOW (`route.now`), each in its own page's words: the night's reason ("proposed,
+ * waiting for approval") goes stale the moment a person decides. One that no longer exists says so and is not a link.
+ */
 function RouteWords({ route, minLineValue }: { route: LineRoute; minLineValue: number }) {
   const { t } = useTranslation(NS)
   const mayOpenTrip = canViewTransfers(usePermissions())
-  // A return part names the return's state as the night read it, in the returns page's own words.
-  const state = route.kind === 'return' && route.refState ? returnStateKey(route.refState) : ''
+  const gone = route.now === 'gone'
+  const trip = route.kind === 'transfer' && route.now ? (gone ? t('list.gone.transfer') : t(`${RUNS}:proposals.state.${route.now}`)) : ''
+  const ret = route.kind === 'return' && route.now ? (gone ? t('list.gone.return') : t(`state.${route.now}`)) : ''
   return (
-    <li data-dp-dead-route={route.kind} data-dp-dead-reason={route.reason}>
+    <li data-dp-dead-route={route.kind} data-dp-dead-reason={route.reason} data-dp-dead-now={route.now}>
       <span className="font-medium">
-        <Trans t={t} i18nKey={`list.route.${route.kind}`} values={{ store: route.refStore ?? '', qty: qty(route.qty) }} components={{ s: <Ltr />, q: <Ltr /> }} />
+        <Trans
+          t={t}
+          i18nKey={`list.route.${route.kind}`}
+          values={{ store: route.refStore ?? '', qty: qty(route.qty) }}
+          components={{ s: <Ltr />, q: <Ltr /> }}
+        />
       </span>{' '}
       <span className="text-muted-foreground">
         {route.kind === 'leave' ? (
           <Trans t={t} i18nKey={`list.left.${route.reason}`} values={{ min: money(minLineValue) }} components={{ v: <Ltr /> }} />
         ) : (
-          t(`list.part.${route.reason}`)
+          // A trip's reason IS its state as the night read it: the state now takes its place.
+          trip || t(`list.part.${route.reason}`)
         )}
-        {state && (
+        {ret && (
           <>
             {' '}
-            {t(`state.${state}`)}
+            {ret}
           </>
         )}
       </span>
-      {route.kind === 'transfer' && route.refId && (
+      {route.kind === 'transfer' && route.refId && !gone && (
         <>
           {' · '}
           {mayOpenTrip ? (
@@ -376,7 +399,7 @@ function RouteWords({ route, minLineValue }: { route: LineRoute; minLineValue: n
           )}
         </>
       )}
-      {route.kind === 'return' && route.refId && (
+      {route.kind === 'return' && route.refId && !gone && (
         <>
           {' · '}
           <Link to={deadStockReturnsHref({ return: route.refId })} className={LINK} data-dp-dead-return="">

@@ -48,6 +48,11 @@ export interface OpeningLine {
   drawnRunId: string
   outcome: string
   sentQty: number
+  /**
+   * Why the release skipped or reduced the line (the part's line's reason, e.g. `PushDeadStock`: the store-item is on
+   * the dead-stock list); '' when it went whole or is not drawn yet. BackOffice spec 4802.
+   */
+  reason?: string
 }
 
 /** An opening order (`OpeningOrderView`); `lines` and `parts` are empty in a list. */

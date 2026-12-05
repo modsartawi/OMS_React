@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { apiErrorMessage } from '@/core/api'
 import { canViewDeadStock, deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref, deadStockSellsNowhereHref } from '@/core/demand-planning-routes'
-import { CC_SUPPLY_NO_CATEGORY } from '@/core/models/command-center'
 import { RETURN_STATES } from '@/core/models/demand-planning-dead-stock'
 import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
@@ -74,6 +73,7 @@ export function StoreDeadStockCard({ store, t }: { store: string; t: CcT }) {
       </Card>
     )
   const ret = card.openReturn
+  const since = (card.referenceDay ?? '').slice(0, 10)
   return (
     <Card marker={marker} title={t('deadStock.storeTitle')}>
       <p className="text-xs text-muted-foreground">{t('deadStock.asOf', { day: fsi(day) })}</p>
@@ -81,7 +81,12 @@ export function StoreDeadStockCard({ store, t }: { store: string; t: CcT }) {
         <Figure label={t('deadStock.value')} value={sar(card.value, t)} marker={{ 'data-cc-dead-stock-figure': 'value' }} />
         {/* Unknown (null: the ledger is off, or holds no night four weeks before) is left out, never written as 0. */}
         {typeof card.change4w === 'number' && (
-          <Figure label={t('deadStock.change4w')} value={sarChange(card.change4w, t)} marker={{ 'data-cc-dead-stock-figure': 'change4w' }} />
+          <Figure
+            // The night the change is measured from, when the server names it.
+            label={since ? t('deadStock.change4wSince', { day: fsi(since) }) : t('deadStock.change4w')}
+            value={sarChange(card.change4w, t)}
+            marker={{ 'data-cc-dead-stock-figure': 'change4w' }}
+          />
         )}
         <Figure label={t('deadStock.lines')} value={count(card.lines)} marker={{ 'data-cc-dead-stock-figure': 'lines' }} />
       </dl>
@@ -116,13 +121,12 @@ export function StoreDeadStockCard({ store, t }: { store: string; t: CcT }) {
 }
 
 /**
- * The list narrowed to the profile's category. The list's own filter cannot name "no category" (`(unclassified)` is the
- * profile's word, and an empty filter means every category), so an unclassified top level opens the list of the
- * categories nobody manages, where such items are, and an unclassified second level opens its top level.
+ * The list narrowed to the profile's category: every manager's items, by the profile's own keys as they are. The
+ * list's filters take the profile's word for "no category" (`(unclassified)`) at either level, and `OTHERS` is a
+ * top-level category of the item masters like any other.
  */
 export function sellsNowhereListHref(category: string, classB: string): string {
-  if (!category || category === CC_SUPPLY_NO_CATEGORY) return deadStockSellsNowhereHref({ manager: 'none' })
-  return deadStockSellsNowhereHref({ manager: 'all', topCategory: category, classB: classB === CC_SUPPLY_NO_CATEGORY ? '' : classB })
+  return deadStockSellsNowhereHref({ manager: 'all', topCategory: category, classB })
 }
 
 /** The category profile's block. Nothing while its route is absent. */

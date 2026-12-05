@@ -18,7 +18,9 @@ import {
   qtyBlock,
   refusalKey,
   releasable,
+  skipReasonKey,
 } from './opening'
+import runsEn from '@/locales/en/demand-planning-runs.json'
 
 const NONE = '0001-01-01T00:00:00'
 
@@ -153,6 +155,20 @@ describe('opening order — where a line is', () => {
     expect(lineStatus(line({ removed: true }), parts).kind).toBe('removed')
     expect(lineStatus(line({ qty: 0 }), parts).kind).toBe('zero')
     expect(lineStatus(line(), parts).kind).toBe('free')
+  })
+})
+
+describe('opening order — why the release skipped or reduced a line', () => {
+  it('🚩 a line skipped because the item is on the store’s dead-stock list says so, in the release’s own words', () => {
+    expect(skipReasonKey(line({ isReleased: true, partOrderId: 'P1', drawnRunId: 'R1', outcome: 'Skipped', reason: 'PushDeadStock' }))).toBe('reason.PushDeadStock')
+    expect(runsEn.reason.PushDeadStock).toMatch(/dead-stock list/)
+  })
+
+  it('a line that went whole, or is not drawn yet, says nothing; a reason this build does not know is never printed raw', () => {
+    expect(skipReasonKey(line({ isReleased: true, partOrderId: 'P1', drawnRunId: 'R1', outcome: 'Sent', reason: '' }))).toBe('')
+    expect(skipReasonKey(line({ isReleased: true, partOrderId: 'P1', drawnRunId: 'R1' }))).toBe('')
+    expect(skipReasonKey(line({ reason: 'PushDeadStock' }))).toBe('')
+    expect(skipReasonKey(line({ isReleased: true, partOrderId: 'P1', drawnRunId: 'R1', reason: 'SomethingNew' }))).toBe('reason.other')
   })
 })
 

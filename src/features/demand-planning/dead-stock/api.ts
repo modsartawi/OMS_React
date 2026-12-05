@@ -60,8 +60,8 @@ const NO_MEASURES: DeadLedgerMeasures = {
   returnReissuedQty: 0,
 }
 
-/** A return as the server answers it, its lines never null. */
-const returnOf = (ret: DeadReturn): DeadReturn => ({ ...ret, lines: ret?.lines ?? [] })
+/** A return as the server answers it, its lines never null; its reasons null where the server sends none (inside a list). */
+const returnOf = (ret: DeadReturn): DeadReturn => ({ ...ret, lines: ret?.lines ?? [], reasons: ret?.reasons ?? null })
 
 export const deadStockApi = {
   /** `GET …/Stores?region=` → the night, the switches, the totals and the stores the reader may see (largest value first). */
@@ -93,9 +93,14 @@ export const deadStockApi = {
     return returnOf(await api.get<DeadReturn>(`${BASE}/Returns/${encodeURIComponent(returnId)}`))
   },
 
-  /** `POST …/Returns/{returnId}/Approve` with `{ removedLines }`: approved without those lines (nothing is saved before). */
-  async approve(returnId: string, removedLines: readonly string[]): Promise<DeadReturn> {
-    return returnOf(await api.post<DeadReturn>(`${BASE}/Returns/${encodeURIComponent(returnId)}/Approve`, { removedLines: [...removedLines] }))
+  /**
+   * `POST …/Returns/{returnId}/Approve` with `{ version, removedLines }`: the return as the approver read it (its
+   * `version`, sent back unchanged) is approved without those lines; nothing is saved before. The night rebuilds a
+   * proposed return in place: an older version is refused `DP-RETURN-CHANGED` and nothing is written.
+   */
+  async approve(ret: Pick<DeadReturn, 'returnId' | 'version'>, removedLines: readonly string[]): Promise<DeadReturn> {
+    const body = { version: ret.version, removedLines: [...removedLines] }
+    return returnOf(await api.post<DeadReturn>(`${BASE}/Returns/${encodeURIComponent(ret.returnId)}/Approve`, body))
   },
 
   /** `POST …/Returns/{returnId}/Refuse` with `{ reasonCode, note }` (a reason of the list; the note required with `other`). */
@@ -115,7 +120,13 @@ export const deadStockApi = {
   /** `GET …/Ledger?by=chain|region|store&key=&weeks=13` → the value, 13 weeks of entries and exits, the two measures, the children. */
   async ledger(target: { by: string; key: string }): Promise<DeadLedger> {
     const answer = await api.get<DeadLedger>(`${BASE}/Ledger`, { by: target.by, key: target.key, weeks: LEDGER_WEEKS })
-    return { ...answer, weeks: answer?.weeks ?? [], children: answer?.children ?? [], measures: { ...NO_MEASURES, ...answer?.measures } }
+    return {
+      ...answer,
+      referenceDay: answer?.referenceDay ?? null,
+      weeks: answer?.weeks ?? [],
+      children: answer?.children ?? [],
+      measures: { ...NO_MEASURES, ...answer?.measures },
+    }
   },
 
   /** `GET …/SellsNowhere?manager=&category=&topCategory=&classB=&mark=&page=&pageSize=` → a manager's items, the largest value first. */

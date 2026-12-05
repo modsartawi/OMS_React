@@ -7,6 +7,7 @@ import { RETURN_STATES, type DeadReturn, type ReturnLine, type ReturnList, type 
 import {
   NOTE_MAX,
   RETURN_TABS,
+  afterRefusal,
   approveBlock,
   decidedKey,
   decisionFailure,
@@ -16,6 +17,7 @@ import {
   mayRefuse,
   mayResend,
   mayTakeOff,
+  refusalReasons,
   refuseBlock,
   returnStatus,
   returnsTarget,
@@ -35,9 +37,9 @@ const line = (over: Partial<ReturnLine>): ReturnLine => ({
 })
 const ret = (over: Partial<DeadReturn>): DeadReturn => ({
   returnId: 'RET1', store: '1204', storeName: 'Riyadh 4', region: 'Center', warehouse: 'C100', day: '2026-12-04T00:00:00', proposedOn: '2026-12-05T03:00:00',
-  updatedOn: '2026-12-05T03:00:00', rows: 2, qty: 7, value: 2600, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
+  updatedOn: '2026-12-05T03:00:00', version: 'v1', rows: 2, qty: 7, value: 2600, state: 'proposed', canApprove: true, canResend: false, pollError: '', decidedBy: '', decidedAt: null,
   refusalReasonCode: '', refusalNote: '', removedRows: 0, sentAt: null, drsDraftId: 0, drsState: '', sapDocument: '', issuedAt: null, receivedAt: null, lapsesOn: null,
-  closedAt: null, storeRefusalReason: '', sendError: '', lines: [], ...over,
+  lapsedAt: null, closedAt: null, storeRefusalReason: '', sendError: '', lines: [], reasons: null, ...over,
 })
 
 describe('a refusal needs a reason', () => {
@@ -57,6 +59,19 @@ describe('a refusal needs a reason', () => {
     expect(NOTE_MAX).toBe(200)
     expect(refuseBlock({ reasonCode: 'store-will-sell', note: 'x'.repeat(201) }, REASONS)).toBe('noteTooLong')
     expect(refuseBlock({ reasonCode: 'store-will-sell', note: 'x'.repeat(200) }, REASONS)).toBeNull()
+  })
+})
+
+describe('the reasons a refusal is chosen from', () => {
+  it('🚩 the refuse dialog has its reasons when the list read failed: the opened return carries them too', () => {
+    const list = { reasons: REASONS } as ReturnList
+    expect(refusalReasons(list, ret({ reasons: null }))).toBe(REASONS)
+    // The list could not be read, or answered none: the return opened by a link brings its own.
+    expect(refusalReasons(undefined, ret({ reasons: REASONS }))).toBe(REASONS)
+    expect(refusalReasons({ reasons: [] } as unknown as ReturnList, ret({ reasons: REASONS }))).toBe(REASONS)
+    // Inside a list a return's reasons are null; nothing read yet is no reason at all.
+    expect(refusalReasons(undefined, ret({ reasons: null }))).toEqual([])
+    expect(refusalReasons(undefined, undefined)).toEqual([])
   })
 })
 
@@ -170,8 +185,26 @@ describe('a decision the server refused', () => {
     ['DP-RETURN-OWN-STORE', 'ownStore'],
     ['DP-RETURN-REASON', 'reason'],
     ['DP-RETURN-NOTE', 'note'],
+    ['DP-RETURN-CHANGED', 'changed'],
   ])('%s reads as %s', (code, kind) => {
     expect(decisionFailure(refused(code))).toBe(kind)
+  })
+
+  it('🚩 a return the night rebuilt since it was read is read again, and the lines taken off are forgotten', () => {
+    // The approver decides again on what the return holds now: nothing of the old build is kept, nothing is sent again.
+    expect(afterRefusal('changed')).toEqual({ say: 'info', forgetLines: true, then: 'read' })
+    expect(afterRefusal('line')).toEqual({ say: 'info', forgetLines: true, then: 'read' })
+  })
+
+  it('what the page does with every other refusal', () => {
+    // Decided first: read again; who decided is said once the return is read.
+    expect(afterRefusal('decided')).toEqual({ say: 'none', forgetLines: false, then: 'read' })
+    for (const why of ['notApprovable', 'region', 'ownStore'] as const) expect([why, afterRefusal(why)]).toEqual([why, { say: 'info', forgetLines: false, then: 'read' }])
+    // Withdrawn by the night: nothing is left to read.
+    expect(afterRefusal('notFound')).toEqual({ say: 'info', forgetLines: false, then: 'gone' })
+    // The page's own words, and the server's: the return stays as it is.
+    for (const why of ['off', 'empty'] as const) expect([why, afterRefusal(why)]).toEqual([why, { say: 'error', forgetLines: false, then: 'stay' }])
+    for (const why of ['reason', 'note', 'other'] as const) expect([why, afterRefusal(why)]).toEqual([why, { say: 'server', forgetLines: false, then: 'stay' }])
   })
 
   it('the code may come in the refusal’s data; a bare 404 is the send switch; anything else is other', () => {

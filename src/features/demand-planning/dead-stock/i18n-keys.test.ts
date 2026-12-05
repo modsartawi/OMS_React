@@ -48,9 +48,11 @@ const KEYS = [
   ...RETURN_TABS.flatMap((t) => [`returns.tab.${t}`, `returns.empty.${t}`]),
   ...['storerefused', 'sendfailed', 'approved', 'unanswered'].map((s) => `returns.card.reason.${s}`),
   ...['reason', 'note', 'noteTooLong'].map((b) => `returns.refuse.block.${b}`),
-  ...['approved', 'refused', 'resent', 'decided', 'approvedByYou', 'refusedByYou', 'notFound', 'line', 'empty', 'notApprovable', 'region', 'ownStore', 'off', 'failed'].map(
+  // Every refusal the page names in its own words (`afterRefusal`: `error` and `info`), and what it says on success.
+  ...['approved', 'refused', 'resent', 'decided', 'approvedByYou', 'refusedByYou', 'notFound', 'changed', 'line', 'empty', 'notApprovable', 'region', 'ownStore', 'off'].map(
     (d) => `returns.decide.${d}`,
   ),
+  'returns.decide.failed',
   ...['confirmed', 'issued', 'received'].map((q) => `returns.line.${q}`),
   // oms 1052: the figures with the ledger, and the items that sell nowhere.
   'menu.figures',

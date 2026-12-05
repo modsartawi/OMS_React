@@ -9,6 +9,14 @@
 
 // ── The list ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * A code of a known list, or `unknown`: a code this build does not know is never printed raw (its words are looked up
+ * by the key returned here, and every list of words has `unknown`).
+ */
+export function known<T extends string>(list: readonly T[], code: string | null | undefined): T | 'unknown' {
+  return (list as readonly string[]).includes(code ?? '') ? (code as T) : 'unknown'
+}
+
 /** `DpDeadRoutes`: the routes in the order the night tries them; `leave` = nothing is proposed, the reason says why. */
 export const DEAD_ROUTES = ['transfer', 'return', 'markdown', 'leave'] as const
 export type DeadRoute = (typeof DEAD_ROUTES)[number]
@@ -45,6 +53,8 @@ export const DEAD_LEAVE_REASONS = [
   'returnrefused',
   'returnlapsed',
   'sellsnowhere',
+  // What is left of a line after the whole units went: a return is built in whole units only.
+  'notwholeunit',
 ] as const
 
 /** `DpDeadTotals`. */
@@ -65,6 +75,8 @@ export interface DeadRouteTotal {
 /**
  * `DpDeadPartView`: what one route took of a line. `refId` is the trip (transfer), the return (return) or the mark
  * (markdown); `refStore` the receiving store or the warehouse; `refState` that thing's state as the night read it.
+ * `refStateNow` is the trip's (`TRIP_STATES`) or the return's (`RETURN_STATES`) state at the moment of the read: the
+ * night's goes stale as soon as a person decides. '' = the trip or the return no longer exists; a mark's is the mark.
  */
 export interface DeadPart {
   route: string
@@ -75,6 +87,7 @@ export interface DeadPart {
   refLine: string
   refStore: string
   refState: string
+  refStateNow: string
 }
 
 /** `DpDeadLineView`: one store-item on the list. */
@@ -121,7 +134,7 @@ export interface DeadTop {
   transferRouteOn: boolean
   returnsOn: boolean
   stopSourceOn: boolean
-  /** The reader holds an approve grant (which returns they may decide is each return's own `canApprove`). */
+  /** The reader holds the approve grant, `:02` (which returns they may decide is each return's own `canApprove`). */
   canApprove: boolean
   canMark: boolean
   /** The reader sees only their stores. */
@@ -139,6 +152,12 @@ export interface DeadStoreRow {
   value: number
   /** The value no route took. */
   openValue: number
+  /**
+   * The store's one return that is not final (proposed, or decided and on its way) and its state, both as they stand at
+   * the moment of the read; '' = the store has none, or the returns are switched off.
+   */
+  openReturnId: string
+  openReturnState: string
 }
 
 /** `DpDeadRegionView`. */
@@ -244,6 +263,11 @@ export interface DeadReturn {
   day: string
   proposedOn: string
   updatedOn: string
+  /**
+   * Which build of the return this answer shows: opaque. An approval sends it back unchanged; the night rebuilds a
+   * proposed return in place, and an approval of an older build is refused (`DP-RETURN-CHANGED`).
+   */
+  version: string
   /** The KEPT lines: how many, their units, their value at cost. */
   rows: number
   qty: number
@@ -267,11 +291,15 @@ export interface DeadReturn {
   receivedAt: string | null
   /** The day a sent return lapses when the store has not issued it; null when it is not waiting for the store. */
   lapsesOn: string | null
+  /** When it lapsed (the store did not issue it in time); null unless `state` is `lapsed`. */
+  lapsedAt: string | null
   closedAt: string | null
   storeRefusalReason: string
   sendError: string
   /** On one return; empty in the list. */
   lines: ReturnLine[]
+  /** The refuse dialog's choices, on the answers of ONE return; null inside the list, which carries them once at its top. */
+  reasons: ReturnRefusalReason[] | null
 }
 
 /** `DpReturnListView` — `GET DemandPlanning/DeadStock/Returns?region=&store=&state=&page=&pageSize=`. */
@@ -364,6 +392,8 @@ export interface DeadLedger {
   units: number
   /** null while unknown, never 0. */
   change4w: number | null
+  /** The night `change4w` and every child's are measured from; null whenever `change4w` is. */
+  referenceDay: string | null
   /** false: `writtenDown` is 0 everywhere and such exits are in `other`. */
   writeDownsConfigured: boolean
   /** false: the newest night could not read the stores' sales (nothing counts as sold that night; it is in `other`). */
@@ -507,8 +537,13 @@ export interface StoreDeadStock {
   units: number
   /** null with the ledger off, when it did not run for `day`, or with no night four weeks before. */
   change4w: number | null
+  /** The night `change4w` is measured from; null whenever `change4w` is. */
+  referenceDay: string | null
   openTransfers: { trips: number; rows: number; value: number }
-  /** null = the store has no open return; `state` is the return's state the night the list was built. */
+  /**
+   * null = the store has no open return. `state` is the return's state at the moment of the read: after a decision the
+   * object stays, with the new state (`refused`, `received` … too), until the next night's list drops the part.
+   */
   openReturn: { returnId: string; state: string; rows: number; value: number } | null
 }
 

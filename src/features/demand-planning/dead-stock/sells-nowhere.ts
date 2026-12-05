@@ -13,6 +13,12 @@ export const SELLS_NOWHERE_PAGE = 100
 export const MANAGER_NONE = 'none'
 export const MANAGER_ALL = 'all'
 
+/**
+ * `?topCategory=` / `?classB=`: the items with no top-level / no second-level category. The category profile's word
+ * (`DpSellsNowhere` takes it as the command center sends it); the page prints its own words for it, never the key.
+ */
+export const NO_CATEGORY = '(unclassified)'
+
 /** `?mark=` beside one mark: not marked yet, marked with anything. */
 export const MARK_FILTERS = ['unmarked', 'marked', ...DEAD_MARKS] as const
 

@@ -18,7 +18,12 @@ export const ccDeadStockApi = {
   /** The pharmacy's dead stock on the current list: value, lines, the change over four weeks, what is open. */
   async store(store: string): Promise<StoreDeadStock> {
     const answer = await api.get<StoreDeadStock>(`CommandCenter/StoreProfile/${encodeURIComponent(store)}/DeadStock`)
-    return { ...answer, openTransfers: answer?.openTransfers ?? { trips: 0, rows: 0, value: 0 }, openReturn: answer?.openReturn ?? null }
+    return {
+      ...answer,
+      referenceDay: answer?.referenceDay ?? null,
+      openTransfers: answer?.openTransfers ?? { trips: 0, rows: 0, value: 0 },
+      openReturn: answer?.openReturn ?? null,
+    }
   },
   /** What a category of the profile holds of the items that sell nowhere (`category`: the top level's name; `classB`: the second's). */
   category(category: string, classB: string): Promise<CategorySellsNowhere> {

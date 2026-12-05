@@ -5,7 +5,7 @@
  *
  * - The grants are the dead stock's own, `BackOfficeScreen[DemandPlanningDeadStock, …]` (BackOffice 4803's seed,
  *   `Seed-DemandPlanning-DeadStock-Authorization.sql`): `01` view, `02` approve a return inside the approver's region,
- *   `03` approve everywhere, `06` mark an item that sells nowhere.
+ *   `03` widens a holder of `02` to every store, `06` mark an item that sells nowhere.
  * - WHICH return a holder may decide is the server's (`canApprove` on each return): the web never works out a region.
  * - Every dead-stock route is absent (a bare 404, no error code) while its switch is off: the page then says "switched
  *   off" and draws nothing else. A coded 404 (`DP-RETURN-NOT-FOUND`) is a refusal, not the switch.
@@ -16,8 +16,11 @@ import type { Permissions } from '@/core/permissions'
 /** `DemandPlanningDeadStock:01` — the dead-stock pages (a store's list, the returns). */
 export const canViewDeadStock = (p: Permissions): boolean => p.has('DemandPlanningDeadStock:01')
 
-/** `DemandPlanningDeadStock:02` or `:03` — approve, refuse or resend a return (the server says which ones). */
-export const canApproveDeadStockReturns = (p: Permissions): boolean => p.has('DemandPlanningDeadStock:02') || p.has('DemandPlanningDeadStock:03')
+/**
+ * `DemandPlanningDeadStock:02` — approve, refuse or resend a return (the server says which ones). `:03` alone approves
+ * nothing: it only widens a holder of `:02` from their region to every store, and that is the server's to work out.
+ */
+export const canApproveDeadStockReturns = (p: Permissions): boolean => p.has('DemandPlanningDeadStock:02')
 
 /** `DemandPlanningDeadStock:06` — mark an item that sells nowhere (oms 1052). */
 export const canMarkDeadStock = (p: Permissions): boolean => p.has('DemandPlanningDeadStock:06')

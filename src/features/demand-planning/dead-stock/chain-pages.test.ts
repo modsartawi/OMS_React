@@ -62,7 +62,7 @@ const week = (over: Partial<DeadLedgerWeek> = {}): DeadLedgerWeek => ({
 })
 const ledger = (over: Partial<DeadLedger> = {}): DeadLedger => ({
   by: 'chain', key: '', name: '', day: '2026-12-04T00:00:00', listDay: '2026-12-04T00:00:00', restricted: false, band: null, value: 1248500.4, lines: 31250, units: 96400,
-  change4w: -51500, writeDownsConfigured: true, salesRead: true,
+  change4w: -51500, referenceDay: '2026-11-06T00:00:00', writeDownsConfigured: true, salesRead: true,
   weeks: [week({ weekEnding: '2026-11-27T00:00:00', nights: 4, opening: 1300000, entered: 20000, sold: 30000, transferred: 10000, returned: 25000, writtenDown: 0, other: 5000, closing: 1250000, hasBaseline: true }), week()],
   measures: {
     transferSoldShare: 0.4375, transfersMeasured: 3, transferReceivedQty: 80, transferSoldQty: 35, returnReissuedShare: null, returnsMeasured: 0, returnLinesMeasured: 0,
@@ -88,6 +88,14 @@ describe('the dead-stock figures', () => {
     expect(summary).toMatch(/data-dp-figures-value="".*<bdi dir="ltr">1,248,500<\/bdi>/)
     expect(summary).toMatch(/data-dp-figures-lines="".*<bdi dir="ltr">31,250<\/bdi>/)
     expect(summary).toMatch(/data-dp-figures-change="".*<bdi dir="ltr">-51,500<\/bdi>/)
+  })
+
+  it('🚩 the change over four weeks says the night it is measured from; an unknown change names no night', () => {
+    const change = (data: DeadLedger) => cut(draw(FiguresPage, DEAD_STOCK_FIGURES_PATH, VIEW, figuresSeed(data)), 'data-dp-figures-change=""', '</div>')
+    expect(change(ledger())).toMatch(/data-dp-figures-since="".*since <bdi dir="ltr">2026-11-06<\/bdi>/)
+    expect(change(ledger({ change4w: null, referenceDay: null }))).not.toContain('data-dp-figures-since')
+    // A server that names no night: the change stands alone.
+    expect(change(ledger({ referenceDay: null }))).not.toContain('data-dp-figures-since')
   })
 
   it('🚩 entries and exits are shown so that they explain the change: every week prints its eight figures, as sent', () => {
@@ -289,6 +297,25 @@ describe('the items that sell nowhere', () => {
     )
     expect(html).toMatch(/data-dp-sn-narrowed="".*Narrowed to <bdi>Skin Care<\/bdi>, <bdi>Face<\/bdi>/)
     expect(html).toContain('data-dp-sn-item="100500"')
+  })
+
+  it('🚩 narrowed to the items with no category: said in the page’s words, never the raw key', () => {
+    const top = { manager: 'all', category: '', topCategory: '(unclassified)', classB: '', mark: '', page: 1 }
+    const noTop = draw(
+      SellsNowherePage,
+      `${DEAD_STOCK_SELLS_NOWHERE_PATH}?manager=all&topCategory=%28unclassified%29`,
+      VIEW,
+      snSeed(snList({ manager: 'all', isMe: false, topCategoryFilter: '(unclassified)' }), top),
+    )
+    expect(cut(noTop, 'data-dp-sn-narrowed=""', '</p>')).toContain(`Narrowed to <bdi>${en.sellsNowhere.unclassified}</bdi>`)
+    expect(noTop).not.toContain('(unclassified)')
+    const noB = draw(
+      SellsNowherePage,
+      `${DEAD_STOCK_SELLS_NOWHERE_PATH}?manager=all&topCategory=Skin+Care&classB=%28unclassified%29`,
+      VIEW,
+      snSeed(snList({ manager: 'all', isMe: false, topCategoryFilter: 'Skin Care', classBFilter: '(unclassified)' }), { ...top, topCategory: 'Skin Care', classB: '(unclassified)' }),
+    )
+    expect(cut(noB, 'data-dp-sn-narrowed=""', '</p>')).toContain(`Narrowed to <bdi>Skin Care</bdi>, <bdi>${en.sellsNowhere.unclassified}</bdi>`)
   })
 
   it('who holds an item: the stores, then the warehouses, each with its units and value', () => {

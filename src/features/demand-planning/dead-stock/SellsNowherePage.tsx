@@ -26,6 +26,7 @@ import {
   MANAGER_ALL,
   MANAGER_NONE,
   MARK_FILTERS,
+  NO_CATEGORY,
   holderKey,
   markBlock,
   markFailure,
@@ -142,6 +143,8 @@ function SellsNowhere() {
   const managers = data.managers.filter((m) => m.userId)
   const named = target.manager && target.manager !== MANAGER_NONE && target.manager !== MANAGER_ALL && !managers.some((m) => m.userId === target.manager)
   const categoryNamed = target.category && !data.categories.some((c) => c.category === target.category)
+  // The profile's key for "no category" is said in words.
+  const categoryWords = (key: string) => (key === NO_CATEGORY ? t('sellsNowhere.unclassified') : key)
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-dp-sn="">
@@ -221,7 +224,7 @@ function SellsNowhere() {
             <Trans
               t={t}
               i18nKey={target.classB ? 'sellsNowhere.narrowedB' : 'sellsNowhere.narrowed'}
-              values={{ category: target.topCategory, classB: target.classB }}
+              values={{ category: categoryWords(target.topCategory), classB: categoryWords(target.classB) }}
               components={{ c: <bdi />, b: <bdi /> }}
             />
           </span>

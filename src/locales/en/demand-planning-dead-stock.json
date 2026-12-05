@@ -69,6 +69,7 @@
       "title": "Stores, the largest value first",
       "empty": "No store holds dead stock.",
       "open": "Open the list of store {{store}}",
+      "openReturn": "Return:",
       "col": {
         "store": "Store",
         "lines": "Lines",
@@ -137,9 +138,14 @@
       "returnrefused": "A return of it was refused: it is not proposed again for a while.",
       "returnlapsed": "A return of it lapsed: it is not proposed again for a while.",
       "sellsnowhere": "It sells in no store: it waits for the category manager's mark.",
+      "notwholeunit": "Less than one whole unit: it cannot be returned.",
       "unknown": "The reason is not known to this screen."
     },
-    "trip": "Trip <t>{{trip}}</t>"
+    "trip": "Trip <t>{{trip}}</t>",
+    "gone": {
+      "transfer": "The trip is no longer there.",
+      "return": "The return is no longer there."
+    }
   },
   "returns": {
     "title": "Returns to the warehouse",
@@ -184,6 +190,7 @@
       "issued": "Issued by the store at <a>{{at}}</a>",
       "received": "Received by the warehouse at <a>{{at}}</a>",
       "lapsesOn": "It lapses on <d>{{day}}</d> if the store has not issued it.",
+      "lapsedAt": "Lapsed at <a>{{at}}</a>",
       "closedAt": "Closed at <a>{{at}}</a>",
       "pollError": "DRS could not be read:",
       "reason": {
@@ -236,6 +243,7 @@
       "refusedByYou": "You refused this return already.",
       "notFound": "This return is no longer proposed: the night withdrew it.",
       "line": "The night rebuilt this return and a line you took off is gone. It is read again: check it and decide again.",
+      "changed": "This return changed since you read it: the night rebuilt it. It is read again: check what it holds now, then approve it.",
       "empty": "Every line is taken off. Refuse the return instead.",
       "notApprovable": "No line of this return has a whole unit to return.",
       "region": "This store is outside your region.",
@@ -280,6 +288,7 @@
       "lines": "Lines",
       "units": "Units",
       "change4w": "Change over four weeks",
+      "since": "since <d>{{day}}</d>",
       "unknown": "Not known yet"
     },
     "storeList": "Open this store's dead-stock list",
@@ -354,6 +363,7 @@
     },
     "narrowed": "Narrowed to <c>{{category}}</c>",
     "narrowedB": "Narrowed to <c>{{category}}</c>, <b>{{classB}}</b>",
+    "unclassified": "Unclassified",
     "clear": "Show every category",
     "total": "<i>{{items}}</i> items · <u>{{units}}</u> units · <v>{{value}}</v> at cost",
     "unmarked": "<i>{{items}}</i> not marked yet, worth <v>{{value}}</v>",

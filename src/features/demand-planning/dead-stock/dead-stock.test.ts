@@ -9,7 +9,7 @@ import { deadStockAbsent } from '@/core/demand-planning-dead-stock'
 import { deadStockHref, deadStockReturnsHref } from '@/core/demand-planning-routes'
 import { lineRoutes, listTarget, money, nightProblem, pickStore, qty, saleWords, storesOf, switchNotes } from './dead-stock'
 
-const part = (over: Partial<DeadPart>): DeadPart => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', ...over })
+const part = (over: Partial<DeadPart>): DeadPart => ({ route: 'transfer', reason: 'transferproposed', qty: 1, value: 10, refId: '', refLine: '', refStore: '', refState: '', refStateNow: '', ...over })
 const line = (over: Partial<DeadLine>): DeadLine => ({
   store: '1204', item: '100234', itemName: 'Paracetamol', category: 'C1', units: 10, value: 500, isCostMissing: false, daysSinceLastSale: 120, neverSold: false,
   otherStoresSelling30d: 6, firstSeenDead: '2026-11-01T00:00:00', nightsDead: 30, route: 'leave', reason: 'noroute', openQty: 10, openReason: 'noroute', parts: [], ...over,
@@ -27,9 +27,29 @@ describe('a line’s route in words', () => {
 
   it('a transfer names the receiving store, the trip and whether a person still has to approve it', () => {
     const routes = lineRoutes(
-      line({ route: 'transfer', reason: 'transferproposed', openQty: 0, openReason: '', parts: [part({ qty: 10, value: 500, refId: 'TRIP1', refStore: '1533', refState: 'proposed' })] }),
+      line({
+        route: 'transfer', reason: 'transferproposed', openQty: 0, openReason: '',
+        parts: [part({ qty: 10, value: 500, refId: 'TRIP1', refStore: '1533', refState: 'proposed', refStateNow: 'proposed' })],
+      }),
     )
-    expect(routes).toEqual([{ kind: 'transfer', reason: 'transferproposed', qty: 10, value: 500, refId: 'TRIP1', refStore: '1533', refState: 'proposed' }])
+    expect(routes).toEqual([{ kind: 'transfer', reason: 'transferproposed', qty: 10, value: 500, refId: 'TRIP1', refStore: '1533', refState: 'proposed', now: 'proposed' }])
+  })
+
+  it('🚩 a part says the trip’s or the return’s state as it stands now, not as the night read it', () => {
+    const now = (p: Partial<DeadPart>) => lineRoutes(line({ openQty: 0, openReason: '', parts: [part(p)] }))[0].now
+    // Approved after the night: the night's `proposed` is stale.
+    expect(now({ refId: 'TRIP1', refState: 'proposed', refStateNow: 'approved' })).toBe('approved')
+    expect(now({ route: 'return', reason: 'chainsells', refId: 'RET1', refState: 'proposed', refStateNow: 'refused' })).toBe('refused')
+    // A trip has states a return has not, and the other way round.
+    expect(now({ refId: 'TRIP1', refState: 'proposed', refStateNow: 'superseded' })).toBe('superseded')
+    expect(now({ route: 'return', reason: 'chainsells', refId: 'RET1', refState: 'proposed', refStateNow: 'lapsed' })).toBe('lapsed')
+    expect(now({ route: 'return', reason: 'chainsells', refId: 'RET1', refState: 'proposed', refStateNow: 'superseded' })).toBe('unknown')
+    // '' = the trip or the return no longer exists.
+    expect(now({ refId: 'TRIP1', refState: 'proposed', refStateNow: '' })).toBe('gone')
+    expect(now({ route: 'return', reason: 'chainsells', refId: 'RET1', refState: 'proposed', refStateNow: '' })).toBe('gone')
+    // A mark has no state of its own; a part that points at nothing says nothing.
+    expect(now({ route: 'markdown', reason: 'markkeep', refId: 'M1', refState: 'keep', refStateNow: 'keep' })).toBeUndefined()
+    expect(now({ refId: '', refState: '', refStateNow: '' })).toBeUndefined()
   })
 
   it('one line, two routes and a rest: each part with its quantity, then what is left and why', () => {
@@ -90,7 +110,9 @@ describe('what the page opens on', () => {
 })
 
 describe('the stores a reader picks from', () => {
-  const row = (store: string, region: string): DeadStoreRow => ({ store, storeName: `Store ${store}`, region, lines: 1, units: 1, value: 1, openValue: 0 })
+  const row = (store: string, region: string): DeadStoreRow => ({
+    store, storeName: `Store ${store}`, region, lines: 1, units: 1, value: 1, openValue: 0, openReturnId: '', openReturnState: '',
+  })
   const rows = [row('1204', 'Center'), row('1533', 'West'), row('1087', 'Center')]
 
   it('one store is the store; several wait for a pick; a picked store outside the list is still asked for (the server refuses it)', () => {

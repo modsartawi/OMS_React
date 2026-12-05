@@ -1,5 +1,6 @@
-import { FolderTree, History, LibraryBig } from 'lucide-react'
+import { FileSearch, FolderTree, History, LibraryBig } from 'lucide-react'
 import { MY_REPORTS_OFFER, canOpenMyReports } from '@/features/reporting/my-reports/access'
+import { canAuditReportRuns } from '@/features/reporting/report-audit/access'
 import { canAdministerReportFolders } from '@/features/reporting/report-folders/access'
 import { canOpenReportingConsole, REPORTING_CONSOLE_OFFER } from '@/features/reporting/reporting-console/access'
 import type { ShellMenuItem } from './menu-model'
@@ -39,6 +40,15 @@ export const REPORTING_MENU: ShellMenuItem = {
       requires: canOpenMyReports,
       offered: MY_REPORTS_OFFER,
       countKey: 'reporting.unopened',
+    },
+    // Report runs (audit) (ticket 4833): every user's runs, searched and opened by an auditor, behind ReportJobAudit:03
+    // alone — an auditor who may run no report still sees the group with this leaf.
+    {
+      labelKey: 'report-audit:menu.audit',
+      icon: FileSearch,
+      routerLink: '/reporting/audit',
+      activePrefix: '/reporting/audit',
+      requires: canAuditReportRuns,
     },
     // Folders & permissions (ticket 4835): the admin's filing, behind ReportJobAdmin:03 alone — an admin who may run no
     // report still sees the group with this leaf. Kept LAST, so the leaves the other tickets add go above it.

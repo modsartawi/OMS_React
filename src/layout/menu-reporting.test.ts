@@ -50,7 +50,7 @@ describe('My reports & exports', () => {
   const everywhere = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => [i, ...everywhere(i.items ?? [])])
 
   it('sits in the Reporting group after the console, gated, offered by the capabilities doors, with the unopened count', () => {
-    expect(reporting!.items!.map((i) => i.routerLink)).toEqual(['/reporting/console', '/reporting/runs', '/reporting/folders'])
+    expect(reporting!.items!.map((i) => i.routerLink)).toEqual(['/reporting/console', '/reporting/runs', '/reporting/audit', '/reporting/folders'])
     expect(leaf()).toMatchObject({ labelKey: 'my-reports:menu.myRuns', countKey: 'reporting.unopened' })
     expect(isGated(leaf()!)).toBe(true)
     expect(leaf()!.offered).toBeDefined()

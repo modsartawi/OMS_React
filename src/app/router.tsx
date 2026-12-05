@@ -1225,6 +1225,21 @@ export const router = createBrowserRouter([
           Component: (await import('@/features/reporting/my-reports/RunResultPage')).default,
         }),
       },
+      // Report runs (audit) (BackOffice spec 4822, ticket 4833): every user's runs for an auditor, and any run in the
+      // viewer through the audit doors. The pages guard themselves on ReportJobAudit:03; the doors' route filter is the
+      // real boundary.
+      {
+        path: 'reporting/audit',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-audit/ReportAuditPage')).default,
+        }),
+      },
+      {
+        path: 'reporting/audit/:jobId',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-audit/AuditRunPage')).default,
+        }),
+      },
       // Folders & permissions (BackOffice spec 4822, ticket 4835): the admin files reports into folders. The page guards
       // itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
       {

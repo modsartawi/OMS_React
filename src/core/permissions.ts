@@ -235,6 +235,8 @@ export const SCREEN_KEYS = [
   'SapExportConsole:03',
   // Reporting (BackOffice spec 4822): the report rail's admin — Folders & permissions (4835)
   'ReportJobAdmin:03',
+  // Reporting: the auditor — Report runs (audit) (4833), seeded onto INTERNAL_AUDIT
+  'ReportJobAudit:03',
   // Channels
   'DeliverectStores:03',
   'DeliverectCatalog:03',

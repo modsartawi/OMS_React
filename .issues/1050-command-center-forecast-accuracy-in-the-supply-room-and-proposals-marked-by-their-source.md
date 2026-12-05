@@ -62,3 +62,10 @@ Proof:
 
 Noticed, not changed (pre-existing): the list's **Value** column writes a negative uplift as "+-12.5 %"
 (`changes.percent` is `+{{value}} %`), seen with a promotion proposal whose factor is under 1.
+
+**Review fixes** (code review of spec4791, commit af5325a4): a speed class the chain did not measure now reads "Not measured"
+in its bias as well as its error, never "Nothing sold". The "+-12.5 %" noted above is fixed: the uplift's sign is written in
+code and the `+` left `changes.percent` in both locales. A promotion's `number · name` (and each past one's) on the change
+request's page is one value isolated once (`formatPair` in one `Ltr`). Tests first: `supply-forecast-section.test.ts` and a new
+static render of the change request page, `change-page.test.ts`. Drive `tools/supply-forecast-proposals-drive.mjs` 52/52;
+`npm test` 1224 files / 15078 tests, typecheck and lint clean.

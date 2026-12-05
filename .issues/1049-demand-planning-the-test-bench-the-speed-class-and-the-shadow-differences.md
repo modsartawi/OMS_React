@@ -62,3 +62,12 @@ The pages work against a local SIS.Api with the switches on, and the boxes are t
 **Not done:** no live walk against a local SIS.Api with the switches on (the "Done when" line): the drive uses a stub of the
 routes' shapes as the server classes define them. Arabic is proven by the locale files (mirror test + `bench-i18n.test.ts`) and
 RTL layout; the app itself still runs `lng: 'en'`.
+
+**Review fixes** (code review of spec4791, commit af5325a4): the bench verdict is now set against the first method strictly
+worse than the best (a tie no longer reads "0 fewer empty-shelf days"; no verdict when none is worse), and a compared method
+holding no stock value gives an unknown change with its own sentence (`bench.verdict.unknown`) instead of "with the same stock
+value". Why this quantity says the out-of-stock days as what the in-stock average *would* leave out
+(`why.forecast.wouldLeaveOut`) unless the in-stock average ordered. By category, the server's `(unclassified)` reads "No
+category" and names sit in `<bdi>`; an unknown speed-class code sorts after the known ones. Tests first in `bench.test.ts`,
+`forecast-why.test.ts`, `bench-i18n.test.ts`; the bench drive's days-left-out check follows the new sentence (50/50). `npm test`
+1224 files / 15078 tests, typecheck and lint clean.

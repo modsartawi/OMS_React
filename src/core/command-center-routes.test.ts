@@ -9,6 +9,7 @@ import {
   COMMAND_CENTER_PATH,
   MY_CATEGORIES_PATH,
   STORE_PROFILE_PATTERN,
+  SUPPLY_PATH,
   categoryProfileHref,
   dirOf,
   homeHref,
@@ -17,6 +18,7 @@ import {
   periodOf,
   scopeOf,
   storeProfileHref,
+  supplyHref,
   targetHref,
   withPeriod,
   withScope,
@@ -69,10 +71,15 @@ describe('the command center routes', () => {
       storeProfile: 'analytics/command-center/store/:storeCode',
       categoryProfile: 'analytics/command-center/category/:level/:code',
       myCategories: 'analytics/command-center/my-categories',
+      supply: 'analytics/command-center/supply',
+      clusterAlerts: 'analytics/command-center/cluster-alerts',
     })
     expect(MY_CATEGORIES_PATH).toBe('/analytics/command-center/my-categories')
     expect(myCategoriesHref({ lang: 'ar' })).toBe('/analytics/command-center/my-categories?lang=ar')
     expect(myCategoriesHref({ manager: 'U456' })).toBe('/analytics/command-center/my-categories?manager=U456')
+    expect(SUPPLY_PATH).toBe('/analytics/command-center/supply')
+    expect(supplyHref({ lang: 'ar' })).toBe('/analytics/command-center/supply?lang=ar')
+    expect(supplyHref()).toBe('/analytics/command-center/supply')
   })
 
   it('the home keeps the map filter when a pharmacy opens (all issues names nothing)', () => {

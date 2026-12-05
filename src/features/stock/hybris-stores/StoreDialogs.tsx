@@ -1,13 +1,18 @@
+import { useId, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import { apiErrorCode } from '@/core/api'
 import ReasonDialog from '@/core/hybris-stock/ReasonDialog'
-import { HYBRIS_STOCK_ERRORS as E, type HybrisStockStoreRow } from '@/core/models/hybris-stock'
+import { BULK_STORES_MAX, HYBRIS_STOCK_ERRORS as E, type HybrisStockBulkStoresResult, type HybrisStockStoreRow } from '@/core/models/hybris-stock'
 import { notify } from '@/core/services/notify'
+import Field from '@/core/ui/Field'
 import Ltr from '@/core/ui/Ltr'
+import Textarea from '@/core/ui/Textarea'
 import { formatPair, fsi } from '@/core/util/bidi'
+import { formatFigure as figure } from '@/core/util/number-format'
 import { replaceByKey } from '@/core/util/replace-by-key'
 import { STORES_KEY, historyKey, storesApi } from './api'
+import { bulkStoresBlock, parseStoreCodes } from './bulk-stores'
 
 /**
  * Mark a store as a Hybris stock store, or unmark one, with a mandatory reason (spec 3447 stories
@@ -68,6 +73,88 @@ export function DisableDialog({ row, onClose }: { row: HybrisStockStoreRow; onCl
       onClose={onClose}
     >
       <div data-disable-dialog={verb} />
+    </ReasonDialog>
+  )
+}
+
+/**
+ * Enable or disable a BATCH of stores with one reason (BackOffice 4801): the cutover from ERP's own stock feed moves a
+ * batch at a time — ERP stops sending the batch's stores, then the team enables them here, each getting a full before
+ * its deltas; Disable rolls a batch back. Store codes are pasted (space, comma or line). Each store is changed and
+ * audited on its own, so the answer can hold refusals beside the changes: with none the dialog closes; otherwise it
+ * stays open and lists them (store, code, the server's sentence) until it is closed or the codes are edited.
+ */
+export function BulkStoresDialog({ enable, onClose }: { enable: boolean; onClose: () => void }) {
+  const { t } = useTranslation('hybris-stock-stores')
+  const qc = useQueryClient()
+  const textId = useId()
+  const verb = enable ? 'enable' : 'disable'
+  const [text, setText] = useState('')
+  const [answer, setAnswer] = useState<HybrisStockBulkStoresResult | null>(null)
+  const codes = parseStoreCodes(text)
+  const block = bulkStoresBlock(codes)
+  const send = useMutation({
+    mutationFn: (reason: string) => storesApi.bulk(enable, { storeCodes: codes, reason }),
+    onSuccess: (result) => {
+      void qc.invalidateQueries({ queryKey: STORES_KEY })
+      for (const code of result.changed) void qc.invalidateQueries({ queryKey: historyKey(code) })
+      notify.success(
+        t(`bulk.${verb}.done`),
+        t(`bulk.${verb}.doneDetail`, { changed: fsi(figure(result.changed.length)), refused: fsi(figure(result.refused.length)) }),
+      )
+      if (result.refused.length === 0) onClose()
+      else setAnswer(result)
+    },
+  })
+
+  return (
+    <ReasonDialog
+      open
+      title={t(`bulk.${verb}.title`)}
+      note={t(`bulk.${verb}.note`)}
+      busy={send.isPending}
+      error={send.error}
+      confirmLabel={t(`bulk.${verb}.confirm`)}
+      confirmDisabled={block !== null || answer !== null}
+      onEdit={() => send.reset()}
+      onConfirm={(reason) => send.mutate(reason)}
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-3" data-bulk-stores-dialog={verb}>
+        <Field
+          label={t('bulk.codes')}
+          id={textId}
+          hint={<Trans t={t} i18nKey="bulk.counted" count={codes.length} values={{ n: figure(codes.length) }} components={{ n: <Ltr /> }} />}
+          error={block === 'tooMany' ? t('bulk.tooMany', { max: fsi(figure(BULK_STORES_MAX)) }) : undefined}
+        >
+          <Textarea
+            id={textId}
+            rows={4}
+            dir="ltr"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setAnswer(null)
+              send.reset()
+            }}
+            disabled={send.isPending}
+            placeholder={t('bulk.placeholder')}
+            data-bulk-stores-text=""
+          />
+        </Field>
+        {answer && (
+          <div className="flex flex-col gap-1" role="status" data-bulk-stores-refused="">
+            <p className="font-medium">{t('bulk.refusedTitle', { count: answer.refused.length, n: fsi(figure(answer.refused.length)) })}</p>
+            <ul className="max-h-40 overflow-y-auto text-sm">
+              {answer.refused.map((r) => (
+                <li key={r.storeCode}>
+                  <Ltr>{r.storeCode}</Ltr> · <Ltr>{r.code}</Ltr> · {r.message}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </ReasonDialog>
   )
 }

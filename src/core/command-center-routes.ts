@@ -29,7 +29,20 @@ export const CC_ROUTES = {
   storeProfile: `${COMMAND_CENTER_PATH.slice(1)}/store/:storeCode`,
   categoryProfile: `${COMMAND_CENTER_PATH.slice(1)}/category/:level/:code`,
   myCategories: `${COMMAND_CENTER_PATH.slice(1)}/my-categories`,
+  supply: `${COMMAND_CENTER_PATH.slice(1)}/supply`,
+  /** 1042 (BackOffice spec 4756): the category manager's list of cluster alerts, under the Range menu group. */
+  clusterAlerts: `${COMMAND_CENTER_PATH.slice(1)}/cluster-alerts`,
 } as const
+
+/** The supply room (oms 1044, BackOffice spec 4765): service level, what is owed, shortages coming and inbound. */
+export const SUPPLY_PATH = `/${CC_ROUTES.supply}`
+
+/** The cluster alerts list (1042). */
+export const CLUSTER_ALERTS_PATH = `/${CC_ROUTES.clusterAlerts}`
+
+/** The list's tabs, in the page's order (spec 4756 "Web screens"; the `tab` query key). The first is the default. */
+export const CLUSTER_ALERT_TABS = ['open', 'accepted', 'applied', 'dismissed', 'unowned'] as const
+export type ClusterAlertTab = (typeof CLUSTER_ALERT_TABS)[number]
 
 /** A category manager's page, "My categories" (oms 1046, BackOffice spec 4773): their categories' price index and alerts. */
 export const MY_CATEGORIES_PATH = `/${CC_ROUTES.myCategories}`
@@ -160,6 +173,9 @@ export const categoryProfileHref = ({
 export const myCategoriesHref = ({ manager, lang }: { manager?: string; lang?: CcLang } = {}): string =>
   `${MY_CATEGORIES_PATH}${query([['manager', manager || undefined], ['lang', lang]])}`
 
+/** The supply room (1044), in a language. */
+export const supplyHref = ({ lang }: { lang?: CcLang } = {}): string => `${SUPPLY_PATH}${query([['lang', lang]])}`
+
 /** How a page builds its links: its language, where a pharmacy goes, and what a profile link keeps. */
 export interface TargetHrefOptions {
   lang?: CcLang
@@ -179,8 +195,31 @@ export interface TargetHrefOptions {
  * opens its category profile, narrowed as the server says or else as the page is.
  */
 export const targetHref = (target: CcTarget, { lang, store, filter, period, scope }: TargetHrefOptions): string =>
-  target.kind === 'store'
+  target.kind === 'cluster-alert'
+    ? clusterAlertHref(target.alertId, { lang })
+    : target.kind === 'store'
     ? store === 'scorecard'
       ? homeHref({ store: target.storeCode, lang, filter })
       : storeProfileHref(target.storeCode, { ...pickPeriod(period), lang })
     : categoryProfileHref({ level: target.level, code: target.code, classB: target.classB, scope: target.scope ?? scope, ...pickPeriod(period), lang })
+
+/**
+ * The cluster alerts list (1042): its tab (the default `open` names nothing), every category (`all=1`, a decide-all
+ * holder's switch; the default "my categories" names nothing) and the page language.
+ */
+export const clusterAlertsHref = ({ tab, all, lang }: { tab?: ClusterAlertTab; all?: boolean; lang?: CcLang } = {}): string =>
+  `${CLUSTER_ALERTS_PATH}${query([['tab', tab === 'open' ? undefined : tab], ['all', all ? '1' : undefined], ['lang', lang]])}`
+
+// ── One cluster alert (oms 1043, BackOffice spec 4756) ──────────────────────────────────────────────────────────────
+
+/**
+ * The page behind a cluster alert's row: `/analytics/command-center/cluster-alerts/:alertId`, under the list's path (1042,
+ * `/analytics/command-center/cluster-alerts`). The router registers `CLUSTER_ALERT_ROUTE`.
+ */
+export const CLUSTER_ALERT_ROUTE = `${COMMAND_CENTER_PATH.slice(1)}/cluster-alerts/:alertId`
+
+export const CLUSTER_ALERT_PATTERN = `/${CLUSTER_ALERT_ROUTE}`
+
+/** One cluster alert's page, in the page language. */
+export const clusterAlertHref = (alertId: string, { lang }: { lang?: CcLang } = {}): string =>
+  `${COMMAND_CENTER_PATH}/cluster-alerts/${encodeURIComponent(alertId)}${query([['lang', lang]])}`

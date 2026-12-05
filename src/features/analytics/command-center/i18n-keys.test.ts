@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/command-center.json'
 import ar from '@/locales/ar/command-center.json'
-import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_RUN_STATES, CC_SECTION_KEYS } from '@/core/models/command-center'
+import { CC_AVAILABILITY_CAUSES, CC_LANGS, CC_SUPPLY_CARD_FIGURES, CC_SUPPLY_CARDS, CC_RUN_STATES, CC_SECTION_KEYS, CC_SUPPLY_REASONS, CC_SUPPLY_SERIES_BY } from '@/core/models/command-center'
 import { hasLocaleKey } from '@/core/test/locale'
+import { CLUSTER_ALERT_TABS } from '@/core/command-center-routes'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
   typeof node !== 'object' || node === null ? [prefix] : Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
@@ -36,6 +37,25 @@ describe('command-center — en and ar', () => {
       ...['competitor', 'shelf', 'paid', 'shelfWeek', 'paidWeek', 'change', 'items', 'coverage'].map((k) => `priceIndex.column.${k}`),
       ...['category', 'competitor', 'paid', 'change', 'coverage', 'priceAlerts', 'clusterAlerts'].map((k) => `myCategories.column.${k}`),
       ...['me', 'other', 'none'].flatMap((k) => [`myCategories.whose.${k}`, `myCategories.empty.${k}`]),
+      // 1044: the supply room's menu leaf, the reasons, the line's groups and the tables the page builds from data.
+      'menu.supply',
+      ...CC_SUPPLY_REASONS.map((r) => `supply.reason.${r}`),
+      ...CC_SUPPLY_SERIES_BY.filter((b) => b !== 'chain').map((b) => `supply.line.group.${b}`),
+      ...['region', 'category'].flatMap((b) => [`supply.table.title.${b}`, `supply.table.caption.${b}`, `supply.table.${b}`]),
+      ...['linesShare', 'unitsShare', 'asked', 'notSent', 'pending'].map((h) => `supply.table.${h}`),
+      // 1045: the owed tables by subject, and every card's title and figures.
+      ...['warehouse', 'region', 'category'].flatMap((b) => [`supply.owed.by.${b}`, `supply.owed.caption.${b}`, `supply.owed.head.${b}`]),
+      ...CC_SUPPLY_CARDS.flatMap((c) => [`supply.card.${c}.title`, ...CC_SUPPLY_CARD_FIGURES[c].map((f) => `supply.card.${c}.${f}`)]),
+      // 1042: the Range group, the cluster alerts tabs, tiles, directions, columns and gate the page builds from data.
+      'menu.range',
+      'menu.clusterAlerts',
+      ...CLUSTER_ALERT_TABS.map((k) => `clusterAlerts.tab.${k}`),
+      ...['open', 'upWorth', 'downStock', 'accepted', 'brokenSteps'].map((k) => `clusterAlerts.tile.${k}`),
+      ...['up', 'down'].map((k) => `clusterAlerts.direction.${k}`),
+      ...['store', 'cluster', 'proposal', 'reason', 'worth', 'effect', 'weeks', 'acceptedBy', 'acceptedAt', 'daysWaiting', 'applied', 'result', 'change', 'peers'].map(
+        (k) => `clusterAlerts.col.${k}`,
+      ),
+      ...gate.map((g) => `clusterAlerts.access.${g}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })
@@ -56,5 +76,11 @@ describe('command-center — en and ar', () => {
     expect(ar.myCategories.title).toBe('فئاتي')
     expect(ar.menu.myCategories).toBe('فئاتي')
     for (const tone of Object.values(ar.priceIndex.tone)) expect(tone).toMatch(/[؀-ۿ]/)
+    // 1044, 1045: the supply page's title and menu leaf (the help article names them). Spec 4765: "The name is Supply".
+    expect(ar.supply.title).toBe('التوريد')
+    expect(ar.menu.supply).toBe('التوريد')
+    expect(en.supply.title).toBe('Supply')
+    expect(en.menu.supply).toBe('Supply')
+    for (const reason of CC_SUPPLY_REASONS) expect(ar.supply.reason[reason]).toMatch(/[؀-ۿ]/)
   })
 })

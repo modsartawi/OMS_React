@@ -16,6 +16,7 @@
  */
 import type { AnalyticsLabel } from './analytics'
 import type { CcCategoryPriceIndex } from './command-center-price-index'
+import type { CcClusterAlertSummary } from './cluster-alert'
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,8 @@ export type CcCategoryLevel = (typeof CC_CATEGORY_LEVELS)[number]
 export type CcTarget =
   | { kind: 'store'; storeCode: string }
   | { kind: 'category'; level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope }
+  /** oms 1043: one cluster alert's page (a profile's alert row). */
+  | { kind: 'cluster-alert'; alertId: string }
 
 /** A sentence in parts, so a pharmacy code or a category name can be a link — page view, not wire. */
 export interface CcPart {
@@ -572,6 +575,8 @@ export interface CcCategoryClusterFit {
   note: AnalyticsLabel
   /** The stock's own day beside the figures; absent from an older server. */
   stock?: CcStockAsOf | null
+  /** oms 1043 (BO 4763): the cluster alerts of the category in view; null (or absent) while the alerts are off. */
+  alerts?: CcClusterAlertSummary | null
 }
 
 /** The category profile's availability section. `category`/`chain` are null for a restricted reader. */
@@ -580,4 +585,304 @@ export interface CcCategoryAvailability {
   category: CcAvailabilityFigure | null
   chain: CcAvailabilityFigure | null
   region: CcAvailabilityFigure | null
+}
+
+// ── The supply room (oms 1044, 1045; BackOffice spec 4765, routes 4766-4770) ─────────────────────────────────────────
+
+/**
+ * Why a line was not sent, or not sent in full (`DpReasons.InOrder`, BackOffice): every reason is always present in a
+ * level's `reasons`, keys as written (PascalCase), counted over the not-sent and reduced lines.
+ */
+export const CC_SUPPLY_REASONS = [
+  'NoStockAnywhere',
+  'NoStockAtSupplyingWarehouse',
+  'SharedShortStock',
+  'OnExcludedList',
+  'Blocked',
+  'ZeroedByPercentage',
+  'CountLock',
+  'Unexplained',
+] as const
+export type CcSupplyReason = (typeof CC_SUPPLY_REASONS)[number]
+
+/** What the 13-week line follows (`GET CommandCenter/Supply/Series?by=`). A restricted reader is refused `warehouse`. */
+export const CC_SUPPLY_SERIES_BY = ['chain', 'warehouse', 'region', 'category'] as const
+export type CcSupplyBy = (typeof CC_SUPPLY_SERIES_BY)[number]
+
+/** What opens its stores (`GET CommandCenter/Supply/Stores?by=`). */
+export type CcSupplyStoresBy = 'region' | 'category'
+
+/**
+ * The region and category keys the server writes for "none held" (`CommandCenterSupplyReads.NoRegion`,
+ * `CommandCenterCategoryProfileService.NoCategory`): the page names them in its own words.
+ */
+export const CC_SUPPLY_NO_REGION = '(none)'
+export const CC_SUPPLY_NO_CATEGORY = '(unclassified)'
+
+/**
+ * One subject's service level (`CommandCenterSupplyLevel`): a warehouse, the chain (`all`), a region, a category or a
+ * pharmacy. Pending lines are counted in `asked` and are out of both shares (`judged = asked - pending`). A share is a
+ * fraction (6 decimals), null when nothing was judged.
+ */
+export interface CcSupplyLevel {
+  key: string
+  asked: number
+  pending: number
+  judged: number
+  sentInFull: number
+  sentReduced: number
+  sentDifferentQuantity: number
+  notSent: number
+  unitsAsked: number
+  unitsPending: number
+  unitsJudged: number
+  unitsSent: number
+  linesShare: number | null
+  unitsShare: number | null
+  reasons: Partial<Record<CcSupplyReason, number>> & Record<string, number>
+  /** The room only: the same subject over the nights stored in the 28 ending the room's night; null elsewhere. */
+  last28Days?: CcSupplyLevel | null
+}
+
+/** The cards the room may carry, in the order the server sends and the page draws them (`CommandCenterSupplyCardKeys`). */
+export const CC_SUPPLY_CARDS = ['transfers', 'pushes', 'urgent'] as const
+export type CcSupplyCardKey = (typeof CC_SUPPLY_CARDS)[number]
+
+/** Each card's figures by name, in the order drawn (`CommandCenterSupplyCardKeys`' summaries). */
+export const CC_SUPPLY_CARD_FIGURES: Record<CcSupplyCardKey, readonly string[]> = {
+  transfers: ['trips', 'lines', 'qty', 'value', 'heldBack', 'heldBackValue'],
+  pushes: ['waiting', 'measuredShare'],
+  urgent: ['waitingToday'],
+}
+
+/** An optional card of the room (ticket 4770; drawn by 1045): `transfers`, `pushes`, `urgent`, figures by name. */
+export interface CcSupplyCard {
+  key: string
+  figures: Record<string, number>
+}
+
+/** One owed figure (ticket 4768; drawn by 1045) under a warehouse, region or category. */
+export interface CcSupplyOwedFigure {
+  key: string
+  lines: number
+  units: number
+  value: number
+  expectedLines: number
+  expectedUnits: number
+  expectedShare: number | null
+}
+
+/** One of the top owed items (ticket 4768). `expectedOn` is `yyyy-MM-dd` or `''`. */
+export interface CcSupplyOwedItem {
+  item: string
+  description: string
+  lines: number
+  stores: number
+  units: number
+  value: number
+  expectedOn: string
+  expectedLines: number
+}
+
+/** What is owed (ticket 4768): over the reader's stores when restricted (no `warehouses` then). Valued at retail. */
+export interface CcSupplyOwed {
+  available: boolean
+  needsSwitch: string
+  from: string
+  to: string
+  days: number
+  valueBasis: string
+  expectedAvailable: boolean
+  expectedNeedsSwitch: string
+  total: CcSupplyOwedFigure
+  warehouses: CcSupplyOwedFigure[]
+  regions: CcSupplyOwedFigure[]
+  categories: CcSupplyOwedFigure[]
+  items: CcSupplyOwedItem[]
+}
+
+/** A shortage coming at a warehouse (ticket 4768). */
+export interface CcSupplyShortageItem {
+  storageLocation: string
+  item: string
+  itemName: string
+  runsOutOn: string
+  daysAway: number
+  noDeliveryExpected: boolean
+  nextDeliveryOn: string
+  daysWithoutStock: number
+  unitsAffected: number
+  stores: { store: string; qty: number; firstDay: string }[]
+}
+
+/** Shortages coming (ticket 4768); absent (null) for a restricted reader. */
+export interface CcSupplyShortages {
+  available: boolean
+  needsSwitch: string
+  days: number
+  warehouses: { warehouse: string; day: string; status: string; count: number; items: CcSupplyShortageItem[] }[]
+}
+
+/** Inbound (ticket 4769): due and late purchase lines, and the suppliers whose lead time slipped; null for a restricted reader. */
+export interface CcSupplyInbound {
+  available: boolean
+  needsSwitch: string
+  valueBasis: string
+  night: string
+  today: string
+  warehouses: { warehouse: string; dueLines: number; dueUnits: number; dueValue: number; lateLines: number; lateValue: number }[]
+  late: {
+    warehouse: string
+    document: string
+    line: string
+    supplier: string
+    supplierName: string
+    item: string
+    itemName: string
+    openQty: number
+    expected: string
+    daysLate: number
+    value: number
+    overdue: boolean
+    storesOwed: number
+  }[]
+  slipped: {
+    available: boolean
+    needsSwitch: string
+    enoughHistory: boolean
+    week: string
+    suppliers: {
+      supplier: string
+      supplierName: string
+      warehouse: string
+      medianDays: number
+      p80Days: number
+      receipts: number
+      earlierMedianDays: number
+      earlierWeek: string
+      slipDays: number
+    }[]
+  }
+}
+
+/**
+ * `GET CommandCenter/Supply` (`CommandCenterSupplyRoom`): last night's stored service level. `available: false` before the
+ * first night or when the scored day had no outcome line ("not available", never 0%). A restricted reader gets `band`,
+ * no warehouse, and the chain, regions and categories over their own stores. The route is absent (404) while
+ * `CommandCenter:SupplyRoom` is off. `owed`, `shortages`, `inbound` and `cards` are 1045's sections.
+ */
+export interface CcSupplyRoom {
+  night: string
+  dataAsOf: string
+  available: boolean
+  band: AnalyticsLabel | null
+  chain: CcSupplyLevel | null
+  warehouses: CcSupplyLevel[]
+  regions: CcSupplyLevel[]
+  categories: CcSupplyLevel[]
+  cards: CcSupplyCard[]
+  owed?: CcSupplyOwed | null
+  shortages?: CcSupplyShortages | null
+  inbound?: CcSupplyInbound | null
+}
+
+/** One night of the 13-week line. A night that did not run has no point (a gap); one that ran on no line is `available: false`. */
+export interface CcSupplyPoint {
+  night: string
+  dataAsOf: string
+  available: boolean
+  level: CcSupplyLevel | null
+}
+
+/** `GET CommandCenter/Supply/Series?by=&key=`: 91 nights ending the latest supply night, one point per night that ran. */
+export interface CcSupplySeries {
+  by: string
+  key: string
+  from: string
+  to: string
+  band: AnalyticsLabel | null
+  points: CcSupplyPoint[]
+}
+
+/** `GET CommandCenter/Supply/Stores?by=&key=`: the pharmacies behind a region or a category on the room's night. */
+export interface CcSupplyStores {
+  by: string
+  key: string
+  night: string
+  dataAsOf: string
+  available: boolean
+  band: AnalyticsLabel | null
+  stores: CcSupplyLevel[]
+}
+
+// ── Cluster alerts (oms 1042-1043, BackOffice spec 4756): every wire shape lives in `./cluster-alert`. ───────────────
+
+// ── Store transfers (oms 1040, BackOffice spec 4717 ticket 4754) ─────────────────────────────────────────────────
+// Both routes are absent (404) unless `CommandCenter:Home` and `DemandPlanning:Transfers` are `X`. A proposal is a trip
+// that may be approved (the trips route's own `canApprove`); a trip below its region's minimum is counted apart, held back.
+
+/** Proposals and the trips held back (`CommandCenterTransferTotals`). Value at the giving pharmacy's cost. */
+export interface CcTransferTotals {
+  trips: number
+  lines: number
+  qty: number
+  value: number
+  heldBack: number
+  heldBackValue: number
+}
+
+/** One proposal line of a trip (`CommandCenterTransferItem`). */
+export interface CcTransferItem {
+  item: string
+  itemName: string
+  qty: number
+  unitCost: number
+  value: number
+  isCostMissing: boolean
+}
+
+/** One proposed trip of a pharmacy (`CommandCenterStoreTransferTrip`); `store` is the OTHER pharmacy. */
+export interface CcStoreTransferTrip {
+  tripId: string
+  rank: number
+  case: string
+  store: string
+  city: string
+  region: string
+  /** `city` | `region`. */
+  pairedBy: string
+  lines: number
+  qty: number
+  value: number
+  hasCostMissing: boolean
+  items: CcTransferItem[]
+}
+
+export interface CcStoreTransferSide extends CcTransferTotals {
+  proposals: CcStoreTransferTrip[]
+}
+
+/** `GET CommandCenter/StoreProfile/{store}/Transfers?day=` (`CommandCenterStoreTransfers`). */
+export interface CcStoreTransfers {
+  day: string
+  store: string
+  nightStatus: string
+  nightError: string
+  gives: CcStoreTransferSide
+  receives: CcStoreTransferSide
+}
+
+/** One region of the room's card (`CommandCenterTransferRegion`): the receiver's region. */
+export interface CcTransferRegion extends CcTransferTotals {
+  region: string
+}
+
+/** `GET CommandCenter/Supply/Transfers?day=` (`CommandCenterTransferRoom`): the day's proposals in total and by region. */
+export interface CcTransferRoom extends CcTransferTotals {
+  day: string
+  /** A reader restricted to their stores: only the trips their pharmacies give or receive are counted. */
+  restricted: boolean
+  nightStatus: string
+  nightError: string
+  regions: CcTransferRegion[]
 }

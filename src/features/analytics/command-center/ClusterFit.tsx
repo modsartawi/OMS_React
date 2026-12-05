@@ -17,6 +17,7 @@ import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { formatFigure } from '@/core/util/number-format'
 import { percent, sar } from './format'
+import ClusterAlertsOnProfile from './ClusterAlertsOnProfile'
 import type { CcT } from './lang'
 
 /**
@@ -283,6 +284,7 @@ export function CategoryClusterFit({
           <Lines lines={fit.lines} max={50} lang={lang} t={t} storeHref={storeHref} />
           <TooFewDays lines={fit.tooFewDays ?? []} t={t} storeHref={storeHref} />
           <StockOld stock={fit.stock} lang={lang} />
+          <ClusterAlertsOnProfile summary={fit.alerts} lang={lang} t={t} />
           <Notes note={fit.note} lang={lang} t={t} />
         </>
       )}

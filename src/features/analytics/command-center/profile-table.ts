@@ -81,6 +81,9 @@ const stateOf = (section: CcProfileSection): SectionState =>
 /** The sections whose `category` column names a top-level category the page can open. */
 const CATEGORY_LINKED = new Set(['category-mix', 'products'])
 
+/** The store profile's cluster alerts (BO 4763, `CommandCenterStoreProfileSections.ClusterAlerts`). */
+const CLUSTER_ALERTS_SECTION = 'cluster-alerts'
+
 /** The expected date's statuses the Items owed section carries (BackOffice 4723, `DpExpectedStates`). */
 const EXPECTED_STATUSES = new Set(['Expected', 'NoDeliveryExpected', 'NotCovered'])
 
@@ -107,6 +110,12 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
       columns.map((c) => [c.key, owedExpected(section.key, c.key, row[c.key], t) ?? cellText(row[twin(c.key)], c.unit, t)]),
     )
     const category = row.category
+    // oms 1043: a cluster alert's row opens the alert's page (`alertId`, BO 4763); its overdue flag is a word.
+    if (section.key === CLUSTER_ALERTS_SECTION) {
+      if (row.overdue === true && 'overdue' in cells) cells.overdue = t('clusterAlert.profile.overdue')
+      const alertId = row.alertId
+      return typeof alertId === 'string' && alertId ? { cells, targets: { category: { kind: 'cluster-alert', alertId } } } : { cells }
+    }
     return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
       ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }
       : { cells }

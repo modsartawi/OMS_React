@@ -212,9 +212,34 @@
   "enable": {
     "button": "Enable",
     "title": "Enable this store",
-    "note": "<store>{{store}}</store> is synced again: its next delta carries what changed while it was disabled.",
+    "note": "<store>{{store}}</store> is synced again. Its first push is a full of every material, then deltas, so Hybris drops the stock it was sent before. Enable a store only once ERP has stopped sending it.",
     "confirm": "Enable store",
     "done": "Store enabled",
     "doneDetail": "Store {{store}} is synced to Hybris again."
+  },
+  "bulk": {
+    "enable": {
+      "button": "Enable stores",
+      "title": "Enable a batch of stores",
+      "note": "Enable only stores ERP has stopped sending to Hybris. Each one gets a full of every material first, then deltas.",
+      "confirm": "Enable stores",
+      "done": "Stores enabled",
+      "doneDetail": "{{changed}} enabled, {{refused}} refused."
+    },
+    "disable": {
+      "button": "Disable stores",
+      "title": "Disable a batch of stores",
+      "note": "OMS stops sending these stores' stock. Nothing is sent to Hybris: it keeps the stock it was last sent. Ask ERP to send them again.",
+      "confirm": "Disable stores",
+      "done": "Stores disabled",
+      "doneDetail": "{{changed}} disabled, {{refused}} refused."
+    },
+    "codes": "Store codes",
+    "placeholder": "P001, P002 …",
+    "counted_one": "<n>{{n}}</n> store",
+    "counted_other": "<n>{{n}}</n> stores",
+    "tooMany": "At most {{max}} stores at once.",
+    "refusedTitle_one": "{{n}} store was not changed:",
+    "refusedTitle_other": "{{n}} stores were not changed:"
   }
 }

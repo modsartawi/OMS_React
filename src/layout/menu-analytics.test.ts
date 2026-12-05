@@ -12,15 +12,16 @@ import { isGated, resolveMenu } from './useVisibleMenu'
 
 const group = MENU.find((g) => g.labelKey === 'boards:menu.analytics')
 const leaves = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => (i.items ? leaves(i.items) : [i]))
-/** The group's leaves before 4509's Promotions sub-group (which its own tests below read). */
-const ownLeaves = () => leaves([group!]).filter((l) => !l.labelKey.startsWith('promotion-performance:'))
+/** The group's leaves before 4509's Promotions sub-group (which its own tests below read), without 1042's Range sub-group (its own test, `cluster-alerts.test.ts`). */
+const ownLeaves = () =>
+  leaves([group!]).filter((l) => !l.labelKey.startsWith('promotion-performance:') && l.labelKey !== 'command-center:menu.clusterAlerts')
 const holding = (...screens: string[]) => permissionsOf({ screens })
 const shown = (p: Permissions, offered = true) => resolveMenu([group!], p, () => offered).items.length > 0
 
 describe('the Analytics nav group', () => {
-  it('menu lists nine library leaves (951: Help last) behind a grant, then My schedules behind its door, then the command center and My categories', () => {
+  it('menu lists nine library leaves (951: Help last) behind a grant, then My schedules behind its door, then the command center, its supply room and My categories', () => {
     expect(MENU.filter((g) => g.labelKey === 'boards:menu.analytics')).toHaveLength(1)
-    const library = ownLeaves().slice(0, -4)
+    const library = ownLeaves().slice(0, -5)
     expect(library.map((l) => l.routerLink)).toEqual([
       '/analytics',
       '/analytics/boards',
@@ -34,7 +35,7 @@ describe('the Analytics nav group', () => {
     ])
     expect(new Set(library.map((l) => l.labelKey)).size).toBe(9)
     for (const leaf of library) expect(isGated(leaf)).toBe(true)
-    const mine = ownLeaves().at(-4)!
+    const mine = ownLeaves().at(-5)!
     expect([mine.labelKey, mine.routerLink, mine.offered?.queryKey]).toEqual([
       'boards:menu.mySchedules',
       MY_SCHEDULES_PATH,
@@ -42,10 +43,14 @@ describe('the Analytics nav group', () => {
     ])
     expect(isGated(mine)).toBe(true)
     // 946: the Retail Command Center, before the price command center (which stays last).
-    const cc = ownLeaves().at(-3)!
+    const cc = ownLeaves().at(-4)!
     expect([cc.labelKey, cc.routerLink]).toEqual(['command-center:menu.commandCenter', '/analytics/command-center'])
     expect(isGated(cc)).toBe(true)
-    // 1046: a category manager's page, right after it, on the same predicate.
+    // 1044: the command center's supply room, right after it, on the same predicate.
+    const supply = ownLeaves().at(-3)!
+    expect([supply.labelKey, supply.routerLink]).toEqual(['command-center:menu.supply', '/analytics/command-center/supply'])
+    expect(isGated(supply)).toBe(true)
+    // 1046: a category manager's page, after the supply room, on the same predicate.
     const myCategories = ownLeaves().at(-2)!
     expect([myCategories.labelKey, myCategories.routerLink]).toEqual(['command-center:menu.myCategories', '/analytics/command-center/my-categories'])
     expect(isGated(myCategories)).toBe(true)

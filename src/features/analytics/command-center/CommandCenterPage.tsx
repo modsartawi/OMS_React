@@ -11,6 +11,7 @@ import QueryState from './QueryState'
 import { CcBand } from './reach'
 import ScorecardPanel from './ScorecardPanel'
 import StatusLine from './StatusLine'
+import { SupplyTransfersCard } from './TransferCards'
 import type { CcT } from './lang'
 
 /**
@@ -63,6 +64,8 @@ function Home({ lang, t }: { lang: CcLang; t: CcT }) {
                 t={t}
               />
             </div>
+            {/* oms 1040 (BO 4754, D8): the Forecast & Supply card — the web has no such room, so it stands on the home. */}
+            <SupplyTransfersCard t={t} />
           </>
         )}
       </QueryState>

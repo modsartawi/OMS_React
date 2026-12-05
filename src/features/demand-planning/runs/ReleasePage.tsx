@@ -21,6 +21,11 @@ import { canOpenDemandPlanning, canReleaseDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
 import DpGrid, { num } from './DpGrid'
 import { percent, reasonCounts, reasonKey, releaseBlock } from './runs'
+import { typeView } from './order-types'
+import { OrderTypeFilter, orderTypeColumns, useOrderTypeFilter } from './OrderTypeFilter'
+// oms 1036: the order types' priority when the warehouse is short (BackOffice 4739), beside the reasons that name it;
+// in core because the release page and the Pushes page both show it.
+import PriorityLine from '@/core/demand-planning/PriorityLine'
 
 const NS = 'demand-planning-runs'
 
@@ -124,6 +129,7 @@ function ReleaseView() {
           </span>
         )}
       </div>
+      {rel.mode !== 'Off' && <PriorityLine priority={rel.priority} />}
 
       {!rel.released && rel.mode === 'Off' && (
         <p className="rounded-md border border-border p-2.5 text-sm" data-dp-release-off="">
@@ -275,11 +281,9 @@ function Released({
   const lines = useQuery({
     queryKey: [...RUNS_KEY, 'release-lines', runId, removedOnly, reason],
     queryFn: () =>
-      runsApi.releaseLines(runId, {
+      runsApi.allReleaseLines(runId, {
         removed: removedOnly,
         reason,
-        page: 1,
-        pageSize: 1000,
       }),
     retry: false,
   })
@@ -343,8 +347,15 @@ function Released({
   )
 }
 
+/**
+ * A release's lines. oms 1035 (BackOffice 4738): while a line of an extra order is in view, each line shows its order type
+ * and its regular and extra quantities apart, and the order-type filter (kept between the Order, Release and Unmet demand
+ * pages) narrows them; with none, the grid is exactly as before.
+ */
 function Lines({ lines, marker }: { lines: ReleaseLine[]; marker: string }) {
   const { t } = useTranslation(NS)
+  const [kept, setKept] = useOrderTypeFilter()
+  const view = useMemo(() => typeView(lines, kept), [lines, kept])
   const columns = useMemo<ColDef<ReleaseLine>[]>(
     () => [
       { field: 'store', headerName: t('release.col.store'), width: 100 },
@@ -355,6 +366,7 @@ function Lines({ lines, marker }: { lines: ReleaseLine[]; marker: string }) {
         width: 150,
         valueFormatter: (p) => (p.data && p.data.sentMaterial !== p.data.material ? p.data.sentMaterial : ''),
       },
+      ...(view.show ? orderTypeColumns<ReleaseLine>(t, (l) => l) : []),
       {
         field: 'askedQty',
         headerName: t('release.col.asked'),
@@ -409,7 +421,16 @@ function Lines({ lines, marker }: { lines: ReleaseLine[]; marker: string }) {
         valueFormatter: (p) => (p.data?.otherWarehouse ? `${p.data.otherWarehouse} (${num(p.data.stockOtherWarehouse, 0)})` : ''),
       },
     ],
-    [t],
+    [t, view.show],
   )
-  return <DpGrid rows={lines} columns={columns} rowId={(l) => `${l.store}|${l.item}`} marker={{ [marker]: '' }} />
+  const grid = <DpGrid rows={view.rows} columns={columns} rowId={(l) => `${l.store}|${l.item}`} marker={{ [marker]: '' }} />
+  if (!view.show) return grid
+  return (
+    <div className="flex flex-col gap-1.5" data-dp-typed={marker}>
+      <div className="flex flex-wrap items-end gap-3">
+        <OrderTypeFilter value={view.filter} onChange={setKept} />
+      </div>
+      {grid}
+    </div>
+  )
 }

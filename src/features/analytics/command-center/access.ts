@@ -21,3 +21,10 @@ export const commandCenterNotOffered = (p: Permissions): boolean => canViewAnaly
  * alerts' link reads the server's `canOpenPriceRoom` instead (decision P7).
  */
 export const canOpenClusterAlertList = (p: Permissions): boolean => p.has('ClusterAlerts:03')
+
+/**
+ * The supply room's links into demand planning's own pages (oms 1045, BackOffice spec 4765): each page is behind
+ * `DemandPlanning:03`, so a figure links there only for a reader who holds it, and is plain text otherwise. Read here, not
+ * imported from `features/demand-planning` (no cross-feature imports, `.claude/rules/feature-structure.md`).
+ */
+export const canOpenDemandPlanningPages = (p: Permissions): boolean => p.has('DemandPlanning:03')

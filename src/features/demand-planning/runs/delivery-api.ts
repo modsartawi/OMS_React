@@ -8,6 +8,7 @@
  */
 import { api } from '@/core/api'
 import type { OutcomeDay, OutcomeLinePage } from '@/core/models/demand-planning-delivery'
+import { READ_CAP, readAll } from './paging'
 
 export const DELIVERY_KEY = ['demand-planning', 'delivery'] as const
 
@@ -29,9 +30,19 @@ export const deliveryApi = {
     }
   },
 
-  /** `GET DemandPlanning/Outcomes/Lines` → the first page of a day's lines in a state ('' = every line). */
+  /**
+   * `GET DemandPlanning/Outcomes/Lines` → a day's lines in a state ('' = every line), every page of them up to `READ_CAP`
+   * (oms 1035 review: the order types and their filter need all of them); `total` is the server's.
+   */
   async lines(query: { day: string; warehouse?: string; state?: string }): Promise<OutcomeLinePage> {
-    const answer = await api.get<OutcomeLinePage>('DemandPlanning/Outcomes/Lines', { ...query, page: 1, pageSize: LINE_PAGE })
-    return { ...answer, lines: answer?.lines ?? [] }
+    const read = await readAll(
+      async (page, pageSize) => {
+        const answer = await api.get<OutcomeLinePage>('DemandPlanning/Outcomes/Lines', { ...query, page, pageSize })
+        return { total: answer?.total ?? 0, lines: answer?.lines ?? [] }
+      },
+      LINE_PAGE,
+      READ_CAP,
+    )
+    return { total: read.total, page: 1, pageSize: read.lines.length, lines: read.lines }
   },
 }

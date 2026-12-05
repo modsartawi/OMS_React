@@ -1699,12 +1699,12 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Demand planning: masters on the web (BackOffice spec 4715, 2026-12-04)
 
-- [1029](1029-demand-planning-the-menu-is-grouped-and-today-is-its-first-page.md) — Demand planning: the menu is grouped, and Today is its first page · **open** · blocked by: BackOffice 4735
-- [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · blocked by: BackOffice 4726
-- [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · blocked by: BackOffice 4727, 4728, 4730
-- [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · blocked by: BackOffice 4729, 4726, 4730
-- [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · blocked by: BackOffice 4730, 4731, 4734
-- [1034](1034-demand-planning-a-run-on-the-new-masters-beside-the-old-by-warehouse.md) — Demand planning: a run on the new masters beside the old, by warehouse · **open** · blocked by: BackOffice 4732, 4733
+- [1029](1029-demand-planning-the-menu-is-grouped-and-today-is-its-first-page.md) — Demand planning: the menu is grouped, and Today is its first page · **open** · built 2026-12-04; live walk left (no local SIS.Api)
+- [1030](1030-demand-planning-why-this-quantity-for-one-store-and-item.md) — Demand planning: why this quantity, for one store and item · **open** · built 2026-12-04; uplift, need, change request and delivery quantities wait on the server; live walk left
+- [1031](1031-demand-planning-blocks-and-uplifts-each-with-a-place-a-period-and-a-reason.md) — Demand planning: blocks and uplifts, each with a place, a period and a reason · **open** · built 2026-12-04; no ended route on the server; request linked (1033); live walk left
+- [1032](1032-demand-planning-a-store-s-item-list-with-its-exceptions-and-the-cover-settings.md) — Demand planning: a store's item list with its exceptions, and the cover settings · **open** · built 2026-12-04; cover settings by store, cluster, category or item wait on a server route (`Masters/Rules`); live walk left
+- [1033](1033-demand-planning-change-requests-with-their-effect-approved-or-refused-and-measured.md) — Demand planning: change requests with their effect, approved or refused, and measured · **open** · built 2026-12-05; list, request page with effect and decision, measured tab; one shared change-request model; live walk and right to left left
+- [1034](1034-demand-planning-a-run-on-the-new-masters-beside-the-old-by-warehouse.md) — Demand planning: a run on the new masters beside the old, by warehouse · **open** · built 2026-12-05; masters mode, differences with rule and request, excluded list, filtered export; request link gap (no `requestId` on the row); live walk and right to left left
 
 ## Demand planning: the other order types (BackOffice spec 4716, 2026-12-04)
 
@@ -1715,14 +1715,14 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Demand planning: store transfers (BackOffice spec 4717, 2026-12-04)
 
-- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **open** · blocked by: BackOffice 4749, 4750, 4752, 4753
-- [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **open** · blocked by: BackOffice 4747, 4754
+- [1039](1039-demand-planning-transfer-proposals-by-trip-approved-or-refused-and-followed-to-the-receipt.md) — Demand planning: transfer proposals by trip, approved or refused, and followed to the receipt · **proving** (built 2026-12-05, measured tab with BackOffice 4753; live walk left) · blocked by: BackOffice 4749, 4750, 4752, 4753
+- [1040](1040-demand-planning-an-owed-line-shows-the-store-that-can-give-it-and-the-command-center-shows-prop.md) — Demand planning: an owed line shows the store that can give it, and the command center shows proposals · **proving** (built 2026-12-04; live walk left; the order line's store from BackOffice 4751 built 2026-12-05; Proposals route `/demand-planning/transfers/proposals?trip=`) · blocked by: BackOffice 4747, 4754
 - [1041](1041-an-editor-opens-a-line-s-top-position-and-positions-on-the-opx-and-pro-lines.md) — An editor opens a line's top position, and opens positions on the OPX and Pro lines · **open** (built on t1041; HITL walk pending) · spec BackOffice 4456 · found on production 2026-12-04: an empty board had no way to start, and OPX/Pro had no open action at all
 
 ## Command center: cluster alerts (BackOffice spec 4756, 2026-12-04)
 
-- [1042](1042-command-center-cluster-alerts-the-category-manager-s-list.md) — Command center: cluster alerts, the category manager's list · **open** · blocked by: BackOffice 4757, 4759, 4760, 4761, 4762
-- [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **open** · blocked by: BackOffice 4758, 4759, 4762, 4763
+- [1042](1042-command-center-cluster-alerts-the-category-manager-s-list.md) — Command center: cluster alerts, the category manager's list · **done** · blocked by: BackOffice 4757, 4759, 4760, 4761, 4762
+- [1043](1043-command-center-one-cluster-alert-its-reason-its-effect-on-supply-and-the-decision.md) — Command center: one cluster alert, its reason, its effect on supply and the decision · **done** · blocked by: BackOffice 4758, 4759, 4762, 4763
 
 ## Command center: the supply room (BackOffice spec 4765, 2026-12-04)
 
@@ -1732,3 +1732,18 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Command center: the price index (BackOffice spec 4773, 2026-12-04)
 
 - [1046](1046-command-center-the-price-index-on-the-category-profile-and-a-category-manager-s-page.md) — Command center: the price index on the category profile, and a category manager's page · **open** · blocked by: BackOffice 4774, 4776
+
+## Special requests (BackOffice spec 4780, 2026-12-05)
+
+- [1047](1047-special-requests-a-store-raises-a-request-follows-it-and-hands-it-over.md) — Special requests: a store raises a request, follows it and hands it over · **open** · blocked by: BackOffice 4781, 4785, 4786
+- [1048](1048-special-requests-the-insurance-list-the-purchasing-list-and-all-requests.md) — Special requests: the insurance list, the purchasing list and all requests · **open** · blocked by: BackOffice 4782, 4784, 4787
+
+## Demand planning: forecast and cover days (BackOffice spec 4791, 2026-12-05)
+
+- [1049](1049-demand-planning-the-test-bench-the-speed-class-and-the-shadow-differences.md) — Demand planning: the test bench, the speed class and the shadow differences · **open** · blocked by: BackOffice 4792, 4793, 4794, 4796
+- [1050](1050-command-center-forecast-accuracy-in-the-supply-room-and-proposals-marked-by-their-source.md) — Command center: forecast accuracy in the supply room, and proposals marked by their source · **open** · blocked by: BackOffice 4795, 4797, 4798, 4799
+
+## Dead stock (BackOffice spec 4802, 2026-12-05)
+
+- [1051](1051-dead-stock-a-store-s-list-with-each-line-s-route-and-the-returns-to-approve.md) — Dead stock: a store's list with each line's route, and the returns to approve · **open** · blocked by: BackOffice 4803, 4804, 4805, 4806
+- [1052](1052-dead-stock-the-chain-s-figures-the-ledger-and-the-category-manager-s-list-of-items-that-sell-nowhere.md) — Dead stock: the chain's figures, the ledger, and the category manager's list of items that sell nowhere · **open** · blocked by: BackOffice 4808, 4809, 4810

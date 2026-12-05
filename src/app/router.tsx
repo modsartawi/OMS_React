@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, Outlet, redirect, useSearchParams, type LoaderFunctionArgs, type RouteObject } from 'react-router'
 import { ALL_ITEMS_PATH, LIBRARY_PAGES, libraryRedirect, type LibraryPage, type LibraryPageEntry } from '@/features/analytics/boards/library-pages'
 import { CC_ROUTES } from '@/core/command-center-routes'
+import { CLUSTER_ALERT_ROUTE } from '@/core/command-center-routes'
 import { PP_ROUTE } from '@/core/promotion-performance-routes'
 import { setNavigator } from '@/core/nav'
 import ProtectedLayout from '@/features/auth/ProtectedLayout'
@@ -10,6 +11,7 @@ import type { ShellRouteHandle } from '@/layout/shell-route'
 import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
+import { demandPlanningRoute } from './demand-planning-routes'
 import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
@@ -313,6 +315,12 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/analytics/boards/AnalyticsEditorPage')).default }),
       },
       {
+        // oms 1043 (BackOffice spec 4756): one cluster alert — its reason, its effect on supply and the decision. Gated in
+        // the page (`ClusterAlerts:03`, the command center's frame); the server maps its routes only with the alerts on.
+        path: CLUSTER_ALERT_ROUTE,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/ClusterAlertPage')).default }),
+      },
+      {
         // 946 (BackOffice spec 4165): the Retail Command Center home. Gated in the page (grant + `CommandCenter:Home`).
         path: CC_ROUTES.home,
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/CommandCenterPage')).default }),
@@ -332,6 +340,16 @@ export const router = createBrowserRouter([
         // 948: a pharmacy's store profile (`STORE_PROFILE_PATTERN`, `@/core/command-center-routes`), its period in the query string.
         path: CC_ROUTES.storeProfile,
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),
+      },
+      {
+        // 1044 (BackOffice spec 4765): the supply room. Gated in the page; its route's 404 means `CommandCenter:SupplyRoom` is off.
+        path: CC_ROUTES.supply,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/SupplyPage')).default }),
+      },
+      {
+        // 1042 (BackOffice spec 4756): cluster alerts, the category manager's list. Gated in the page (`ClusterAlerts:03`).
+        path: CC_ROUTES.clusterAlerts,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/ClusterAlertsPage')).default }),
       },
       {
         // BackOffice spec 4504 (ticket 4509): Promotion performance, one promotion read in full. Gated in the page (the
@@ -567,51 +585,9 @@ export const router = createBrowserRouter([
         path: 'mini-pos/scorecard',
         lazy: async () => ({ Component: (await import('@/features/mini-pos/scorecard/MiniPosScorecardPage')).default }),
       },
-      // Demand planning - Runs (oms 1018, BackOffice spec 4700 / ticket 4703): start the auto order on the server and watch
-      // each store finish. Behind `DemandPlanning:03` (the start form `:06`).
-      {
-        path: 'demand-planning/runs',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/RunsPage')).default }),
-      },
-      // A run's order by store, and its file (oms 1019, BackOffice 4704).
-      {
-        path: 'demand-planning/runs/:runId/order',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/OrderPage')).default }),
-      },
-      // A run's release, its removed lines and the file (oms 1020, BackOffice 4706 / 4708).
-      {
-        path: 'demand-planning/runs/:runId/release',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ReleasePage')).default }),
-      },
-      // Unmet demand (oms 1020, BackOffice 4710) and the side-by-side with the desktop's orders (4709).
-      {
-        path: 'demand-planning/unmet',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/UnmetPage')).default }),
-      },
-      {
-        path: 'demand-planning/comparison',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ComparisonPage')).default }),
-      },
-      // Supply ahead (oms 1022, BackOffice spec 4714 / 4718, 4719): each supplier's real lead time, and what is on its way
-      // to a warehouse. The warehouse picked on one is the other's.
-      {
-        path: 'demand-planning/suppliers',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/SuppliersPage')).default }),
-      },
-      {
-        path: 'demand-planning/inbound',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/InboundPage')).default }),
-      },
-      // Supply ahead (oms 1023, BackOffice spec 4714 / 4722, 4724): the items that run out before their next delivery, and an
-      // item's stock projected by day for 28 days.
-      {
-        path: 'demand-planning/shortages',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ShortagesPage')).default }),
-      },
-      {
-        path: 'demand-planning/projection',
-        lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/ProjectionPage')).default }),
-      },
+      // Demand planning (BackOffice specs 4700, 4714, 4715): the whole area at `/demand-planning/*` — its leaves live in
+      // `./demand-planning-routes` (oms 1029).
+      demandPlanningRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

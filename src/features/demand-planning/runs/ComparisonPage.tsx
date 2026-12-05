@@ -14,6 +14,7 @@ import { fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanning } from './access'
 import { RUNS_KEY, runsApi } from './api'
 import DpGrid, { num } from './DpGrid'
+import MasterDifferences from './MasterDifferences'
 import { reasonKey, today } from './runs'
 
 const NS = 'demand-planning-runs'
@@ -22,6 +23,8 @@ const NS = 'demand-planning-runs'
  * Demand planning — the side-by-side (oms 1020, BackOffice 4709): a warehouse's release of a day beside the transport
  * orders the planner created in SAP that day from the same warehouse. Only ours, only theirs, quantity differences, each
  * with our reason; the unexplained first (the server's order). The proof a warehouse goes through in `Shadow`.
+ *
+ * Below it (oms 1034), a run of the warehouse that day on the new masters beside the desktop's (`MasterDifferences`).
  *
  * Behind `DemandPlanning:03`.
  */
@@ -149,6 +152,7 @@ function ComparisonView() {
         rowId={(l) => `${l.kind}|${l.store}|${l.item}`}
         marker={{ 'data-dp-comparison-lines': '' }}
       />
+      {chosen && <MasterDifferences key={`${chosen}|${day}`} warehouse={chosen} day={day} released={c?.runId ?? ''} />}
     </div>
   )
 }

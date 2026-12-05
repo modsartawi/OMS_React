@@ -69,6 +69,7 @@ describe('the command center routes', () => {
       storeProfile: 'analytics/command-center/store/:storeCode',
       categoryProfile: 'analytics/command-center/category/:level/:code',
       supply: 'analytics/command-center/supply',
+      clusterAlerts: 'analytics/command-center/cluster-alerts',
     })
     expect(SUPPLY_PATH).toBe('/analytics/command-center/supply')
     expect(supplyHref({ lang: 'ar' })).toBe('/analytics/command-center/supply?lang=ar')

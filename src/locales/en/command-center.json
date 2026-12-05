@@ -3,7 +3,9 @@
   "subtitle": "Last night's picture of the chain: the morning brief, and the pharmacies and regions behind it.",
   "menu": {
     "commandCenter": "Command center",
-    "supply": "Supply"
+    "supply": "Supply",
+    "range": "Range",
+    "clusterAlerts": "Cluster alerts"
   },
   "access": {
     "checking": "Checking your access…",
@@ -460,5 +462,253 @@
         "waitingToday": "Waiting for an answer today"
       }
     }
+  },
+  "clusterAlert": {
+    "title": "Cluster alert",
+    "subtitle": "One store's move: why, what it does to supply, and the decision",
+    "trail": "Where you are",
+    "loading": "Loading the alert…",
+    "loadFailed": "The alert could not be loaded.",
+    "notKnown": "not known",
+    "status": {
+      "open": "Open",
+      "accepted": "Accepted, waiting for the matrix",
+      "applied": "Applied",
+      "dismissed": "Dismissed",
+      "closed": "Closed"
+    },
+    "move": {
+      "up": "Move up from cluster {{from}} to cluster {{to}}",
+      "down": "Move down from cluster {{from}} to cluster {{to}}"
+    },
+    "beside": {
+      "title": "The store beside its cluster",
+      "store": "{{store}}, walk-in sales",
+      "typical": "The typical store of cluster {{cluster}}",
+      "worth": "Worth of the move a year",
+      "nights": "Off its cluster for {{weeks}} weeks: {{off}} of the last {{counted}} nights.",
+      "basis": "Walk-in sales over 13 weeks, incl. VAT. The typical store is the median of its cluster."
+    },
+    "effect": {
+      "title": "Effect on supply",
+      "night": "Estimated on the night of {{night}}",
+      "estimate": "An estimate from the nightly matrix copy and stock at cost. It is not an order.",
+      "none": "The night has not estimated the effect of this move yet.",
+      "label": {
+        "items": "Items joining or leaving the list (estimate)",
+        "firstOrderSar": "First order at cost (estimate)",
+        "storeStockSar": "The store's stock of them at cost (estimate)",
+        "warehouseInStock": "Items in stock at the warehouse today (estimate)"
+      },
+      "all": "All {{items}} items",
+      "loadingAll": "Reading every item…",
+      "allFailed": "The full item list could not be read."
+    },
+    "items": {
+      "rank": "#",
+      "item": "Item",
+      "grade": "Grade",
+      "firstOrder": "First order at cost (estimate)",
+      "storeStock": "Store stock at cost (estimate)",
+      "warehouse": "Warehouse units today (estimate)"
+    },
+    "history": {
+      "title": "History",
+      "by": "by {{by}}",
+      "byNight": "by the night"
+    },
+    "event": {
+      "opened": "Opened",
+      "closed": "Closed",
+      "accepted": "Accepted",
+      "dismissed": "Dismissed",
+      "applied": "Applied in the matrix"
+    },
+    "endReason": {
+      "fits-again": "The store fits its cluster again",
+      "changed-otherwise": "The matrix changed otherwise",
+      "ladder-under-repair": "The category's ladder is under repair",
+      "step-in-order": "The step is in order again"
+    },
+    "decision": {
+      "title": "Decision",
+      "accept": "Accept the move",
+      "dismiss": "Dismiss",
+      "waiting": "Waiting for the category manager's decision.",
+      "accepted": "Accepted by {{by}} on {{at}}. Waiting for the matrix.",
+      "dismissed": "Dismissed by {{by}} on {{at}}: {{reason}}.",
+      "taken": "{{by}} already decided this alert ({{status}}, {{at}}). The page now shows it as it stands.",
+      "takenByNight": "The night already ended this alert ({{status}}, {{at}}). The page now shows it as it stands.",
+      "changed": "The alert changed while you were deciding. The page now shows it as it stands: decide again.",
+      "failed": "The decision could not be saved."
+    },
+    "dismiss": {
+      "reasonLabel": "Reason",
+      "reasonPick": "Choose a reason",
+      "reason": {
+        "no-shelf-space": "No shelf space",
+        "temporary-event": "A temporary event",
+        "store-closing-or-moving": "The store is closing or moving",
+        "figures-wrong": "The figures are wrong",
+        "other": "Other"
+      },
+      "noteLabel": "Note",
+      "noteRequired": "Note (required for other)",
+      "quietLabel": "Quiet period",
+      "quietHint": "No new alert for this store and category until it ends.",
+      "months": "{{months}} months",
+      "problem": {
+        "reason": "Choose a reason to dismiss.",
+        "note": "Another reason needs a note.",
+        "noteTooLong": "A note keeps at most {{max}} characters."
+      }
+    },
+    "after": {
+      "title": "After an accept",
+      "list": "The move joins the accepted list and its workbook for the matrix team.",
+      "follow": "Each night the matrix copy is checked; once it shows the new cluster, the move is applied.",
+      "measure": "Eight weeks after it is applied, the store is measured beside the stores that stayed."
+    },
+    "measure": {
+      "title": "Eight weeks on",
+      "applied": "Applied on the night of {{night}}",
+      "waiting": "Measured on the night of {{due}}.",
+      "notMeasurable": "Not measurable",
+      "windows": "Before {{before}}, after {{after}}",
+      "salesBefore": "Walk-in sales before",
+      "salesAfter": "Walk-in sales after",
+      "change": "Change",
+      "peers": "Median change of the {{peers}} stores that stayed",
+      "joining": "Joining items",
+      "joiningFigures": "{{items}} items, {{stock}} held in stock, {{sold}} sold",
+      "leaving": "Leaving items",
+      "leavingFigures": "{{items}} items, stock left {{stock}}",
+      "stock": "Stock at cost, before and after"
+    },
+    "profile": {
+      "title": "Cluster alerts",
+      "open": "Open the alert",
+      "accepted": "Accepted {{at}}",
+      "overdue": "Overdue"
+    },
+    "step": {
+      "kind": "Broken step",
+      "between": "Between cluster {{from}} and cluster {{to}}",
+      "title": "The step against the cluster below it",
+      "upperStores": "Stores in cluster {{cluster}}",
+      "nights": "Broken on {{broken}} of the last {{counted}} nights.",
+      "rule": "No store is moved across a broken step: repair the ladder first. A broken step can be dismissed, not accepted."
+    }
+  },
+  "clusterAlerts": {
+    "title": "Cluster alerts",
+    "subtitle": "Stores that sell like another cluster, by category: accept the move or dismiss it.",
+    "access": {
+      "checking": "Checking your access…",
+      "deniedTitle": "No access to cluster alerts",
+      "deniedHint": "Your account does not hold the cluster alerts view grant. Ask an administrator if you need it.",
+      "unreachableTitle": "This screen is unavailable",
+      "unreachableHint": "Your access could not be checked, so the screen stays closed. Try again shortly."
+    },
+    "off": "Cluster alerts are switched off on this server.",
+    "loading": "Loading cluster alerts…",
+    "loadFailed": "The cluster alerts could not be loaded.",
+    "tabs": "Cluster alert lists",
+    "tab": {
+      "open": "Open",
+      "accepted": "Accepted, waiting for the matrix",
+      "applied": "Applied and measured",
+      "dismissed": "Dismissed",
+      "unowned": "No category manager"
+    },
+    "tile": {
+      "open": "Open alerts in my categories",
+      "upWorth": "Worth of the moves up",
+      "downStock": "Stock the moves down free",
+      "accepted": "Accepted, waiting for the matrix",
+      "brokenSteps": "Broken steps"
+    },
+    "perYear": "a year",
+    "overdueCount": "{{n}} overdue",
+    "scope": {
+      "label": "Categories shown",
+      "mine": "My categories",
+      "all": "All categories"
+    },
+    "download": "Download the list",
+    "downloadFailed": "The list of accepted moves could not be downloaded.",
+    "notKnown": "not known",
+    "notKnownCount": "{{n}} not known",
+    "empty": "No alerts here.",
+    "categoryLabel": "Category {{name}}",
+    "repairFirst": "Repair the ladder first: no store is moved across a broken step.",
+    "brokenStep": "Broken step",
+    "direction": {
+      "up": "Move up",
+      "down": "Move down"
+    },
+    "col": {
+      "store": "Store",
+      "cluster": "Cluster from and to",
+      "proposal": "Proposal",
+      "reason": "Reason",
+      "worth": "Worth a year",
+      "effect": "Effect on supply",
+      "weeks": "Weeks",
+      "acceptedBy": "Accepted by",
+      "acceptedAt": "Accepted at",
+      "daysWaiting": "Days waiting",
+      "applied": "Applied",
+      "result": "Measure",
+      "change": "Sales change",
+      "peers": "Stores that stayed",
+      "dismissReason": "Reason",
+      "quietUntil": "Quiet until",
+      "dismissedBy": "Dismissed by",
+      "dismissedAt": "Dismissed at"
+    },
+    "overdue": "Overdue: not in the matrix after {{days}} days",
+    "measure": {
+      "waiting": "Waiting until {{day}}",
+      "measured": "Measured {{day}}",
+      "notMeasurable": "Not measurable"
+    },
+    "peerCount": "{{n}} stores",
+    "effect": {
+      "up": "{{items}} items join",
+      "down": "{{items}} items leave",
+      "firstOrder": "First order {{sar}}",
+      "storeStock": "Store stock {{sar}}",
+      "firstOrderNotKnown": "First order not known",
+      "storeStockNotKnown": "Store stock not known",
+      "estimate": "Estimate"
+    }
+  },
+  "transfers": {
+    "storeTitle": "Transfers proposed today",
+    "storeNone": "Nothing is proposed to or from this pharmacy today.",
+    "gives": "It gives",
+    "receives": "It receives",
+    "to": "To",
+    "from": "From",
+    "sameCity": "same city",
+    "sameRegion": "same region",
+    "deadStock": "dead stock",
+    "trips": "trips",
+    "lines": "lines",
+    "heldBack": "held back below the minimum",
+    "heldBackWorth": "held back below the minimum ({{value}})",
+    "openProposals": "Open the proposals",
+    "failed": "The transfer proposals could not be loaded.",
+    "roomTitle": "Forecast & Supply: transfer proposals",
+    "roomNote": "Today's proposals to meet a store's need from another store's excess, valued at the giving store's cost.",
+    "roomNoteRestricted": "Today's proposals your pharmacies give or receive, valued at the giving store's cost.",
+    "roomNone": "No transfer is proposed today.",
+    "byRegion": "Proposals by region",
+    "region": "Region",
+    "tripsCol": "Trips",
+    "valueCol": "Value",
+    "heldBackCol": "Held back",
+    "noRegion": "No region"
   }
 }

@@ -2,6 +2,8 @@
 // undelivered line is expected (ticket 4723), as SIS.Api's `DemandPlanning/Outcomes` and `DemandPlanning/Outcomes/Lines`
 // answer them. Dates are local wall clock, no zone; `0001-01-01T00:00:00` = none. The expected date is a FORECAST.
 
+import type { TypedLine } from './demand-planning-other-orders'
+
 /** Where a sent line got to (`DpDeliveryStates`); `''` = not followed yet (it is followed from the night after it is judged). */
 export const DELIVERY_STATES = ['Awaiting', 'Issued', 'Received', 'IssuedShort', 'NotDelivered'] as const
 
@@ -47,7 +49,7 @@ export interface OutcomeDay {
 }
 
 /** One line of the outcome record (`DpOutcomeLine`). */
-export interface OutcomeLine {
+export interface OutcomeLine extends TypedLine {
   day: string
   store: string
   /** May be Arabic. */

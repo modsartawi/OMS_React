@@ -16,6 +16,7 @@ import QueryState from './QueryState'
 import { CcBand } from './reach'
 import { storeRequestOf, type StoreProfileRequest } from './store-profile'
 import { storeExportName, storeProfileApi, storeProfileQuery } from './store-profile-api'
+import { StoreTransfersCard } from './TransferCards'
 
 /**
  * A pharmacy's store profile (oms 948, BackOffice spec 4165 "The store profile"; BO 4177): one pharmacy for a period —
@@ -94,6 +95,8 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
         {profile.sections.map((section) => (
           <ProfileSection key={section.key} section={storeSectionView(section, lang, t)} hrefOf={hrefOf} t={t} />
         ))}
+        {/* oms 1040 (BO 4754): today's transfer proposals; not drawn with the transfers switch off. */}
+        <StoreTransfersCard store={profile.store} t={t} />
       </div>
     </div>
   )

@@ -60,6 +60,8 @@ export interface ReportJob {
   cancelRequested?: boolean
   /** An admin's reason (ticket 4834); empty for the owner's own cancel. */
   cancelReason?: string
+  /** Ticket 4834: a Waiting run's sources an admin paused — it waits "paused by an administrator" until resumed. */
+  pausedSources?: string[]
 }
 
 export interface ReportColumnSchema {

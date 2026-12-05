@@ -1225,6 +1225,14 @@ export const router = createBrowserRouter([
           Component: (await import('@/features/reporting/my-reports/RunResultPage')).default,
         }),
       },
+      // Running reports (BackOffice spec 4822, ticket 4834): the admin's live view, cancel with a reason, pause a source.
+      // The page guards itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
+      {
+        path: 'reporting/running',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/running-reports/RunningReportsPage')).default,
+        }),
+      },
       // Folders & permissions (BackOffice spec 4822, ticket 4835): the admin files reports into folders. The page guards
       // itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
       {

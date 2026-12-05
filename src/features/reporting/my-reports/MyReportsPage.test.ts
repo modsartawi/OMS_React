@@ -131,3 +131,24 @@ describe('the doors', () => {
     ])
   })
 })
+
+// Ticket 4834: what an admin did to my run — a cancel says why, and a run held by a paused source says so.
+describe('My reports & exports — an administrator’s hand', () => {
+  it('a run an admin cancelled shows the admin’s reason, in both languages', () => {
+    const cancelled = job({
+      jobId: 'R-ADM', status: 'Cancelled', cancelReason: 'Month-end close: run it by month', canOpen: false, fileAvailable: false,
+    })
+    expect(row(draw([cancelled]), 'R-ADM')).toContain('Cancelled by an administrator: Month-end close: run it by month')
+    expect(row(draw([cancelled], 'ar'), 'R-ADM')).toContain('Month-end close: run it by month')
+  })
+
+  it('a waiting run needing a paused source says it is paused by an administrator; others do not', () => {
+    const held = job({ jobId: 'R-HELD', status: 'Waiting', pausedSources: ['Hana'], canOpen: false, fileAvailable: false, processedTime: null })
+    const free = job({ jobId: 'R-FREE', status: 'Waiting', pausedSources: [], canOpen: false, fileAvailable: false, processedTime: null })
+    const html = draw([held, free])
+    expect(row(html, 'R-HELD')).toContain('data-run-paused=')
+    expect(row(html, 'R-HELD')).toContain('paused by an administrator')
+    expect(row(html, 'R-FREE')).not.toContain('data-run-paused=')
+    expect(row(draw([held], 'ar'), 'R-HELD')).toContain('data-run-paused=')
+  })
+})

@@ -54,7 +54,8 @@
     "runAgainFailed": "تعذّر تشغيل التقرير مرة أخرى",
     "runAgainFailedHint": "افتح التقرير في وحدة التقارير وشغّله من هناك.",
     "cancelling": "جارٍ الإيقاف…",
-    "cancelledBecause": "ألغاه المسؤول: {{reason}}"
+    "cancelledBecause": "ألغاه المسؤول: {{reason}}",
+    "pausedByAdmin": "معلّق: أوقفه مسؤول مؤقتًا. يبدأ حين يُستأنف المصدر."
   },
   "status": {
     "Waiting": "في الانتظار",

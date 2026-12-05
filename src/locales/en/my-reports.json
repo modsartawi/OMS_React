@@ -54,7 +54,8 @@
     "runAgainFailed": "The report could not be run again",
     "runAgainFailedHint": "Open the report in the Reporting console and run it from there.",
     "cancelling": "Being stopped…",
-    "cancelledBecause": "Cancelled by an administrator: {{reason}}"
+    "cancelledBecause": "Cancelled by an administrator: {{reason}}",
+    "pausedByAdmin": "Held: paused by an administrator. It starts once the source is resumed."
   },
   "status": {
     "Waiting": "Waiting",

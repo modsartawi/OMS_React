@@ -1,7 +1,8 @@
-import { FolderTree, History, LibraryBig } from 'lucide-react'
+import { Activity, FolderTree, History, LibraryBig } from 'lucide-react'
 import { MY_REPORTS_OFFER, canOpenMyReports } from '@/features/reporting/my-reports/access'
 import { canAdministerReportFolders } from '@/features/reporting/report-folders/access'
 import { canOpenReportingConsole, REPORTING_CONSOLE_OFFER } from '@/features/reporting/reporting-console/access'
+import { canSeeRunningReports } from '@/features/reporting/running-reports/access'
 import type { ShellMenuItem } from './menu-model'
 
 /**
@@ -39,6 +40,15 @@ export const REPORTING_MENU: ShellMenuItem = {
       requires: canOpenMyReports,
       offered: MY_REPORTS_OFFER,
       countKey: 'reporting.unopened',
+    },
+    // Running reports (ticket 4834): the admin's live view — load per source, cancel any run with a reason, pause a
+    // source. Behind ReportJobAdmin:03 alone, like Folders & permissions.
+    {
+      labelKey: 'running-reports:menu.running',
+      icon: Activity,
+      routerLink: '/reporting/running',
+      activePrefix: '/reporting/running',
+      requires: canSeeRunningReports,
     },
     // Folders & permissions (ticket 4835): the admin's filing, behind ReportJobAdmin:03 alone — an admin who may run no
     // report still sees the group with this leaf. Kept LAST, so the leaves the other tickets add go above it.

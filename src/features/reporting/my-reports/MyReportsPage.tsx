@@ -190,6 +190,11 @@ function RunsTable({ runs }: { runs: ReportJob[] }) {
                       )}
                     </p>
                   )}
+                  {job.status === 'Waiting' && (job.pausedSources?.length ?? 0) > 0 && (
+                    <p className="mt-1 max-w-xs text-xs text-attention-800" data-run-paused="">
+                      {t('page.pausedByAdmin')}
+                    </p>
+                  )}
                   {can.cancelling && (
                     <p className="mt-1 text-xs text-muted-foreground" data-run-cancelling="">
                       {t('page.cancelling')}

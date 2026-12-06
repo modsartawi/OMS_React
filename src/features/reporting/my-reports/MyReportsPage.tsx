@@ -5,7 +5,7 @@ import { Download, ExternalLink, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import type { ReportJob, ReportJobStatus } from '@/core/reporting/api'
 import { parametersLine } from '@/core/reporting/parameters-line'
-import { runActions, runsRefreshEvery } from '@/core/reporting/runs'
+import { runActions, runsPollInterval } from '@/core/reporting/runs'
 import { useRunDownload } from '@/core/reporting/use-run-download'
 import { notify } from '@/core/services/notify'
 import Button from '@/core/ui/Button'
@@ -56,7 +56,7 @@ export function RunsBody() {
   const runs = useQuery({
     queryKey: REPORT_JOBS_KEY,
     queryFn: () => reportJobsApi.mine(),
-    refetchInterval: (q) => runsRefreshEvery(q.state.data),
+    refetchInterval: (q) => runsPollInterval(q.state),
   })
 
   return (

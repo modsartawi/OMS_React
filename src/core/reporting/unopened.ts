@@ -8,7 +8,8 @@ import { create } from 'zustand'
  *
  * `opened` (this session only) remembers every run opened, even before the shell saw it finish — a Display drawn in place
  * on the report page (ticket 4832) is opened the moment it is Done, often before the shell's next read; such a run is
- * never announced and never joins the set afterwards.
+ * never announced and never joins the set afterwards. The page marks a Display opened when it is REQUESTED (a quick one
+ * can finish before the page's first read) and unmarks it if it moves to the background.
  */
 const STORAGE_KEY = 'oms.reporting.unopened'
 
@@ -36,6 +37,8 @@ interface UnopenedState {
   count: number
   add: (ids: readonly string[]) => void
   markOpened: (id: string) => void
+  /** A Display that moved to the background (or whose wait failed): not opened after all, so the shell announces it. */
+  unmarkOpened: (id: string) => void
   setCount: (count: number) => void
 }
 
@@ -59,5 +62,7 @@ export const useUnopenedRuns = create<UnopenedState>((set) => ({
       save(next)
       return { ids: next, opened, count: Math.max(0, prev.count - 1) }
     }),
+  unmarkOpened: (id) =>
+    set((prev) => (prev.opened.includes(id) ? { opened: prev.opened.filter((x) => x !== id) } : prev)),
   setCount: (count) => set((prev) => (prev.count === count ? prev : { count })),
 }))

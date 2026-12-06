@@ -10,6 +10,14 @@ export function runsRefreshEvery(jobs: readonly ReportJob[] | undefined): number
   return jobs?.some(isLive) ? RUN_REFRESH_MS : false
 }
 
+/**
+ * The poll's `refetchInterval` from the query's state: as `runsRefreshEvery`, but never while the read fails — a down door
+ * is not asked every few seconds with the last good list's live runs; Refresh or a window focus reads again (review fix).
+ */
+export function runsPollInterval(state: { data?: readonly ReportJob[]; status: string }): number | false {
+  return state.status === 'error' ? false : runsRefreshEvery(state.data)
+}
+
 /** What one row of My reports & exports offers. */
 export interface RunActions {
   /** Open in the viewer: a finished report, kept, whose run grant is still held. */
@@ -45,13 +53,18 @@ export function runActions(job: ReportJob): RunActions {
 }
 
 /**
- * The runs that finished between two reads: waiting or running in `before`, finished in `after`. The first read
- * (`before` undefined) is a baseline — a run finished before the shell was watching raises nothing.
+ * The runs that finished between two reads: waiting or running in `before` — or not in `before` at all (a Quick run
+ * requested and finished between two reads, never seen live) — and finished in `after`. The first read (`before`
+ * undefined) is a baseline — a run finished before the shell was watching raises nothing.
  */
 export function finishedSince(before: readonly ReportJob[] | undefined, after: readonly ReportJob[]): ReportJob[] {
   if (!before) return []
-  const live = new Set(before.filter(isLive).map((j) => j.jobId))
-  return after.filter((j) => live.has(j.jobId) && !isLive(j))
+  const known = new Map(before.map((j) => [j.jobId, j]))
+  return after.filter((j) => {
+    if (isLive(j)) return false
+    const was = known.get(j.jobId)
+    return !was || isLive(was)
+  })
 }
 
 /** The menu's count: finished runs the shell saw finish (`unopened`) and the caller has not opened since. */

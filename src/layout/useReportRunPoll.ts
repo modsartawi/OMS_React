@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { usePermissions } from '@/core/permissions'
 import { announceFinished } from '@/core/reporting/announce'
 import { REPORT_JOBS_KEY, reportJobsApi, type ReportJob } from '@/core/reporting/api'
-import { runsRefreshEvery, unopenedCount } from '@/core/reporting/runs'
+import { runsPollInterval, unopenedCount } from '@/core/reporting/runs'
 import { useUnopenedRuns } from '@/core/reporting/unopened'
 import { canOpenMyReports } from '@/features/reporting/my-reports/access'
 
@@ -30,7 +30,7 @@ export function useReportRunPoll(): void {
     queryFn: () => reportJobsApi.mine(),
     enabled,
     retry: false,
-    refetchInterval: (q) => runsRefreshEvery(q.state.data),
+    refetchInterval: (q) => runsPollInterval(q.state),
   })
 
   const seen = useRef<ReportJob[] | undefined>(undefined)

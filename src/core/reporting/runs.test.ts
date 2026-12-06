@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { job } from './test-fixtures'
-import { RUN_REFRESH_MS, finishedSince, runActions, runsRefreshEvery, unopenedCount } from './runs'
+import { RUN_REFRESH_MS, finishedSince, runActions, runsPollInterval, runsRefreshEvery, unopenedCount } from './runs'
 
 // Ticket 4831: what each run offers on My reports & exports, when the shell polls, which runs just finished (the toast)
 // and how many finished runs are still unopened (the menu's count).
@@ -66,6 +66,26 @@ describe('the shell’s poll', () => {
     expect(finishedSince(after, after)).toEqual([])
     // The first read is a baseline: runs finished before the page was opened raise nothing.
     expect(finishedSince(undefined, after)).toEqual([])
+  })
+
+  // Review fix (spec 4822): a Quick background run can finish between two reads, so the shell never sees it live. A run
+  // the baseline did not hold that is already finished has just finished too; one the baseline held finished stays quiet.
+  it('a run new since the baseline and already finished has just finished', () => {
+    const before = [job({ jobId: 'OLD' })]
+    const after = [job({ jobId: 'QUICK' }), job({ jobId: 'QFAIL', status: 'Failed' }), job({ jobId: 'NEW', status: 'Waiting' }), job({ jobId: 'OLD' })]
+    expect(finishedSince(before, after).map((j) => j.jobId)).toEqual(['QUICK', 'QFAIL'])
+    expect(finishedSince(after, after)).toEqual([])
+    expect(finishedSince([], [job({ jobId: 'QUICK' })]).map((j) => j.jobId)).toEqual(['QUICK'])
+  })
+
+  // Review fix (spec 4822): while the list read fails the poll stops (no request every 5 s against a down door); a
+  // manual Refresh or a window focus reads again.
+  it('stops polling while the read fails, even with live runs cached', () => {
+    const live = [job({ status: 'Running' })]
+    expect(runsPollInterval({ data: live, status: 'success' })).toBe(RUN_REFRESH_MS)
+    expect(runsPollInterval({ data: live, status: 'error' })).toBe(false)
+    expect(runsPollInterval({ data: undefined, status: 'pending' })).toBe(false)
+    expect(runsPollInterval({ data: [job()], status: 'success' })).toBe(false)
   })
 
   it('the unopened count is the finished runs seen to finish and not opened since', () => {

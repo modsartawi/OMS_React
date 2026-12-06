@@ -466,6 +466,7 @@ export function ReportForm({
   const { t } = useTranslation(NS)
   const qc = useQueryClient()
   const markOpened = useUnopenedRuns((s) => s.markOpened)
+  const unmarkOpened = useUnopenedRuns((s) => s.unmarkOpened)
   const [form, setForm] = useState<FormState>(() => emptyForm(definition))
   const [tried, setTried] = useState(false)
   const [queued, setQueued] = useState<ReportRun | null>(null)
@@ -498,7 +499,9 @@ export function ReportForm({
       }),
     onSuccess: (job, startedAs) => {
       if (startedAs === 'Display') {
-        // Ticket 4832: a Display is an ordinary job; the page waits on it below.
+        // Ticket 4832: a Display is an ordinary job; the page waits on it below. Opened from the request on, so a shell read
+        // that sees it finish before the page draws it raises no toast (review fix); unmarked if it moves to the background.
+        markOpened(job.jobId)
         setQueued(null)
         setDisplay({ phase: 'waiting', job: { jobId: job.jobId, jobNumber: job.jobNumber } })
       } else {
@@ -519,6 +522,7 @@ export function ReportForm({
   useEffect(() => {
     if (!waitingOn) return
     const leave = new AbortController()
+    let drawn = false
     waitForDisplay({
       jobId: waitingOn.jobId,
       read: (jobId) => reportJobsApi.detail(jobId),
@@ -528,18 +532,29 @@ export function ReportForm({
       .then((outcome) => {
         if (!outcome) return
         if (outcome.kind === 'shown') {
+          drawn = true
           markOpened(waitingOn.jobId)
           setDisplay({ phase: 'shown', detail: outcome.detail })
           setFolded(true)
-        } else if (outcome.kind === 'ended') setDisplay({ phase: 'ended', job: outcome.job })
-        else setDisplay({ phase: 'moved', job: waitingOn })
+        } else if (outcome.kind === 'ended') {
+          drawn = true
+          setDisplay({ phase: 'ended', job: outcome.job })
+        } else {
+          unmarkOpened(waitingOn.jobId)
+          setDisplay({ phase: 'moved', job: waitingOn })
+        }
         refresh()
       })
       .catch((err: unknown) => {
-        if (!leave.signal.aborted)
-          setDisplay({ phase: 'error', job: waitingOn, message: apiErrorMessage(err, t('display.readFailed')) })
+        if (leave.signal.aborted) return
+        unmarkOpened(waitingOn.jobId)
+        setDisplay({ phase: 'error', job: waitingOn, message: apiErrorMessage(err, t('display.readFailed')) })
       })
-    return () => leave.abort()
+    return () => {
+      leave.abort()
+      // Left before it was drawn: the run goes on in the background, and the shell announces it.
+      if (!drawn) unmarkOpened(waitingOn.jobId)
+    }
     // One wait per Display job: keyed on its id alone.
   }, [waitingOn?.jobId])
   const busy = run.isPending || !!waitingOn

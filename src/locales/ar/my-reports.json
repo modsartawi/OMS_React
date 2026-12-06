@@ -55,7 +55,14 @@
     "runAgainFailedHint": "افتح التقرير في وحدة التقارير وشغّله من هناك.",
     "cancelling": "جارٍ الإيقاف…",
     "cancelledBecause": "ألغاه المسؤول: {{reason}}",
-    "pausedByAdmin": "معلّق: أوقفه مسؤول مؤقتًا. يبدأ حين يُستأنف المصدر."
+    "pausedByAdmin": "معلّق: أوقفه مسؤول مؤقتًا. يبدأ حين يُستأنف المصدر.",
+    "sourceBusy": "{{source}}: {{busy}} من {{slots}} مسارات مشغولة",
+    "runsAhead_zero": "لا تشغيل قبلك",
+    "runsAhead_one": "تشغيل واحد قبلك",
+    "runsAhead_two": "تشغيلان قبلك",
+    "runsAhead_few": "{{count}} تشغيلات قبلك",
+    "runsAhead_many": "{{count}} تشغيلًا قبلك",
+    "runsAhead_other": "{{count}} تشغيل قبلك"
   },
   "status": {
     "Waiting": "في الانتظار",

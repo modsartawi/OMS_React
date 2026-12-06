@@ -152,3 +152,27 @@ describe('My reports & exports — an administrator’s hand', () => {
     expect(row(draw([held], 'ar'), 'R-HELD')).toContain('data-run-paused=')
   })
 })
+
+// Review fix (spec 4822, "Concurrency"): a waiting run says what it waits for — its full sources' slots and the runs
+// queued before it — beside the admin's pause; a run waiting on nothing in particular says nothing more.
+describe('a waiting run', () => {
+  const waiting = (over: Partial<ReportJob>) =>
+    job({ status: 'Waiting', rowCount: 0, canOpen: false, fileAvailable: false, processedTime: null, ...over })
+
+  it('names each full source’s slots and the runs ahead of it', () => {
+    const busy = waiting({ jobId: 'R-Q', waitingFor: [{ source: 'HANA', busy: 2, slots: 2 }], runsAhead: 1 })
+    const two = waiting({
+      jobId: 'R-Q2',
+      waitingFor: [{ source: 'HANA', busy: 2, slots: 2 }, { source: 'POS', busy: 3, slots: 3 }],
+      runsAhead: 0,
+    })
+    const free = waiting({ jobId: 'R-F', waitingFor: [], runsAhead: 0 })
+    const html = draw([busy, two, free])
+    expect(row(html, 'R-Q').replace(/[⁦-⁩]/g, '')).toContain('HANA: 2 of 2 slots busy · 1 run ahead of you')
+    expect(row(html, 'R-Q2').replace(/[⁦-⁩]/g, '')).toContain('HANA: 2 of 2 slots busy · POS: 3 of 3 slots busy')
+    expect(row(html, 'R-Q2')).not.toContain('ahead of you')
+    expect(row(html, 'R-F')).not.toContain('data-run-waiting-for=')
+    expect(row(draw([waiting({ jobId: 'R-A', waitingFor: [], runsAhead: 3 })]), 'R-A')).toContain('3 runs ahead of you')
+    expect(row(draw([busy], 'ar'), 'R-Q')).toContain('data-run-waiting-for=')
+  })
+})

@@ -68,6 +68,17 @@ export interface ReportJob {
   cancelReason?: string
   /** Ticket 4834: a Waiting run's sources an admin paused — it waits "paused by an administrator" until resumed. */
   pausedSources?: string[]
+  /** Review fix (spec 4822): a Waiting run's sources whose every slot is busy — what it waits for. */
+  waitingFor?: ReportSourceLoad[]
+  /** Review fix (spec 4822): the runs queued before this Waiting one on a source it waits for. */
+  runsAhead?: number
+}
+
+/** One source's load as a waiting run sees it: `busy` of its `slots` taken. */
+export interface ReportSourceLoad {
+  source: string
+  busy: number
+  slots: number
 }
 
 export interface ReportColumnSchema {

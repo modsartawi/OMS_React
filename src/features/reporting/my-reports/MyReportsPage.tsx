@@ -15,7 +15,7 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import type { Severity } from '@/core/ui/severity'
-import { formatRange } from '@/core/util/bidi'
+import { formatRange, fsi } from '@/core/util/bidi'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import { canOpenMyReports } from './access'
 
@@ -112,6 +112,13 @@ function RunsTable({ runs }: { runs: ReportJob[] }) {
     onError: (err) => notify.error(t('page.runAgainFailed'), apiErrorMessage(err, t('page.runAgainFailedHint'))),
   })
 
+  /** A waiting run's reason: each full source's slots, then the runs ahead of it; empty when it waits on nothing named. */
+  const waitingFor = (job: ReportJob) =>
+    [
+      ...(job.waitingFor ?? []).map((l) => t('page.sourceBusy', { source: fsi(l.source), busy: l.busy, slots: l.slots })),
+      ...((job.runsAhead ?? 0) > 0 ? [t('page.runsAhead', { count: job.runsAhead })] : []),
+    ].join(' · ')
+
   return (
     <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
       <table className="w-full text-sm">
@@ -168,6 +175,11 @@ function RunsTable({ runs }: { runs: ReportJob[] }) {
                       ) : (
                         t('page.failedNoReason')
                       )}
+                    </p>
+                  )}
+                  {job.status === 'Waiting' && waitingFor(job) && (
+                    <p className="mt-1 max-w-xs text-xs text-muted-foreground" data-run-waiting-for="">
+                      {waitingFor(job)}
                     </p>
                   )}
                   {job.status === 'Waiting' && (job.pausedSources?.length ?? 0) > 0 && (

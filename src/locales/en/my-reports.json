@@ -55,7 +55,10 @@
     "runAgainFailedHint": "Open the report in the Reporting console and run it from there.",
     "cancelling": "Being stopped…",
     "cancelledBecause": "Cancelled by an administrator: {{reason}}",
-    "pausedByAdmin": "Held: paused by an administrator. It starts once the source is resumed."
+    "pausedByAdmin": "Held: paused by an administrator. It starts once the source is resumed.",
+    "sourceBusy": "{{source}}: {{busy}} of {{slots}} slots busy",
+    "runsAhead_one": "{{count}} run ahead of you",
+    "runsAhead_other": "{{count}} runs ahead of you"
   },
   "status": {
     "Waiting": "Waiting",

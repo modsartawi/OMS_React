@@ -28,5 +28,17 @@
     "removedHint": "The file was kept its days and has been removed.",
     "failed": "The download failed",
     "failedHint": "The file could not be downloaded. Try again."
+  },
+  "filter": {
+    "list": "Values",
+    "search": "Search the values",
+    "selectAllShown": "Select all shown",
+    "clear": "Clear",
+    "picked": "{{count}} picked",
+    "empty": "This column has no values.",
+    "noMatch": "No value matches.",
+    "loading": "Reading the values…",
+    "failed": "The values could not be read.",
+    "blank": "(blank)"
   }
 }

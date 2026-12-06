@@ -10,7 +10,7 @@
  * There is no audit cancel.
  */
 import { api } from '@/core/api'
-import { pageParams, type ReportJob, type ReportJobDetail, type ReportTablePage, type ResultDoors } from '@/core/reporting/api'
+import { pageParams, type ReportCellValue, type ReportJob, type ReportJobDetail, type ReportTablePage, type ResultDoors } from '@/core/reporting/api'
 import { searchParams, type AuditFilters } from './audit-model'
 
 const id = (jobId: string) => encodeURIComponent(jobId)
@@ -29,6 +29,10 @@ export const AUDIT_DOORS: ResultDoors = {
   detail: (jobId) => api.get<ReportJobDetail>(`Reports/Audit/Jobs/${id(jobId)}`),
   page: (jobId, tableKey, q) =>
     api.get<ReportTablePage>(`Reports/Audit/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}`, pageParams(q)),
+  values: (jobId, tableKey, column) =>
+    api.get<ReportCellValue[]>(
+      `Reports/Audit/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}/Values/${encodeURIComponent(column)}`,
+    ),
   file: (job) => api.blob(`Reports/Audit/Jobs/${id(job.jobId)}/Excel`),
 }
 

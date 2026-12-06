@@ -25,6 +25,7 @@ import {
   type ReportText,
   type ResultDoors,
 } from './api'
+import { KeySetFilter, type KeySetParams } from './KeySetFilter'
 import { useUnopenedRuns } from './unopened'
 import { useRunDownload } from './use-run-download'
 
@@ -298,15 +299,31 @@ export function pinnedTotals(schema: ReportTableSchema, page: ReportTablePage, f
 const TEXT_FILTER = { filterOptions: ['contains', 'equals', 'startsWith'], maxNumConditions: 1 }
 const RANGE_FILTER = { filterOptions: ['inRange', 'equals', 'greaterThanOrEqual', 'lessThanOrEqual'], maxNumConditions: 1 }
 
-/** The table's columns: column-group bands over consecutive columns of one group; the frozen keys pinned left. */
-export function gridColumns(schema: ReportTableSchema, lang: Lang): (ColDef | ColGroupDef)[] {
+/** A key column's values for the set filter: their cache entry and their read (the viewer's door set). */
+export type KeyValues = (column: string) => { key: readonly unknown[]; load: KeySetParams['loadValues'] }
+
+/**
+ * The table's columns: column-group bands over consecutive columns of one group; the frozen keys pinned left. A Text key
+ * column filters by a list of its values (`keyValues`, the distinct-values door); the rest by text / number / date range.
+ */
+export function gridColumns(schema: ReportTableSchema, lang: Lang, keyValues?: KeyValues): (ColDef | ColGroupDef)[] {
+  const filterOf = (c: ReportColumnSchema, i: number): Pick<ColDef, 'filter' | 'filterParams'> => {
+    if (keyValues && c.type === 'Text' && i < schema.frozen) {
+      const values = keyValues(c.key)
+      const params: KeySetParams = { valuesKey: values.key, loadValues: values.load }
+      return { filter: KeySetFilter, filterParams: params }
+    }
+    return {
+      filter: c.type === 'Number' ? 'agNumberColumnFilter' : c.type === 'Text' ? 'agTextColumnFilter' : 'agDateColumnFilter',
+      filterParams: c.type === 'Text' ? TEXT_FILTER : RANGE_FILTER,
+    }
+  }
   const leaf = (c: ReportColumnSchema, i: number): ColDef => ({
     colId: c.key,
     field: c.key,
     headerName: said(c.header, lang),
     pinned: i < schema.frozen ? 'left' : undefined,
-    filter: c.type === 'Number' ? 'agNumberColumnFilter' : c.type === 'Text' ? 'agTextColumnFilter' : 'agDateColumnFilter',
-    filterParams: c.type === 'Text' ? TEXT_FILTER : RANGE_FILTER,
+    ...filterOf(c, i),
     type: c.type === 'Number' ? 'rightAligned' : undefined,
     minWidth: c.type === 'Text' ? 110 : 130,
     // The pinned rows' label sits in a typed column: shown as it is.
@@ -341,7 +358,14 @@ export function ResultGrid({ jobId, table, doors = OWNER_DOORS }: GridProps) {
   const lang: Lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
   const [pinned, setPinned] = useState<Record<string, unknown>[]>([])
   const schema = table.schema
-  const columnDefs = useMemo(() => gridColumns(schema, lang), [schema, lang])
+  const columnDefs = useMemo(
+    () =>
+      gridColumns(schema, lang, (column) => ({
+        key: [...doors.key(jobId), 'values', table.key, column],
+        load: () => doors.values(jobId, table.key, column),
+      })),
+    [schema, lang, doors, jobId, table.key],
+  )
   const defaultColDef = useMemo<ColDef>(() => ({ ...OMS_GRID_BASE_COL_DEF, sortable: true, resizable: true }), [])
 
   const datasource = useMemo<IDatasource>(

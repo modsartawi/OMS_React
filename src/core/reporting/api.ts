@@ -115,6 +115,9 @@ export interface ReportJobAccess {
 }
 
 /** One page of one table, plus the whole table's count and totals and, when filtered, the filtered ones. */
+/** One distinct value of a key column (the set filter's list); an empty cell is null. */
+export type ReportCellValue = string | number | null
+
 export interface ReportTablePage {
   tableKey: string
   start: number
@@ -149,6 +152,12 @@ export const reportJobsApi = {
   },
   detail(jobId: string): Promise<ReportJobDetail> {
     return api.get<ReportJobDetail>(`Reports/Jobs/${id(jobId)}`)
+  },
+  /** A key column's distinct values (the viewer's set filter), capped by the server. */
+  values(jobId: string, tableKey: string, column: string): Promise<ReportCellValue[]> {
+    return api.get<ReportCellValue[]>(
+      `Reports/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}/Values/${encodeURIComponent(column)}`,
+    )
   },
   page(jobId: string, tableKey: string, q: ReportTableQuery): Promise<ReportTablePage> {
     return api.get<ReportTablePage>(`Reports/Jobs/${id(jobId)}/Tables/${encodeURIComponent(tableKey)}`, pageParams(q))
@@ -186,6 +195,8 @@ export interface ResultDoors {
   key(jobId: string): readonly unknown[]
   detail(jobId: string): Promise<ReportJobDetail>
   page(jobId: string, tableKey: string, q: ReportTableQuery): Promise<ReportTablePage>
+  /** A key column's distinct values: the set filter's list. */
+  values(jobId: string, tableKey: string, column: string): Promise<ReportCellValue[]>
   file(job: Pick<ReportJob, 'jobId' | 'kind'>): Promise<FileResponse>
 }
 
@@ -194,6 +205,7 @@ export const OWNER_DOORS: ResultDoors = {
   key: reportJobKey,
   detail: (jobId) => reportJobsApi.detail(jobId),
   page: (jobId, tableKey, q) => reportJobsApi.page(jobId, tableKey, q),
+  values: (jobId, tableKey, column) => reportJobsApi.values(jobId, tableKey, column),
   file: (job) => reportJobsApi.file(job),
 }
 

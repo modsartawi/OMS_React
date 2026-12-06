@@ -12,9 +12,15 @@ import { downloadCsv } from '@/core/util/download-file'
 import { uaAdminApi } from './api'
 import {
   buildResultsCsv,
+  createInput,
+  fillPhoneInput,
+  isSendable,
+  planExisting,
   readBulkFile,
   resultsFileName,
+  rowMessage,
   tally,
+  type BulkMode,
   type BulkOutcome,
   type BulkRow,
 } from './bulk-create'
@@ -40,20 +46,26 @@ const OUTCOME_SEV: Record<BulkOutcome, Severity> = {
   created: 'ok',
   roleFailed: 'warn',
   failed: 'bad',
+  update: 'go',
+  unchanged: 'mute',
+  updated: 'ok',
 }
 
 const CELL = 'border-b border-border px-2 py-1 align-top'
 
 /**
- * Bulk create External identities from a CSV (CONTEXT.md). Rows go one at a time
- * — upsert the identity, then assign its role — and the run carries on past a
- * failure: there is no batch door to roll back, so the honest shape is a per-row
- * result and a file of them.
+ * Bulk create identities from a CSV: an Email file makes External identities
+ * (CONTEXT.md), a Mobile file brings staff in on SMS and gives existing people
+ * their role (oms 1053, rule 5 in bulk-create.ts). Rows go one at a time — upsert
+ * the identity, then assign its role — and the run carries on past a failure:
+ * there is no batch door to roll back, so the honest shape is a per-row result
+ * and a file of them.
  */
 export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
   const { t } = useTranslation('ua-admin')
   const [phase, setPhase] = useState<Phase>('pick')
   const [fileName, setFileName] = useState('')
+  const [mode, setMode] = useState<BulkMode>('email')
   const [rows, setRows] = useState<BulkRow[]>([])
   const [error, setError] = useState<{ title?: string; message: string } | null>(null)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
@@ -64,6 +76,7 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
   function reset() {
     setPhase('pick')
     setFileName('')
+    setMode('email')
     setRows([])
     setError(null)
     setProgress({ done: 0, total: 0 })
@@ -107,8 +120,10 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
     }
 
     // The upsert would EDIT an existing person, so every id is asked about
-    // before the admin is offered the Create button — one read per row.
+    // before the admin is offered the Create button — one read per row (a mobile
+    // file also reads an existing person's roles when the row asks for one).
     const list = read.rows
+    setMode(read.mode)
     setRows([...list])
     setPhase('checking')
     const toCheck = list.filter((r) => r.outcome === 'ready').length
@@ -118,7 +133,15 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
       for (let i = 0; i < list.length; i++) {
         if (list[i].outcome !== 'ready') continue
         const status = await uaAdminApi.status(list[i].employeeId)
-        if (status.found) list[i] = { ...list[i], outcome: 'exists' }
+        if (status.found) {
+          let held: string[] | null = null
+          if (read.mode === 'mobile' && list[i].roleName !== '') {
+            // A person who never had a role has no UaUser yet; an unreadable
+            // answer means "unknown", and the assign is simply attempted.
+            held = await uaAdminApi.assignedRoles(list[i].employeeId).catch(() => null)
+          }
+          list[i] = planExisting(list[i], read.mode, status, held)
+        }
         setProgress({ done: ++checked, total: toCheck })
       }
     } catch (err) {
@@ -130,10 +153,12 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
     setPhase('preview')
   }
 
+  const done = (r: BulkRow): BulkOutcome => (r.existed ? 'updated' : 'created')
+
   async function assign(list: BulkRow[], i: number) {
     try {
       await uaAdminApi.assignRole(list[i].employeeId, list[i].roleName)
-      patch(list, i, { outcome: 'created', message: '' })
+      patch(list, i, { outcome: done(list[i]), message: '' })
     } catch (err) {
       patch(list, i, { outcome: 'roleFailed', message: apiErrorMessage(err, t('bulk.unexpected')) })
     }
@@ -141,36 +166,30 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
 
   async function run() {
     const list = [...rows]
-    const targets = list.flatMap((r, i) => (r.outcome === 'ready' ? [i] : []))
+    const targets = list.flatMap((r, i) => (isSendable(r) ? [i] : []))
     setPhase('running')
     setProgress({ done: 0, total: targets.length })
-    let done = 0
+    let sent = 0
     for (const i of targets) {
       const r = list[i]
       try {
-        await uaAdminApi.upsert({
-          employeeId: r.employeeId,
-          displayName: r.displayName,
-          // External people have no number on file — email is their only channel,
-          // chosen deliberately so the server does not read a blank as sms.
-          phone: '',
-          email: r.email,
-          deliveryChannel: 'email',
-          isActive: true,
-        })
-        if (r.roleName === '') patch(list, i, { outcome: 'created' })
-        else await assign(list, i)
+        // An existing person is upserted ONLY to fill a missing number, from
+        // what is on file — never from the sheet's name (rule 5).
+        if (!r.existed) await uaAdminApi.upsert(createInput(r, mode))
+        else if (r.fillPhone) await uaAdminApi.upsert(fillPhoneInput(r))
+        if (r.assignRole) await assign(list, i)
+        else patch(list, i, { outcome: done(r) })
       } catch (err) {
         patch(list, i, { outcome: 'failed', message: apiErrorMessage(err, t('bulk.unexpected')) })
       }
-      setProgress({ done: ++done, total: targets.length })
+      setProgress({ done: ++sent, total: targets.length })
     }
     setPhase('done')
     onChanged()
     const n = tally(list)
     notify.success(
       t('bulk.doneToast'),
-      t('bulk.doneToastDetail', { created: n.created, problems: n.roleFailed + n.failed }),
+      t('bulk.doneToastDetail', { created: n.created + n.updated, problems: n.roleFailed + n.failed }),
     )
   }
 
@@ -180,16 +199,17 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
     const targets = list.flatMap((r, i) => (r.outcome === 'roleFailed' ? [i] : []))
     setPhase('running')
     setProgress({ done: 0, total: targets.length })
-    let done = 0
+    let sent = 0
     for (const i of targets) {
       await assign(list, i)
-      setProgress({ done: ++done, total: targets.length })
+      setProgress({ done: ++sent, total: targets.length })
     }
     setPhase('done')
     onChanged()
   }
 
   const n = tally(rows)
+  const sendable = n.ready + n.update
 
   const footer =
     phase === 'preview' ? (
@@ -197,8 +217,8 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
         <Button variant="text" onClick={reset}>
           {t('bulk.reset')}
         </Button>
-        <Button variant="primary" onClick={() => void run()} disabled={n.ready === 0}>
-          {t('bulk.create', { count: n.ready })}
+        <Button variant="primary" onClick={() => void run()} disabled={sendable === 0}>
+          {mode === 'email' ? t('bulk.create', { count: n.ready }) : t('bulk.apply', { count: sendable })}
         </Button>
       </>
     ) : phase === 'done' ? (
@@ -210,7 +230,9 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
         )}
         <Button
           variant="outlined"
-          onClick={() => downloadCsv(resultsFileName(new Date()), buildResultsCsv(rows, (key) => t(key)))}
+          onClick={() =>
+            downloadCsv(resultsFileName(new Date(), mode), buildResultsCsv(rows, (key) => t(key), mode))
+          }
         >
           {t('bulk.download')}
         </Button>
@@ -258,9 +280,9 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
                     : t('bulk.progress', { done: progress.done, total: progress.total })}
                 </span>
               ) : phase === 'preview' ? (
-                t('bulk.summary', n)
+                t(mode === 'email' ? 'bulk.summary' : 'bulk.mobileSummary', n)
               ) : (
-                t('bulk.resultSummary', n)
+                t(mode === 'email' ? 'bulk.resultSummary' : 'bulk.mobileResultSummary', n)
               )}
             </span>
           </div>
@@ -271,7 +293,14 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
                   <th className={CELL + ' text-start'}>{t('bulk.grid.line')}</th>
                   <th className={CELL + ' text-start'}>{t('bulk.grid.employeeId')}</th>
                   <th className={CELL + ' text-start'}>{t('bulk.grid.name')}</th>
-                  <th className={CELL + ' text-start'}>{t('bulk.grid.email')}</th>
+                  {mode === 'email' ? (
+                    <th className={CELL + ' text-start'}>{t('bulk.grid.email')}</th>
+                  ) : (
+                    <>
+                      <th className={CELL + ' text-start'}>{t('bulk.grid.mobile')}</th>
+                      <th className={CELL + ' text-start'}>{t('bulk.grid.mobileOnFile')}</th>
+                    </>
+                  )}
                   <th className={CELL + ' text-start'}>{t('bulk.grid.role')}</th>
                   <th className={CELL + ' text-start'}>{t('bulk.grid.result')}</th>
                 </tr>
@@ -282,7 +311,18 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
                     <td className={CELL + ' tabular-nums text-muted-foreground'}>{r.line}</td>
                     <td className={CELL + ' tabular-nums'}>{r.employeeId}</td>
                     <td className={CELL}>{r.displayName}</td>
-                    <td className={CELL}>{r.email}</td>
+                    {mode === 'email' ? (
+                      <td className={CELL}>{r.email}</td>
+                    ) : (
+                      <>
+                        <td className={CELL + ' tabular-nums'} dir="ltr">
+                          {r.mobile}
+                        </td>
+                        <td className={CELL + ' tabular-nums text-muted-foreground'} dir="ltr">
+                          {r.phoneOnFile}
+                        </td>
+                      </>
+                    )}
                     <td className={CELL}>
                       {r.roleName || r.roleInput || (
                         <span className="text-attention-800">{t('bulk.grid.noRole')}</span>
@@ -290,12 +330,18 @@ export default function BulkCreateModal({ open, onClose, onChanged }: Props) {
                     </td>
                     <td className={CELL}>
                       <StatusBadge sev={OUTCOME_SEV[r.outcome]}>{t(`bulk.outcome.${r.outcome}`)}</StatusBadge>
-                      {r.issues.length > 0 && (
-                        <div className="mt-0.5 text-danger-800">
-                          {r.issues.map((k) => t(`bulk.issue.${k}`)).join('; ')}
-                        </div>
+                      {r.outcome === 'blocked' ? (
+                        <div className="mt-0.5 text-danger-800">{rowMessage(r, (key) => t(key))}</div>
+                      ) : (
+                        <>
+                          {r.message !== '' && <div className="mt-0.5 text-danger-800">{r.message}</div>}
+                          {r.warnings.length > 0 && (
+                            <div className="mt-0.5 text-attention-800">
+                              {r.warnings.map((k) => t(`bulk.warning.${k}`)).join('; ')}
+                            </div>
+                          )}
+                        </>
                       )}
-                      {r.message !== '' && <div className="mt-0.5 text-danger-800">{r.message}</div>}
                     </td>
                   </tr>
                 ))}

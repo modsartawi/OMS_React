@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ITEM_COMPARE } from './console-fixtures'
-import { emptyForm, type FormState } from './console-model'
+import { ITEM_COMPARE, POS_SAP_ITEM_COMPARE } from './console-fixtures'
+import { emptyForm, runParameters, type FormState } from './console-model'
 import ParametersForm from './ParametersForm'
 import { drawConsole } from './test-render'
 
@@ -80,5 +80,47 @@ describe('the generated Parameters form', () => {
     expect(arabic).toContain('بدون قائمة فروع أو أصناف يكون التقرير ملايين الصفوف.')
     expect(arabic).toContain('ثابت في هذا التقرير')
     expect(arabic).toContain('(الكل)')
+  })
+})
+
+// Ticket 4837: the REAL item compare form (its definition as the BackOffice report declares it). With no store and no
+// item list, Different only is drawn checked, disabled and locked, with the form's own copy (t()) and the report's
+// reason, in English and in Arabic; it is sent on; and a list frees it.
+describe('the POS-SAP item compare form (4837)', () => {
+  const drawItem = (form: FormState = emptyForm(POS_SAP_ITEM_COMPARE), lng: 'en' | 'ar' = 'en') =>
+    drawConsole(createElement(ParametersForm, { definition: POS_SAP_ITEM_COMPARE, form, onChange: () => {} }), lng)
+
+  it('offers no fraction-items option and no source choice', () => {
+    const order = [...drawItem().matchAll(/data-param="([^"]+)"/g)].map((m) => m[1])
+    expect(order).toEqual(['period', 'stores', 'items', 'total', 'differentOnly'])
+  })
+
+  it('🔑 with no lists, Different only is drawn locked with the copy and the reason, in English', () => {
+    const flag = block(drawItem(), 'differentOnly')
+    const box = /<input[^>]*type="checkbox"[^>]*>/.exec(flag)?.[0] ?? ''
+    expect(box).toContain('checked=""')
+    expect(box).toContain('disabled=""')
+    expect(flag).toMatch(/data-lock/)
+    expect(flag).toContain('On, and locked:')
+    expect(flag).toContain('No store or item list: every item by day would be millions of rows.')
+    expect(block(drawItem(), 'total')).not.toMatch(/data-lock|disabled=""/)
+  })
+
+  it('🔑 ... and in Arabic', () => {
+    const flag = block(drawItem(emptyForm(POS_SAP_ITEM_COMPARE), 'ar'), 'differentOnly')
+    expect(flag).toMatch(/data-lock/)
+    expect(flag).toContain('مفعّل ومقفل:')
+    expect(flag).toContain('بدون قائمة فروع أو أصناف يكون التقرير ملايين الصفوف لكل صنف ويوم.')
+    expect(flag).toContain('المختلف فقط')
+  })
+
+  it('sends it on while locked; a store or an item list frees it', () => {
+    const empty = emptyForm(POS_SAP_ITEM_COMPARE)
+    expect(runParameters(POS_SAP_ITEM_COMPARE, empty).differentOnly).toBe(true)
+    for (const lists of [{ stores: 'P101', items: '' }, { stores: '', items: '101537' }]) {
+      const form = { ...empty, lists }
+      expect(block(drawItem(form), 'differentOnly')).not.toMatch(/data-lock|disabled=""/)
+      expect(runParameters(POS_SAP_ITEM_COMPARE, form).differentOnly).toBe(false)
+    }
   })
 })

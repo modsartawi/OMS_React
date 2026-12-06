@@ -48,3 +48,45 @@ export const ITEM_COMPARE: ReportDefinition = {
   displayWaitSeconds: 30,
   runs: [],
 }
+
+/**
+ * The item compare exactly as BackOffice 4837 declares it (`PosSapItemCompareReport.Parameters`): no fraction-items
+ * option and no source choice, the flag forced while BOTH lists are empty, the three constants. Keep in step with the C#.
+ */
+export const POS_SAP_ITEM_COMPARE: ReportDefinition = {
+  ...ITEM_COMPARE,
+  parameters: [
+    param({ key: 'period', kind: 'dateRange', required: true, label: t('Period', 'الفترة') }),
+    param({ key: 'stores', kind: 'codeList', label: t('Stores', 'الفروع') }),
+    param({ key: 'items', kind: 'codeList', label: t('Items', 'الأصناف') }),
+    param({ key: 'total', kind: 'flag', label: t('Total for the period (no day)', 'إجمالي الفترة (بدون يوم)') }),
+    param({
+      key: 'differentOnly',
+      kind: 'flag',
+      label: t('Different only', 'المختلف فقط'),
+      forcedWhenEmpty: ['stores', 'items'],
+      forcedReason: t(
+        'No store or item list: every item by day would be millions of rows.',
+        'بدون قائمة فروع أو أصناف يكون التقرير ملايين الصفوف لكل صنف ويوم.',
+      ),
+    }),
+    param({
+      key: 'movementTypes',
+      kind: 'constant',
+      value: '251, 252, YN1, YN2, ZN1, ZN2, YS1, YS2, YL1, YL2',
+      label: t('SAP movement types', 'أنواع الحركة في ساب'),
+    }),
+    param({
+      key: 'itemRule',
+      kind: 'constant',
+      value: 'Numbers starting with C, D or G, or not 6 characters long',
+      label: t('Items left out', 'الأصناف المستبعدة'),
+    }),
+    param({
+      key: 'cost',
+      kind: 'constant',
+      value: "MBEW.VERPR: SAP's moving average price at the time of the run, in the plant's currency",
+      label: t('Cost', 'التكلفة'),
+    }),
+  ],
+}

@@ -1,0 +1,197 @@
+{
+  "menu": {
+    "decisions": "Decisions"
+  },
+  "title": "Decisions",
+  "subtitle": "The decisions people took on price alerts, cluster alerts, protected entries, offers and promotions, with the reason, the figures at that moment and what came of it.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to decisions",
+    "deniedHint": "Your account holds none of the decision grants (your own, your team's, the monthly counts). Ask an administrator if you need one.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so the screen stays closed. Try again shortly."
+  },
+  "tabs": {
+    "label": "Decisions",
+    "mine": "Mine",
+    "team": "Team",
+    "month": "Month",
+    "usage": "How the system is used",
+    "none": "There is nothing here you may open."
+  },
+  "switchedOff": "Decisions is switched off on the server. Ask an administrator.",
+  "reading": "Reading…",
+  "failed": "The decisions could not be read.",
+  "refusal": {
+    "period": "The period was refused: give days as a date, the start not after the end, at most 366 days."
+  },
+  "kind": {
+    "price-alert": "Price alert",
+    "cluster-alert": "Cluster alert",
+    "protected-entry": "Protected entry",
+    "offer": "Offered protected entry",
+    "promotion-verdict": "Promotion verdict"
+  },
+  "action": {
+    "accepted": "Accepted",
+    "dismissed": "Dismissed",
+    "protected": "Protected",
+    "renewed": "Renewed",
+    "changed": "Changed",
+    "ended": "Ended",
+    "confirmed": "Confirmed",
+    "declined": "Declined",
+    "keep": "Keep",
+    "drop": "Drop",
+    "review": "Review"
+  },
+  "family": {
+    "FIGURES_WRONG": "The figures are wrong",
+    "BUSINESS_KNOWS_BETTER": "The business knows better",
+    "TIMING": "Not now",
+    "OTHER": "Other"
+  },
+  "filters": {
+    "label": "Filters",
+    "kind": "Kind",
+    "anyKind": "Every kind",
+    "family": "Reason family",
+    "anyFamily": "Every family",
+    "category": "Category",
+    "reason": "Reason code",
+    "person": "Person (user id)",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "clear": "Clear"
+  },
+  "columns": {
+    "at": "When",
+    "person": "Who",
+    "subject": "What",
+    "decision": "Decision and reason",
+    "figures": "Figures at that moment",
+    "outcome": "Proposed against applied",
+    "result": "Result"
+  },
+  "figure": {
+    "ourEffectivePrice": "Our price",
+    "theirPrice": "Their price",
+    "gapPercent": "Gap %",
+    "recommendedPrice": "Recommended price",
+    "clusterFrom": "Cluster from",
+    "clusterTo": "Cluster to",
+    "nightsOff": "Nights off",
+    "nightsCounted": "Nights counted",
+    "moveWorthSar": "Move worth (SAR)",
+    "worthSarPerYear": "Worth a year (SAR)",
+    "salesSar": "Sales (SAR)",
+    "ownMedianSar": "Own median (SAR)",
+    "proposedMedianSar": "Proposed median (SAR)",
+    "decisionCount": "Decisions behind it"
+  },
+  "outcome": {
+    "proposed": "Proposed",
+    "applied": "Applied",
+    "notYet": "not yet",
+    "differs": "Applied differs from proposed",
+    "none": "Nothing proposed",
+    "state": {
+      "waiting": "Waiting",
+      "applied": "Applied",
+      "not-changed": "Not changed",
+      "not-applied": "Not applied"
+    }
+  },
+  "result": {
+    "none": "No result",
+    "expected": "Expected",
+    "measured": "Measured",
+    "change": "Change {{pct}}% against {{compared}}% for the compared group",
+    "due": "Due {{day}}",
+    "state": {
+      "waiting": "Waiting",
+      "measured": "Measured",
+      "not-measurable": "Not measurable"
+    }
+  },
+  "notMeasurable": {
+    "CHANGED_AGAIN": "The price changed again inside the eight weeks",
+    "PROMOTION": "A promotion started or ended inside the weeks read",
+    "TOO_FEW_UNITS": "Too few units sold before",
+    "EMPTY_GROUP": "Nothing to compare it with",
+    "moved-again": "The store's cluster changed again",
+    "no-sales-before": "No sales before",
+    "no-peers": "No store to compare it with",
+    "unknown": "Another reason"
+  },
+  "month": {
+    "pick": "Month",
+    "month": "Month",
+    "period": "Month {{month}}, from {{from}} to {{to}}.",
+    "noNames": "Counts only: no person is named here. Decisions count in the month they were taken; results in the month they fell due.",
+    "empty": "No decision was taken in {{month}}.",
+    "decisions": "Decisions by kind and category",
+    "kindTotal": "{{kind}}: all categories",
+    "notProposed": "not proposed",
+    "noResults": "No result fell due this month.",
+    "measuredTitle": "Measured results",
+    "measuredHint": "The value expected at the decision beside the value measured after it. A reading, not a score: one is never taken from the other.",
+    "notMeasurableTitle": "Results that could not be measured",
+    "allMeasurable": "Every result due this month could be measured, or is still waiting.",
+    "columns": {
+      "where": "Kind and category",
+      "proposed": "Proposed",
+      "decided": "Decided",
+      "accepted": "Accepted",
+      "changed": "Applied differently",
+      "acceptedNotChanged": "Accepted, not applied",
+      "refused": "Refused: {{family}}",
+      "due": "Due",
+      "measured": "Measured",
+      "waiting": "Waiting",
+      "expected": "Expected (SAR)",
+      "measuredValue": "Measured (SAR)",
+      "change": "Change against the compared group",
+      "notMeasurable": "Not measurable",
+      "why": "Why"
+    }
+  },
+  "usage": {
+    "pick": "Period",
+    "period": "Uses from {{from}} to {{to}}.",
+    "assistantPeriod": "The assistant's part covers {{from}} to {{to}}: its record keeps {{days}} days.",
+    "assistantLimited": "It is shorter than the period: nothing older than {{days}} days is kept.",
+    "byRoleOnly": "By role only, never by person. A role with fewer than {{min}} people is counted under Other.",
+    "empty": "Nobody used the pages or the assistant in this period.",
+    "otherRole": "Other",
+    "people": "{{n}} people",
+    "pages": "Pages",
+    "tools": "Assistant tools",
+    "none": "None used.",
+    "personalViews": "Personal views",
+    "commandCenter": "Command center",
+    "unusedPages": "Pages nobody used",
+    "unusedTools": "Assistant tools nobody used",
+    "noUnusedPages": "Every shared page was used.",
+    "noUnusedTools": "Every tool was used.",
+    "columns": {
+      "page": "Page",
+      "tool": "Tool",
+      "people": "People",
+      "uses": "Uses"
+    }
+  },
+  "readingList": {
+    "period": "From {{from}} to {{to}}.",
+    "kindsRead": "Read from: {{kinds}}.",
+    "listSeparator": ", ",
+    "noRanking": "Every person's decisions, newest first. A person is a filter here, never an order or a total.",
+    "truncated": "Only the newest 2000 decisions are shown: narrow the period or the filters.",
+    "category": "Category",
+    "empty": {
+      "mine": "You took no decision in this period.",
+      "team": "Nobody took a decision that matches."
+    }
+  }
+}

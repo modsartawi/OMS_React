@@ -1,4 +1,4 @@
-import { BadgeCheck, BadgePercent, BellRing, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Layers, Library, ListChecks, Tags, Trash2, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BadgePercent, BellRing, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Layers, Library, ListChecks, Scale, Tags, Trash2, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
 import { MY_SCHEDULES_PATH } from '@/core/analytics-routes'
 import { PROMOTION_PERFORMANCE_PATH } from '@/core/promotion-performance-routes'
 import { canOpenPromotionPerformance } from '@/features/analytics/promotion-performance/access'
@@ -10,6 +10,8 @@ import { canOpenCommandCenter } from '@/features/analytics/command-center/access
 import { canOpenClusterAlerts } from '@/features/analytics/command-center/cluster-alerts-access'
 import { LIBRARY_PAGES, type LibraryMenuPage } from '@/features/analytics/boards/library-pages'
 import { canViewPriceWatch } from '@/features/analytics/price-command-center/access'
+import { DECISIONS_PATH } from '@/core/decisions-routes'
+import { canOpenDecisions } from '@/features/analytics/decisions/access'
 import type { MenuOffer, ShellMenuItem } from './menu-model'
 
 /**
@@ -161,5 +163,13 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       requires: canViewPriceWatch,
     },
     PROMOTIONS_MENU,
+    // 1057 (BackOffice spec 4922): the business's decisions, last, on its own grants (any of BusinessDecisions 01, 05, 06).
+    {
+      labelKey: 'decisions:menu.decisions',
+      icon: Scale,
+      routerLink: DECISIONS_PATH,
+      activePrefix: DECISIONS_PATH,
+      requires: canOpenDecisions,
+    },
   ],
 }

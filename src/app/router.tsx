@@ -368,6 +368,12 @@ export const router = createBrowserRouter([
         path: 'analytics/price-command-center',
         lazy: async () => ({ Component: (await import('@/features/analytics/price-command-center/PriceCommandCenterPage')).default }),
       },
+      // Decisions (oms 1057, BackOffice spec 4922): mine, the team's, the month's counts and how the system is used. Gated
+      // in-page (any of BusinessDecisions 01, 05, 06; each tab its own); the routes are absent while the server switch is off.
+      {
+        path: 'analytics/decisions',
+        lazy: async () => ({ Component: (await import('@/features/analytics/decisions/DecisionsPage')).default }),
+      },
       // The analytics help center (oms 951, BackOffice spec 4182 §D): a login only, no grant — the help holds no
       // business data. `/analytics/help` opens `start`. The feature takes the area, so a later area reuses it.
       // ONE route for the start and every article (review 4182 #3): two sibling routes would remount the page on

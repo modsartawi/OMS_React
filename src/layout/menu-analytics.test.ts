@@ -12,9 +12,11 @@ import { isGated, resolveMenu } from './useVisibleMenu'
 
 const group = MENU.find((g) => g.labelKey === 'boards:menu.analytics')
 const leaves = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => (i.items ? leaves(i.items) : [i]))
-/** The group's leaves before 4509's Promotions sub-group (which its own tests below read), without 1042's Range sub-group (its own test, `cluster-alerts.test.ts`). */
+/** The group's leaves before 4509's Promotions sub-group (which its own tests below read), without 1042's Range sub-group (its own test, `cluster-alerts.test.ts`) and 1057's Decisions leaf (its own test, `decisions/page.test.ts`). */
 const ownLeaves = () =>
-  leaves([group!]).filter((l) => !l.labelKey.startsWith('promotion-performance:') && l.labelKey !== 'command-center:menu.clusterAlerts')
+  leaves([group!]).filter(
+    (l) => !l.labelKey.startsWith('promotion-performance:') && l.labelKey !== 'command-center:menu.clusterAlerts' && !l.labelKey.startsWith('decisions:'),
+  )
 const holding = (...screens: string[]) => permissionsOf({ screens })
 const shown = (p: Permissions, offered = true) => resolveMenu([group!], p, () => offered).items.length > 0
 

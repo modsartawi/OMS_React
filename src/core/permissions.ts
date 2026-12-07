@@ -290,6 +290,11 @@ export const SCREEN_KEYS = [
   // Business decisions (BackOffice spec 4922, `BusinessDecisionGrants`; oms 1056): `BusinessDecisions:02` gives a verdict
   // (keep, drop, review) on a promotion (BUSINESS_DECISIONS_PROMOTION_VERDICT). Reading the verdicts is the analytics view.
   'BusinessDecisions:02',
+  // oms 1057 (tickets 4932-4934): `:01` reads one's own decisions (BUSINESS_DECISIONS_OWN), `:06` the team's with names and
+  // how each role uses the system (BUSINESS_DECISIONS_TEAM), `:05` the monthly counts with no names (BUSINESS_DECISIONS_COUNTS).
+  'BusinessDecisions:01',
+  'BusinessDecisions:06',
+  'BusinessDecisions:05',
 ] as const
 
 /**

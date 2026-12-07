@@ -16,6 +16,7 @@ import type { CcT } from './lang'
 import PageFrame from './PageFrame'
 import PeriodPicker from './PeriodPicker'
 import { periodKey } from './period-picker'
+import PriceIndexSection from './PriceIndexSection'
 import ProfileSection from './ProfileSection'
 import QueryState from './QueryState'
 import ScopeFilter from './ScopeFilter'
@@ -135,6 +136,8 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
             />
           ) : part.kind === 'availability' ? (
             <CategoryAvailability key="availability" availability={profile.availability} lang={lang} t={t} />
+          ) : part.kind === 'price-index' ? (
+            profile.priceIndex && <PriceIndexSection key="price-index" priceIndex={profile.priceIndex} lang={lang} t={t} />
           ) : (
             <ProfileSection key={part.table.key} section={part.table} hrefOf={hrefOf} t={t} />
           ),

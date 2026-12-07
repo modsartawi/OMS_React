@@ -227,6 +227,9 @@ import demandPlanningOtherOrdersAr from '@/locales/ar/demand-planning-other-orde
 // Dead stock (BackOffice spec 4802, oms 1051-1052): its own namespace, so other specs' edits to the demand planning locale do not collide.
 import demandPlanningDeadStock from '@/locales/en/demand-planning-dead-stock.json'
 import demandPlanningDeadStockAr from '@/locales/ar/demand-planning-dead-stock.json'
+// Special requests (BackOffice spec 4780, oms 1047 / 1048): the `special-requests` area's words, English and Arabic together.
+import specialRequests from '@/locales/en/special-requests.json'
+import specialRequestsAr from '@/locales/ar/special-requests.json'
 // Stock console (oms 940, BackOffice spec 4157). Namespace == feature name, English and Arabic together.
 import stockConsole from '@/locales/en/stock-console.json'
 import stockConsoleAr from '@/locales/ar/stock-console.json'
@@ -356,6 +359,22 @@ import miniPosPhone from '@/locales/en/mini-pos-phone.json'
 // Inquiry export (BackOffice spec 4314, ticket 4318): Export month… on the inquiry screens and My exports, EN + AR.
 import inquiryExport from '@/locales/en/inquiry-export.json'
 import inquiryExportAr from '@/locales/ar/inquiry-export.json'
+// Reporting console (BackOffice spec 4822, ticket 4830): the Reporting group's console, EN + AR.
+import reportingConsole from '@/locales/en/reporting-console.json'
+import reportingConsoleAr from '@/locales/ar/reporting-console.json'
+import myReports from '@/locales/en/my-reports.json'
+import myReportsAr from '@/locales/ar/my-reports.json'
+import reportViewer from '@/locales/en/report-viewer.json'
+import reportViewerAr from '@/locales/ar/report-viewer.json'
+// Folders & permissions (BackOffice spec 4822, ticket 4835): the Reporting group's folder admin, EN + AR.
+import reportFolders from '@/locales/en/report-folders.json'
+import reportFoldersAr from '@/locales/ar/report-folders.json'
+// Report runs (audit) (BackOffice spec 4822, ticket 4833): the auditor's search over every user's runs, EN + AR.
+import reportAudit from '@/locales/en/report-audit.json'
+import reportAuditAr from '@/locales/ar/report-audit.json'
+// Running reports (BackOffice spec 4822, ticket 4834): the Reporting group's live view for the admin, EN + AR.
+import runningReports from '@/locales/en/running-reports.json'
+import runningReportsAr from '@/locales/ar/running-reports.json'
 import miniPosPhoneAr from '@/locales/ar/mini-pos-phone.json'
 
 // English-only today; the call-site contract (t('ns:key')) is frozen from day one
@@ -364,7 +383,7 @@ i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: 'common',
-  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', ...INSURANCE_RULES_NS, 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'demand-planning-runs', 'demand-planning-other-orders', 'demand-planning-dead-stock'],
+  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'demand-planning-runs', 'demand-planning-other-orders', 'demand-planning-dead-stock', 'reporting-console', 'my-reports', 'report-viewer', 'report-folders', 'report-audit', 'running-reports', 'special-requests'],
   resources: {
     en: {
       common,
@@ -450,6 +469,12 @@ i18n.use(initReactI18next).init({
       help,
       'item-lists': itemLists,
       'inquiry-export': inquiryExport,
+      'reporting-console': reportingConsole,
+      'my-reports': myReports,
+      'report-viewer': reportViewer,
+      'report-folders': reportFolders,
+      'report-audit': reportAudit,
+      'running-reports': runningReports,
       'serial-refusals': serialRefusals,
       'bupa-line-outcomes': bupaLineOutcomes,
       'expired-approval-picks': expiredApprovalPicks,
@@ -460,6 +485,7 @@ i18n.use(initReactI18next).init({
       'demand-planning-runs': demandPlanningRuns,
       'demand-planning-other-orders': demandPlanningOtherOrders,
       'demand-planning-dead-stock': demandPlanningDeadStock,
+      'special-requests': specialRequests,
       'stock-console': stockConsole,
       'hierarchy-board': hierarchyBoard,
       'store-duty': storeDuty,
@@ -540,6 +566,7 @@ i18n.use(initReactI18next).init({
       'demand-planning-runs': demandPlanningRunsAr,
       'demand-planning-other-orders': demandPlanningOtherOrdersAr,
       'demand-planning-dead-stock': demandPlanningDeadStockAr,
+      'special-requests': specialRequestsAr,
       'stock-console': stockConsoleAr,
       'hierarchy-board': hierarchyBoardAr,
       'store-duty': storeDutyAr,
@@ -563,6 +590,12 @@ i18n.use(initReactI18next).init({
       help: helpAr,
       'item-lists': itemListsAr,
       'inquiry-export': inquiryExportAr,
+      'reporting-console': reportingConsoleAr,
+      'my-reports': myReportsAr,
+      'report-viewer': reportViewerAr,
+      'report-folders': reportFoldersAr,
+      'report-audit': reportAuditAr,
+      'running-reports': runningReportsAr,
       copilot: copilotAr,
       common: commonAr,
       'mini-pos-phone': miniPosPhoneAr,

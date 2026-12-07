@@ -19,6 +19,8 @@ import RequestLink from './RequestLink'
 import { dayOf, switchedOff } from './supply'
 import { calculationSteps, lineState, noLineReason, NOT_CARRIED, progressStages, settingRows, whyHref, whyQuery, type SetBy, type Stage, type Step } from './why'
 import { WHY_KEY, whyApi } from './why-api'
+import { averageNote, shelfNote, speedClassOf } from './forecast-why'
+import SpeedClassName from './SpeedClassName'
 
 const NS = 'demand-planning-runs'
 
@@ -101,6 +103,10 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
   const line = view.lastLine
   const noLine = noLineReason(view)
   const unknown = t('why.place.unknown')
+  // oms 1049 (spec 4791): the speed class, the average used and the shelf minimum — each null with its mode Off.
+  const speedClass = speedClassOf(view)
+  const averaged = line ? averageNote(line) : null
+  const shelf = line ? shelfNote(line) : null
   return (
     <>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm" data-dp-why-place="">
@@ -108,6 +114,11 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
         <Fact label={t('why.place.supplier')}>{view.supplier ? <Ltr>{view.supplier}</Ltr> : unknown}</Fact>
         <Fact label={t('why.place.cluster')}>{view.cluster !== null ? <Ltr>{String(view.cluster)}</Ltr> : unknown}</Fact>
         <Fact label={t('why.place.warehouses')}>{view.warehouses.length ? <Ltr>{view.warehouses.join(', ')}</Ltr> : unknown}</Fact>
+        {speedClass && (
+          <Fact label={t('why.place.speedClass')}>
+            <SpeedClassName code={speedClass} />
+          </Fact>
+        )}
       </dl>
       <p className="text-sm" data-dp-why-line={state}>
         {t(`why.line.${state}`, { order: fsi(line?.orderNumber ?? ''), day: fsi(dayOf(line?.day ?? '')) })}
@@ -124,7 +135,27 @@ function Answer({ view, run }: { view: DpWhyView; run: string }) {
             <table className="w-full text-sm">
               <tbody>
                 {calculationSteps(line).map((s) => (
-                  <StepRow key={s.key} step={s} sold={s.key === 'averageSale' && line.days > 0 ? { sold: line.soldQty, days: line.days } : null} />
+                  <StepRow key={s.key} step={s} sold={s.key === 'averageSale' && line.days > 0 ? { sold: line.soldQty, days: line.days } : null}>
+                    {s.key === 'averageSale' && averaged && (
+                      <div className="text-xs text-muted-foreground" data-dp-why-average={averaged.used}>
+                        {t(`why.forecast.used.${averaged.used}`, { average: fsi(num(averaged.average, 3)), days: fsi(String(averaged.days)) })}
+                        {averaged.leftOut &&
+                          ` ${t(`why.forecast.${averaged.leftOut}`, { days: fsi(String(averaged.daysLeftOut)), units: fsi(num(averaged.unitsLeftOut, 3)) })}`}
+                        {averaged.other &&
+                          ` ${t(`why.forecast.other.${averaged.other.used}`, { average: fsi(num(averaged.other.average, 3)), qty: fsi(num(averaged.other.qty, 3)) })}`}
+                      </div>
+                    )}
+                    {s.key === 'quantity' && shelf && (
+                      <div className="text-xs font-normal text-muted-foreground" data-dp-why-shelf={shelf.state}>
+                        {t(`why.forecast.shelf.${shelf.state}`, {
+                          minimum: fsi(num(shelf.shelfMinimum, 3)),
+                          shelf: fsi(num(shelf.qtyShelfMinimum, 3)),
+                          average: fsi(num(shelf.qtyAverage, 3)),
+                        })}{' '}
+                        {shelf.ruleId ? t('why.forecast.shelf.byRule') : t('why.forecast.shelf.onePack')}
+                      </div>
+                    )}
+                  </StepRow>
                 ))}
               </tbody>
             </table>
@@ -191,7 +222,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function StepRow({ step, sold }: { step: Step; sold: { sold: number; days: number } | null }) {
+function StepRow({ step, sold, children }: { step: Step; sold: { sold: number; days: number } | null; children?: ReactNode }) {
   const { t } = useTranslation(NS)
   const last = step.key === 'quantity'
   return (
@@ -201,6 +232,7 @@ function StepRow({ step, sold }: { step: Step; sold: { sold: number; days: numbe
         {sold && (
           <div className="text-xs text-muted-foreground">{t('why.steps.sold', { sold: fsi(num(sold.sold, 3)), days: fsi(String(sold.days)) })}</div>
         )}
+        {children}
         {step.gap === 'notCarried' && NOT_CARRIED[step.key] && (
           <div className="text-xs text-muted-foreground">{t('why.steps.field', { field: fsi(NOT_CARRIED[step.key]!) })}</div>
         )}

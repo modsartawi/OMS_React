@@ -22,7 +22,7 @@ describe('demand planning menu — grouped', () => {
   it('Today first, then Order and Supply, each with its built pages in order', () => {
     expect(shape(group.items!)).toEqual([
       `${NS}:menu.today`,
-      { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`] },
+      { [`${NS}:menu.order`]: [`${NS}:menu.runs`, `${NS}:menu.comparison`, `${NS}:menu.unmet`, `${NS}:menu.why`, `${NS}:menu.bench`] },
       { [`${NS}:menu.supply`]: [`${NS}:menu.shortages`, `${NS}:menu.inbound`, `${NS}:menu.suppliers`] },
       // Spec 4715 and oms 1029: Change requests, Blocks and uplifts, Item lists, Cover settings.
       { [`${NS}:menu.masters`]: [`${NS}:menu.changes`, `${NS}:menu.blocks`, `${NS}:menu.itemLists`, `${NS}:menu.cover`] },
@@ -69,6 +69,7 @@ describe('demand planning menu — grouped', () => {
     ['/demand-planning/inbound', 'inbound'],
     ['/demand-planning/suppliers', 'suppliers'],
     ['/demand-planning/why', 'why'],
+    ['/demand-planning/bench', 'bench'],
     ['/demand-planning/item-lists', 'itemLists'],
     ['/demand-planning/cover', 'cover'],
     ['/demand-planning/blocks', 'blocks'],

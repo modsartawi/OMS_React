@@ -49,6 +49,12 @@ export const demandPlanningRoute: RouteObject = {
       path: 'why',
       lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/WhyPage')).default }),
     },
+    // The test bench (oms 1049, BackOffice spec 4791): replay a past period under each method and compare the scores, and a
+    // store's speed classes. `?run=` opens one run. Behind `DemandPlanning:03` (the start form `:06`).
+    {
+      path: 'bench',
+      lazy: async () => ({ Component: (await import('@/features/demand-planning/runs/BenchPage')).default }),
+    },
     // Masters (oms 1032, BackOffice 4729, 4726, 4730): a store's or a cluster's item list with its exceptions, and the cover
     // settings of a store and item. Every change is a change request.
     {

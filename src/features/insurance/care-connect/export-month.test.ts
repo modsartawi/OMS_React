@@ -36,7 +36,7 @@ describe('Bupa Care Connect offers Export month… only with its own export perm
   })
 
   it('its file is collected from My exports in the Insurance area', () => {
-    expect(MY_EXPORTS_PATH.CareConnect).toBe('/insurance/exports')
+    expect(MY_EXPORTS_PATH.CareConnect).toBe('/reporting/runs')
   })
 })
 

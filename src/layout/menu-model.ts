@@ -38,10 +38,12 @@ import { INSURANCE_RULES_MENU } from './menu-insurance-rules'
 import { INSURANCE_MENU } from './menu-insurance'
 import { RETURNS_MENU } from './menu-returns'
 import { POS_MENU } from './menu-pos'
+import { SPECIAL_REQUESTS_MENU } from './menu-special-requests'
 import { canAuthorRules, canReadAuthoring, canSupportRules, canSwitchEngine } from '@/core/rules/access'
 import { canViewPrescriptionSessions } from '@/features/oms/prescription-sessions/access'
 // Analytics (spec 766, ticket 767): declared in `./menu-analytics`, where 770–780 add their leaves.
 import { ANALYTICS_MENU } from './menu-analytics'
+import { REPORTING_MENU } from './menu-reporting'
 import { canOpenLoyMember } from '@/features/loy/member/api'
 import { canViewLoyGroups } from '@/core/loy-groups/api'
 import {
@@ -87,9 +89,8 @@ import { CloudDownload } from 'lucide-react'
 import { BadgePercent, Bike, BookCheck, FlaskConical, Handshake, ListOrdered, Megaphone, ShoppingBag, Store, Truck } from 'lucide-react'
 import { CalendarClock, Smartphone } from 'lucide-react'
 import { canViewMiniPos } from '@/core/mini-pos/access'
-import { FileDown } from 'lucide-react'
 import { ClipboardList } from 'lucide-react'
-import { MY_EXPORTS_OFFER } from '@/core/inquiry-export/api'
+import type { MenuCountKey } from '@/core/menu-counts'
 import { canOpenMiniPosScorecard } from '@/features/mini-pos/scorecard/access'
 
 // Data-driven menu: adding a module = appending here, no layout code changes.
@@ -141,6 +142,11 @@ export interface ShellMenuItem {
    * like any leaf (`requires`), so it shows only beside the screens it waits next to.
    */
   greyed?: boolean
+  /**
+   * A count drawn beside the label (BackOffice spec 4822, ticket 4831: the finished-but-unopened runs on My reports &
+   * exports), named by key so the menu stays plain data (`@/core/menu-counts`). Zero draws nothing.
+   */
+  countKey?: MenuCountKey
 }
 
 /** A data door the shell asks, after the grant, whether a leaf's page is offered at all (see `offered`). */
@@ -247,19 +253,6 @@ export const MENU: ShellMenuItem[] = [
         routerLink: '/oms/geography',
         activePrefix: '/oms/geography',
         requires: canOpenGeography,
-      },
-      {
-        // My exports (BackOffice spec 4314, ticket 4318): the caller's export jobs, the same page as the Collections
-        // group's leaf, under `/oms/` so this group stays lit. After Cities & districts (D18's
-        // inquiry run stays whole; Delivery statistics stays last). For a reader of the two OMS screens that export a
-        // month (Delivery list, Document payments — 4324/4325), and only while the feature is on and the session
-        // may export something (`offered`).
-        labelKey: 'inquiry-export:menu.myExports',
-        icon: FileDown,
-        routerLink: '/oms/exports',
-        activePrefix: '/oms/exports',
-        requires: (p) => p.has('DocumentList:03') || canOpenDocumentPayments(p),
-        offered: MY_EXPORTS_OFFER,
       },
       {
         // Document source users (ticket 438) — `DocumentSourceUsersInquiry,03`, last in D18's order.
@@ -583,6 +576,15 @@ export const MENU: ShellMenuItem[] = [
             activePrefix: '/demand-planning/why',
             requires: canOpenDemandPlanning,
           },
+          {
+            // The test bench (oms 1049, BackOffice spec 4791): a past period replayed under each method, the scores side by
+            // side, and a store's speed classes. It changes no order.
+            labelKey: 'demand-planning-runs:menu.bench',
+            icon: FlaskConical,
+            routerLink: '/demand-planning/bench',
+            activePrefix: '/demand-planning/bench',
+            requires: canOpenDemandPlanning,
+          },
         ],
       },
       {
@@ -682,6 +684,8 @@ export const MENU: ShellMenuItem[] = [
       },
     ],
   },
+  // Special requests (oms 1047, BackOffice spec 4780): a customer's request raised by the store, followed to the sale.
+  SPECIAL_REQUESTS_MENU,
   {
     // Mini POS (oms 915, BackOffice spec 4032): `/mini-pos/*` is a new URL prefix and a new nav group, right after Stock
     // (the tail's order is pinned by the channel groups' tests) — the operations lead's assignments, pharmacies and item
@@ -1088,17 +1092,6 @@ export const MENU: ShellMenuItem[] = [
         requires: canOpenAssignment,
       },
       {
-        // My exports (BackOffice spec 4314, ticket 4318): the caller's export jobs — a month of an inquiry asked for
-        // with Export month…. For a reader of the four eCollection inquiries, and only while the feature is on and
-        // the session may export something (`offered`). The OMS group links the same page at `/oms/exports`.
-        labelKey: 'inquiry-export:menu.myExports',
-        icon: FileDown,
-        routerLink: '/collection/exports',
-        activePrefix: '/collection/exports',
-        requires: (p) => canOpenCollections(p) || canOpenAcrs(p) || canOpenDeposits(p) || canOpenAttempts(p),
-        offered: MY_EXPORTS_OFFER,
-      },
-      {
         // The accountant's settlement account (spec 267 D1, ticket 268) — and since
         // ticket 284 a NODE with four children rather than a leaf.
         //
@@ -1205,6 +1198,8 @@ export const MENU: ShellMenuItem[] = [
       },
     ],
   },
+  // Reporting (BackOffice spec 4822, ticket 4830): the report rail's console, right after the older Reports group.
+  REPORTING_MENU,
   // Analytics (spec 766, ticket 767): `/analytics/*` is a new URL prefix and nav group, beside Reports. Not appended
   // last: the Campaigns, Deliverect, HungerStation and Insurance rules tests pin the groups from Pricing on by position.
   ANALYTICS_MENU,

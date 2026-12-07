@@ -32,6 +32,11 @@ describe('demand planning routes', () => {
     expect(leaf('/demand-planning')?.route.index).toBe(true)
   })
 
+  it('the test bench answers at /demand-planning/bench (oms 1049)', () => {
+    expect(leaf('/demand-planning/bench')?.route.path).toBe('bench')
+    expect(typeof leaf('/demand-planning/bench')?.route.lazy).toBe('function')
+  })
+
   it('Why this quantity answers at /demand-planning/why (oms 1030)', () => {
     expect(leaf('/demand-planning/why')?.route.path).toBe('why')
     expect(typeof leaf('/demand-planning/why')?.route.lazy).toBe('function')

@@ -1,3 +1,5 @@
+import type { LineAverage, LineShelfMinimum, SpeedClassLine } from './demand-planning-forecast'
+
 // Demand planning — why this quantity (BackOffice spec 4715, ticket 4726): SIS.Api's
 // `GET DemandPlanning/Masters/Why?store=&item=&day=` (`DpWhyView`), behind `BackOfficeScreen[DemandPlanning, 03]`, 404 where
 // `DemandPlanning:Masters` is off. Camel case of the server's classes, as it ships them.
@@ -107,6 +109,10 @@ export interface DpLastLine {
   expectedStatus: string
   /** Ticket 4730: the day the rest is expected; null when none is. */
   expectedOn: string | null
+  /** Spec 4791 ticket 4793: which average ordered and the days left out; null (or absent) when the run's average mode was Off. */
+  average?: LineAverage | null
+  /** Spec 4791 ticket 4796: the shelf minimum of a slow or rare line; null (or absent) where it does not apply or slow items were Off. */
+  shelfMinimum?: LineShelfMinimum | null
 }
 
 /** Ticket 4730 (`DpNoLineReasons`): why a store and item has no line. */
@@ -134,4 +140,6 @@ export interface DpWhyView {
   uplift: DpRule | null
   /** Ticket 4730: with no line, why (`NO_LINE_REASONS`); `''` when there is a line. */
   noLineReason: string
+  /** Spec 4791 ticket 4794: last night's speed class of the store and item; null (or absent) when none is held. */
+  speedClass?: SpeedClassLine | null
 }

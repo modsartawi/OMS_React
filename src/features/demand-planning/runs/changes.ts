@@ -3,6 +3,7 @@
 import { apiErrorCode, isBareDenial } from '@/core/api'
 import { formatRange } from '@/core/util/bidi'
 import type { DpChangeRequest, DpMeasuredRequest } from '@/core/models/demand-planning-changes'
+import { proposalOf, type ProposalView } from './proposal-source'
 import { sinceDay, untilDay } from './rule-days'
 import { dayOf } from './supply'
 
@@ -202,6 +203,8 @@ export interface RequestRow {
   asked: string
   decidedBy: string
   decided: string
+  /** What proposed it when no person did (spec 4791): its source and the bench's score or the factor; null for a person. */
+  proposal: ProposalView | null
 }
 
 /** A request as the list shows it: its first rule (an `end`, its target ending on the asked day). */
@@ -227,6 +230,7 @@ export function requestRow(request: DpChangeRequest): RequestRow {
     asked: stampOf(request.addedTime),
     decidedBy: request.decidedBy,
     decided: stampOf(request.decidedTime),
+    proposal: proposalOf(request),
   }
 }
 

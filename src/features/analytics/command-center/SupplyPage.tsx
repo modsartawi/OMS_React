@@ -13,9 +13,10 @@ import type { CcT } from './lang'
 import PageFrame from './PageFrame'
 import QueryState from './QueryState'
 import { CcBand } from './reach'
+import { forecastSection } from './supply-forecast'
 import { supplyRoomQuery, supplySeriesQuery, supplyStoresQuery } from './supply-api'
 import SupplyLine from './SupplyLine'
-import { FigureValue, InboundSection, OwedSection, ShortagesSection, SupplyCards } from './SupplySections'
+import { FigureValue, ForecastSection, InboundSection, OwedSection, ShortagesSection, SupplyCards } from './SupplySections'
 import {
   asNumber,
   cardsToDraw,
@@ -91,6 +92,7 @@ function Room({ lang, t }: { lang: CcLang; t: CcT }) {
 function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT }) {
   const restricted = isRestricted(room)
   const sections = sectionsOf(room)
+  const forecast = forecastSection(room)
   return (
     <div className="flex flex-col gap-6" data-cc-supply>
       <CcBand band={room.band} lang={lang} />
@@ -122,6 +124,8 @@ function RoomBody({ room, lang, t }: { room: CcSupplyRoom; lang: CcLang; t: CcT 
       {sections.owed && room.owed && <OwedSection owed={room.owed} t={t} />}
       {sections.shortages && room.shortages && <ShortagesSection shortages={room.shortages} t={t} />}
       {sections.inbound && room.inbound && <InboundSection inbound={room.inbound} t={t} />}
+      {/* oms 1050 (spec 4791, 4799): forecast accuracy — absent when the route does not carry it (switched off, restricted). */}
+      {!restricted && forecast.state !== 'absent' && <ForecastSection view={forecast} t={t} />}
     </div>
   )
 }

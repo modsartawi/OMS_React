@@ -277,6 +277,7 @@ describe('requestRow — a row: number, the change, where, the period, the effec
       asked: '2026-12-04 10:00',
       decidedBy: '',
       decided: '',
+      proposal: null,
     })
   })
 

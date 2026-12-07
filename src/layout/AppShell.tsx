@@ -7,6 +7,7 @@ import { fillsContent, hidesShell } from './shell-route'
 import { lazy, useEffect } from 'react'
 import { leaveViewAsOffItsPages } from '@/core/view-as'
 import { setCopilotTableEmbed, setCopilotViewEmbed } from '@/core/copilot-view-embed'
+import { useReportRunPoll } from './useReportRunPoll'
 
 // A copilot answer draws the views it created inline (CTO demo, spec 766 D): the analytics embed, lazily.
 setCopilotViewEmbed(lazy(() => import('@/features/analytics/boards/CopilotViewEmbed')))
@@ -33,6 +34,8 @@ export default function AppShell() {
   const bare = hidesShell(handles, search)
   // Spec 4457 (4561 review F2): view-as lives on a board, a report and the copilot page only; any other page ends it.
   useEffect(() => leaveViewAsOffItsPages(pathname), [pathname])
+  // Spec 4822 (4831): follow the caller's report runs and exports — a toast when one finishes, the menu's count.
+  useReportRunPoll()
   if (bare) {
     return (
       <main className="min-h-screen min-w-0" data-shell="hidden">

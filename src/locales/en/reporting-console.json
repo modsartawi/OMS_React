@@ -1,0 +1,113 @@
+{
+  "menu": {
+    "reporting": "Reporting",
+    "console": "Reporting console"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No reports you may run",
+    "deniedHint": "Each report needs its own permission. Ask your administrator for the report you need.",
+    "unreachableTitle": "Your permissions could not be read",
+    "unreachableHint": "Reload the page to try again."
+  },
+  "page": {
+    "title": "Reporting console",
+    "subtitle": "Find a report you may run, fill its parameters and run it in the background.",
+    "loading": "Loading the reports…",
+    "loadFailed": "The reports could not be loaded.",
+    "off": "Running reports is not available on this server.",
+    "none": "There are no reports you may run.",
+    "noneHint": "Each report needs its own permission. Ask your administrator for the report you need."
+  },
+  "nav": {
+    "search": "Search reports…",
+    "clear": "Clear the search",
+    "home": "Home",
+    "tree": "Folders",
+    "expand": "Open the folder",
+    "collapse": "Close the folder"
+  },
+  "home": {
+    "summary_one": "{{count}} report you may run, in {{folders}} folders.",
+    "summary_other": "{{count}} reports you may run, in {{folders}} folders.",
+    "favourites": "Favourites",
+    "noFavourites": "Star a report to keep it here.",
+    "recent": "Recently run by you",
+    "noRecent": "You have not run a report yet.",
+    "folders": "Folders",
+    "reports_one": "{{count}} report",
+    "reports_other": "{{count}} reports",
+    "subfolders_one": "{{count}} folder",
+    "subfolders_other": "{{count}} folders"
+  },
+  "search": {
+    "results_one": "{{count}} report matches {{q}}",
+    "results_other": "{{count}} reports match {{q}}"
+  },
+  "mode": {
+    "Quick": "Quick",
+    "Heavy": "Background · minutes"
+  },
+  "status": {
+    "Waiting": "Waiting",
+    "Running": "Running",
+    "Done": "Done",
+    "Failed": "Failed",
+    "Cancelled": "Cancelled"
+  },
+  "report": {
+    "crumbRoot": "Reporting console",
+    "parameters": "Parameters",
+    "run": "Run in background",
+    "queuing": "Queuing…",
+    "heavyHint": "Takes minutes: it runs in the background and waits for you in My reports & exports.",
+    "quickHint": "Display shows the result here; a run still going after {{seconds}} seconds moves to the background. Every run is kept with its parameters.",
+    "favourite": "Add to favourites",
+    "unfavourite": "Remove from favourites",
+    "favouriteFailed": "The favourite could not be saved",
+    "queued": "Queued as {{job}}",
+    "queuedHint": "It runs in the background and will be in My reports & exports when it is done.",
+    "runFailed": "The report could not be queued",
+    "loadFailed": "This report could not be opened.",
+    "yourRuns": "Your runs of this report",
+    "noRuns": "None yet. Runs you start here also appear in My reports & exports.",
+    "youRan": "You ran it {{when}}",
+    "fixProblems": "Correct the parameters first.",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "display": "Display"
+  },
+  "form": {
+    "from": "From",
+    "to": "To",
+    "maxDays": "(at most {{days}} days)",
+    "all": "(all)",
+    "codes_one": "{{count}} code",
+    "codes_other": "{{count}} codes",
+    "pasteHint": "One per line, or paste a column from Excel. Empty means all.",
+    "forced": "On, and locked:",
+    "choose": "Choose…",
+    "fixed": "Fixed in this report",
+    "waiting_one": "You have {{count}} run waiting (at most {{max}})",
+    "waiting_other": "You have {{count}} runs waiting (at most {{max}})",
+    "problem": {
+      "required": "Choose both a start and an end.",
+      "order": "The end is before the start.",
+      "tooLong": "At most {{days}} days."
+    }
+  },
+  "display": {
+    "waiting": "Running {{job}}…",
+    "waitingHint": "The result will show here. After {{seconds}} seconds it moves to the background.",
+    "moved": "{{job}} is still running after {{seconds}} seconds: it moved to the background.",
+    "movedHint": "You can leave this page. It will be in My reports & exports when it is done.",
+    "openMyRuns": "My reports & exports",
+    "ended": {
+      "Failed": "{{job}} failed. Its error is in My reports & exports.",
+      "Cancelled": "{{job}} was cancelled."
+    },
+    "readFailed": "The run could not be followed. It is in My reports & exports.",
+    "pair": "{{label}}: {{value}}",
+    "changeParameters": "Change parameters"
+  }
+}

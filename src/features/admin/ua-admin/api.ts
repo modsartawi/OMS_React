@@ -77,9 +77,13 @@ export const uaAdminApi = {
     return api.post(`${BASE}/Sessions/Revoke`, { sessionId })
   },
 
-  // ----- bulk create (External identities) --------------------------------
+  // ----- bulk create (External identities, and staff by mobile) -------------
   roleCatalog(): Promise<RoleCatalogEntry[]> {
     return api.get<RoleCatalogEntry[]>(`${AUTHZ}/Roles`)
+  },
+  /** The person's DIRECT roles — a mobile file skips a role they already hold. */
+  assignedRoles(userId: string): Promise<string[]> {
+    return api.get<string[]>(`${AUTHZ}/Users/${encode(userId)}/Roles`)
   },
   /** First assignment auto-creates the UaUser shell from the identity just upserted. */
   assignRole(userId: string, roleName: string): Promise<unknown> {

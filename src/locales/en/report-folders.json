@@ -1,0 +1,57 @@
+{
+  "menu": {
+    "folders": "Folders & permissions"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "You cannot file reports",
+    "deniedHint": "Folders & permissions needs the reporting admin permission (ReportJobAdmin). Ask your administrator.",
+    "unreachableTitle": "Your permissions could not be read",
+    "unreachableHint": "Reload the page to try again."
+  },
+  "page": {
+    "title": "Folders & permissions",
+    "subtitle": "File reports into folders. Folders grant nothing: each report is seen only by the holders of its own permission.",
+    "loading": "Loading the folders…",
+    "loadFailed": "The folders could not be loaded."
+  },
+  "tree": {
+    "title": "Folders",
+    "none": "There are no folders yet."
+  },
+  "create": {
+    "title": "New folder",
+    "name": "Name",
+    "parent": "Inside",
+    "top": "At the top",
+    "submit": "Create the folder",
+    "done": "Folder {{name}} created.",
+    "failed": "The folder could not be created."
+  },
+  "edit": {
+    "name": "Name",
+    "rename": "Rename",
+    "renameFailed": "The folder could not be renamed.",
+    "moveTo": "Move to",
+    "top": "The top",
+    "hasChildren": "It has folders inside, so it can only stay at the top: folders are two levels deep.",
+    "move": "Move",
+    "moveFailed": "The folder could not be moved."
+  },
+  "reports": {
+    "title": "Reports",
+    "hint": "Choose a report's folder to re-file it. Its folder decides only where it is listed.",
+    "none": "There are no reports yet.",
+    "col": {
+      "report": "Report",
+      "folder": "Filed in",
+      "grant": "Permission to run it"
+    },
+    "grantHint": "Give a user a report's permission in BackOffice (Authorizations); a folder never grants access."
+  },
+  "refile": {
+    "label": "Folder of {{report}}",
+    "done": "{{report}} re-filed.",
+    "failed": "The report could not be re-filed."
+  }
+}

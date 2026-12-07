@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { CcSupplyInbound, CcSupplyOwed, CcSupplyOwedFigure, CcSupplyShortages } from '@/core/models/command-center'
+import { CC_SUPPLY_NO_CATEGORY, type CcSupplyInbound, type CcSupplyOwed, type CcSupplyOwedFigure, type CcSupplyShortages } from '@/core/models/command-center'
 import { usePermissions } from '@/core/permissions'
 import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { canOpenDemandPlanningPages } from './access'
 import { count, fixed, percent, sar, sarChange } from './format'
 import type { CcT } from './lang'
+import type { ForecastCell, ForecastSection as ForecastSectionView } from './supply-forecast'
 import { cardFigureKind, dpHref, expectedShareText, nameOf, type SupplyCardView, type SupplyFigureText } from './supply-view'
 
 /**
@@ -474,5 +475,212 @@ export function SupplyCards({ cards, t }: { cards: readonly SupplyCardView[]; t:
         </article>
       ))}
     </section>
+  )
+}
+
+// ── Forecast accuracy (oms 1050; BackOffice spec 4791 ticket 4799) ───────────────────────────────────────────────────
+
+/** A speed class by its label, its code beside it (decision O26: daily/weekly/monthly/rarer; never a grade or a health class). */
+function SpeedClassCell({ code, t }: { code: string; t: CcT }) {
+  return (
+    <span data-cc-forecast-class={code}>
+      <bdi>{t(`supply.forecast.speedClass.${code}`, { defaultValue: code })}</bdi>{' '}
+      <span className="text-xs text-muted-foreground">
+        (<Ltr>{code}</Ltr>)
+      </span>
+    </span>
+  )
+}
+
+/** The error as a share of sales, or the words when nothing was sold, or when the class was not measured there. */
+function errorText(cell: ForecastCell, t: CcT): SupplyFigureText {
+  if (!cell.measured) return { kind: 'words', text: t('supply.forecast.notMeasured') }
+  return cell.error == null ? { kind: 'words', text: t('supply.forecast.nothingSold') } : { kind: 'number', text: percent(cell.error, t) }
+}
+
+/**
+ * The bias in words — which way the forecast leaned — with its size isolated inside the sentence. No colour carries it. A
+ * class not measured there says so, as its error does, never "nothing sold".
+ */
+function BiasCell({ cell, t }: { cell: ForecastCell; t: CcT }) {
+  const value = cell.bias == null ? '' : percent(Math.abs(cell.bias), t)
+  return (
+    <td className="py-1 text-end" data-cc-forecast-bias={cell.biasWord}>
+      {cell.measured ? t(`supply.forecast.bias.${cell.biasWord}`, { value: fsi(value) }) : t('supply.forecast.notMeasured')}
+    </td>
+  )
+}
+
+function ForecastFigureCells({ cell, t }: { cell: ForecastCell; t: CcT }) {
+  return (
+    <>
+      <Num>{cell.storeItems == null ? '' : count(cell.storeItems)}</Num>
+      <FigureCell value={errorText(cell, t)} />
+      <BiasCell cell={cell} t={t} />
+    </>
+  )
+}
+
+const FORECAST_FIGURE_HEADS = (t: CcT) => [
+  { label: t('supply.forecast.head.storeItems'), end: true },
+  { label: t('supply.forecast.head.error'), end: true },
+  { label: t('supply.forecast.head.bias'), end: true },
+]
+
+/**
+ * Forecast accuracy (4799): the forecast's error and bias per speed class over every warehouse, per warehouse and class, per
+ * class and category, and the 13 weeks behind (one night a week). "Not available yet" under 28 days of averages. Absent
+ * (not drawn) when the room carries no `forecast` — the switch off, or a reader restricted to their stores. Error and bias
+ * are shares of the units sold; the bias reads in words (ordered too much, too little). Ink only.
+ */
+export function ForecastSection({ view, t }: { view: Exclude<ForecastSectionView, { state: 'absent' }>; t: CcT }) {
+  if (view.state === 'readFailed')
+    return (
+      <section className="flex flex-col gap-3" data-cc-supply-section="forecast">
+        <SectionHead title={t('supply.forecast.title')} />
+        <NotAvailable attr="forecast-read-failed" text={t('supply.forecast.readFailed')} />
+      </section>
+    )
+  if (view.state === 'notYet')
+    return (
+      <section className="flex flex-col gap-3" data-cc-supply-section="forecast">
+        <SectionHead title={t('supply.forecast.title')} />
+        <NotAvailable attr="forecast" text={t('supply.forecast.notYet', { needed: fsi(count(view.daysNeeded)), kept: fsi(count(view.daysKept)) })} />
+        {view.keptSince && <p className="text-xs text-muted-foreground">{t('supply.forecast.notYetSince', { date: fsi(view.keptSince) })}</p>}
+      </section>
+    )
+  const categoryName = (key: string) => (key && key !== CC_SUPPLY_NO_CATEGORY ? key : t('supply.forecast.noCategory'))
+  return (
+    <section className="flex flex-col gap-3" data-cc-supply-section="forecast">
+      <SectionHead title={t('supply.forecast.title')} note={t('supply.forecast.note', { night: fsi(view.night) })} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="flex flex-col gap-1" data-cc-forecast-chain>
+          <h3 className="text-sm font-semibold text-foreground">{t('supply.forecast.chain')}</h3>
+          <table className="w-full text-sm [&_td]:pe-3 [&_th]:pe-3">
+            <caption className="sr-only">{t('supply.forecast.caption.chain')}</caption>
+            <Head heads={[{ label: t('supply.forecast.head.class') }, ...FORECAST_FIGURE_HEADS(t)]} />
+            <tbody>
+              {view.chain.map((cell) => (
+                <tr key={cell.speedClass} className="border-b border-border/40" data-cc-forecast-row={cell.speedClass}>
+                  <th scope="row" className="py-1 text-start font-normal">
+                    <SpeedClassCell code={cell.speedClass} t={t} />
+                  </th>
+                  <ForecastFigureCells cell={cell} t={t} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {view.warehouses.length > 0 && (
+          <div className="flex flex-col gap-1" data-cc-forecast-warehouses>
+            <h3 className="text-sm font-semibold text-foreground">{t('supply.forecast.byWarehouse')}</h3>
+            <table className="w-full text-sm [&_td]:pe-3 [&_th]:pe-3">
+              <caption className="sr-only">{t('supply.forecast.caption.warehouse')}</caption>
+              <Head heads={[{ label: t('supply.forecast.head.warehouse') }, { label: t('supply.forecast.head.class') }, ...FORECAST_FIGURE_HEADS(t)]} />
+              <tbody>
+                {view.warehouses.flatMap((w) => {
+                  const cells = w.cells.filter((c) => c.storeItems != null)
+                  return cells.map((cell, i) => (
+                    <tr key={`${w.warehouse}|${cell.speedClass}`} className="border-b border-border/40" data-cc-forecast-warehouse={`${w.warehouse}|${cell.speedClass}`}>
+                      {i === 0 && (
+                        <th scope="rowgroup" rowSpan={cells.length} className="py-1 text-start align-top font-normal">
+                          <Ltr>{w.warehouse}</Ltr>
+                        </th>
+                      )}
+                      <td className="py-1 text-start">
+                        <SpeedClassCell code={cell.speedClass} t={t} />
+                      </td>
+                      <ForecastFigureCells cell={cell} t={t} />
+                    </tr>
+                  ))
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      {view.categories.length > 0 && (
+        <div className="flex flex-col gap-1" data-cc-forecast-categories>
+          <h3 className="text-sm font-semibold text-foreground">{t('supply.forecast.byCategory')}</h3>
+          <table className="w-full text-sm [&_td]:pe-3 [&_th]:pe-3">
+            <caption className="sr-only">{t('supply.forecast.caption.category')}</caption>
+            <Head heads={[{ label: t('supply.forecast.head.class') }, { label: t('supply.forecast.head.category') }, ...FORECAST_FIGURE_HEADS(t)]} />
+            <tbody>
+              {view.categories.flatMap((g) =>
+                g.rows.map((row, i) => (
+                  <tr key={`${g.speedClass}|${row.category}`} className="border-b border-border/40" data-cc-forecast-category={`${g.speedClass}|${row.category}`}>
+                    {i === 0 && (
+                      <th scope="rowgroup" rowSpan={g.rows.length} className="py-1 text-start align-top font-normal">
+                        <SpeedClassCell code={g.speedClass} t={t} />
+                      </th>
+                    )}
+                    <td className="py-1 text-start">
+                      <bdi>{categoryName(row.category)}</bdi>
+                    </td>
+                    <ForecastFigureCells cell={row} t={t} />
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <ForecastWeeks view={view} t={t} />
+    </section>
+  )
+}
+
+/** The 13 weeks behind: per week, the latest stored night's error and bias per class; a week with no night says so. */
+function ForecastWeeks({ view, t }: { view: Extract<ForecastSectionView, { state: 'ready' }>; t: CcT }) {
+  return (
+    <div className="flex flex-col gap-1" data-cc-forecast-weeks>
+      <SectionHead title={t('supply.forecast.weeks.title')} note={t('supply.forecast.weeks.note')} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm [&_td]:pe-3 [&_th]:pe-3">
+          <caption className="sr-only">{t('supply.forecast.caption.weeks')}</caption>
+          <thead>
+            <tr className="border-b border-border/60 text-xs text-muted-foreground">
+              <th scope="col" className="py-1.5 text-start font-medium">
+                {t('supply.forecast.head.week')}
+              </th>
+              {view.classes.map((c) => (
+                <th key={c} scope="col" className="py-1.5 text-end font-medium">
+                  <SpeedClassCell code={c} t={t} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {view.weeks.map((w) => (
+              <tr key={w.weekEnding} className="border-b border-border/40" data-cc-forecast-week={w.weekEnding}>
+                <th scope="row" className="py-1 text-start font-normal">
+                  <Ltr>{w.weekEnding}</Ltr>
+                </th>
+                {w.cells.length === 0 ? (
+                  <td colSpan={view.classes.length} className="py-1 text-end text-muted-foreground" data-cc-forecast-gap>
+                    {t('supply.forecast.weeks.gap')}
+                  </td>
+                ) : (
+                  w.cells.map((cell) => (
+                    <td key={cell.speedClass} className="py-1 text-end" data-cc-forecast-week-cell={cell.speedClass}>
+                      <span className="flex flex-col items-end">
+                        <span className="tabular-nums">
+                          <FigureValue value={errorText(cell, t)} />
+                        </span>
+                        {cell.bias != null && (
+                          <span className="text-xs text-muted-foreground" data-cc-forecast-bias={cell.biasWord}>
+                            {t(`supply.forecast.bias.${cell.biasWord}`, { value: fsi(percent(Math.abs(cell.bias), t)) })}
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                  ))
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

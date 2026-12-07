@@ -14,12 +14,13 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, formatRange, fsi } from '@/core/util/bidi'
 import { canApproveMasters, canApproveMastersAbove, canOpenDemandPlanning } from './access'
 import { useChangeText } from './change-text'
 import { decisionRefusal, decisionRights, effectPollMs, effectView, refusalError, stampOf, type EffectView } from './changes'
 import { CHANGES_KEY, changesApi } from './changes-api'
 import { num } from './DpGrid'
+import { proposalOf, type ProposalView } from './proposal-source'
 import { sinceDay, untilDay } from './rule-days'
 import { switchedOff, dayOf } from './supply'
 
@@ -111,6 +112,8 @@ function Request({ request }: { request: DpChangeRequest }) {
           </Fact>
         )}
       </section>
+
+      <Proposal request={request} />
 
       <section className="flex flex-col gap-1 text-sm" data-dp-change-rules="">
         <h3 className="font-semibold">{t('change.rules')}</h3>
@@ -346,5 +349,169 @@ function Decision({ request }: { request: DpChangeRequest }) {
         />
       )}
     </section>
+  )
+}
+
+const signed = (value: number) => `${value > 0 ? '+' : ''}${num(value, 2)}`
+
+/**
+ * What proposed the request (spec 4791, tickets 4795 / 4797 / 4798): its source, and the figures behind it — the bench's score
+ * (today's calculation against the proposal over the last period) for cover targets; the factor and the event's or the
+ * promotion's figures for an uplift. Not drawn for a person's request.
+ */
+function Proposal({ request }: { request: DpChangeRequest }) {
+  const { t } = useTranslation(NS)
+  const text = useChangeText()
+  const p = proposalOf(request)
+  if (!p) return null
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-sm" data-dp-change-source={p.source}>
+      <h3 className="font-semibold">{t('change.source.title')}</h3>
+      <p className="text-xs text-muted-foreground">{t('change.source.hint')}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Fact label={t('change.source.source')}>{text.proposedBy(p)}</Fact>
+        {p.ref && (
+          <Fact label={t('change.source.ref')}>
+            <Ltr>{p.ref}</Ltr>
+          </Fact>
+        )}
+        {p.storeItems != null && (
+          <Fact label={t('change.source.storeItems')}>
+            <Ltr>{num(p.storeItems)}</Ltr>
+          </Fact>
+        )}
+        {p.factorPercent != null && (
+          <Fact label={t('change.source.factor')}>
+            <span data-dp-change-factor="">{t('change.source.factorValue', { value: fsi(t('changes.basis.percent', { value: signed(p.factorPercent) })) })}</span>
+          </Fact>
+        )}
+        <ProposalEvent p={p} />
+        <ProposalPromotion p={p} />
+      </div>
+      <ProposalBench p={p} />
+      {p.note && (
+        <Fact label={t('change.source.note')}>
+          <bdi data-dp-change-bench-note="">{p.note}</bdi>
+        </Fact>
+      )}
+    </section>
+  )
+}
+
+function ProposalBench({ p }: { p: ProposalView }) {
+  const { t } = useTranslation(NS)
+  if (p.source !== 'cover-targets') return null
+  const b = p.bench
+  if (!b) return <p data-dp-change-bench="none">{t('change.source.noBench')}</p>
+  const rows: [string, string, string][] = [
+    ['emptyShelfDays', num(b.emptyShelfToday), num(b.emptyShelfProposed)],
+    ['stockDays', num(b.stockDaysToday, 1), num(b.stockDaysProposed, 1)],
+    ['unitsShort', num(b.unitsShortToday), num(b.unitsShortProposed)],
+    ['stockValueAvg', num(b.stockValueToday), num(b.stockValueProposed)],
+  ]
+  return (
+    <div className="flex flex-col gap-1" data-dp-change-bench="score">
+      <h4 className="text-xs font-semibold">
+        {b.from ? t('change.source.benchTitle', { from: fsi(b.from), to: fsi(b.to) }) : t('change.source.benchTitleNoPeriod')}
+      </h4>
+      <table className="w-full max-w-xl text-sm">
+        <caption className="sr-only">{t('change.source.benchCaption')}</caption>
+        <thead>
+          <tr className="border-b border-border/60 text-xs text-muted-foreground">
+            <th scope="col" className="py-1 text-start font-medium">
+              {t('change.source.benchFigure')}
+            </th>
+            <th scope="col" className="py-1 text-end font-medium">
+              {t('change.source.benchToday')}
+            </th>
+            <th scope="col" className="py-1 text-end font-medium">
+              {t('change.source.benchProposed')}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([metric, today, proposed]) => (
+            <tr key={metric} className="border-b border-border/40" data-dp-change-bench-row={metric}>
+              <th scope="row" className="py-1 text-start font-normal">
+                {t(`bench.metric.${metric}`)}
+              </th>
+              <td className="py-1 text-end tabular-nums">
+                <Ltr>{today}</Ltr>
+              </td>
+              <td className="py-1 text-end tabular-nums">
+                <Ltr>{proposed}</Ltr>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ProposalEvent({ p }: { p: ProposalView }) {
+  const { t } = useTranslation(NS)
+  const e = p.event
+  if (!e) return null
+  return (
+    <>
+      <Fact label={t('change.source.event')}>
+        <bdi data-dp-change-event="">{p.subject}</bdi>
+      </Fact>
+      <Fact label={t('change.source.eventDays')}>
+        <Ltr>{formatRange(e.from, e.to)}</Ltr>
+      </Fact>
+      <Fact label={t('change.source.eventLast')}>
+        <Ltr>{formatRange(e.lastFrom, e.lastTo)}</Ltr>
+      </Fact>
+      <Fact label={t('change.source.eventDaily')}>
+        {t('change.source.eventDailyValue', { during: fsi(num(e.eventDailySale, 2)), before: fsi(num(e.beforeDailySale, 2)) })}
+      </Fact>
+      <Fact label={t('change.source.eventOutOfStock')}>
+        <Ltr>{num(e.outOfStockDays)}</Ltr>
+      </Fact>
+      <Fact label={t('change.source.eventWhere')}>
+        {t('change.source.eventWhereValue', { category: fsi(e.category), cluster: fsi(e.cluster), stores: fsi(e.stores) })}
+      </Fact>
+    </>
+  )
+}
+
+function ProposalPromotion({ p }: { p: ProposalView }) {
+  const { t } = useTranslation(NS)
+  const promo = p.promotion
+  if (!promo) return null
+  return (
+    <>
+      <Fact label={t('change.source.promotion')}>
+        <span data-dp-change-promotion={promo.number}>
+          <Ltr>{formatPair(promo.number, promo.name)}</Ltr>
+        </span>
+      </Fact>
+      <Fact label={t('change.source.promotionDays')}>
+        <Ltr>{formatRange(promo.from, promo.to)}</Ltr>
+      </Fact>
+      <Fact label={t('change.source.promotionStores')}>
+        {promo.allStores ? t('change.source.promotionAllStores', { stores: fsi(promo.stores) }) : <Ltr>{num(promo.stores)}</Ltr>}
+      </Fact>
+      <Fact label={t('change.source.promotionPast')}>
+        {promo.past.length === 0 ? (
+          t('change.source.promotionNoPast')
+        ) : (
+          <ul className="flex flex-col gap-0.5">
+            {promo.past.map((x) => (
+              <li key={x.number} data-dp-change-past={x.number}>
+                <Ltr>{formatPair(x.number, x.name)}</Ltr>{' '}
+                {t('change.source.promotionPastValue', {
+                  change: fsi(t('changes.basis.percent', { value: signed(x.changePercent) })),
+                  from: fsi(x.from),
+                  to: fsi(x.to),
+                })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fact>
+    </>
   )
 }

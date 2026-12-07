@@ -127,6 +127,14 @@ export const SCREEN_KEYS = [
   'DemandPlanningUrgent:03',
   'DemandPlanningUrgent:02',
   'DemandPlanningUrgent:06',
+  // Special requests (BackOffice spec 4780 / 4781, 4782, 4784; web 1047, 1048): raise (a store user, their stores) and view all;
+  // the insurance team's and purchasing's lists (03) and answers (02)
+  'SpecialRequests:01',
+  'SpecialRequests:03',
+  'SpecialRequestsInsurance:03',
+  'SpecialRequestsInsurance:02',
+  'SpecialRequestsPurchasing:03',
+  'SpecialRequestsPurchasing:02',
   // Demand planning's opening orders (BackOffice spec 4716 / 4742): view, enter, approve
   'DemandPlanningOpening:03',
   'DemandPlanningOpening:01',
@@ -238,6 +246,10 @@ export const SCREEN_KEYS = [
   'RetailInvoice:03',
   'IDocInspector:03',
   'SapExportConsole:03',
+  // Reporting (BackOffice spec 4822): the report rail's admin — Folders & permissions (4835)
+  'ReportJobAdmin:03',
+  // Reporting: the auditor — Report runs (audit) (4833), seeded onto INTERNAL_AUDIT
+  'ReportJobAudit:03',
   // Channels
   'DeliverectStores:03',
   'DeliverectCatalog:03',

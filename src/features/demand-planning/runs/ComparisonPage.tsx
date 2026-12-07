@@ -16,6 +16,7 @@ import { RUNS_KEY, runsApi } from './api'
 import DpGrid, { num } from './DpGrid'
 import MasterDifferences from './MasterDifferences'
 import { reasonKey, today } from './runs'
+import ShadowDifferences from './ShadowDifferences'
 
 const NS = 'demand-planning-runs'
 
@@ -24,7 +25,8 @@ const NS = 'demand-planning-runs'
  * orders the planner created in SAP that day from the same warehouse. Only ours, only theirs, quantity differences, each
  * with our reason; the unexplained first (the server's order). The proof a warehouse goes through in `Shadow`.
  *
- * Below it (oms 1034), a run of the warehouse that day on the new masters beside the desktop's (`MasterDifferences`).
+ * Below it (oms 1034), a run of the warehouse that day on the new masters beside the desktop's (`MasterDifferences`), and
+ * (oms 1049) the shadow differences of the forecast modes, the in-stock average and the shelf minimum (`ShadowDifferences`).
  *
  * Behind `DemandPlanning:03`.
  */
@@ -153,6 +155,7 @@ function ComparisonView() {
         marker={{ 'data-dp-comparison-lines': '' }}
       />
       {chosen && <MasterDifferences key={`${chosen}|${day}`} warehouse={chosen} day={day} released={c?.runId ?? ''} />}
+      {chosen && <ShadowDifferences warehouse={chosen} day={day} />}
     </div>
   )
 }

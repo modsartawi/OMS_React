@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { AgGridReact } from 'ag-grid-react'
 import type { ColDef } from 'ag-grid-community'
 // Side-effect import: registers AG Grid Community modules within this chunk.
@@ -38,6 +39,7 @@ import {
   splitDay,
   stamp,
   withAnswer,
+  customerRequestOf,
 } from './urgent'
 
 const NS = 'demand-planning-other-orders'
@@ -147,6 +149,17 @@ function UrgentRequests() {
                 i18n.language,
               ) || p.data.request.reasonCode
             : '',
+        // oms 1048 (BackOffice 4783, O5): a customer's special request is marked beside its reason, in words.
+        cellRenderer: (p: { value?: string; data?: UrgentPlannerRow }) => (
+          <span className="inline-flex items-center gap-1.5">
+            <span>{p.value}</span>
+            {p.data && customerRequestOf(p.data.request, 'en') && (
+              <span data-dp-urgent-customer="">
+                <StatusBadge sev="go">{t('urgent.customerRequest')}</StatusBadge>
+              </span>
+            )}
+          </span>
+        ),
       },
       {
         colId: 'qty',
@@ -321,11 +334,13 @@ function UrgentRequests() {
  * reason — never by who raised it. Answered (here, or meanwhile by another planner): the answer, who gave it, the day.
  */
 function Answer({ row, listKey, onClose }: { row: UrgentPlannerRow; listKey: readonly unknown[]; onClose: () => void }) {
-  const { t } = useTranslation(NS)
+  const { t, i18n } = useTranslation(NS)
   const permissions = usePermissions()
   const user = useSession((s) => s.userId) ?? ''
   const queryClient = useQueryClient()
   const r = row.request
+  // oms 1048 (O5): raised for a customer's special request — marked, and its page one click away.
+  const customer = customerRequestOf(r, i18n.language === 'ar' ? 'ar' : 'en')
   // Seen open when picked, answered now, and not by this page: another planner answered it while the page was open.
   const seenOpen = useRef(r.state === 'Open')
   const answeredHere = useRef(false)
@@ -391,6 +406,16 @@ function Answer({ row, listKey, onClose }: { row: UrgentPlannerRow; listKey: rea
           <StatusBadge sev={answerSeverity(a.kind)}>{t(`urgentAnswer.${a.kind}`, { qty: fsi(String(a.qty)) })}</StatusBadge>
         </span>
         {a.expectedOn && <span className="text-xs">{t('urgentAnswer.expected', { date: fsi(a.expectedOn) })}</span>}
+        {customer && (
+          <span className="inline-flex items-center gap-1.5" data-dp-urgent-customer="">
+            <StatusBadge sev="go">{t('urgent.customerRequest')}</StatusBadge>
+            {customer.href && (
+              <Link to={customer.href} className="text-xs text-primary underline-offset-2 hover:underline" data-dp-urgent-customer-open="">
+                {t('urgent.openCustomerRequest', { id: fsi(customer.requestId) })}
+              </Link>
+            )}
+          </span>
+        )}
         <Button variant="ghost" className="ms-auto" onClick={onClose} disabled={pending}>
           <X className="h-3.5 w-3.5" aria-hidden />
           {t('urgent.answer.back')}

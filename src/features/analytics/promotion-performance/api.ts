@@ -4,7 +4,16 @@
  */
 import { api, type FileResponse } from '@/core/api'
 import type { AnalyticsItem, AnalyticsItemCreate } from '@/core/models/analytics'
-import type { PromotionFound, PromotionReading, PromotionReadingRequest, PromotionSearchResult } from '@/core/models/promotion-performance'
+import type {
+  PromotionFound,
+  PromotionPersonVerdict,
+  PromotionReading,
+  PromotionReadingRequest,
+  PromotionScope,
+  PromotionSearchResult,
+  PromotionVerdictBody,
+  PromotionVerdictReason,
+} from '@/core/models/promotion-performance'
 import { pickText, type PpState } from '@/core/promotion-performance-routes'
 import { runsRequestOf } from './runs'
 import { upliftAsked, upliftRequestOf } from './uplift'
@@ -35,6 +44,9 @@ export const PP_KEYS = {
       // 4516: a coupon's single code (the Codes drill-down expands it).
       request.code ?? '',
     ] as const,
+  /** oms 1056: the verdict picker's reasons, and a promotion's verdicts (newest first). */
+  verdictReasons: () => [...PP_KEYS.all, 'verdict-reasons'] as const,
+  verdicts: (kind: string, key: string, scope: PromotionScope) => [...PP_KEYS.all, 'verdicts', kind, key, scope] as const,
 }
 
 export const promotionApi = {
@@ -50,6 +62,32 @@ export const promotionApi = {
   /** 4517: `POST Analytics/Item` — "Save as view / board tile": a Personal view (`./leave` `savedViewOf`). */
   saveView: (body: AnalyticsItemCreate): Promise<AnalyticsItem> => api.post<AnalyticsItem>('Analytics/Item', body),
 }
+
+/** oms 1056 (BackOffice spec 4922, ticket 4931, BO `BusinessDecisionsWebEndpoints`): a person's verdict on a promotion. Every
+ * route is absent (a bare 404) while the server's business decisions switches are off. */
+export const verdictApi = {
+  /** `GET BusinessDecisions/PromotionVerdicts/Reasons` (the verdict grant): the picker's reasons, in order. */
+  reasons: (): Promise<PromotionVerdictReason[]> => api.get<PromotionVerdictReason[]>('BusinessDecisions/PromotionVerdicts/Reasons'),
+  /** `GET BusinessDecisions/PromotionVerdicts?kind=&key=&scope=` (the analytics view grant): newest first, the first current. */
+  list: (kind: string, key: string, scope: PromotionScope): Promise<PromotionPersonVerdict[]> =>
+    api.get<PromotionPersonVerdict[]>('BusinessDecisions/PromotionVerdicts', { kind, key, scope }),
+  /** `POST BusinessDecisions/PromotionVerdicts` (the verdict grant): the verdict as written, the figures of that day included.
+   * Refusals BD-VERDICT, BD-REASON, BD-NOTE, BD-PROMOTION, BD-GRANT. */
+  give: (body: PromotionVerdictBody): Promise<PromotionPersonVerdict> => api.post<PromotionPersonVerdict>('BusinessDecisions/PromotionVerdicts', body),
+}
+
+export const verdictReasonsQuery = () => ({
+  queryKey: PP_KEYS.verdictReasons(),
+  queryFn: verdictApi.reasons,
+  retry: false,
+  staleTime: 5 * 60_000,
+})
+
+export const verdictsQuery = (found: PromotionFound) => ({
+  queryKey: PP_KEYS.verdicts(found.kind, found.key, found.scope),
+  queryFn: () => verdictApi.list(found.kind, found.key, found.scope),
+  retry: false,
+})
 
 export const searchQuery = (text: string, kind?: string) => ({
   queryKey: PP_KEYS.search(text, kind),

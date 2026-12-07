@@ -200,6 +200,86 @@ export interface PromotionReading {
   coupon?: PromotionCouponBlock | null
   /** Why this subject gets no uplift reading (BO 4514: a coupon's); null when the uplift reading answers it. */
   noUplift?: PromotionNote | null
+  /** BackOffice spec 4922 (ticket 4931): the latest verdict a person gave on this promotion; left out when none was given or
+   * the business decisions' promotion verdict is switched off on the server. */
+  verdict?: PromotionPersonVerdict | null
+}
+
+/** A person's verdict on a promotion (BO `PromotionVerdictCodes`). */
+export type PromotionVerdictCode = 'keep' | 'drop' | 'review'
+
+/** BO `PromotionVerdictFigures` (ticket 4931): the figures a verdict was given against, frozen when it was given. */
+export interface PromotionVerdictFigures {
+  reading: string
+  from: string
+  to: string
+  daysRun: number
+  name: string
+  salesValue: number
+  units: number
+  discount: number
+  invoices: number
+  stores: number
+  salesPerDay: number
+  discountPerDay: number
+  discountDepth: number | null
+  baseline: string
+  baselineFrom: string
+  baselineTo: string
+  extraSalesPerDay: number | null
+  upliftDiscountPerDay: number | null
+  change: number | null
+  computedVerdict: string
+  computedVerdictEn: string
+  computedVerdictAr: string
+}
+
+/** BO `PromotionPersonVerdict` (ticket 4931): one person's keep, drop or review, a record only - it changes no promotion. */
+export interface PromotionPersonVerdict {
+  verdictId: string
+  subject: { kind: string; key: string; scope: PromotionScope }
+  verdict: PromotionVerdictCode
+  verdictEn: string
+  verdictAr: string
+  reason: string
+  reasonEn: string
+  reasonAr: string
+  /** FIGURES_WRONG, BUSINESS_KNOWS_BETTER, TIMING, OTHER. */
+  family: string
+  note: string
+  givenBy: string
+  /** Null when the id names nobody known. */
+  givenByName: string | null
+  /** Local time, `yyyy-MM-dd HH:mm:ss`. */
+  givenAt: string
+  /** The promotion's latest verdict. */
+  current: boolean
+  figures: PromotionVerdictFigures
+}
+
+/** BO `BdReasonView` (ticket 4931): one reason of the verdict picker. */
+export interface PromotionVerdictReason {
+  code: string
+  family: string
+  nameEn: string
+  nameAr: string
+  /** Only OTHER needs a note. */
+  needsNote: boolean
+}
+
+/** BO `PromotionVerdictBody` (ticket 4931): the promotion as the page reads it, and the verdict, reason and note. */
+export interface PromotionVerdictBody {
+  kind: string
+  key: string
+  scope: PromotionScope
+  from: string
+  to: string
+  baseline?: PromotionBaseline
+  baselineFrom?: string
+  baselineTo?: string
+  verdict: PromotionVerdictCode
+  reason: string
+  note: string
 }
 
 /** A coupon campaign's shape (BO `PromotionCouponShapes`). */

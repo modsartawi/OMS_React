@@ -19,6 +19,7 @@ import { formatRange, fsi } from '@/core/util/bidi'
 import { canOpenPromotionPerformance, promotionPerformanceLive } from './access'
 import DrillDowns from './DrillDowns'
 import LeaveBar from './LeaveBar'
+import PeopleVerdict from './PeopleVerdict'
 import { readQuery, searchQuery, upliftQuery } from './api'
 import { enterMatch, matchKey, MAX_SHOWN, openedOf, readAsOffered, readingRequestOf } from './find'
 import { NS, usePpLang, type PpT } from './lang'
@@ -289,6 +290,8 @@ function Reading({ promotion, state, lang, t }: { promotion: PromotionFound; sta
       ) : (
         <>
           <DidItWork reading={reading.data} uplift={upliftAsked(promotion) ? uplift : undefined} lang={lang} t={t} />
+          {/* oms 1056: the people's verdict (keep, drop or review), a record beside the figures. */}
+          <PeopleVerdict promotion={promotion} state={state} reading={reading.data} lang={lang} t={t} />
           <ReadingTabs promotion={promotion} state={state} lang={lang} t={t} shownNotes={shownUnder(reading.data, upliftAsked(promotion) ? uplift.data : undefined)} />
           <DrillDowns promotion={promotion} state={state} summary={reading.data} lang={lang} t={t} />
         </>

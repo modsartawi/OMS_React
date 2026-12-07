@@ -381,5 +381,37 @@
     "ask": "Ask the Copilot about this",
     "askQuestion": "How did promotion {{key}} ({{name}}, {{from}} to {{to}}) perform? Read it as on this page: {{href}}",
     "oms": "Open in OMS"
+  },
+  "people": {
+    "title": "People's verdict",
+    "record": "A verdict is a record: it changes no promotion.",
+    "none": "No verdict given yet.",
+    "give": "Give a verdict",
+    "verdictLabel": "Verdict",
+    "verdict": {
+      "keep": "Keep",
+      "drop": "Drop",
+      "review": "Review"
+    },
+    "reasonLabel": "Reason",
+    "reasonPick": "Pick a reason",
+    "noteLabel": "Note",
+    "noteHint": "Required for Other.",
+    "problem": {
+      "verdict": "Pick keep, drop or review.",
+      "reason": "Pick a reason.",
+      "note": "Other needs a note saying why.",
+      "noteTooLong": "The note is longer than {{max}} characters."
+    },
+    "save": "Save verdict",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "failed": "The verdict was not saved",
+    "failedHint": "Try again shortly.",
+    "current": "Current",
+    "givenBy": "Given by {{name}} on {{at}}",
+    "earlier": "Earlier verdicts",
+    "earlierLoading": "Reading the earlier verdicts…",
+    "earlierFailed": "The earlier verdicts could not be read."
   }
 }

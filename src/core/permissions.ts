@@ -287,6 +287,9 @@ export const SCREEN_KEYS = [
   'ClusterAlerts:03',
   'ClusterAlerts:06',
   'ClusterAlerts:02',
+  // Business decisions (BackOffice spec 4922, `BusinessDecisionGrants`; oms 1056): `BusinessDecisions:02` gives a verdict
+  // (keep, drop, review) on a promotion (BUSINESS_DECISIONS_PROMOTION_VERDICT). Reading the verdicts is the analytics view.
+  'BusinessDecisions:02',
 ] as const
 
 /**

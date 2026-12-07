@@ -25,6 +25,7 @@ const { priceAlertsApi } = await import('./api')
 const al = await import('./alerts')
 const { default: AlertsTab, AlertFilters, AlertsTable } = await import('./AlertsTab')
 const { DismissDialogView } = await import('./DismissDialog')
+const { AcceptDialogView } = await import('./AcceptDialog')
 
 const NS = 'price-command-center'
 const draw = (element: ReactElement, lng: 'en' | 'ar' = 'en') => {
@@ -135,6 +136,15 @@ describe('a price alert whose cost floor is not set', () => {
   })
 })
 
+/** 1054: the reasons as `GET PriceWatch/Reasons?kind=ALERT_DISMISSAL` answers them — STRATEGIC is retired and absent. */
+const REASONS = [
+  { reasonCode: 'WRONG_MATCH', family: 'FIGURES_WRONG', nameEn: 'Wrong product match', nameAr: 'مطابقة منتج خاطئة' },
+  { reasonCode: 'FLASH_SALE', family: 'TIMING', nameEn: 'Flash sale', nameAr: 'تخفيض خاطف' },
+  { reasonCode: 'SUPPLIER_AGREEMENT', family: 'BUSINESS_KNOWS_BETTER', nameEn: 'Supplier agreement', nameAr: 'اتفاقية مع المورد' },
+  { reasonCode: 'OTHER', family: 'OTHER', nameEn: 'Other', nameAr: 'أخرى' },
+]
+const OFFERED = REASONS.map((r) => r.reasonCode)
+
 describe('dismiss refuses to send without a reason, and OTHER without a note', () => {
   it.each([
     ['', '', 'reasonRequired'],
@@ -146,19 +156,33 @@ describe('dismiss refuses to send without a reason, and OTHER without a note', (
     ['OTHER', 'Supplier promo ends Friday', null],
     ['FLASH_SALE', '', null],
     ['WRONG_MATCH', '', null],
-    ['STRATEGIC', '', null],
+    ['SUPPLIER_AGREEMENT', '', null],
+    // 1054 (BO 4925): a retired reason is not offered, so it cannot be sent.
+    ['STRATEGIC', '', 'reasonRequired'],
   ] as const)('reason %j, note %j → %s', (reason, note, problem) => {
-    expect(al.dismissProblem(reason, note)).toBe(problem)
+    expect(al.dismissProblem(reason, note, OFFERED)).toBe(problem)
+  })
+
+  it('refuses every reason while the server has offered none', () => {
+    expect(al.dismissProblem('FLASH_SALE', '', [])).toBe('reasonRequired')
   })
 
   it('sends the note trimmed', () => {
     expect(al.dismissBody('OTHER', '  Supplier promo  ')).toEqual({ reason: 'OTHER', note: 'Supplier promo' })
   })
 
-  const dialog = (reason: string, note: string, lng: 'en' | 'ar' = 'en') =>
+  it('reads the reasons the server offers for a dismissal', async () => {
+    api.get.mockResolvedValueOnce(REASONS)
+    expect(await priceAlertsApi.reasons()).toEqual(REASONS)
+    expect(api.get).toHaveBeenCalledWith('PriceWatch/Reasons', { kind: 'ALERT_DISMISSAL' })
+  })
+
+  const dialog = (reason: string, note: string, lng: 'en' | 'ar' = 'en', reasons = REASONS) =>
     draw(
       createElement(DismissDialogView, {
         alert: alert(),
+        reasons,
+        reasonsState: 'ready',
         reason,
         note,
         busy: false,
@@ -171,6 +195,37 @@ describe('dismiss refuses to send without a reason, and OTHER without a note', (
       lng,
     )
   const confirm = (html: string) => html.match(/<button[^>]*data-dismiss-confirm=""[^>]*>/)?.[0] ?? ''
+
+  it('lists the reasons the server returns, in the reader’s language — and no retired one', () => {
+    const html = dialog('', '')
+    expect(html).toContain('Supplier agreement')
+    expect(html).toContain('value="SUPPLIER_AGREEMENT"')
+    expect(html).not.toContain('STRATEGIC')
+    expect(html).not.toContain('Strategic')
+    const arabic = dialog('', '', 'ar')
+    expect(arabic).toContain('اتفاقية مع المورد')
+    expect(arabic).not.toContain('Supplier agreement')
+  })
+
+  it('says so when the reasons could not be read, and cannot be sent', () => {
+    const html = draw(
+      createElement(DismissDialogView, {
+        alert: alert(),
+        reasons: [],
+        reasonsState: 'failed',
+        reason: '',
+        note: '',
+        busy: false,
+        error: null,
+        onReason: () => {},
+        onNote: () => {},
+        onConfirm: () => {},
+        onClose: () => {},
+      }),
+    )
+    expect(html).toContain('data-dismiss-reasons="failed"')
+    expect(confirm(html)).toContain(' disabled=""')
+  })
 
   it('keeps Dismiss disabled with no reason, and says why', () => {
     const html = dialog('', '')
@@ -196,6 +251,8 @@ describe('dismiss refuses to send without a reason, and OTHER without a note', (
     const html = draw(
       createElement(DismissDialogView, {
         alert: alert(),
+        reasons: REASONS,
+        reasonsState: 'ready',
         reason: 'OTHER',
         note: 'x',
         busy: false,
@@ -208,6 +265,37 @@ describe('dismiss refuses to send without a reason, and OTHER without a note', (
     )
     expect(html).toContain(msg)
     expect(html).toContain('data-dismiss-refusal="PWT-00037"')
+  })
+})
+
+describe('accept offers an optional note (1054, BO 4925)', () => {
+  it('saves with an empty note', async () => {
+    expect(al.acceptProblem('')).toBeNull()
+    expect(al.acceptProblem('   ')).toBeNull()
+    await priceAlertsApi.accept('A-1', al.acceptBody(''))
+    expect(api.post).toHaveBeenCalledWith('PriceWatch/Alerts/A-1/Accept', { note: '' })
+  })
+
+  it('sends a note trimmed, and refuses one past the column', async () => {
+    expect(al.acceptProblem('x'.repeat(501))).toBe('noteTooLong')
+    await priceAlertsApi.accept('A-1', al.acceptBody('  matched Friday  '))
+    expect(api.post).toHaveBeenCalledWith('PriceWatch/Alerts/A-1/Accept', { note: 'matched Friday' })
+  })
+
+  const acceptDialog = (note: string, lng: 'en' | 'ar' = 'en') =>
+    draw(createElement(AcceptDialogView, { alert: alert(), note, busy: false, error: null, onNote: () => {}, onConfirm: () => {}, onClose: () => {} }), lng)
+  const acceptButton = (html: string) => html.match(/<button[^>]*data-accept-confirm=""[^>]*>/)?.[0] ?? ''
+
+  it('enables Accept with no note, and says the note is optional', () => {
+    const html = acceptDialog('')
+    expect(acceptButton(html)).not.toContain(' disabled=""')
+    expect(html).toContain('data-accept-dialog="A-1"')
+    expect(html).toContain('Optional')
+    expect(acceptDialog('', 'ar')).toContain('dir="auto"')
+  })
+
+  it('disables Accept on a note past the column', () => {
+    expect(acceptButton(acceptDialog('x'.repeat(501)))).toContain(' disabled=""')
   })
 })
 

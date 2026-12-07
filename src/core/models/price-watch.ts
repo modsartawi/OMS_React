@@ -58,9 +58,38 @@ export type PriceAlertStatus = 'OPEN' | 'ACCEPTED' | 'DISMISSED' | 'RESOLVED'
 /** The list's `status` query (`live` default, case-insensitive; else PWT-00030). */
 export type PriceAlertListStatus = 'live' | 'resolved' | 'all'
 
-/** A dismissal's reason (`PriceWatchDismissReasons`). WRONG_MATCH also breaks the product match; OTHER needs a note. */
-export const DISMISS_REASONS = ['WRONG_MATCH', 'FLASH_SALE', 'STRATEGIC', 'OTHER'] as const
-export type DismissReason = (typeof DISMISS_REASONS)[number]
+/**
+ * The dismissal reasons the web knows by code (BO 4925). The list itself comes from the server
+ * (`GET PriceWatch/Reasons?kind=ALERT_DISMISSAL`, active only, in order): a reason added there is offered with no web
+ * change, a retired one (STRATEGIC) is not offered and is refused PWT-00036. Only two codes carry behaviour here:
+ * OTHER needs a note, WRONG_MATCH also breaks the product match. Neither may be retired (`PriceWatchReasons.NeverRetired`).
+ */
+export const DISMISS_REASON = { other: 'OTHER', wrongMatch: 'WRONG_MATCH' } as const
+/** A dismissal's reason code as the server's list names it. */
+export type DismissReason = string
+/** The reason table's kind for a price alert's dismissal (`PriceWatchDecisionKinds.AlertDismissal`). */
+export const ALERT_DISMISSAL_KIND = 'ALERT_DISMISSAL'
+
+/** A reason's family (`PriceWatchReasonFamilies`): fixed in code, frozen on each decision. */
+export type ReasonFamily = 'FIGURES_WRONG' | 'BUSINESS_KNOWS_BETTER' | 'TIMING' | 'OTHER'
+
+/** One reason (`PriceWatchReasonView`): `GET PriceWatch/Reasons` rows, and the reason on a decision or a history row. */
+export interface DecisionReasonView {
+  reasonCode: string
+  family: string
+  nameEn: string
+  nameAr: string
+}
+
+/** `GET PriceWatch/Reasons/All?kind=` row: retired reasons too — an old alert's reason is named from it. */
+export interface DecisionReasonAdminView extends DecisionReasonView {
+  decisionKind: string
+  isActive: boolean
+  sortOrder: number
+  mayRetire: boolean
+  updatedBy: string
+  updatedAt: string
+}
 
 /** A dismissal note's ceiling (`PwPriceAlertEvent.Widths.Note`). */
 export const DISMISS_NOTE_MAX = 500
@@ -120,6 +149,162 @@ export interface PriceAlertView {
   categoryManager: string
   /** Mine list only, else ''. */
   ownerUserId: string
+  // ── Spec 4922 (oms 1054). Each is null — or absent from an older server — when there is nothing to say or its switch is off.
+  /** BO 4926: the earlier dismissal this alert came back in spite of (day, reason code, gap). */
+  earlierDismissal?: PriceAlertEarlierDismissal | null
+  /** BO 4923/4924: the protected entry covering the product (who, when, why); its prices still show. */
+  protected?: PriceWatchProtectionMark | null
+  /** BO 4925: the last person's decision (accept or dismiss); null while OPEN. */
+  decision?: PriceAlertDecision | null
+  /** BO 4927: after an accept, the price proposed beside the price set. */
+  priceSet?: PriceAlertPriceSet | null
+  /** BO 4928: the eight-week measure of the price change. */
+  measure?: PriceAlertMeasure | null
+}
+
+/** BO 4926 `PriceWatchEarlierDismissalView`: "dismissed on that day, for this reason, at this gap". Only the code rides it. */
+export interface PriceAlertEarlierDismissal {
+  dismissedAt: string
+  /** An ALERT_DISMISSAL code — named from `GET PriceWatch/Reasons/All` (a retired one too). */
+  reason: string
+  /** The alert wire's sense: positive = the competitor is cheaper. */
+  gapPercent: number
+}
+
+/** BO 4923 `PriceWatchProtectionMark`: the entry protecting a product — its own, or its brand's / sub-category's. */
+export interface PriceWatchProtectionMark {
+  entryId: string
+  scopeKind: 'PRODUCT' | 'BRAND' | 'SUBCATEGORY'
+  scopeValue: string
+  reasonCode: string
+  reasonFamily: string
+  reasonNameEn: string
+  reasonNameAr: string
+  note: string
+  reviewDate: string
+  protectedBy: string
+  protectedAt: string
+}
+
+/** BO 4925 `PriceWatchAlertDecisionView`. */
+export interface PriceAlertDecision {
+  eventType: 'ACCEPTED' | 'DISMISSED'
+  by: string
+  at: string
+  /** A dismissal's reason, named from the table (a retired one too); null on an accept. */
+  reason: DecisionReasonView | null
+  /** The dismissal's note or the accept's optional note; '' when none. */
+  note: string
+}
+
+/** Which side closed a resolved alert's gap (`PriceWatchGapClosers`); '' when not judged. */
+export type GapClosedBy = '' | 'OURS' | 'THEIRS' | 'BOTH' | 'NEITHER'
+
+/** BO 4927 `PriceWatchPriceSetView`: the price proposed at the accept and the price finally set. */
+export interface PriceAlertPriceSet {
+  /** `0001-01-01T00:00:00` when the alert was never accepted (a gap-closer only). */
+  acceptedAt: string
+  proposedPrice: number
+  priceSet: number | null
+  priceSetDay: string | null
+  daysTaken: number | null
+  /** The price set differs from the price proposed. */
+  changed: boolean | null
+  /** No price change seen within the limit after the accept. */
+  acceptedNotChanged: boolean
+  gapClosedBy: GapClosedBy | string
+}
+
+/** BO 4928 statuses (`PriceWatchMeasureStatuses`). */
+export const MEASURE_STATUSES = ['WAITING', 'MEASURED', 'NOT_MEASURABLE'] as const
+/** BO 4928 reasons a change cannot be measured (`PriceWatchMeasureReasons`), judged in this order. */
+export const NOT_MEASURABLE_REASONS = ['CHANGED_AGAIN', 'PROMOTION', 'TOO_FEW_UNITS', 'EMPTY_GROUP'] as const
+
+/** BO 4928 `PriceWatchMeasureFigures`: units and value (ex-VAT) 56 days before and after the change. */
+export interface PriceMeasureFigures {
+  unitsBefore: number
+  unitsAfter: number
+  valueBefore: number
+  valueAfter: number
+  unitsChangePercent: number | null
+  valueChangePercent: number | null
+}
+
+/**
+ * BO 4928 `PriceWatchMeasureView`. ⚠ `reading` and `marginNote` are fixed ENGLISH sentences — the web says its own words.
+ */
+export interface PriceAlertMeasure {
+  status: string
+  notMeasurableReason: string
+  changeDay: string
+  dueDay: string
+  measuredAt: string | null
+  priceSet: number
+  /** The value at risk at the accept (30 days). */
+  expectedGain: number
+  product: PriceMeasureFigures | null
+  group: PriceMeasureFigures | null
+  groupProducts: number | null
+  reading: string
+  marginRead: boolean
+  marginNote: string
+}
+
+/** BO 4929 history row kinds, decisions, empties and roles. */
+export type HistoryRowKind = 'ALERT' | 'PROTECTED_ENTRY'
+export const HISTORY_DECISIONS = ['ACCEPTED', 'DISMISSED', 'PROTECTED', 'RENEWED', 'CHANGED', 'ENDED'] as const
+export const HISTORY_ROLES = ['PRICING_LEAD', 'CATEGORY_MANAGER', 'OTHER'] as const
+export const HISTORY_RESULT_STATES = ['AWAITING_PRICE', 'NOT_CHANGED', 'PRICE_SET', 'WAITING', 'MEASURED', 'NOT_MEASURABLE'] as const
+
+/** BO 4929 `PriceWatchHistoryResult`. */
+export interface PriceHistoryResult {
+  state: string
+  reason: string
+  dueDay: string | null
+  expectedGain?: number | null
+  product?: PriceMeasureFigures | null
+  group?: PriceMeasureFigures | null
+}
+
+/** BO 4929 `PriceWatchHistoryRow`: `by` and `note` are null unless the row is the reader's own or the reader holds the team grant. */
+export interface PriceHistoryRow {
+  kind: HistoryRowKind | string
+  id: string
+  materialNumber: string
+  competitorCode: string
+  scopeKind: string
+  scopeValue: string
+  day: string
+  decision: string
+  reason: DecisionReasonView | null
+  gapPercent: number | null
+  recommendedPrice: number | null
+  priceSet: number | null
+  changed: boolean | null
+  result: PriceHistoryResult | null
+  role: string
+  isOwn: boolean
+  by: string | null
+  note: string | null
+}
+
+/** BO 4929 `PriceWatchHistoryPart`; `emptyReason` '' | NO_DECISIONS | NO_GROUP. */
+export interface PriceHistoryPart {
+  rows: PriceHistoryRow[]
+  hasMore: boolean
+  emptyReason: string
+}
+
+/** `GET PriceWatch/Alerts/{alertId}/History` (View; only with `PriceWatch:Decisions:History` = X — else a 404 with no code). */
+export interface PriceAlertHistory {
+  alertId: string
+  materialNumber: string
+  brand: string
+  subCategory: string
+  from: string
+  pageSize: number
+  product: PriceHistoryPart
+  group: PriceHistoryPart
 }
 
 /** `GET PriceWatch/Alerts[/Mine]` query — every field optional; `buildQuery` drops blanks. */
@@ -137,6 +322,14 @@ export interface DismissAlertBody {
   reason: DismissReason
   note: string
 }
+
+/** `POST PriceWatch/Alerts/{alertId}/Accept` body (BO 4925): the note is optional, clamped to 500 by the server. */
+export interface AcceptAlertBody {
+  note: string
+}
+
+/** An accept note's ceiling (`PwPriceAlertEvent.Widths.Note`, the same column as a dismissal's). */
+export const ACCEPT_NOTE_MAX = 500
 
 // ── Grid (935) ─────────────────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -305,6 +498,8 @@ export interface PriceWatchComparison {
    * `effectivePrice` above). Kept optional so a later BO door lights the chart's our-price lines; absent today.
    */
   ourHistory?: OurPriceDay[]
+  /** BO 4923/4924: the protected entry covering the material; null when unprotected or the switch is off. */
+  protected?: PriceWatchProtectionMark | null
 }
 
 /** One competitor's side of the comparison: its LATEST observation (authoritative source only) and the product match. */

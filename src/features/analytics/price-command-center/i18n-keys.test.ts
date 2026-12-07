@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest'
 import en from '@/locales/en/price-command-center.json'
 import ar from '@/locales/ar/price-command-center.json'
-import { DISMISS_REASONS } from '@/core/models/price-watch'
 import { hasLocaleKey } from '@/core/test/locale'
 import { ALERT_STATES } from './alerts'
 import { TAB_IDS } from './tabs'
@@ -17,6 +16,9 @@ import { INDEX_GRAINS, INDEX_PERIODS, INDEX_TONES, PRICE_BASES } from './index-t
 // Protected (1055)
 import { PROTECTED_SCOPES } from '@/core/models/price-watch-protected'
 import { ENTRY_STANDINGS, PROTECTED_VIEWS, REFUSALS } from './protected'
+// Decisions around an alert (1054)
+import { HISTORY_DECISIONS, HISTORY_RESULT_STATES, HISTORY_ROLES, NOT_MEASURABLE_REASONS } from '@/core/models/price-watch'
+import { GAP_CLOSERS, PRICE_SET_STATES } from './decisions'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
   typeof node !== 'object' || node === null ? [prefix] : Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
@@ -33,7 +35,8 @@ describe('price-command-center — en and ar', () => {
       ...['OPEN', 'ACCEPTED', 'DISMISSED', 'RESOLVED', 'unknown'].map((s) => `alerts.status.${s}`),
       ...['mine', 'all'].map((s) => `alerts.scope.${s}`),
       ...['mine', 'all'].map((s) => `alerts.empty.${s}`),
-      ...DISMISS_REASONS.map((r) => `dismiss.reason.${r}`),
+      // 1054: the dismissal reasons come from the server, named by it in both languages — no key per reason.
+      ...['loading', 'failed'].flatMap((s) => [`dismiss.reasons.${s}`, `dismiss.reasons.${s}Hint`]),
       ...['reasonRequired', 'noteRequired', 'noteTooLong'].map((p) => `dismiss.problem.${p}`),
       ...['checking', 'deniedTitle', 'deniedHint', 'unreachableTitle', 'unreachableHint'].map((a) => `access.${a}`),
       // Feed health (939)
@@ -75,6 +78,22 @@ describe('price-command-center — en and ar', () => {
       ...['protect', 'renew', 'change', 'end'].map((k) => `protectedList.done.${k}`),
       ...['CONFIRM', 'CHANGE', 'DECLINE'].map((a) => `protectedList.offers.done.${a}`),
       ...['list', 'offers'].map((w) => `protectedList.switchedOff.${w}`),
+    ]
+    for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
+  })
+
+  // 1054: the decisions around an alert — every state, reason, role and scope the server may send has words in both languages.
+  it.each([en, ar])('hold every key the decisions around an alert build', (locale) => {
+    const keys = [
+      ...PRICE_SET_STATES.filter((s) => s !== 'gapClosedOnly').map((s) => `decisions.priceSet.state.${s}`),
+      ...[...GAP_CLOSERS, 'unknown'].map((g) => `decisions.gapClosed.${g}`),
+      ...[...NOT_MEASURABLE_REASONS, 'unknown'].map((r) => `decisions.measure.notMeasurable.${r}`),
+      ...HISTORY_DECISIONS.map((d) => `decisions.history.decision.${d}`),
+      ...HISTORY_RESULT_STATES.map((r) => `decisions.history.result.${r}`),
+      ...HISTORY_ROLES.map((r) => `decisions.role.${r}`),
+      ...['NO_DECISIONS', 'NO_GROUP'].map((e) => `decisions.history.empty.${e}`),
+      ...PROTECTED_SCOPES.map((s) => `decisions.protected.scope.${s}`),
+      ...['ACCEPTED', 'DISMISSED'].map((d) => `decisions.decision.${d}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

@@ -7,9 +7,11 @@
  * supports: whose (Mine / All), A-level (`category`), competitor and state.
  */
 import {
+  ACCEPT_NOTE_MAX,
   DISMISS_NOTE_MAX,
-  DISMISS_REASONS,
+  DISMISS_REASON,
   PRICE_ALERT_ERRORS,
+  type AcceptAlertBody,
   type DismissAlertBody,
   type DismissReason,
   type PriceAlertListStatus,
@@ -103,18 +105,27 @@ export function shownAlerts(rows: readonly PriceAlertView[], state: AlertState):
 /** Why a dismissal may not be sent yet, or `null` when it may. */
 export type DismissProblem = 'reasonRequired' | 'noteRequired' | 'noteTooLong'
 
-const isReason = (value: string): value is DismissReason => (DISMISS_REASONS as readonly string[]).includes(value)
-
 /**
- * The server's dismissal rule, checked before sending: a known reason (PWT-00036), a note on OTHER (PWT-00037), and the
- * note within `DISMISS_NOTE_MAX` once trimmed (the column's width). White space alone is no note.
+ * The server's dismissal rule, checked before sending: a reason the server OFFERS (`offered`, the active codes of
+ * `GET PriceWatch/Reasons` — a retired one is PWT-00036), a note on OTHER (PWT-00037), and the note within
+ * `DISMISS_NOTE_MAX` once trimmed (the column's width). White space alone is no note.
  */
-export function dismissProblem(reason: string, note: string): DismissProblem | null {
-  if (!isReason(reason)) return 'reasonRequired'
+export function dismissProblem(reason: string, note: string, offered: readonly string[]): DismissProblem | null {
+  if (!reason || !offered.includes(reason)) return 'reasonRequired'
   const trimmed = note.trim()
-  if (reason === 'OTHER' && trimmed.length === 0) return 'noteRequired'
+  if (reason === DISMISS_REASON.other && trimmed.length === 0) return 'noteRequired'
   if (trimmed.length > DISMISS_NOTE_MAX) return 'noteTooLong'
   return null
+}
+
+/** Why an accept may not be sent: only a note past the column (the note itself is optional — BO 4925). */
+export function acceptProblem(note: string): 'noteTooLong' | null {
+  return note.trim().length > ACCEPT_NOTE_MAX ? 'noteTooLong' : null
+}
+
+/** The accept body: the note trimmed, '' when none. */
+export function acceptBody(note: string): AcceptAlertBody {
+  return { note: note.trim() }
 }
 
 /** The body sent — call only once `dismissProblem` is null. */

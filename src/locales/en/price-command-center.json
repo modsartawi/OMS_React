@@ -147,19 +147,22 @@
     "accepted": "Price alert accepted.",
     "dismissed": "Price alert dismissed.",
     "decisionFailed": "The decision was refused.",
-    "changed": "This price alert changed since it was read. The list was reloaded — decide again."
+    "changed": "This price alert changed since it was read. The list was reloaded — decide again.",
+    "details": {
+      "show": "Decisions",
+      "hide": "Hide decisions",
+      "label": "Decisions around this price alert"
+    },
+    "marks": {
+      "protected": "Protected",
+      "cameBack": "Came back after a dismissal"
+    }
   },
   "dismiss": {
     "title": "Dismiss price alert",
     "note": "Material {{material}} at {{competitor}}.",
     "reasonLabel": "Reason",
     "reasonPick": "Pick a reason",
-    "reason": {
-      "WRONG_MATCH": "Wrong product match",
-      "FLASH_SALE": "Flash sale",
-      "STRATEGIC": "Strategic — we keep our price",
-      "OTHER": "Other"
-    },
     "wrongMatchHint": "Also breaks the product match: the product goes back to matching.",
     "noteLabel": "Note",
     "noteHint": "Required for Other.",
@@ -170,7 +173,13 @@
     },
     "confirm": "Dismiss",
     "cancel": "Cancel",
-    "sending": "Sending…"
+    "sending": "Sending…",
+    "reasons": {
+      "loading": "Reading the reasons…",
+      "failed": "The reasons could not be read",
+      "loadingHint": "The reasons come from the server; they are being read.",
+      "failedHint": "The reasons could not be read from the server, so the price alert cannot be dismissed now. Try again shortly."
+    }
   },
   "drilldown": {
     "eyebrow": "Material drill-down",
@@ -612,6 +621,130 @@
         "CHANGE": "Protected as changed.",
         "DECLINE": "Offer declined."
       }
+    }
+  },
+  "accept": {
+    "title": "Accept price alert",
+    "intro": "Material {{material}} at {{competitor}}. Accepting means the price will be looked at.",
+    "noteLabel": "Note",
+    "noteHint": "Optional. Say what you will do, for whoever reads this later.",
+    "noteTooLong": "The note is longer than {{max}} characters.",
+    "confirm": "Accept",
+    "cancel": "Cancel",
+    "sending": "Sending…"
+  },
+  "decisions": {
+    "reason": "Reason:",
+    "note": "Note:",
+    "noNote": "No note",
+    "protected": {
+      "badge": "Protected",
+      "scope": {
+        "PRODUCT": "This product ({{value}})",
+        "BRAND": "Its brand {{value}}",
+        "SUBCATEGORY": "Its sub-category {{value}}"
+      },
+      "byWhen": "Protected by {{by}} on {{at}}",
+      "review": "review on {{day}}",
+      "pricesStillShown": "Protected from price alerts only: its prices are still watched and shown."
+    },
+    "earlier": {
+      "heading": "Came back after a dismissal",
+      "sentence": "Dismissed on {{day}} for “{{reason}}”, when the competitor was cheaper by {{gap}}. The gap is wider now."
+    },
+    "decision": {
+      "heading": "Decision",
+      "ACCEPTED": "Accepted by {{by}} on {{at}}",
+      "DISMISSED": "Dismissed by {{by}} on {{at}}"
+    },
+    "priceSet": {
+      "heading": "Price proposed and price set",
+      "proposed": "Proposed",
+      "set": "Set",
+      "none": "not yet",
+      "state": {
+        "awaitingPrice": "Accepted on {{accepted}}; no new price seen yet.",
+        "notChanged": "Accepted, not changed: no new price was seen after the accept.",
+        "setAsProposed": "Set on {{day}}, {{days}} days after the accept — the price proposed.",
+        "setOtherwise": "Set on {{day}}, {{days}} days after the accept — a different price from the one proposed."
+      }
+    },
+    "gapClosed": {
+      "OURS": "The gap closed: we moved our price.",
+      "THEIRS": "The gap closed: the competitor moved their price.",
+      "BOTH": "The gap closed: both prices moved.",
+      "NEITHER": "The gap closed with neither price moving (the alert's figures changed).",
+      "unknown": "The gap closed."
+    },
+    "measure": {
+      "heading": "Result after eight weeks",
+      "reading": "A reading, not proof: what happened in the eight weeks after the price change, beside the same brand in the same sub-category. It states no cause.",
+      "readingShort": "A reading, not proof.",
+      "waiting": "The price changed on {{change}}; the result is read on {{day}}.",
+      "product": "This product",
+      "group": "Its brand in the sub-category ({{n}} products)",
+      "units": "Units {{before}} → {{after}}",
+      "value": "Sales {{before}} → {{after}}",
+      "noBefore": "nothing sold before",
+      "expected": "Expected when accepted: {{value}} over 30 days (the value at risk then).",
+      "marginNotRead": "Margin is not read yet: it joins when the cost floor's cost source exists.",
+      "notMeasurable": {
+        "CHANGED_AGAIN": "Cannot be measured: the price changed again inside the eight weeks.",
+        "PROMOTION": "Cannot be measured: a promotion ran on the product around the change.",
+        "TOO_FEW_UNITS": "Cannot be measured: too few units sold before the change.",
+        "EMPTY_GROUP": "Cannot be measured: no other product of its brand in the sub-category sold before.",
+        "unknown": "Cannot be measured."
+      }
+    },
+    "protect": {
+      "action": "Protect this product",
+      "hint": "Keeps price alerts off this product; its prices are still watched.",
+      "title": "Protect product {{material}}",
+      "confirm": "Protect",
+      "done": "The product is protected. Its live price alerts were closed."
+    },
+    "history": {
+      "heading": "Decided before (since {{day}})",
+      "loading": "Reading what was decided before…",
+      "failed": "What was decided before could not be read.",
+      "product": "This product ({{material}}), every competitor",
+      "group": "Its brand {{brand}} in sub-category {{subCategory}}",
+      "groupUnknown": "Its brand in the sub-category",
+      "more": "More decisions were taken in the period than are shown here.",
+      "gap": "Competitor cheaper by {{gap}}",
+      "empty": {
+        "NO_DECISIONS": "Nothing was decided here in the period.",
+        "NO_GROUP": "The product has no brand or no sub-category in the item master, so there is no group to read."
+      },
+      "columns": {
+        "day": "Day",
+        "subject": "Product or scope",
+        "decision": "Decision",
+        "prices": "Prices",
+        "result": "Result",
+        "who": "Who"
+      },
+      "decision": {
+        "ACCEPTED": "Accepted",
+        "DISMISSED": "Dismissed",
+        "PROTECTED": "Protected",
+        "RENEWED": "Protection renewed",
+        "CHANGED": "Protection changed",
+        "ENDED": "Protection ended"
+      },
+      "result": {
+        "AWAITING_PRICE": "No new price yet",
+        "NOT_CHANGED": "Accepted, not changed",
+        "PRICE_SET": "Price set",
+        "WAITING": "Result due {{day}}",
+        "MEASURED": "Measured",
+        "NOT_MEASURABLE": "Cannot be measured"
+      }
+    },
+    "role": {
+      "PRICING_LEAD": "Pricing lead",
+      "CATEGORY_MANAGER": "Category manager",
+      "OTHER": "Another colleague"
     }
   }
 }

@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: E:\Projects\BackOffice\.issues\4922-the-business-s-decisions-recorded-and-used-protected-list-reasons-history-beside-a-proposal-spec.md
 blocked-by: BackOffice 4923, 4925, 4926, 4927, 4928, 4929
 ---
@@ -14,15 +14,25 @@ On the alert page and the comparison. The dismiss dialog lists the reasons the s
 
 ## Proof
 
-- [ ] A dismissal cannot be saved without a reason, or 'other' without a note
-- [ ] An accept saves with an empty note
-- [ ] A retired reason is not offered and still reads on an old alert
-- [ ] The history panel says in words when there is none
-- [ ] A row by another person shows no name
-- [ ] Each part is absent when its route does not return it
-- [ ] No colour carries meaning alone
-- [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
+- [x] A dismissal cannot be saved without a reason, or 'other' without a note
+- [x] An accept saves with an empty note
+- [x] A retired reason is not offered and still reads on an old alert
+- [x] The history panel says in words when there is none
+- [x] A row by another person shows no name
+- [x] Each part is absent when its route does not return it
+- [x] No colour carries meaning alone
+- [x] Arabic and English, right to left
+- [x] No hard-coded text; both locale files carry every label
+
+- [x] Help updated: BackOffice branch `w1054-help` (12-price-command-center `#decide`, new `#decisions`, the drill-down's
+  mark; 99-whats-new 2026-12-08), English and Arabic
+
+## Built (w1054)
+
+- Tests: `alerts.test.ts` (server reasons, STRATEGIC refused, accept note), `alert-decisions.test.ts` (every part, absent
+  when not returned, the history's empty words and hidden names, Arabic), `i18n-keys.test.ts`. Drive
+  `tools/price-command-center-drive.mjs` 54/54 against stubs (`DRIVE_CHANNEL=msedge`).
+- Left: the live walk against a local SIS.Api with the switches on (`PriceWatch:Decisions:Protected/Memory/Outcome/History`).
 
 ## Done when
 

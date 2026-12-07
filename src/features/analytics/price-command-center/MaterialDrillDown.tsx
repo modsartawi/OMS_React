@@ -21,6 +21,7 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import { formatPair, formatRate, fsi } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { canManagePriceWatch } from './access'
+import { ProtectionMark } from './AlertDetails'
 import { priceDrillDownApi } from './api'
 import { comparisonGap, drillDownMaterial, drillDownSearch, historyChart, perUnitView, seriesLabelWith, stampOrNull, type HistorySeries } from './drilldown'
 
@@ -85,6 +86,7 @@ function DrillDownSheet({ material }: { material: string }) {
         ) : (
           <>
             <OurPrice comparison={comparison.data} />
+            <ComparisonProtection comparison={comparison.data} />
             <HistoryPanel comparison={comparison.data} locale={i18n.language} busy={comparison.isFetching} />
             {brk.isError && (
               <ErrorBanner className="p-3" title={t('drilldown.break.failed')} message={apiErrorMessage(brk.error, t('drilldown.failedHint'))}>
@@ -106,6 +108,14 @@ function DrillDownSheet({ material }: { material: string }) {
       </div>
     </SideSheet>
   )
+}
+
+/**
+ * oms 1054 (BO 4923/4924): the protected mark on the comparison — who, when and why. The product's prices are still
+ * drawn below it; nothing is drawn when it is unprotected or the protected list's switch is off.
+ */
+export function ComparisonProtection({ comparison }: { comparison: PriceWatchComparison }) {
+  return comparison.protected ? <ProtectionMark mark={comparison.protected} /> : null
 }
 
 /** Our price today at the reference store: basic and effective, or "not priced today". */

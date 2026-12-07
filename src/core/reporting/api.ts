@@ -100,6 +100,22 @@ export interface ReportTableSchema {
   columns: ReportColumnSchema[]
   /** BackOffice 4919: the table's drill-down into another report's form; null / absent for none. */
   drillDown?: ReportDrillDown | null
+  /** BackOffice 4920: the table's link inside the same result (a row narrows another tab); null / absent for none. */
+  link?: ReportTableLink | null
+}
+
+/**
+ * BackOffice 4920 (spec 4915): a result table's **link inside the same result** — clicking a row sets `targetTable`'s
+ * grid filter on `targetColumn` to the row's `column` value and switches to that tab. The server checks the declaration
+ * (both tables and columns exist, the columns share a type) when it builds its catalogue.
+ */
+export interface ReportTableLink {
+  /** The clicked table's column whose value narrows the target. */
+  column: string
+  /** The target table's key, in the same result. */
+  targetTable: string
+  /** The target table's column the value filters. */
+  targetColumn: string
 }
 
 /**

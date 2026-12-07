@@ -7,7 +7,7 @@ import type { ReportDrillDown } from './api'
 import { reportAddress, type AddressValue } from './report-address'
 
 /** A Date cell (`2026-11-03T00:00:00` or `2026-11-03`) as the day it names; anything else reads as no day. */
-function dayOf(cell: unknown): string | null {
+export function dayOf(cell: unknown): string | null {
   const match = /^(\d{4}-\d{2}-\d{2})/.exec(typeof cell === 'string' ? cell : '')
   return match ? match[1] : null
 }

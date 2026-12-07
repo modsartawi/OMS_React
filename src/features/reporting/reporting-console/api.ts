@@ -86,6 +86,8 @@ export interface ReportParameterSchema {
   /** flag: forced on while every one of these code lists is empty; empty = never forced. */
   forcedWhenEmpty: string[]
   forcedReason: ReportText | null
+  /** flag: starts ticked, and the user may untick it (BackOffice 4917). Absent from an older server = unticked. */
+  defaultOn?: boolean
 }
 
 export interface ReportColumnSchema {

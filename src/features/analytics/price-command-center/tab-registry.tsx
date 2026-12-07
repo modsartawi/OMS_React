@@ -5,6 +5,7 @@ import FeedHealthTab from './FeedHealthTab' // 939
 import IndexTab from './IndexTab'
 import GridTab from './GridTab'
 import MatchingTab from './MatchingTab'
+import ProtectedTab from './ProtectedTab' // 1055
 import type { TabEntry } from './tabs'
 
 /**
@@ -28,4 +29,5 @@ export const TAB_REGISTRY: readonly TabRegistration[] = [
   { id: 'grid', can: canViewPriceWatch, built: true, Panel: GridTab }, // 935
   { id: 'matching', can: canViewPriceWatch, built: true, Panel: MatchingTab }, // 937
   { id: 'feed-health', can: canViewPriceWatch, built: true, Panel: FeedHealthTab }, // 939
+  { id: 'protected', can: canViewPriceWatch, built: true, Panel: ProtectedTab }, // 1055 (BackOffice spec 4922)
 ]

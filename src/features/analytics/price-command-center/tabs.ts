@@ -1,12 +1,12 @@
 /**
  * The price command center's tab strip (oms 934, BackOffice spec 4127 decision 8): Index · Alerts · Grid · Matching ·
- * Feed health, in that order. A tab shows when it is BUILT and the user may open it (its own predicate). Pure: the
+ * Feed health · Protected (oms 1055), in that order. A tab shows when it is BUILT and the user may open it (its own predicate). Pure: the
  * registry of components is `tab-registry.tsx`; this module only decides which ids show and which one opens.
  */
 import type { Permissions } from '@/core/permissions'
 
 /** Every tab id, in strip order. A tab ticket flips its registry entry's `built`, never this list. */
-export const TAB_IDS = ['index', 'alerts', 'grid', 'matching', 'feed-health'] as const
+export const TAB_IDS = ['index', 'alerts', 'grid', 'matching', 'feed-health', 'protected'] as const
 export type TabId = (typeof TAB_IDS)[number]
 
 /** What `visibleTabs` reads off a registry entry. */

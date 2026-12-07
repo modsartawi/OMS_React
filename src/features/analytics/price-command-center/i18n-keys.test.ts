@@ -14,6 +14,9 @@ import { TAB_IDS } from './tabs'
 import { PRICE_SOURCES } from '@/core/models/price-watch'
 import { RUN_STATES } from './feed-health'
 import { INDEX_GRAINS, INDEX_PERIODS, INDEX_TONES, PRICE_BASES } from './index-tab' // Index (938)
+// Protected (1055)
+import { PROTECTED_SCOPES } from '@/core/models/price-watch-protected'
+import { ENTRY_STANDINGS, PROTECTED_VIEWS, REFUSALS } from './protected'
 
 const leaves = (node: unknown, prefix = ''): string[] =>
   typeof node !== 'object' || node === null ? [prefix] : Object.entries(node).flatMap(([k, v]) => leaves(v, prefix ? `${prefix}.${k}` : k))
@@ -57,6 +60,21 @@ describe('price-command-center — en and ar', () => {
       ...['g', 'ml', 'piece'].map((b) => `drilldown.basis.${b}`),
       ...['basic', 'effective'].map((p) => `drilldown.series.ours.${p}`),
       ...['regular', 'offer'].map((p) => `drilldown.price.${p}`),
+    ]
+    for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
+  })
+
+  // 1055: the Protected tab's keys built from data — every refusal and problem has words in both languages.
+  it.each([en, ar])('hold every key the Protected tab builds', (locale) => {
+    const keys = [
+      ...PROTECTED_SCOPES.flatMap((s) => [`protectedList.scope.${s}`, `protectedList.form.scopeValue.${s}`, `protectedList.form.scopeValueHint.${s}`]),
+      ...ENTRY_STANDINGS.map((s) => `protectedList.standing.${s}`),
+      ...PROTECTED_VIEWS.flatMap((v) => [`protectedList.view.${v}`, `protectedList.empty.${v}`]),
+      ...REFUSALS.map((r) => `protectedList.refusal.${r}`),
+      ...['scopeValueRequired', 'reasonRequired', 'noteTooLong', 'required', 'notAfterToday', 'beyondLimit'].map((p) => `protectedList.problem.${p}`),
+      ...['protect', 'renew', 'change', 'end'].map((k) => `protectedList.done.${k}`),
+      ...['CONFIRM', 'CHANGE', 'DECLINE'].map((a) => `protectedList.offers.done.${a}`),
+      ...['list', 'offers'].map((w) => `protectedList.switchedOff.${w}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

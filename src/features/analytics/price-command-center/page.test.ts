@@ -120,3 +120,27 @@ describe('the decided default tab is pinned in the URL', () => {
     expect(pinTab(new URLSearchParams('tab=grid'), 'alerts')).toBeNull()
   })
 })
+
+// oms 1055 (spec 4922): the protected list is a tab of its own, read with View; protecting and answering need Manage.
+describe('the Protected tab (1055)', () => {
+  it('shows with the View grant, after Feed health', () => {
+    const tabs = visibleTabs(TAB_REGISTRY, permissionsOf({ screens: ['PriceWatch:03'] }))
+    expect(tabs).toContain('protected')
+    expect(tabs[tabs.length - 1]).toBe('protected')
+  })
+
+  it('opens from the URL', () => {
+    const client = new QueryClient()
+    client.setQueryData(PERMISSIONS_KEY, answer(['PriceWatch:03']))
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(MemoryRouter, { initialEntries: ['/analytics/price-command-center?tab=protected'] }, createElement(PriceCommandCenterPage)),
+      ),
+    )
+    expect(html).toContain('data-tab-panel="protected"')
+    expect(html).toContain('data-protected=""')
+    expect(html).toContain('Protected')
+  })
+})

@@ -25,6 +25,19 @@ import type {
   NotTheSameResult,
   PriceWatchMatch,
 } from '@/core/models/price-watch'
+// Protected (1055)
+import type {
+  AnswerOfferBody,
+  ChangeProtectedBody,
+  ProtectBody,
+  ProtectedEntryView,
+  ProtectedList,
+  ProtectedListState,
+  ProtectedReason,
+  ProtectedShare,
+  ProtectionOfferView,
+  RenewProtectedBody,
+} from '@/core/models/price-watch-protected'
 
 // ── Shared ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -137,5 +150,56 @@ export const priceFeedHealthApi = {
   setAuthority(competitorCode: string, source: PriceSource): Promise<PriceWatchCompetitorAuthority> {
     const body: SetAuthoritativeSourceBody = { source }
     return api.put<PriceWatchCompetitorAuthority>(`PriceWatch/Competitors/${encodeURIComponent(competitorCode)}/Authority`, body)
+  },
+}
+
+// ── Protected (1055, BackOffice spec 4922) ─────────────────────────────────────────────────────────────────────────
+
+const protectedPath = (entryId: string, verb = '') => `PriceWatch/Protected/${encodeURIComponent(entryId)}${verb ? `/${verb}` : ''}`
+
+/**
+ * The protected list (BO 4923/4924, switch `PriceWatch:Decisions:Protected`) and its offers (BO 4930, switch
+ * `PriceWatch:Decisions:Offers`). A switched-off route is a 404 with no code (`isSwitchedOff`).
+ */
+export const protectedApi = {
+  /** `GET PriceWatch/Protected?state=&mine=` (View) — due for review first; with the review date offered and the latest. */
+  list(query: { state: ProtectedListState; mine?: true }): Promise<ProtectedList> {
+    return api.get<ProtectedList>('PriceWatch/Protected', { ...query })
+  },
+  /** `GET PriceWatch/Protected/{entryId}` (View) — one entry with every change to it. PWT-00085. */
+  entry(entryId: string): Promise<ProtectedEntryView> {
+    return api.get<ProtectedEntryView>(protectedPath(entryId))
+  },
+  /** `GET PriceWatch/Protected/Reasons` (View) — the active reasons to protect with, in order. */
+  reasons(): Promise<ProtectedReason[]> {
+    return api.get<ProtectedReason[]>('PriceWatch/Protected/Reasons')
+  },
+  /** `GET PriceWatch/Protected/Share` (View) — per category, the share of thirty-day sales the list covers. */
+  share(): Promise<ProtectedShare> {
+    return api.get<ProtectedShare>('PriceWatch/Protected/Share')
+  },
+  /** `POST PriceWatch/Protected` (Manage). PWT-00080..00084, 00087, 00090. */
+  protect(body: ProtectBody): Promise<ProtectedEntryView> {
+    return api.post<ProtectedEntryView>('PriceWatch/Protected', body)
+  },
+  /** `POST PriceWatch/Protected/{entryId}/Renew` (Manage). PWT-00082, 00083, 00085, 00086. */
+  renew(entryId: string, body: RenewProtectedBody): Promise<ProtectedEntryView> {
+    return api.post<ProtectedEntryView>(protectedPath(entryId, 'Renew'), body)
+  },
+  /** `POST PriceWatch/Protected/{entryId}/Change` (Manage). PWT-00081, 00083, 00085, 00086, 00091. */
+  change(entryId: string, body: ChangeProtectedBody): Promise<ProtectedEntryView> {
+    return api.post<ProtectedEntryView>(protectedPath(entryId, 'Change'), body)
+  },
+  /** `POST PriceWatch/Protected/{entryId}/End` (Manage), no body. PWT-00083, 00085, 00086. */
+  end(entryId: string): Promise<ProtectedEntryView> {
+    return api.post<ProtectedEntryView>(protectedPath(entryId, 'End'), {})
+  },
+  /** `GET PriceWatch/Offers/Mine?state=open` (View) — the offers made to the caller, each with the decisions it rests on. */
+  myOffers(): Promise<ProtectionOfferView[]> {
+    return api.get<ProtectionOfferView[]>('PriceWatch/Offers/Mine', { state: 'open' })
+  },
+  /** `POST PriceWatch/Offers/{offerId}/Answer` (Manage). PWT-00150..00153 and the protect's own. */
+  answer(offerId: string, body: AnswerOfferBody): Promise<ProtectionOfferView> {
+    return api.post<ProtectionOfferView>(`PriceWatch/Offers/${encodeURIComponent(offerId)}/Answer`, body)
   },
 }

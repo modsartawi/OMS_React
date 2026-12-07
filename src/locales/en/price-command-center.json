@@ -18,7 +18,8 @@
     "alerts": "Alerts",
     "grid": "Grid",
     "matching": "Matching",
-    "feed-health": "Feed health"
+    "feed-health": "Feed health",
+    "protected": "Protected"
   },
   "index": {
     "intro": "Our prices against competitor prices, read from the analytics model: the price index with us at 100, and the lowest-price score.",
@@ -464,6 +465,152 @@
       "other": {
         "SCRAPER": "our scraper",
         "MINDSITE": "Mindsite"
+      }
+    }
+  },
+  "protectedList": {
+    "intro": "The products, brands and sub-categories protected from price alerts: while an entry is in force, no price alert is raised on its products. Nothing here changes a price.",
+    "view": {
+      "label": "Which protected entries",
+      "live": "In force",
+      "all": "All, ended too",
+      "review": "To review",
+      "share": "Share of sales",
+      "offers": "Offers"
+    },
+    "empty": {
+      "live": "Nothing is protected.",
+      "all": "Nothing has been protected yet.",
+      "review": "None of your protected entries is past its review date.",
+      "share": "No category has protected sales in the window.",
+      "offers": "No offer is waiting for you."
+    },
+    "switchedOff": {
+      "list": "The protected list is not switched on yet.",
+      "offers": "Offers are not switched on yet."
+    },
+    "loading": "Loading the protected list…",
+    "failed": "The protected list could not be read.",
+    "failedHint": "SIS.Api did not answer. Try again shortly.",
+    "count": "{{n}} protected entries",
+    "dueCount": "{{n}} past their review date, still in force.",
+    "add": "Protect",
+    "products": "{{n}} products",
+    "addedBy": "Protected by",
+    "endedBy": "Ended by",
+    "owner": "Owner",
+    "columns": {
+      "scope": "Protected",
+      "reason": "Reason and note",
+      "review": "Review date",
+      "who": "Who and when",
+      "actions": "Action"
+    },
+    "scope": {
+      "PRODUCT": "Product",
+      "BRAND": "Brand",
+      "SUBCATEGORY": "Sub-category"
+    },
+    "standing": {
+      "inForce": "In force",
+      "dueForReview": "In force, due for review",
+      "ended": "Ended"
+    },
+    "form": {
+      "scopeKind": "Protect a",
+      "scopeValue": {
+        "PRODUCT": "Material number",
+        "BRAND": "Brand",
+        "SUBCATEGORY": "Sub-category (B-level code)"
+      },
+      "scopeValueHint": {
+        "PRODUCT": "The material number, as in the item master.",
+        "BRAND": "The brand, as the item master spells it.",
+        "SUBCATEGORY": "The B-level code, as in the item master."
+      },
+      "scopeOwnership": "A brand or sub-category is yours to protect only when every product in it is yours; otherwise only the pricing lead may.",
+      "reason": "Reason",
+      "reasonPick": "Pick a reason",
+      "reasonKeep": "Keep the current reason",
+      "note": "Note",
+      "reviewDate": "Review date",
+      "reviewDateHint": "After today, no later than {{max}}. The entry stays in force past it until someone ends it."
+    },
+    "problem": {
+      "scopeValueRequired": "Say what to protect.",
+      "reasonRequired": "Pick a reason.",
+      "noteTooLong": "The note is longer than {{limit}} characters.",
+      "required": "Pick a review date.",
+      "notAfterToday": "The review date must be after today.",
+      "beyondLimit": "The review date is beyond the limit: pick a day no later than {{max}}."
+    },
+    "refused": "Not done",
+    "refusal": {
+      "productUnknown": "The item master has no such product.",
+      "reasonInvalid": "That reason cannot protect an entry: pick one from the list.",
+      "reviewDate": "The review date must be after today and no later than {{max}}.",
+      "notYoursProduct": "This product belongs to another category manager: only its own manager or the pricing lead may do this.",
+      "notYoursScope": "This brand or sub-category holds products of another category manager: only the pricing lead may do this.",
+      "alreadyProtected": "That is already protected, or it changed meanwhile: reload and try again.",
+      "entryUnknown": "That protected entry no longer exists.",
+      "entryEnded": "That protected entry has already ended.",
+      "scopeUnknown": "Protect a product, a brand or a sub-category.",
+      "scopeEmpty": "The item master has no product in that brand or sub-category.",
+      "changeEmpty": "Nothing to change: pick a new reason or write a new note.",
+      "offerUnknown": "That offer no longer exists.",
+      "offerAnswered": "That offer was already answered.",
+      "offerNotYours": "Only the person the offer was made to may answer it."
+    },
+    "protect": {
+      "title": "Protect from price alerts",
+      "confirm": "Protect"
+    },
+    "renew": {
+      "action": "Renew",
+      "title": "Renew a protected entry",
+      "note": "{{scope}} {{value}}, review date now {{date}}. It stays in force while you renew it.",
+      "confirm": "Renew"
+    },
+    "change": {
+      "action": "Change",
+      "title": "Change the reason or note",
+      "confirm": "Save"
+    },
+    "end": {
+      "action": "End",
+      "title": "End a protected entry",
+      "note": "End the protection of {{scope}} {{value}}? Its products may raise price alerts again from the next evaluation.",
+      "confirm": "End"
+    },
+    "done": {
+      "protect": "Protected.",
+      "renew": "Renewed.",
+      "change": "Changed.",
+      "end": "Ended."
+    },
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "share": {
+      "window": "Net sales over {{range}}.",
+      "category": "Category",
+      "sales": "Sales",
+      "protectedSales": "Protected sales",
+      "percent": "Protected share",
+      "products": "Protected products"
+    },
+    "offers": {
+      "intro": "When you dismiss price alerts in one brand or sub-category for the same reason again and again, it is offered here as a protected entry. Confirm it, change it before protecting, or decline it.",
+      "because": "You gave {{reason}} {{n}} times, {{range}}.",
+      "decisions": "The {{n}} dismissals it rests on",
+      "confirm": "Confirm",
+      "change": "Change…",
+      "decline": "Decline",
+      "changeTitle": "Protect as changed",
+      "changeConfirm": "Protect",
+      "done": {
+        "CONFIRM": "Protected as offered.",
+        "CHANGE": "Protected as changed.",
+        "DECLINE": "Offer declined."
       }
     }
   }

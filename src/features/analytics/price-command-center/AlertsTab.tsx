@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Loader2, ShieldCheck, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import { formatMoneyIn } from '@/core/money'
-import { PRICE_ALERT_ERRORS, type DismissAlertBody, type PriceAlertView, type PriceWatchCoverage } from '@/core/models/price-watch'
+import { type AcceptAlertBody, type DismissAlertBody, type PriceAlertView, type PriceWatchCoverage } from '@/core/models/price-watch'
 import { usePermissions } from '@/core/permissions'
 import Button from '@/core/ui/Button'
 import Chip from '@/core/ui/Chip'
@@ -34,11 +34,17 @@ import {
   type AlertScope,
 } from './alerts'
 import { priceAlertsApi, priceWatchSharedApi } from './api'
+import AcceptDialog from './AcceptDialog'
+import AlertDetails from './AlertDetails'
 import DismissDialog from './DismissDialog'
 
 const NS = 'price-command-center'
 /** Every price alert read shares this prefix, so a decision refreshes Mine and All alike. */
 const ALERTS_KEY = ['price-watch', 'alerts'] as const
+/** oms 1055's protected list: an accept or a dismissal may change what it offers, so it is read again too. */
+const PROTECTED_KEY = ['price-watch', 'protected'] as const
+/** The active dismissal reasons (BO 4925), read once per page. */
+const REASONS_KEY = ['price-watch', 'reasons', 'active'] as const
 /** The server's default `take`: a list that long may have more behind it (no paging, no total on the wire). */
 const SERVER_TAKE = 100
 
@@ -55,28 +61,31 @@ export default function AlertsTab() {
   // oms 1046: a link may open the list narrowed (`alertFilterOf`); read once, the filters own it from then on.
   const [params] = useSearchParams()
   const [filter, setFilter] = useState<AlertFilter>(() => alertFilterOf(params))
-  const [refusal, setRefusal] = useState<unknown>(null)
   const { scope, query } = alertsRequest(filter)
 
   const competitors = useQuery({ queryKey: ['price-watch', 'coverage'], queryFn: () => priceWatchSharedApi.coverage(), retry: false })
   const list = useQuery({ queryKey: [...ALERTS_KEY, scope, query], queryFn: () => priceAlertsApi.list(scope, query), retry: false })
 
   const decided = (sentence: string) => {
-    setRefusal(null)
     toast.success(sentence)
     void client.invalidateQueries({ queryKey: ALERTS_KEY })
+    void client.invalidateQueries({ queryKey: PROTECTED_KEY })
   }
-  const refused = (err: unknown) => {
-    setRefusal(err)
-    // The alert moved, is no longer open or is gone: the list is reloaded so the next decision is taken on what stands now.
-    if (refusalReloadsAlerts(apiErrorCode(err))) void client.invalidateQueries({ queryKey: ALERTS_KEY })
-  }
+  const [accepting, setAccepting] = useState<PriceAlertView | null>(null)
   const accept = useMutation({
-    mutationFn: (alert: PriceAlertView) => priceAlertsApi.accept(alert.alertId),
-    onSuccess: () => decided(t('alerts.accepted')),
-    onError: refused,
+    mutationFn: ({ alert, body }: { alert: PriceAlertView; body: AcceptAlertBody }) => priceAlertsApi.accept(alert.alertId, body),
+    onSuccess: () => {
+      setAccepting(null)
+      decided(t('alerts.accepted'))
+    },
+    onError: (err) => {
+      // Refused inside the dialog, which stays open; a stale alert also reloads the list behind it.
+      if (refusalReloadsAlerts(apiErrorCode(err))) void client.invalidateQueries({ queryKey: ALERTS_KEY })
+    },
   })
   const [dismissing, setDismissing] = useState<PriceAlertView | null>(null)
+  // BO 4925: the reasons are the server's (active only); read for a dismissal, kept for the page.
+  const reasons = useQuery({ queryKey: REASONS_KEY, queryFn: () => priceAlertsApi.reasons(), retry: false, enabled: canManage, staleTime: 5 * 60_000 })
   const dismiss = useMutation({
     mutationFn: ({ alert, body }: { alert: PriceAlertView; body: DismissAlertBody }) => priceAlertsApi.dismiss(alert.alertId, body),
     onSuccess: () => {
@@ -89,12 +98,11 @@ export default function AlertsTab() {
     },
   })
   const rows = list.data ? shownAlerts(list.data, filter.state) : []
-  const busyId = accept.isPending ? (accept.variables?.alertId ?? null) : dismiss.isPending ? (dismiss.variables?.alert.alertId ?? null) : null
+  const busyId = accept.isPending ? (accept.variables?.alert.alertId ?? null) : dismiss.isPending ? (dismiss.variables?.alert.alertId ?? null) : null
 
   return (
     <div className="flex flex-col gap-3" data-price-alerts="">
       <AlertFilters filter={filter} competitors={competitors.data ?? []} onChange={setFilter} />
-      {refusal != null && <DecisionRefusal err={refusal} />}
       {list.isError ? (
         <ErrorBanner className="p-3" title={t('alerts.failed')} message={apiErrorMessage(list.error, t('alerts.failedHint'))} />
       ) : list.isPending ? (
@@ -113,7 +121,10 @@ export default function AlertsTab() {
             rows={rows}
             canManage={canManage}
             busyId={busyId}
-            onAccept={(alert) => !busyId && accept.mutate(alert)}
+            onAccept={(alert) => {
+              accept.reset()
+              setAccepting(alert)
+            }}
             onDismiss={(alert) => {
               dismiss.reset()
               setDismissing(alert)
@@ -121,10 +132,23 @@ export default function AlertsTab() {
           />
         </>
       )}
+      {accepting && (
+        <AcceptDialog
+          key={accepting.alertId}
+          alert={accepting}
+          busy={accept.isPending}
+          error={accept.error}
+          onEdit={() => accept.error && accept.reset()}
+          onConfirm={(body) => accept.mutate({ alert: accepting, body })}
+          onClose={() => setAccepting(null)}
+        />
+      )}
       {dismissing && (
         <DismissDialog
           key={dismissing.alertId}
           alert={dismissing}
+          reasons={reasons.data ?? []}
+          reasonsState={reasons.data ? 'ready' : reasons.isError ? 'failed' : 'loading'}
           busy={dismiss.isPending}
           error={dismiss.error}
           onEdit={() => dismiss.error && dismiss.reset()}
@@ -133,22 +157,6 @@ export default function AlertsTab() {
         />
       )}
     </div>
-  )
-}
-
-/** A refused decision: the server's sentence and its code; PWT-00040 says the list was reloaded. */
-function DecisionRefusal({ err }: { err: unknown }) {
-  const { t } = useTranslation(NS)
-  const code = apiErrorCode(err)
-  const changed = code === PRICE_ALERT_ERRORS.alertChanged
-  return (
-    <ErrorBanner className="p-3" title={t('alerts.decisionFailed')} message={changed ? t('alerts.changed') : apiErrorMessage(err, t('alerts.failedHint'))}>
-      {code && (
-        <span className="font-mono text-xs" data-alert-refusal={code}>
-          <Ltr>{code}</Ltr>
-        </span>
-      )}
-    </ErrorBanner>
   )
 }
 
@@ -226,7 +234,9 @@ export function AlertsTable({
   onDismiss: (alert: PriceAlertView) => void
 }) {
   const { t } = useTranslation(NS)
+  const [open, setOpen] = useState<string | null>(null)
   const th = 'px-2 py-1.5 text-start text-xs font-medium text-muted-foreground'
+  const columns = canManage ? 9 : 8
   return (
     <div className="overflow-x-auto rounded-lg border border-border/60">
       <table className="w-full text-sm" data-alerts-table="">
@@ -247,7 +257,24 @@ export function AlertsTable({
         </thead>
         <tbody>
           {rows.map((alert) => (
-            <AlertRow key={alert.alertId} alert={alert} canManage={canManage} busy={busyId === alert.alertId} onAccept={onAccept} onDismiss={onDismiss} />
+            <Fragment key={alert.alertId}>
+              <AlertRow
+                alert={alert}
+                canManage={canManage}
+                busy={busyId === alert.alertId}
+                detailsOpen={open === alert.alertId}
+                onDetails={() => setOpen((o) => (o === alert.alertId ? null : alert.alertId))}
+                onAccept={onAccept}
+                onDismiss={onDismiss}
+              />
+              {open === alert.alertId && (
+                <tr className="bg-muted/20" data-alert-details-row={alert.alertId}>
+                  <td colSpan={columns} className="px-2 py-3" aria-label={t('alerts.details.label')}>
+                    <AlertDetails alert={alert} />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -259,12 +286,16 @@ function AlertRow({
   alert,
   canManage,
   busy,
+  detailsOpen,
+  onDetails,
   onAccept,
   onDismiss,
 }: {
   alert: PriceAlertView
   canManage: boolean
   busy: boolean
+  detailsOpen: boolean
+  onDetails: () => void
   onAccept: (alert: PriceAlertView) => void
   onDismiss: (alert: PriceAlertView) => void
 }) {
@@ -324,6 +355,23 @@ function AlertRow({
         <StatusBadge sev={STATUS_SEVERITY[alert.status] ?? 'mute'}>
           {alert.status in STATUS_SEVERITY ? t(`alerts.status.${alert.status}`) : t('alerts.status.unknown')}
         </StatusBadge>
+        {/* oms 1054: the marks say themselves in words beside an icon — never colour alone. */}
+        {alert.protected && (
+          <div className="mt-1 flex items-center gap-1 text-xs" data-alert-mark="protected">
+            <ShieldCheck className="h-3 w-3" aria-hidden />
+            {t('alerts.marks.protected')}
+          </div>
+        )}
+        {alert.earlierDismissal && (
+          <div className="mt-1 flex items-center gap-1 text-xs" data-alert-mark="came-back">
+            <Undo2 className="h-3 w-3" aria-hidden />
+            {t('alerts.marks.cameBack')}
+          </div>
+        )}
+        <Button variant="text" className="mt-1" aria-expanded={detailsOpen} onClick={onDetails} data-alert-details-toggle={alert.alertId}>
+          {detailsOpen ? <ChevronUp className="h-3 w-3" aria-hidden /> : <ChevronDown className="h-3 w-3" aria-hidden />}
+          {detailsOpen ? t('alerts.details.hide') : t('alerts.details.show')}
+        </Button>
       </td>
       {canManage && (
         <td className={td}>

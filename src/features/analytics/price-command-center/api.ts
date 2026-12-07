@@ -6,7 +6,17 @@
  * own block rather than editing a shared one. The page wraps every call in TanStack Query.
  */
 import { api } from '@/core/api'
-import type { DismissAlertBody, PriceAlertQuery, PriceAlertView, PriceWatchCoverage } from '@/core/models/price-watch'
+import {
+  ALERT_DISMISSAL_KIND,
+  type AcceptAlertBody,
+  type DecisionReasonAdminView,
+  type DecisionReasonView,
+  type DismissAlertBody,
+  type PriceAlertHistory,
+  type PriceAlertQuery,
+  type PriceAlertView,
+  type PriceWatchCoverage,
+} from '@/core/models/price-watch'
 import type { AlertScope } from './alerts'
 // Drill-down (936)
 import type { BrokenMatchWire, PriceWatchComparison } from '@/core/models/price-watch'
@@ -55,13 +65,25 @@ export const priceAlertsApi = {
   list(scope: AlertScope, query: PriceAlertQuery): Promise<PriceAlertView[]> {
     return api.get<PriceAlertView[]>(scope === 'mine' ? 'PriceWatch/Alerts/Mine' : 'PriceWatch/Alerts', { ...query })
   },
-  /** `POST PriceWatch/Alerts/{alertId}/Accept` (Manage), no body → the alert as it now stands. */
-  accept(alertId: string): Promise<PriceAlertView> {
-    return api.post<PriceAlertView>(`PriceWatch/Alerts/${encodeURIComponent(alertId)}/Accept`, {})
+  /** `POST PriceWatch/Alerts/{alertId}/Accept` (Manage) `{ note }` — the note optional (BO 4925) → the alert as it now stands. */
+  accept(alertId: string, body: AcceptAlertBody): Promise<PriceAlertView> {
+    return api.post<PriceAlertView>(`PriceWatch/Alerts/${encodeURIComponent(alertId)}/Accept`, body)
   },
   /** `POST PriceWatch/Alerts/{alertId}/Dismiss` (Manage) — WRONG_MATCH also breaks the product match. */
   dismiss(alertId: string, body: DismissAlertBody): Promise<PriceAlertView> {
     return api.post<PriceAlertView>(`PriceWatch/Alerts/${encodeURIComponent(alertId)}/Dismiss`, body)
+  },
+  /** `GET PriceWatch/Reasons?kind=ALERT_DISMISSAL` (View, no switch; BO 4925) — the ACTIVE reasons, in order. */
+  reasons(): Promise<DecisionReasonView[]> {
+    return api.get<DecisionReasonView[]>('PriceWatch/Reasons', { kind: ALERT_DISMISSAL_KIND })
+  },
+  /** `GET PriceWatch/Reasons/All?kind=ALERT_DISMISSAL` (View) — retired reasons too: names an earlier dismissal's code. */
+  allReasons(): Promise<DecisionReasonAdminView[]> {
+    return api.get<DecisionReasonAdminView[]>('PriceWatch/Reasons/All', { kind: ALERT_DISMISSAL_KIND })
+  },
+  /** `GET PriceWatch/Alerts/{alertId}/History` (View, BO 4929; switch `PriceWatch:Decisions:History`) — PWT-00140 unknown alert. */
+  history(alertId: string): Promise<PriceAlertHistory> {
+    return api.get<PriceAlertHistory>(`PriceWatch/Alerts/${encodeURIComponent(alertId)}/History`)
   },
 }
 

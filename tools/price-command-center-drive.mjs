@@ -12,7 +12,9 @@
 //   2. a NOT_SET floor reads "Awaiting cost" with the lowest competitor price as a fact; no profitability verdict.
 //   3. Dismiss: disabled without a reason; OTHER without a note stays disabled and says why; with a note it sends
 //      `{ reason: 'OTHER', note }` trimmed. WRONG_MATCH warns that the product match is broken too.
-//   4. Accept refused with PWT-00040 (the alert moved): the refusal shows with its code and the list is read again.
+//   4. Accept refused with PWT-00040 (the alert moved): the refusal shows in the accept dialog with its code and the list
+//      is read again. (oms 1054: Accept opens a dialog with an optional note; the dismissal reasons are the server's —
+//      `GET PriceWatch/Reasons?kind=ALERT_DISMISSAL` — and a retired one, STRATEGIC, is never offered.)
 //   5. All reads `Alerts`; the competitor filter sends `competitor`.
 //   6. a viewer (PriceWatch:03 only): the price alerts show, no Accept / Dismiss.
 //   7. no View grant (PriceWatch:06 only): the denial, no tab strip, no PriceWatch read.
@@ -24,7 +26,7 @@
 //   2. node tools/price-command-center-drive.mjs
 import { createRequire } from 'node:module'
 import { permissions } from './permissions-stub.mjs'
-const require = createRequire('C:/Playground/frontend/package.json')
+const require = createRequire(new URL('../package.json', import.meta.url))
 const { chromium } = require('playwright')
 
 const BASE = `http://localhost:${process.env.DRIVE_PORT || 5199}`
@@ -63,7 +65,13 @@ const MINE = [
   alert({ alertId: 'A-small', materialNumber: '100000001', valueAtRisk: 80, gapPercent: 6.1 }),
   alert({ alertId: 'A-big', materialNumber: '100000002', valueAtRisk: 5400, gapPercent: 14.2, competitorCode: 'AMAZON_SA', recommendedFrom: 'AMAZON_SA', theirOfferPrice: null, theirPrice: 21 }),
   alert({ alertId: 'A-mid', materialNumber: '100000003', valueAtRisk: 1020 }),
-  alert({ alertId: 'A-taken', materialNumber: '100000004', valueAtRisk: 300, status: 'ACCEPTED' }),
+  alert({
+    alertId: 'A-taken', materialNumber: '100000004', valueAtRisk: 300, status: 'ACCEPTED',
+    // oms 1054: an accept with no note, its price not changed within the limit, and an earlier dismissal it came back over.
+    decision: { eventType: 'ACCEPTED', by: 'msartawi', at: '2026-11-01T09:00:00', reason: null, note: '' },
+    priceSet: { acceptedAt: '2026-11-01T09:00:00', proposedPrice: 19.95, priceSet: null, priceSetDay: null, daysTaken: null, changed: null, acceptedNotChanged: true, gapClosedBy: '' },
+    earlierDismissal: { dismissedAt: '2026-10-02T11:00:00', reason: 'FLASH_SALE', gapPercent: 6 },
+  }),
 ]
 const ALL = [...MINE, alert({ alertId: 'A-other', materialNumber: '100000009', valueAtRisk: 700, categoryManager: '', ownerUserId: '' })]
 const COVERAGE = [
@@ -71,7 +79,7 @@ const COVERAGE = [
   { competitorCode: 'NAHDI', competitorName: 'Nahdi', watched: 500, exact: 300, comparable: 20, notCarried: 5, open: 175 },
 ]
 
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.env.DRIVE_CHANNEL ? { channel: process.env.DRIVE_CHANNEL } : {})
 
 async function open(keys, { dir = 'ltr', mine = () => MINE } = {}) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } })
@@ -90,8 +98,12 @@ async function open(keys, { dir = 'ltr', mine = () => MINE } = {}) {
     calls.push({ path, params: Object.fromEntries(url.searchParams), body: req.postData() })
     if (path === 'Auth/Me') return route.fulfill(envelope({ authenticated: true, userId: 'msartawi', currentStoreCode: '1001' }))
     if (path === 'Auth/Permissions') return route.fulfill(permissions(keys))
+    // The app shell's own reads (the report catalogue and its job tray) are lists.
+    if (path === 'Reports/Catalogue' || path === 'Reports/Jobs') return route.fulfill(envelope([]))
     if (path === 'PriceWatch/Matching/Coverage') return route.fulfill(envelope(COVERAGE))
     if (path === 'PriceWatch/Alerts/Mine') return route.fulfill(envelope(mine()))
+    if (path === 'PriceWatch/Reasons' || path === 'PriceWatch/Reasons/All') return route.fulfill(envelope(REASONS))
+    if (/^PriceWatch\/Alerts\/[^/]+\/History$/.test(path)) return route.fulfill({ status: 404, contentType: 'text/plain', body: '' })
     if (path === 'Analytics/Query') return route.fulfill(envelope({ columns: [], rows: [] }))
     if (path === 'PriceWatch/Alerts') {
       const c = url.searchParams.get('competitor')
@@ -108,6 +120,14 @@ async function open(keys, { dir = 'ltr', mine = () => MINE } = {}) {
   return { page, context, errors, calls }
 }
 
+/** oms 1054: the active dismissal reasons as BO 4925 seeds them (STRATEGIC is retired, so absent). */
+const REASONS = [
+  { reasonCode: 'WRONG_MATCH', family: 'FIGURES_WRONG', nameEn: 'Wrong product match', nameAr: 'مطابقة منتج خاطئة' },
+  { reasonCode: 'FLASH_SALE', family: 'TIMING', nameEn: 'Flash sale', nameAr: 'تخفيض خاطف' },
+  { reasonCode: 'SUPPLIER_AGREEMENT', family: 'BUSINESS_KNOWS_BETTER', nameEn: 'Supplier agreement', nameAr: 'اتفاقية مع المورد' },
+  { reasonCode: 'OTHER', family: 'OTHER', nameEn: 'Other', nameAr: 'أخرى' },
+]
+
 const rawKey = (text) => text.match(/\b(?:price-command-center:)?(?:alerts|dismiss|tabs|access|menu)\.[a-zA-Z.-]+\b/)
 
 try {
@@ -120,7 +140,7 @@ try {
     check('1. the page opens titled "Price command center"', body.includes('Price command center'))
     check('1. the Alerts tab is open', (await page.locator('[data-tab-panel]').getAttribute('data-tab-panel')) === 'alerts')
     const tabs = await page.locator('[role="tablist"] [data-tab]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')))
-    check('1. every built tab it may open shows, in strip order', JSON.stringify(tabs) === JSON.stringify(['alerts', 'grid', 'matching', 'feed-health']), JSON.stringify(tabs))
+    check('1. every built tab it may open shows, in strip order', JSON.stringify(tabs) === JSON.stringify(['alerts', 'grid', 'matching', 'feed-health', 'protected']), JSON.stringify(tabs))
     const mine = calls.find((c) => c.path === 'PriceWatch/Alerts/Mine')
     check('1. Mine is read by default, live', !!mine && mine.params.status === 'live' && !calls.some((c) => c.path === 'PriceWatch/Alerts'), JSON.stringify(mine?.params))
     check('1. the open tab is pinned in the URL', new URL(page.url()).searchParams.get('tab') === 'alerts', page.url())
@@ -142,6 +162,8 @@ try {
     const confirm = dlg.locator('[data-dismiss-confirm]')
     check('3. Dismiss is disabled without a reason', await confirm.isDisabled())
     check('3. …and says why', strip(await dlg.innerText()).includes('Pick a reason.'))
+    const offered = await dlg.locator('[data-dismiss-reason] option').evaluateAll((els) => els.map((e) => e.getAttribute('value')).filter(Boolean))
+    check('3. the reasons are the server’s, the retired one absent', JSON.stringify(offered) === JSON.stringify(REASONS.map((r) => r.reasonCode)), JSON.stringify(offered))
     await dlg.locator('[data-dismiss-reason]').selectOption('WRONG_MATCH')
     check('3. WRONG_MATCH warns the product match is broken too', strip(await dlg.innerText()).includes('Also breaks the product match'))
     await dlg.locator('[data-dismiss-reason]').selectOption('OTHER')
@@ -160,14 +182,31 @@ try {
     // 4. accept refused, the alert moved
     const reads = calls.filter((c) => c.path === 'PriceWatch/Alerts/Mine').length
     await page.click('[data-alert-accept="A-big"]')
-    await page.waitForSelector('[data-alert-refusal="PWT-00040"]')
+    const acceptDlg = page.locator('dialog')
+    check('4. Accept opens with an optional note, and may be sent empty', await acceptDlg.locator('[data-accept-confirm]').isEnabled())
+    await acceptDlg.locator('[data-accept-confirm]').click()
+    await page.waitForSelector('[data-accept-refusal="PWT-00040"]')
     const after = strip(await page.locator('body').innerText())
     check('4. the refusal shows with its code', after.includes('PWT-00040') && after.includes('The decision was refused.'))
     check('4. …saying the list was reloaded', after.includes('changed since it was read'))
     await page.waitForTimeout(300)
     check('4. the price alerts are read again', calls.filter((c) => c.path === 'PriceWatch/Alerts/Mine').length > reads)
     const accepted = calls.find((c) => c.path === 'PriceWatch/Alerts/A-big/Accept')
-    check('4. Accept is a POST to the alert', !!accepted)
+    check('4. Accept is a POST to the alert with its note', !!accepted && accepted.body === JSON.stringify({ note: '' }), accepted?.body)
+    await acceptDlg.locator('button', { hasText: 'Cancel' }).click()
+
+    // 1054: the decisions around an accepted alert, in words; the history route switched off (404) leaves no panel.
+    check('1054. the row says it came back after a dismissal', (await page.locator('[data-alert-row="A-taken"] [data-alert-mark="came-back"]').count()) === 1)
+    await page.click('[data-alert-details-toggle="A-taken"]')
+    await page.waitForSelector('[data-alert-details="A-taken"]')
+    const details = strip(await page.locator('[data-alert-details="A-taken"]').innerText())
+    check('1054. "accepted, not changed" in words', details.includes('Accepted, not changed'), details.slice(0, 200))
+    check('1054. the earlier dismissal names its reason', details.includes('Flash sale'), details.slice(0, 300))
+    await page.waitForTimeout(500)
+    check('1054. no history panel while its route is switched off', (await page.locator('[data-alert-history]').count()) === 0)
+    await page.setViewportSize({ width: 1024, height: 768 })
+    check('1054. no sideways scroll at 1024 with the details open', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+    await page.setViewportSize({ width: 1600, height: 1000 })
 
     // 5. All + competitor
     await page.click('[data-alert-scope="all"]')
@@ -229,7 +268,7 @@ try {
     await page.goto(ROOT)
     await page.waitForSelector('[data-alert-row="A-only"]')
     const tabs = await page.locator('[role="tablist"] [data-tab]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')))
-    check('9. with Analytics:03 every tab shows, Index first', JSON.stringify(tabs) === JSON.stringify(['index', 'alerts', 'grid', 'matching', 'feed-health']), JSON.stringify(tabs))
+    check('9. with Analytics:03 every tab shows, Index first', JSON.stringify(tabs) === JSON.stringify(['index', 'alerts', 'grid', 'matching', 'feed-health', 'protected']), JSON.stringify(tabs))
     check('9. own OPEN alerts open Alerts', (await page.locator('[data-tab-panel]').getAttribute('data-tab-panel')) === 'alerts')
     check('9. …asked at the server’s largest take', calls.some((c) => c.path === 'PriceWatch/Alerts/Mine' && c.params.take === '500'))
     check('9. …and pinned as ?tab=alerts', new URL(page.url()).searchParams.get('tab') === 'alerts', page.url())

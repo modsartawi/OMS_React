@@ -12,10 +12,10 @@ import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
+import { REPORT_CATALOGUE_KEY } from '@/core/reporting/api'
 import { fsi } from '@/core/util/bidi'
 import { canAdministerReportFolders } from './access'
 import {
-  CONSOLE_CATALOGUE_KEY,
   REPORT_FOLDERS_KEY,
   reportFoldersApi,
   type AdminFolder,
@@ -159,7 +159,7 @@ function useRefresh() {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: REPORT_FOLDERS_KEY })
-    void qc.invalidateQueries({ queryKey: CONSOLE_CATALOGUE_KEY })
+    void qc.invalidateQueries({ queryKey: REPORT_CATALOGUE_KEY })
   }
 }
 

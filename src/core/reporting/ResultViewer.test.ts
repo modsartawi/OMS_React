@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { ColDef, ColGroupDef } from 'ag-grid-community'
-import { RUNNABLE_REPORTS_KEY, type ReportJobDetail, type ReportTablePage, type ReportTableSchema } from './api'
+import { REPORT_CATALOGUE_KEY, type ReportJobDetail, type ReportTablePage, type ReportTableSchema } from './api'
 import { drillDownAddress } from './drill-down'
 import { readAddressValue } from './report-address'
 import {
@@ -169,7 +169,7 @@ describe('the drill-down (4919)', () => {
     drawRail(
       createElement(ViewerBody, { detail: GAPS, Grid: DrillGrid, initialTab: tab }),
       lng,
-      seeded(runnable === null ? [] : [[RUNNABLE_REPORTS_KEY, { reports: runnable.map((key) => ({ key })) }]]),
+      seeded(runnable === null ? [] : [[REPORT_CATALOGUE_KEY, { reports: runnable.map((key) => ({ key })) }]]),
     )
   const colId = (c: ColDef | ColGroupDef) => ('children' in c ? c.groupId : c.colId)
   const href = (html: string) => /data-drill="" href="([^"]+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&') ?? ''
@@ -205,6 +205,14 @@ describe('the drill-down (4919)', () => {
   it('the grid gets the action as one more column, after the declared ones', () => {
     const cols = gridColumns(BY_DAY_STORE, 'en', undefined, { label: 'Drill-down', href: () => '/x' })
     expect(cols.map(colId)).toEqual(['day', 'store', 'difference', DRILL_COLUMN])
+  })
+
+  it("the action's label is bidi-isolated: a column with its own renderer isolates its own whole values", () => {
+    const cols = gridColumns(BY_DAY_STORE, 'ar', undefined, { label: 'التفاصيل', href: () => '/x' })
+    const drill = cols.find((c) => colId(c) === DRILL_COLUMN) as ColDef
+    const Cell = drill.cellRenderer as (p: unknown) => ReturnType<typeof createElement>
+    const html = drawRail(createElement(Cell, { ...drill.cellRendererParams, data: ROW, node: {} }), 'ar')
+    expect(html).toContain('<bdi>التفاصيل</bdi>')
   })
 
   it('a row missing a mapped value gets no address (so no action), never a half-filled form', () => {

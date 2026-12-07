@@ -22,6 +22,7 @@ import { formatDateTime } from '@/core/util/date-format'
 import { canOpenReportingConsole } from './access'
 import {
   REPORT_CATALOGUE_KEY,
+  reportCatalogueApi,
   reportDefinitionKey,
   reportingConsoleApi,
   type CatalogueReport,
@@ -85,7 +86,7 @@ function useLang(): Lang {
 
 export function ConsoleBody() {
   const { t } = useTranslation(NS)
-  const catalogue = useQuery({ queryKey: REPORT_CATALOGUE_KEY, queryFn: () => reportingConsoleApi.catalogue() })
+  const catalogue = useQuery({ queryKey: REPORT_CATALOGUE_KEY, queryFn: () => reportCatalogueApi.catalogue() })
 
   if (catalogue.isPending)
     return (

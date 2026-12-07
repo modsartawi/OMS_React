@@ -19,8 +19,8 @@ import { fsi } from '@/core/util/bidi'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import {
   OWNER_DOORS,
-  RUNNABLE_REPORTS_KEY,
-  runnableReportsApi,
+  REPORT_CATALOGUE_KEY,
+  reportCatalogueApi,
   type ReportColumnSchema,
   type ReportJobDetail,
   type ReportJobTable,
@@ -201,8 +201,8 @@ export function ViewerBody({
   // BackOffice 4919: a drill-down shows only when the catalogue lists its target as runnable by the user. The catalogue
   // is read only when a table declares one, so a result without a drill-down reads nothing new.
   const runnable = useQuery({
-    queryKey: RUNNABLE_REPORTS_KEY,
-    queryFn: () => runnableReportsApi.catalogue(),
+    queryKey: REPORT_CATALOGUE_KEY,
+    queryFn: () => reportCatalogueApi.catalogue(),
     enabled: tabs.some((x) => x.schema.drillDown),
     staleTime: RUNNABLE_STALE_MS,
     select: (catalogue) => new Set(catalogue.reports.map((r) => r.key)),
@@ -421,7 +421,7 @@ function DrillDownCell(p: ICellRendererParams & { drill: GridDrillDown }) {
   if (!to) return null
   return (
     <Link to={to} className="text-primary underline-offset-2 hover:underline" data-drill-down="">
-      {p.drill.label}
+      <bdi>{p.drill.label}</bdi>
     </Link>
   )
 }

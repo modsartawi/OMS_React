@@ -191,16 +191,69 @@ export interface ReportTableQuery {
   filter?: Record<string, unknown>
 }
 
-/**
- * BackOffice 4919: the reports the caller may run, as the catalogue door (`GET Reports/Catalogue`) lists them. The SAME
- * cache entry as the reporting console's catalogue, so the console and the viewer read it once between them; only the
- * keys are read here.
- */
-export const RUNNABLE_REPORTS_KEY = ['reporting', 'catalogue'] as const
+export type ReportMode = 'Quick' | 'Heavy'
+export type ReportRunStatus = 'Waiting' | 'Running' | 'Done' | 'Failed' | 'Cancelled'
 
-export const runnableReportsApi = {
-  catalogue(): Promise<{ reports: { key: string }[] }> {
-    return api.get<{ reports: { key: string }[] }>('Reports/Catalogue')
+export interface CatalogueFolder {
+  folderId: string
+  /** Null for a top folder (the tree is two levels deep). */
+  parentFolderId: string | null
+  name: string
+  /** The names from the top joined by `/` — searched with a report's title and purpose. */
+  path: string
+  /** Runnable reports in it and its subfolders. */
+  reportCount: number
+}
+
+/** One run as the console lists it. Times are local wall-clock ISO stamps. */
+export interface ReportRun {
+  jobId: string
+  jobNumber: string
+  reportKey: string
+  title: ReportText
+  status: ReportRunStatus
+  startedAs: 'Display' | 'Background'
+  rowCount: number
+  isCut: boolean
+  parametersJson: string
+  addedTime: string
+  processedTime: string | null
+}
+
+export interface CatalogueReport {
+  key: string
+  title: ReportText
+  purpose: ReportText
+  mode: ReportMode
+  folderId: string
+  favourite: boolean
+  /** The caller's latest run ("you ran …"), null when never. */
+  lastRun: ReportRun | null
+}
+
+export interface ReportCatalogue {
+  /** The rail is on. Off: every list is empty. */
+  enabled: boolean
+  folders: CatalogueFolder[]
+  reports: CatalogueReport[]
+  /** Starred report keys, newest first. */
+  favourites: string[]
+  recentRuns: ReportRun[]
+  waitingCount: number
+  maxWaiting: number
+}
+
+/**
+ * The catalogue door's ONE cache entry and ONE read (`GET Reports/Catalogue`). The reporting console lists it; the result
+ * viewer (BackOffice 4919) reads only its runnable report keys, to show a drill-down whose target the user may run; the
+ * folders admin invalidates it after a re-filing. One key with one fetcher, so whichever screen reads first fills the
+ * entry with the shape every other reader expects.
+ */
+export const REPORT_CATALOGUE_KEY = ['reporting', 'catalogue'] as const
+
+export const reportCatalogueApi = {
+  catalogue(): Promise<ReportCatalogue> {
+    return api.get<ReportCatalogue>('Reports/Catalogue')
   },
 }
 

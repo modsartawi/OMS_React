@@ -48,12 +48,6 @@ export interface ReportFolderAdminView {
 
 export const REPORT_FOLDERS_KEY = ['reporting', 'folders-admin'] as const
 
-/**
- * The console's catalogue query key (`reporting-console/api.ts`), spelled here because features never import features:
- * a re-filing invalidates it so the console shows the report under its new folder at once.
- */
-export const CONSOLE_CATALOGUE_KEY = ['reporting', 'catalogue'] as const
-
 const folderPath = (folderId: string) => `Reports/Admin/Folders/${encodeURIComponent(folderId)}`
 
 export const reportFoldersApi = {

@@ -21,9 +21,9 @@ const SRC = 'src'
 // Features directly under `features/` rather than under an area (feature-structure.md).
 // `help` (oms 951, BackOffice spec 4182): the help center takes its area as a parameter — `/analytics/help` today,
 // another area's later — so it belongs to no one area.
-// `inquiry-export` (BackOffice spec 4314, ticket 4318): My exports is one page linked from two areas' menus
-// (`/collection/exports`, `/oms/exports`), so it belongs to no one area.
-const TOP_LEVEL_FEATURES = new Set(['auth', 'copilot', 'help', 'inquiry-export'])
+// (`inquiry-export`, My exports, was one until BackOffice spec 4822 / ticket 4831 folded it into the Reporting area's
+// My reports & exports.)
+const TOP_LEVEL_FEATURES = new Set(['auth', 'copilot', 'help'])
 
 function walk(dir, acc = []) {
   for (const entry of readdirSync(dir)) {

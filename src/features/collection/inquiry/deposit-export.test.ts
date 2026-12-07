@@ -41,7 +41,7 @@ describe('Deposits Export month… follows its own export permission', () => {
   })
 
   it('My exports for a Deposits job lives under Collections, named in both languages', () => {
-    expect(MY_EXPORTS_PATH.Deposits).toBe('/collection/exports')
+    expect(MY_EXPORTS_PATH.Deposits).toBe('/reporting/runs')
     expect(en.screens.Deposits).toBe('Deposits')
     expect(ar.screens.Deposits).toBe('الإيداعات')
   })

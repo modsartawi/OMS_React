@@ -75,13 +75,5 @@ export const insuranceRoute: RouteObject = {
       path: 'invoices',
       lazy: async () => ({ Component: (await import('@/features/insurance/invoices/InsuranceInvoicesPage')).default }),
     },
-
-    // 4605 · My exports (BackOffice spec 4314's rail) — the same page as `/oms/exports` and `/collection/exports`, under
-    // `/insurance/` so the Insurance group stays lit for the two consoles' Export month… files. No grant: every row is
-    // the caller's own and the doors are owner-scoped.
-    {
-      path: 'exports',
-      lazy: async () => ({ Component: (await import('@/features/inquiry-export/MyExportsPage')).default }),
-    },
   ],
 }

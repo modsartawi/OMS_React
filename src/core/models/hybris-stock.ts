@@ -60,6 +60,9 @@ export const MATERIAL_NUMBER = /^[A-Za-z0-9._-]{1,30}$/
 /** The materials push-now door's selection limits (HYS-00033). */
 export const PUSH_LIMITS = { stores: 200, materials: 1000 } as const
 
+/** The most stores one bulk Enable / Disable takes (BackOffice 4801, `MaxBulkStores`). */
+export const BULK_STORES_MAX = 500
+
 // ── Status ────────────────────────────────────────────────────────────────────────────
 
 /** Off (the feature flag), shadow (a path Hybris does not import) or live. */
@@ -176,12 +179,25 @@ export interface HybrisStockReasonBody {
   reason: string
 }
 
+/** `POST HybrisStockWeb/Stores/Enable` and `/Disable` (BackOffice 4801): a batch of stores, one reason. */
+export interface HybrisStockBulkStoresBody {
+  storeCodes: string[]
+  reason: string
+}
+
+/** The answer of a bulk Enable / Disable: the stores changed, and each one refused with its HYS code. */
+export interface HybrisStockBulkStoresResult {
+  changed: string[]
+  refused: { storeCode: string; code: string; message: string }[]
+}
+
 /** One row of `GET HybrisStockWeb/Stores/{storeCode}/History?take=`, newest first. */
 export interface HybrisStockStoreChange {
   changeId: string
   /** `M` mark, `U` unmark, `D` disable, `E` enable (4181). */
   action: 'M' | 'U' | string
-  /** `oms-react`; `api` is reserved for the deferred Hybris API. */
+  /** `oms-react`; `worker` (the daily store check); `start` (the store joined disabled, BackOffice 4801);
+   *  `api` is reserved for the deferred Hybris API. */
   door: string
   /** Free text the user typed. */
   reason: string

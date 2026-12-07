@@ -1,6 +1,7 @@
 import type { ColDef, ValueFormatterParams } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
 import type { MaterialStockCell } from '@/core/models/materials'
+import { returnPoColumn } from '@/core/materials/ReturnPoCell'
 import { pinStart } from '@/core/theme/direction'
 import { formatDateTime } from '@/core/util/date-format'
 
@@ -15,7 +16,7 @@ const quantity = ({ value }: ValueFormatterParams<Row, number>) =>
 
 /**
  * The stock grid (ticket 453, spec 2544 story 29): one row per material × store — material, store,
- * store name, ATP, SAP unrestricted, POS, OMS and when the figure was last updated.
+ * store name, ATP, Return PO (BackOffice 4914), SAP unrestricted, POS, OMS and when the figure was last updated.
  *
  * Every plain cell is isolated by the core grid base (`<bdi>`, dir auto), so a negative `-2` keeps
  * its sign at its start under RTL and the store name reads in its own script. Every column sorts;
@@ -37,6 +38,7 @@ export function stockColumns(t: TFunction): ColDef<Row>[] {
     { field: 'storeCode', headerName: t('columns.storeCode'), width: 100, cellClass: code },
     { field: 'storeName', headerName: t('columns.storeName'), width: 240, tooltipField: 'storeName' },
     { ...qty('atp', 100), sort: 'desc', sortIndex: 1 },
+    returnPoColumn({ header: t('columns.returnPo'), notSubtracted: t('returnPo.notSubtracted') }),
     qty('sapUnrestricted', 140),
     qty('pos', 90),
     qty('oms', 90),

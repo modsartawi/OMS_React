@@ -1742,3 +1742,12 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1049](1049-demand-planning-the-test-bench-the-speed-class-and-the-shadow-differences.md) — Demand planning: the test bench, the speed class and the shadow differences · **open** · blocked by: BackOffice 4792, 4793, 4794, 4796
 - [1050](1050-command-center-forecast-accuracy-in-the-supply-room-and-proposals-marked-by-their-source.md) — Command center: forecast accuracy in the supply room, and proposals marked by their source · **open** · blocked by: BackOffice 4795, 4797, 4798, 4799
+
+## Dead stock (BackOffice spec 4802, 2026-12-05)
+
+- [1051](1051-dead-stock-a-store-s-list-with-each-line-s-route-and-the-returns-to-approve.md) — Dead stock: a store's list with each line's route, and the returns to approve · **open** · blocked by: BackOffice 4803, 4804, 4805, 4806
+- [1052](1052-dead-stock-the-chain-s-figures-the-ledger-and-the-category-manager-s-list-of-items-that-sell-nowhere.md) — Dead stock: the chain's figures, the ledger, and the category manager's list of items that sell nowhere · **open** · blocked by: BackOffice 4808, 4809, 4810
+
+## Ua Users bulk create by mobile (owner ask, 2026-12-06)
+
+- [1053](1053-bulk-create-takes-a-mobile-file-staff-on-sms-and-existing-people-get-their-role.md) — Bulk create takes a mobile file: staff on SMS, and existing people get their role · *(ticket · BackOffice 4198 follow-up)* · **done 2026-12-06** · blocked by: — · no server change; browser walk owed

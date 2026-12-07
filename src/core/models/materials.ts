@@ -166,6 +166,10 @@ export interface MaterialStockCell {
   sapUnrestricted: number
   pos: number
   oms: number
+  /** BackOffice 4914: stock on a Return PO to the warehouse not yet issued (SIS.Stock 093); 0 while the figure is off. */
+  returnPo: number
+  /** True when `atp` already has `returnPo` taken off (mode Subtract); false while it is only recorded (mode Record). */
+  returnPoSubtracted: boolean
   /** Local wall-clock, no offset. */
   updatedAt: string | null
 }

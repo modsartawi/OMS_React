@@ -1,5 +1,6 @@
 import type { ColDef, ICellRendererParams, ValueFormatterParams } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
+import { returnPoColumn } from '@/core/materials/ReturnPoCell'
 import type { MaterialBarcode, MaterialBatch, MaterialStockCell } from '@/core/models/materials'
 import { pinStart } from '@/core/theme/direction'
 import StatusBadge from '@/core/ui/StatusBadge'
@@ -44,7 +45,7 @@ export function batchColumns(t: TFunction): ColDef<MaterialBatch>[] {
   ]
 }
 
-/** Stock: store, ATP, SAP unrestricted, POS, OMS and last updated. The rows arrive in their order
+/** Stock: store, ATP, Return PO (BackOffice 4914), SAP unrestricted, POS, OMS and last updated. The rows arrive in their order
  *  (highest ATP first, `detailStockRows`); no column sort is set, so there is one source of it. */
 export function detailStockColumns(t: TFunction): ColDef<MaterialStockCell>[] {
   const qty = (field: 'atp' | 'sapUnrestricted' | 'pos' | 'oms', width: number): ColDef<MaterialStockCell> => ({
@@ -59,6 +60,7 @@ export function detailStockColumns(t: TFunction): ColDef<MaterialStockCell>[] {
     { field: 'storeCode', headerName: t('stock.columns.storeCode'), width: 100, pinned: pinStart, cellClass: CODE },
     { field: 'storeName', headerName: t('stock.columns.storeName'), width: 240, tooltipField: 'storeName' },
     qty('atp', 100),
+    returnPoColumn({ header: t('stock.columns.returnPo'), notSubtracted: t('stock.returnPo.notSubtracted') }),
     qty('sapUnrestricted', 140),
     qty('pos', 90),
     qty('oms', 90),

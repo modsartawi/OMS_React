@@ -15,6 +15,7 @@
  * line in parts, a link's target) are marked as such.
  */
 import type { AnalyticsLabel } from './analytics'
+import type { CcCategoryPriceIndex } from './command-center-price-index'
 import type { CcClusterAlertSummary } from './cluster-alert'
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
@@ -421,6 +422,8 @@ export interface CcCategoryProfile {
   clusterFit?: CcCategoryClusterFit | null
   /** 1016 (BO 4680): null while no cluster-fit night is held; the "not available yet" line then stands. */
   availability?: CcCategoryAvailability | null
+  /** 1046 (BO 4774): the price index per competitor; absent while `CommandCenter:PriceIndex` is off and on a second-level profile. */
+  priceIndex?: CcCategoryPriceIndex
   notAvailable: CcNotAvailable[]
 }
 

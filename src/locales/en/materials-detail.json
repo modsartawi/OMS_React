@@ -102,10 +102,17 @@
       "storeCode": "Store",
       "storeName": "Store name",
       "atp": "ATP",
+      "returnPo": "Return PO",
       "sapUnrestricted": "SAP unrestricted",
       "pos": "POS",
       "oms": "OMS",
-      "updatedAt": "Last updated"
+      "updatedAt": "Last updated",
+      "returnPoSubtracted": "Return PO subtracted"
+    },
+    "returnPo": {
+      "notSubtracted": "Recorded, not subtracted from ATP yet",
+      "yes": "Yes",
+      "no": "No"
     },
     "loading": "Reading live stock…",
     "empty": "No store has this material available (ATP is zero everywhere).",

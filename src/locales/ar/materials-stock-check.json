@@ -84,10 +84,17 @@
     "storeCode": "الفرع",
     "storeName": "اسم الفرع",
     "atp": "المتاح للبيع (ATP)",
+    "returnPo": "أمر إرجاع",
     "sapUnrestricted": "SAP غير المقيّد",
     "pos": "نقاط البيع",
     "oms": "إدارة الطلبات",
-    "updatedAt": "آخر تحديث"
+    "updatedAt": "آخر تحديث",
+    "returnPoSubtracted": "أمر الإرجاع مخصوم"
+  },
+  "returnPo": {
+    "notSubtracted": "مسجَّل، ولم يُخصم من المتاح للبيع بعد",
+    "yes": "نعم",
+    "no": "لا"
   },
   "results": {
     "notChecked": "اختر المواد والفروع، ثم افحص المخزون.",

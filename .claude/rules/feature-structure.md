@@ -18,6 +18,10 @@ An **area** = a top-level nav group / URL prefix. It is a folder under `features
   `hybris-stores`/`-materials`/`-pushes` (URLs `/stock/*`; owner 2026-11-20). Stock is its own subject, not a part of
   orders: batch stock, held stock, ATP and accuracy screens go here. Old `/oms/...`, `/materials/stock` and
   `/hybris-stock/...` addresses redirect (router `STOCK_MOVES`).
+- `features/reporting/` — `reporting-console` (URLs `/reporting/*`; BackOffice spec 4822, ticket 4830): the report rail's
+  **Reporting** group, beside the older `features/reports/` (**Reports**: invoices, IDoc inspector, SAP export console),
+  which keeps its own name and screens. `my-reports` (My reports & exports + the result viewer's page, 4831) is here;
+  later report-rail pages (Report runs, Folders & permissions, Running reports) join this area.
 - `features/auth/` — **top-level, NOT an area.** Login, session, `StoreSwitcher`, `ProtectedLayout`
   are cross-cutting platform, not a nav destination — they stay directly under `features/`.
 - `features/copilot/` — **top-level, NOT an area** (spec 734 D11, enforced in `tools/check-boundaries.mjs`).
@@ -26,10 +30,10 @@ An **area** = a top-level nav group / URL prefix. It is a folder under `features
 - `features/help/` — **top-level, NOT an area** (oms 951, BackOffice spec 4182, enforced in `tools/check-boundaries.mjs`).
   The help center takes its area as a parameter (`/analytics/help` today, `/<area>/help` later), so it belongs to no
   one area. Its shared pieces (wire types, api, table-of-contents query, `helpLang`) live in `src/core/help/`.
-- `features/inquiry-export/` — **top-level, NOT an area** (BackOffice spec 4314, ticket 4318, enforced in
-  `tools/check-boundaries.mjs`). *My exports* is one page linked from two areas' menus (`/collection/exports`,
-  `/oms/exports`). The *Export month…* split button, its dialog and the doors live in `src/core/inquiry-export/`,
-  because every exporting screen, in any area, switches it on.
+- *My exports* (`features/inquiry-export/`, once top-level) became **My reports & exports** in the Reporting area
+  (`features/reporting/my-reports/`, BackOffice spec 4822, ticket 4831); its old addresses redirect. The *Export month…*
+  split button, its dialog and the export doors stay in `src/core/inquiry-export/`, because every exporting screen, in
+  any area, switches it on; the run doors and the result viewer live in `src/core/reporting/`.
 
 A new area folder appears **only when a new nav group / URL prefix does** (e.g. a future
 `features/reports/` behind `/reports/*`). The folder mirrors the URL prefix and the menu group.

@@ -28,6 +28,7 @@ export const CC_ROUTES = {
   home: COMMAND_CENTER_PATH.slice(1),
   storeProfile: `${COMMAND_CENTER_PATH.slice(1)}/store/:storeCode`,
   categoryProfile: `${COMMAND_CENTER_PATH.slice(1)}/category/:level/:code`,
+  myCategories: `${COMMAND_CENTER_PATH.slice(1)}/my-categories`,
   supply: `${COMMAND_CENTER_PATH.slice(1)}/supply`,
   /** 1042 (BackOffice spec 4756): the category manager's list of cluster alerts, under the Range menu group. */
   clusterAlerts: `${COMMAND_CENTER_PATH.slice(1)}/cluster-alerts`,
@@ -42,6 +43,12 @@ export const CLUSTER_ALERTS_PATH = `/${CC_ROUTES.clusterAlerts}`
 /** The list's tabs, in the page's order (spec 4756 "Web screens"; the `tab` query key). The first is the default. */
 export const CLUSTER_ALERT_TABS = ['open', 'accepted', 'applied', 'dismissed', 'unowned'] as const
 export type ClusterAlertTab = (typeof CLUSTER_ALERT_TABS)[number]
+
+/** A category manager's page, "My categories" (oms 1046, BackOffice spec 4773): their categories' price index and alerts. */
+export const MY_CATEGORIES_PATH = `/${CC_ROUTES.myCategories}`
+
+/** `manager=none`: the categories no manager owns (BO 4776 `CommandCenterCategoryManagerPage.NoManager`). */
+export const NO_CATEGORY_MANAGER = 'none'
 
 /** The store profile's pattern (948), the route names the pharmacy. */
 export const STORE_PROFILE_PATTERN = `/${CC_ROUTES.storeProfile}`
@@ -161,6 +168,10 @@ export const categoryProfileHref = ({
     ...periodPairs(period),
     ['lang', lang],
   ])}`
+
+/** "My categories" (1046): the reader's own (no `manager`), another manager's, or the unowned list (`none`), in a language. */
+export const myCategoriesHref = ({ manager, lang }: { manager?: string; lang?: CcLang } = {}): string =>
+  `${MY_CATEGORIES_PATH}${query([['manager', manager || undefined], ['lang', lang]])}`
 
 /** The supply room (1044), in a language. */
 export const supplyHref = ({ lang }: { lang?: CcLang } = {}): string => `${SUPPLY_PATH}${query([['lang', lang]])}`

@@ -4,7 +4,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AgGridReact } from 'ag-grid-react'
 import type { ColDef, RowClassRules } from 'ag-grid-community'
-import { PackageCheck, RotateCcw, Search, X } from 'lucide-react'
+import { PackageCheck, PlugZap, RotateCcw, Search, Unplug, X } from 'lucide-react'
 // Side-effect import: registers AG Grid Community modules within this chunk.
 import '@/core/ag-grid-setup'
 import { OMS_GRID_HEADER_HEIGHT, OMS_GRID_ROW_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
@@ -28,7 +28,7 @@ import { STORES_KEY, storesApi } from './api'
 import { storeColumns } from './columns'
 import { storeHealth } from './health'
 import HistoryDrawer from './HistoryDrawer'
-import { DisableDialog, MarkDialog } from './StoreDialogs'
+import { BulkStoresDialog, DisableDialog, MarkDialog } from './StoreDialogs'
 import { PushMaterialsDialog, PushStoreDialog } from './PushDialogs'
 import { pushResult } from './push-now'
 import { FLAG_FILTERS, HEALTH_FILTERS, historyFromParams, storesFromParams, storesToParams, withHistory } from './stores-query'
@@ -98,6 +98,8 @@ function Stores() {
   // Push now (850): the store dialog, the materials dialog, and the last push's answer above the grid.
   const [pushing, setPushing] = useState<Row | null>(null)
   const [pushingMaterials, setPushingMaterials] = useState(false)
+  // BackOffice 4801: enable (true) or disable (false) a batch of stores; null when closed.
+  const [bulk, setBulk] = useState<boolean | null>(null)
   const [pushed, setPushed] = useState<HybrisStockPushNowResult | null>(null)
 
   // The history drawer lives in the URL, so a link that knows only a store code opens it.
@@ -183,10 +185,20 @@ function Stores() {
           {t('filters.clear')}
         </Button>
         {canManage && (
-          <Button className="ms-auto" variant="secondary" onClick={() => setPushingMaterials(true)} data-push-materials="">
-            <PackageCheck className="h-3.5 w-3.5" aria-hidden />
-            {t('pushMaterials.button')}
-          </Button>
+          <>
+            <Button className="ms-auto" variant="outlined" onClick={() => setBulk(true)} data-bulk-enable="">
+              <PlugZap className="h-3.5 w-3.5" aria-hidden />
+              {t('bulk.enable.button')}
+            </Button>
+            <Button variant="outlined" onClick={() => setBulk(false)} data-bulk-disable="">
+              <Unplug className="h-3.5 w-3.5" aria-hidden />
+              {t('bulk.disable.button')}
+            </Button>
+            <Button variant="secondary" onClick={() => setPushingMaterials(true)} data-push-materials="">
+              <PackageCheck className="h-3.5 w-3.5" aria-hidden />
+              {t('pushMaterials.button')}
+            </Button>
+          </>
         )}
       </form>
 
@@ -247,6 +259,7 @@ function Stores() {
       {historyCode && <HistoryDrawer key={historyCode} storeCode={historyCode} storeName={historyName} onClose={() => openHistory(null)} />}
       {marking && canManage && <MarkDialog row={marking} onClose={() => setMarking(null)} />}
       {disabling && canManage && <DisableDialog row={disabling} onClose={() => setDisabling(null)} />}
+      {bulk !== null && canManage && <BulkStoresDialog enable={bulk} onClose={() => setBulk(null)} />}
       {pushing && canManage && (
         <PushStoreDialog
           row={pushing}

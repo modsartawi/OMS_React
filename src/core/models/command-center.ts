@@ -15,6 +15,7 @@
  * line in parts, a link's target) are marked as such.
  */
 import type { AnalyticsLabel } from './analytics'
+import type { CcCategoryPriceIndex } from './command-center-price-index'
 import type { CcClusterAlertSummary } from './cluster-alert'
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
@@ -54,6 +55,8 @@ export type CcTarget =
   | { kind: 'category'; level: CcCategoryLevel; code: string; classB?: string; scope?: CcScope }
   /** oms 1043: one cluster alert's page (a profile's alert row). */
   | { kind: 'cluster-alert'; alertId: string }
+  /** oms 1048: an address outside the command center, built by its owner (the store profile's special requests counts). */
+  | { kind: 'link'; href: string }
 
 /** A sentence in parts, so a pharmacy code or a category name can be a link — page view, not wire. */
 export interface CcPart {
@@ -419,6 +422,8 @@ export interface CcCategoryProfile {
   clusterFit?: CcCategoryClusterFit | null
   /** 1016 (BO 4680): null while no cluster-fit night is held; the "not available yet" line then stands. */
   availability?: CcCategoryAvailability | null
+  /** 1046 (BO 4774): the price index per competitor; absent while `CommandCenter:PriceIndex` is off and on a second-level profile. */
+  priceIndex?: CcCategoryPriceIndex
   notAvailable: CcNotAvailable[]
 }
 

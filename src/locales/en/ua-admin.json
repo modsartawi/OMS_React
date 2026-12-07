@@ -15,8 +15,8 @@
   "newIdentity": "+ New identity",
   "bulkCreate": "Bulk create…",
   "bulk": {
-    "title": "Bulk create external identities",
-    "intro": "Upload a CSV with columns Employee id, Name, Email and (optionally) Role. Each person is created active, with codes sent by email and no password — their first login walks them through self-activation. An id that already exists is skipped, never changed.",
+    "title": "Bulk create identities",
+    "intro": "Upload a CSV with columns Employee id, Name, Role (optional) and EITHER Email OR Mobile. An Email file creates external identities: active, codes sent by email, and an id that already exists is skipped, never changed. A Mobile file brings staff in on SMS: a new id is created active with that mobile; an existing person keeps their name and gets the role, and their mobile is filled from the file only when none is on file — a real number on file is never changed. Nobody gets a password: the first login walks them through self-activation.",
     "saveAsHint": "In Excel: File → Save As → CSV UTF-8.",
     "chooseFile": "Choose CSV file",
     "fileName": "File: {{name}}",
@@ -31,7 +31,9 @@
       "employeeId": "Employee id",
       "name": "Name",
       "email": "Email",
-      "role": "Role"
+      "role": "Role",
+      "mobile": "Mobile",
+      "contact": "Email or Mobile"
     },
     "grid": {
       "line": "Line",
@@ -40,7 +42,9 @@
       "email": "Email",
       "role": "Role",
       "result": "Result",
-      "noRole": "(none)"
+      "noRole": "(none)",
+      "mobile": "Mobile",
+      "mobileOnFile": "Mobile on file"
     },
     "summary": "{{ready}} to create · {{exists}} already exist · {{blocked}} blocked",
     "resultSummary": "{{created}} created · {{roleFailed}} role not assigned · {{failed}} failed · {{exists}} skipped · {{blocked}} blocked",
@@ -57,26 +61,42 @@
       "badEmail": "Email is not well-formed",
       "duplicateId": "Employee id appears more than once in the file",
       "unknownRole": "Role is not in the catalog",
-      "protectedRole": "Admin roles cannot be assigned in bulk"
+      "protectedRole": "Admin roles cannot be assigned in bulk",
+      "missingMobile": "Mobile is empty",
+      "badMobile": "Mobile is not a Saudi mobile (05XXXXXXXX)"
     },
     "outcome": {
       "ready": "Ready",
       "blocked": "Blocked",
       "exists": "Already exists — skipped",
       "created": "Created",
-      "roleFailed": "Created — role not assigned",
-      "failed": "Not created"
+      "roleFailed": "Saved — role not assigned",
+      "failed": "Not saved",
+      "update": "Exists — to update",
+      "unchanged": "Exists — nothing to do",
+      "updated": "Updated"
     },
     "unexpected": "Unexpected error.",
     "doneToast": "Bulk create finished",
-    "doneToastDetail": "{{created}} created, {{problems}} need attention.",
+    "doneToastDetail": "{{created}} done, {{problems}} need attention.",
     "csv": {
       "employeeId": "Employee id",
       "name": "Name",
       "email": "Email",
       "role": "Role",
       "outcome": "Outcome",
-      "message": "Message"
+      "message": "Message",
+      "mobile": "Mobile",
+      "mobileOnFile": "Mobile on file"
+    },
+    "mobileSummary": "{{ready}} to create · {{update}} to update · {{unchanged}} nothing to do · {{blocked}} blocked",
+    "mobileResultSummary": "{{created}} created · {{updated}} updated · {{roleFailed}} role not assigned · {{failed}} failed · {{unchanged}} unchanged · {{blocked}} blocked",
+    "apply": "Apply {{count}} rows",
+    "warning": {
+      "fillsPhone": "No mobile on file — filled from the file",
+      "phoneDiffers": "A different mobile is on file — kept, not changed",
+      "roleHeld": "Already holds this role",
+      "disabled": "Identity is disabled — the role is assigned but they cannot sign in"
     }
   },
   "cards": {

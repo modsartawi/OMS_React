@@ -30,6 +30,13 @@ describe('command-center — en and ar', () => {
       ...CC_AVAILABILITY_CAUSES.map((c) => `availability.cause.${c}`),
       ...['fit', 'under', 'over', 'tooFewDays', 'moveUpWorth'].map((k) => `cluster.count.${k}`),
       ...['category', 'chain', 'region'].map((k) => `availability.subject.${k}`),
+      // 1046: the price index's words built from data (a tone, a line state, a column) and "My categories".
+      'menu.myCategories',
+      ...['dearer', 'level', 'cheaper'].map((k) => `priceIndex.tone.${k}`),
+      ...['too-few', 'not-available'].map((k) => `priceIndex.state.${k}`),
+      ...['competitor', 'shelf', 'paid', 'shelfWeek', 'paidWeek', 'change', 'items', 'coverage'].map((k) => `priceIndex.column.${k}`),
+      ...['category', 'competitor', 'paid', 'change', 'coverage', 'priceAlerts', 'clusterAlerts'].map((k) => `myCategories.column.${k}`),
+      ...['me', 'other', 'none'].flatMap((k) => [`myCategories.whose.${k}`, `myCategories.empty.${k}`]),
       // 1044: the supply room's menu leaf, the reasons, the line's groups and the tables the page builds from data.
       'menu.supply',
       ...CC_SUPPLY_REASONS.map((r) => `supply.reason.${r}`),
@@ -63,6 +70,12 @@ describe('command-center — en and ar', () => {
     expect(ar.cluster.count.fit).toBe('ملائم')
     expect(ar.cluster.count.under).toBe('عنقوده أضيق من مبيعاته')
     expect(ar.cluster.count.over).toBe('عنقوده أعمق من مبيعاته')
+    // 1046: the page title and menu leaf (the help article names them), and the tone words in Arabic.
+    expect(en.myCategories.title).toBe('My categories')
+    expect(en.menu.myCategories).toBe('My categories')
+    expect(ar.myCategories.title).toBe('فئاتي')
+    expect(ar.menu.myCategories).toBe('فئاتي')
+    for (const tone of Object.values(ar.priceIndex.tone)) expect(tone).toMatch(/[؀-ۿ]/)
     // 1044, 1045: the supply page's title and menu leaf (the help article names them). Spec 4765: "The name is Supply".
     expect(ar.supply.title).toBe('التوريد')
     expect(ar.menu.supply).toBe('التوريد')

@@ -474,7 +474,9 @@
         "addedTime": "Added on",
         "remove": "Remove"
       }
-    }
+    },
+    "customerRequest": "Customer's request",
+    "openCustomerRequest": "Open the customer's request {{id}}"
   },
   "priority": {
     "line": "When stock is short the order is: {{order}}.",

@@ -20,7 +20,8 @@ import { buttonClass } from '@/core/ui/control-classes'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import { notify } from '@/core/services/notify'
 import { fsi } from '@/core/util/bidi'
-import { gridSheet, writeWorkbook, xlsxFileName } from '@/core/util/grid-xlsx'
+import { gridSheet, writeWorkbook, xlsxFileName, type XlsxSheet } from '@/core/util/grid-xlsx'
+import { withReturnPoSubtracted } from '@/core/materials/return-po'
 import { canSearchMaterials } from '@/core/materials/access'
 import { usePermissions, type Permissions } from '@/core/permissions'
 import { isStockUnavailable, materialStockQuery } from '@/core/materials/stock'
@@ -304,6 +305,7 @@ function DetailGrid<T>({
   dataKey,
   loading = false,
   footer,
+  finishSheet,
 }: {
   rows: T[]
   columns: (t: TFunction) => ColDef<T>[]
@@ -313,6 +315,8 @@ function DetailGrid<T>({
   dataKey: string
   loading?: boolean
   footer?: (shown: number) => ReactNode
+  /** A last touch to the grid's sheet before it is written (the Stock tab's Return PO subtracted column). */
+  finishSheet?: (sheet: ReturnType<typeof gridSheet<T>>, t: TFunction) => XlsxSheet
 }) {
   const { t } = useTranslation('materials-detail')
   const columnDefs = useMemo(() => columns(t), [columns, t])
@@ -330,7 +334,7 @@ function DetailGrid<T>({
     try {
       const sheet = gridSheet(api, t(`export.sheet.${exportName}`), { asText: (colId) => EXPORT_AS_TEXT.has(colId) })
       // The material's number names the file: `material-101234-barcodes-…xlsx`.
-      await writeWorkbook([sheet], xlsxFileName(t(`export.fileName.${exportName}`, { no: materialNumber })))
+      await writeWorkbook([finishSheet ? finishSheet(sheet, t) : sheet], xlsxFileName(t(`export.fileName.${exportName}`, { no: materialNumber })))
       notify.success(t('export.done'), t('export.doneDetail', { count: sheet.count, n: fsi(figure(sheet.count)) }))
     } catch {
       notify.error(t('export.failed'), t('export.failedDetail'))
@@ -409,6 +413,9 @@ function StockTab({ materialNumber, permissions }: { materialNumber: string; per
           rows={rows}
           columns={detailStockColumns}
           exportName="stock"
+          finishSheet={(sheet, tt) =>
+            withReturnPoSubtracted(sheet, tt('stock.columns.returnPoSubtracted'), tt('stock.returnPo.yes'), tt('stock.returnPo.no'))
+          }
           materialNumber={materialNumber}
           emptyKey={includeZero ? 'stock.emptyWithZero' : 'stock.empty'}
           dataKey="stock"

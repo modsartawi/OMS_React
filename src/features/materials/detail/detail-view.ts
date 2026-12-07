@@ -45,7 +45,7 @@ export function detailStockRequest(
  */
 export function detailStockRows(cells: readonly MaterialStockCell[], includeZero: boolean): MaterialStockCell[] {
   return cells
-    .filter((c) => includeZero || c.atp !== 0)
+    .filter((c) => includeZero || c.atp !== 0 || c.returnPo !== 0)
     .sort((a, b) => b.atp - a.atp || a.storeCode.localeCompare(b.storeCode))
 }
 

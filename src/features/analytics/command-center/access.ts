@@ -16,6 +16,13 @@ export const canOpenCommandCenter = (p: Permissions): boolean => canViewAnalytic
 export const commandCenterNotOffered = (p: Permissions): boolean => canViewAnalytics(p) && !p.extras.commandCenterOn
 
 /**
+ * "My categories" links a category's open cluster alerts to their list (oms 1046; the list is spec 4756's page, behind
+ * `ClusterAlerts:03`): a count links there only for a reader who holds that grant, and is plain text otherwise. The price
+ * alerts' link reads the server's `canOpenPriceRoom` instead (decision P7).
+ */
+export const canOpenClusterAlertList = (p: Permissions): boolean => p.has('ClusterAlerts:03')
+
+/**
  * The supply room's links into demand planning's own pages (oms 1045, BackOffice spec 4765): each page is behind
  * `DemandPlanning:03`, so a figure links there only for a reader who holds it, and is plain text otherwise. Read here, not
  * imported from `features/demand-planning` (no cross-feature imports, `.claude/rules/feature-structure.md`).

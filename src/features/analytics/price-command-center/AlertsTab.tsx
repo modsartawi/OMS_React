@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
@@ -23,7 +24,7 @@ import { canManagePriceWatch } from './access'
 import AlertMaterialCell from './AlertMaterialCell'
 import {
   ALERT_STATES,
-  DEFAULT_ALERT_FILTER,
+  alertFilterOf,
   alertsRequest,
   formatGapPercent,
   recommendedView,
@@ -51,7 +52,9 @@ export default function AlertsTab() {
   const { t } = useTranslation(NS)
   const client = useQueryClient()
   const canManage = canManagePriceWatch(usePermissions())
-  const [filter, setFilter] = useState<AlertFilter>(DEFAULT_ALERT_FILTER)
+  // oms 1046: a link may open the list narrowed (`alertFilterOf`); read once, the filters own it from then on.
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<AlertFilter>(() => alertFilterOf(params))
   const [refusal, setRefusal] = useState<unknown>(null)
   const { scope, query } = alertsRequest(filter)
 

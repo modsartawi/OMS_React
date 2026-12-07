@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { apiErrorMessage } from '@/core/api'
 import Button from '@/core/ui/Button'
+import { REPORT_JOBS_KEY } from '@/core/reporting/api'
 import { buttonClass } from '@/core/ui/control-classes'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
@@ -42,7 +43,11 @@ export default function ExportMonthDialog({
   const [problem, setProblem] = useState<ExportMonthProblem | null>(null)
   const send = useMutation({
     mutationFn: inquiryExportApi.request,
-    onSuccess: () => void client.invalidateQueries({ queryKey: INQUIRY_EXPORT_JOBS_KEY }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: INQUIRY_EXPORT_JOBS_KEY })
+      // 4831: the shell's run poll wakes for the new export.
+      void client.invalidateQueries({ queryKey: REPORT_JOBS_KEY })
+    },
   })
   const queued: InquiryExportJob | undefined = send.data
 

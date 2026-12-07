@@ -10,6 +10,7 @@
  * off, and a bare **410 Gone** when the sweeper removed the file (ticket 4320).
  */
 import { api, type FileResponse } from '@/core/api'
+import { MY_RUNS_PATH } from '@/core/reporting/api'
 
 /**
  * The server's screen keys (`InquiryExportScreens`), one per screen that may export a month. Each later ticket adds its
@@ -18,19 +19,18 @@ import { api, type FileResponse } from '@/core/api'
 export type InquiryExportScreen = 'CollectionAttempts' | 'CashCollections' | 'Deposits' | 'Acrs' | 'DeliveryList' | 'DocumentPayments' | 'TawuniyaReferrals' | 'CareConnect'
 
 /**
- * Where each screen's user collects the file: My exports under the screen's own area, so the area's group stays lit.
- * A `Record` over the screen union, so a screen added above cannot forget its page.
+ * Where each screen's user collects the file: **My reports & exports** (BackOffice spec 4822, ticket 4831) — one page
+ * for every screen, in the Reporting group. A `Record` over the screen union, so a screen added above cannot forget it.
  */
 export const MY_EXPORTS_PATH: Record<InquiryExportScreen, string> = {
-  CollectionAttempts: '/collection/exports',
-  DeliveryList: '/oms/exports',
-  CashCollections: '/collection/exports',
-  Deposits: '/collection/exports',
-  Acrs: '/collection/exports',
-  DocumentPayments: '/oms/exports',
-  // Ticket 4605: the two insurance support consoles collect from the Insurance group's My exports.
-  TawuniyaReferrals: '/insurance/exports',
-  CareConnect: '/insurance/exports',
+  CollectionAttempts: MY_RUNS_PATH,
+  DeliveryList: MY_RUNS_PATH,
+  CashCollections: MY_RUNS_PATH,
+  Deposits: MY_RUNS_PATH,
+  Acrs: MY_RUNS_PATH,
+  DocumentPayments: MY_RUNS_PATH,
+  TawuniyaReferrals: MY_RUNS_PATH,
+  CareConnect: MY_RUNS_PATH,
 }
 
 /** `GET InquiryExport/Capabilities`: the feature is on (the share is configured) and the screens this session may export. */
@@ -117,19 +117,6 @@ export function capabilitiesQuery() {
     staleTime: Infinity,
     retry: false,
   } as const
-}
-
-/**
- * The menu's `offered` door for the two My exports leaves: shown only while the feature is on and this session may
- * export at least one screen. Its own cache entry (the menu's door answers a boolean, the split buttons the whole
- * capabilities answer), so a cold load asks twice at most; a failure hides the leaf.
- */
-export const MY_EXPORTS_OFFER = {
-  queryKey: ['inquiry-export', 'offered'] as const,
-  queryFn: async (): Promise<boolean> => {
-    const caps = await inquiryExportApi.capabilities()
-    return caps?.enabled === true && Array.isArray(caps.screens) && caps.screens.length > 0
-  },
 }
 
 /**

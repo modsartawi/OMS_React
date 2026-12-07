@@ -1,0 +1,80 @@
+{
+  "menu": {
+    "myRuns": "My reports & exports"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "Nothing to follow here",
+    "deniedHint": "This page lists the reports you ran and the months you exported. Ask your administrator for a report or an export permission.",
+    "unreachableTitle": "Your permissions could not be read",
+    "unreachableHint": "Reload the page to try again."
+  },
+  "page": {
+    "title": "My reports & exports",
+    "subtitle": "Every report you ran and every month you exported, newest first. A finished report opens here; a file is kept 30 days for a report and 7 for an export.",
+    "refresh": "Refresh",
+    "loading": "Loading your runs…",
+    "loadFailed": "Your runs could not be loaded.",
+    "none": "You have not run a report or exported a month yet.",
+    "col": {
+      "job": "Job",
+      "what": "Report or export",
+      "parameters": "Parameters",
+      "state": "State",
+      "rows": "Rows",
+      "requested": "Requested",
+      "finished": "Finished",
+      "actions": "Actions"
+    },
+    "kind": {
+      "Report": "Report",
+      "Export": "Export"
+    },
+    "noRange": "No date range",
+    "allValues": "(all)",
+    "yes": "Yes",
+    "no": "No",
+    "phase": "Running: {{phase}}",
+    "rowsSoFar": "{{rows}} rows so far",
+    "failedHint": "The run failed: {{reason}}",
+    "failedNoReason": "The run failed. Run it again, or ask support if it fails again.",
+    "cut": "Cut at {{rows}} rows",
+    "cutHint": "A table stopped at its row limit; its total is the total of the rows kept.",
+    "lostGrant": "You no longer hold this report's permission, so the result cannot be opened.",
+    "removed": "File removed",
+    "removedHint": "The file was kept its days and has been removed.",
+    "open": "Open",
+    "download": "Download",
+    "cancel": "Cancel",
+    "cancelFailed": "The run could not be cancelled",
+    "cancelFailedHint": "It may have started meanwhile. The list has been re-read.",
+    "runAgain": "Run again",
+    "runAgainDone": "Run again: queued",
+    "runAgainDoneHint": "The new run is at the top of the list.",
+    "runAgainFailed": "The report could not be run again",
+    "runAgainFailedHint": "Open the report in the Reporting console and run it from there.",
+    "cancelling": "Being stopped…",
+    "cancelledBecause": "Cancelled by an administrator: {{reason}}",
+    "pausedByAdmin": "Held: paused by an administrator. It starts once the source is resumed.",
+    "sourceBusy": "{{source}}: {{busy}} of {{slots}} slots busy",
+    "runsAhead_one": "{{count}} run ahead of you",
+    "runsAhead_other": "{{count}} runs ahead of you"
+  },
+  "status": {
+    "Waiting": "Waiting",
+    "Running": "Running",
+    "Done": "Done",
+    "Failed": "Failed",
+    "Cancelled": "Cancelled"
+  },
+  "toast": {
+    "done": "{{title}} is ready",
+    "doneHint": "Job {{job}} finished.",
+    "failed": "{{title}} failed",
+    "failedHint": "Job {{job}} did not finish. Open My reports & exports to see why.",
+    "open": "Open"
+  },
+  "result": {
+    "back": "My reports & exports"
+  }
+}

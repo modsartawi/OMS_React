@@ -255,3 +255,13 @@ describe('the planner’s day', () => {
     expect(localDay(new Date(2026, 0, 9, 23, 59))).toBe('2026-01-09')
   })
 })
+
+describe('a customer’s special request (oms 1048, BackOffice 4783 decision O5)', () => {
+  it('🚩 marked from the server’s source fields, opening the customer’s request; the store’s own is not', async () => {
+    const { customerRequestOf } = await import('./urgent')
+    expect(customerRequestOf({ sourceKind: 'SpecialRequest', sourceRef: 'L1/2', sourceNumber: 'R1' }, 'en')).toEqual({ requestId: 'R1', href: '/special-requests/requests/R1' })
+    expect(customerRequestOf({ sourceKind: 'SpecialRequest', sourceRef: 'L1', sourceNumber: '' }, 'ar')).toEqual({ requestId: '', href: null })
+    expect(customerRequestOf({ sourceKind: '', sourceRef: '', sourceNumber: '' }, 'en')).toBeNull()
+    expect(customerRequestOf({}, 'en')).toBeNull()
+  })
+})

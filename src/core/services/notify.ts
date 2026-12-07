@@ -19,6 +19,18 @@ export const notify = {
   warn(title: string, description?: string): void {
     toast.warning(title, { description })
   },
+  /**
+   * A toast with one action button (BackOffice spec 4822, ticket 4831: a finished run's **Open**). Lingers like an
+   * error, so the user has time to take the action.
+   */
+  withAction(
+    kind: 'success' | 'error',
+    title: string,
+    description: string | undefined,
+    action: { label: string; onClick: () => void },
+  ): void {
+    toast[kind](title, { description, duration: 10000, action })
+  },
   error(title: string, description?: string): void {
     // Errors linger — the operator has to be able to read them.
     toast.error(title, { description, duration: 10000 })

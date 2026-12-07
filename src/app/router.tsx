@@ -12,6 +12,7 @@ import { insuranceRulesRoute } from './insurance-rules-routes'
 import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
 import { demandPlanningRoute } from './demand-planning-routes'
+import { specialRequestsRoute } from './special-requests-routes'
 import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
@@ -41,6 +42,10 @@ const STOCK_MOVES: readonly (readonly [string, string])[] = [
   ['hybris-stock/stores', '/stock/hybris/stores'],
   ['hybris-stock/materials', '/stock/hybris/materials'],
   ['hybris-stock/pushes', '/stock/hybris/pushes'],
+  // BackOffice spec 4822 (ticket 4831): My exports became My reports & exports, one page in the Reporting group.
+  ['collection/exports', '/reporting/runs'],
+  ['oms/exports', '/reporting/runs'],
+  ['insurance/exports', '/reporting/runs'],
 ]
 const movedTo =
   (to: string) =>
@@ -331,6 +336,12 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/CategoryProfilePage')).default }),
       },
       {
+        // 1046 (BackOffice spec 4773): a category manager's page. Gated in the page; its route's 404 means
+        // `CommandCenter:PriceIndex` is off.
+        path: CC_ROUTES.myCategories,
+        lazy: async () => ({ Component: (await import('@/features/analytics/command-center/MyCategoriesPage')).default }),
+      },
+      {
         // 948: a pharmacy's store profile (`STORE_PROFILE_PATTERN`, `@/core/command-center-routes`), its period in the query string.
         path: CC_ROUTES.storeProfile,
         lazy: async () => ({ Component: (await import('@/features/analytics/command-center/StoreProfilePage')).default }),
@@ -582,6 +593,8 @@ export const router = createBrowserRouter([
       // Demand planning (BackOffice specs 4700, 4714, 4715): the whole area at `/demand-planning/*` — its leaves live in
       // `./demand-planning-routes` (oms 1029).
       demandPlanningRoute,
+      // Special requests (oms 1047, BackOffice spec 4780): the whole area at `/special-requests/*`, in `./special-requests-routes`.
+      specialRequestsRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {
@@ -1080,20 +1093,6 @@ export const router = createBrowserRouter([
       },
       // Ready for collection (ticket 317, BackOffice 1994) — read-only, behind its OWN
       // grant (`CollectionReady`), same prefix, same probe, same in-page backstop.
-      // My exports (BackOffice spec 4314, ticket 4318): one page under both areas that export a month, so the
-      // group the user came from stays lit. No grant: every row is the caller's own, and the doors are owner-scoped.
-      {
-        path: 'collection/exports',
-        lazy: async () => ({
-          Component: (await import('@/features/inquiry-export/MyExportsPage')).default,
-        }),
-      },
-      {
-        path: 'oms/exports',
-        lazy: async () => ({
-          Component: (await import('@/features/inquiry-export/MyExportsPage')).default,
-        }),
-      },
       {
         path: 'collection/ready',
         lazy: async () => ({
@@ -1207,6 +1206,59 @@ export const router = createBrowserRouter([
       // and the double-send list (465) are placeholders until they land; the store-day is the
       // console's deepest view. Its own grant and probe key; each Page guards itself on that
       // key, and the doors' grant filter is the real boundary.
+      // The Reporting console (BackOffice spec 4822, ticket 4830): `/reporting/*` is the Reporting group's area. The page
+      // guards itself, and every report is invisible until its run grant is held (the catalogue door filters).
+      {
+        path: 'reporting/console',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/reporting-console/ReportingConsolePage')).default,
+        }),
+      },
+      // My reports & exports and the result viewer (ticket 4831): owner-scoped pages; the viewer's detail door checks
+      // the report's run grant.
+      {
+        path: 'reporting/runs',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/my-reports/MyReportsPage')).default,
+        }),
+      },
+      {
+        path: 'reporting/runs/:jobId',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/my-reports/RunResultPage')).default,
+        }),
+      },
+      // Report runs (audit) (BackOffice spec 4822, ticket 4833): every user's runs for an auditor, and any run in the
+      // viewer through the audit doors. The pages guard themselves on ReportJobAudit:03; the doors' route filter is the
+      // real boundary.
+      {
+        path: 'reporting/audit',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-audit/ReportAuditPage')).default,
+        }),
+      },
+      {
+        path: 'reporting/audit/:jobId',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-audit/AuditRunPage')).default,
+        }),
+      },
+      // Running reports (BackOffice spec 4822, ticket 4834): the admin's live view, cancel with a reason, pause a source.
+      // The page guards itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
+      {
+        path: 'reporting/running',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/running-reports/RunningReportsPage')).default,
+        }),
+      },
+      // Folders & permissions (BackOffice spec 4822, ticket 4835): the admin files reports into folders. The page guards
+      // itself on ReportJobAdmin:03; the doors' route filter is the real boundary.
+      {
+        path: 'reporting/folders',
+        lazy: async () => ({
+          Component: (await import('@/features/reporting/report-folders/ReportFoldersPage')).default,
+        }),
+      },
       {
         path: 'reports/sap-export',
         lazy: async () => ({

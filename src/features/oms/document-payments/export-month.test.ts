@@ -34,7 +34,7 @@ describe('Document payments: Export month… with its own export permission only
   })
 
   it('its file is collected from the OMS My exports', () => {
-    expect(MY_EXPORTS_PATH.DocumentPayments).toBe('/oms/exports')
+    expect(MY_EXPORTS_PATH.DocumentPayments).toBe('/reporting/runs')
   })
 })
 

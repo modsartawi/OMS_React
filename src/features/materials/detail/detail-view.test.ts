@@ -75,8 +75,9 @@ describe('🚩 the Stock tab makes no request without canCheckStock', () => {
 })
 
 describe('detailStockRows', () => {
-  const cell = (storeCode: string, atp: number, sap = atp): MaterialStockCell => ({
-    materialNumber: '101234', storeCode, storeName: null, atp, sapUnrestricted: sap, pos: 0, oms: 0, updatedAt: null,
+  const cell = (storeCode: string, atp: number, sap = atp, returnPo = 0): MaterialStockCell => ({
+    materialNumber: '101234', storeCode, storeName: null, atp, sapUnrestricted: sap, pos: 0, oms: 0, returnPo,
+    returnPoSubtracted: false, updatedAt: null,
   })
 
   it('every store whose ATP is not zero, highest ATP first; a negative ATP is not zero', () => {
@@ -87,6 +88,11 @@ describe('detailStockRows', () => {
   it('with zero stores shown, the zero-ATP stores join at their place in the order', () => {
     const rows = detailStockRows([cell('1002', 4), cell('1003', 0, 15), cell('1001', 12), cell('1004', -2)], true)
     expect(rows.map((r) => r.storeCode)).toEqual(['1001', '1002', '1003', '1004'])
+  })
+
+  it('a store whose ATP is zero but whose stock is on a Return PO is shown (BackOffice 4914)', () => {
+    const rows = detailStockRows([cell('1002', 4), cell('1003', 0, 3, 3), cell('1004', 0)], false)
+    expect(rows.map((r) => r.storeCode)).toEqual(['1002', '1003'])
   })
 
   it('equal ATP keeps the store order stable, by store code', () => {

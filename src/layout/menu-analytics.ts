@@ -1,8 +1,8 @@
-import { BadgeCheck, BadgePercent, BellRing, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Layers, Library, Tags, Trash2, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BadgePercent, BellRing, CalendarClock, ChartColumn, ChartColumnBig, CircleHelp, FileText, Gauge, Home, LayoutDashboard, Layers, Library, ListChecks, Tags, Trash2, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
 import { MY_SCHEDULES_PATH } from '@/core/analytics-routes'
 import { PROMOTION_PERFORMANCE_PATH } from '@/core/promotion-performance-routes'
 import { canOpenPromotionPerformance } from '@/features/analytics/promotion-performance/access'
-import { CLUSTER_ALERTS_PATH, COMMAND_CENTER_PATH, SUPPLY_PATH } from '@/core/command-center-routes'
+import { CLUSTER_ALERTS_PATH, COMMAND_CENTER_PATH, MY_CATEGORIES_PATH, SUPPLY_PATH } from '@/core/command-center-routes'
 import { canViewAnalytics } from '@/core/analytics-access'
 import { canReadHelp } from '@/core/help/help-access'
 import { MY_SCHEDULES_OFFERED_KEY, mySchedulesOffered } from '@/features/analytics/boards/access'
@@ -140,6 +140,14 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       labelKey: 'command-center:menu.supply',
       icon: Warehouse,
       routerLink: SUPPLY_PATH,
+      requires: canOpenCommandCenter,
+    },
+    // 1046 (BackOffice spec 4773): a category manager's page, on the command center's own predicate (no permissions extra;
+    // with `CommandCenter:PriceIndex` off its routes are absent and the page says it is switched off).
+    {
+      labelKey: 'command-center:menu.myCategories',
+      icon: ListChecks,
+      routerLink: MY_CATEGORIES_PATH,
       requires: canOpenCommandCenter,
     },
     RANGE_MENU,

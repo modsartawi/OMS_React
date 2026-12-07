@@ -61,13 +61,12 @@ describe('the real MENU over the one permissions answer', () => {
     expect(labels(resolveMenu(MENU, ADMIN, offered).items)).toEqual(labels(MENU))
   })
 
-  it("…but My schedules (886) and the three My exports leaves (4318, and the Insurance group's 4605) still wait for their doors to offer them", () => {
+  it("…but My schedules (886), the Reporting console (4830) and My reports & exports (4831) still wait for their doors to offer them", () => {
     const shown = labels(resolveMenu(MENU, ADMIN).items)
     expect(labels(MENU).filter((l) => !shown.includes(l))).toEqual([
-      'inquiry-export:menu.myExports',
-      'inquiry-export:menu.myExports',
+      'reporting-console:menu.console',
+      'my-reports:menu.myRuns',
       'boards:menu.mySchedules',
-      'inquiry-export:menu.myExports',
     ])
   })
 
@@ -84,7 +83,11 @@ describe('the real MENU over the one permissions answer', () => {
   })
 
   it('a single grant shows exactly its own leaves', () => {
-    expect(labels(resolveMenu(MENU, permissionsOf({ screens: ['CallCenter:03'] }), offered).items)).toEqual([
+    // The Reporting console (BackOffice 4830) is offered by the catalogue door, which checks each report's own run
+    // grant server-side: for a call-centre-only session it lists no report, so its door says no — and so do My reports &
+    // exports' (4831) capabilities doors, with no report to run and no screen to export.
+    const catalogueSaysNo = (item: ShellMenuItem) => item.routerLink !== '/reporting/console' && item.routerLink !== '/reporting/runs'
+    expect(labels(resolveMenu(MENU, permissionsOf({ screens: ['CallCenter:03'] }), catalogueSaysNo).items)).toEqual([
       'callcenter:menu.console',
     ])
   })

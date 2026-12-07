@@ -1,0 +1,89 @@
+{
+  "menu": {
+    "running": "Running reports"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "You cannot watch the running reports",
+    "deniedHint": "Running reports needs the reporting admin permission (ReportJobAdmin). Ask your administrator.",
+    "unreachableTitle": "Your permissions could not be read",
+    "unreachableHint": "Reload the page to try again."
+  },
+  "page": {
+    "title": "Running reports",
+    "subtitle": "Every running and waiting run of every user, reports and exports, and the load on each source. Refreshes every 5 seconds.",
+    "refresh": "Refresh",
+    "loading": "Loading the running reports…",
+    "loadFailed": "The running reports could not be loaded.",
+    "pauseHint": "Pausing a source lets the runs already on it finish and holds every new run that needs it in Waiting (“paused by an administrator”). Slot counts are settings: they are shown, not edited here."
+  },
+  "source": {
+    "OmsPrimary": "OMS primary",
+    "Replica": "POS replica",
+    "Hana": "SAP HANA"
+  },
+  "card": {
+    "free": "Free",
+    "full": "Full",
+    "paused": "New runs paused",
+    "load": "{{busy}} of {{slots}} slots running",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting",
+    "pausedBy": "Paused by {{who}} at {{when}}",
+    "pause": "Pause new runs",
+    "resume": "Resume new runs",
+    "toggleFailed": "{{source}} could not be changed",
+    "toggleFailedHint": "The screen has been re-read; try again."
+  },
+  "status": {
+    "Running": "Running",
+    "Waiting": "Waiting",
+    "Cancelling": "Being stopped"
+  },
+  "how": {
+    "Display": "Display",
+    "Background": "Background",
+    "Export": "Export"
+  },
+  "table": {
+    "none": "Nothing is running or waiting.",
+    "col": {
+      "state": "State",
+      "job": "Job",
+      "user": "User",
+      "report": "Report",
+      "holds": "Sources",
+      "time": "Running for",
+      "phase": "Now",
+      "rows": "Rows so far",
+      "heartbeat": "Heartbeat",
+      "actions": "Actions"
+    },
+    "allValues": "(all)",
+    "queuedFor": "queued {{time}}",
+    "slow": "over 30 minutes",
+    "beingStopped": "Being stopped: the query is cancelled at its next heartbeat",
+    "pausedByAdmin": "Waiting: paused by an administrator ({{sources}})",
+    "waitingForSlot": "Waiting for a free slot",
+    "ago": "{{time}} ago",
+    "silent": "Worker silent: the lease frees it, or cancel now",
+    "cancel": "Cancel"
+  },
+  "duration": {
+    "s": "{{s}} s",
+    "m": "{{m}} min",
+    "hm": "{{h}} h {{m}} min"
+  },
+  "cancel": {
+    "title": "Cancel run {{job}}?",
+    "effect": "The query is stopped on {{sources}} and its slots free at once. Nothing is retried. {{user}} sees your reason and can run it again; the auditor sees your name, the time and the reason.",
+    "reason": "Reason",
+    "reasonHint": "Shown to the user and kept on the run. Required.",
+    "keep": "Keep it running",
+    "confirm": "Cancel the run",
+    "done": "Run {{job}} cancelled",
+    "doneHint": "{{user}} sees “Cancelled by an administrator” with your reason.",
+    "failed": "The run could not be cancelled",
+    "failedHint": "It may have finished meanwhile. The screen has been re-read."
+  }
+}

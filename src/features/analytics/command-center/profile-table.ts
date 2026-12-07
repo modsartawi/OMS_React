@@ -12,6 +12,7 @@
 import type { AnalyticsLabel } from '@/core/models/analytics'
 import type { CcCellValue, CcLang, CcProfileSection, CcTarget } from '@/core/models/command-center'
 import { saysIn } from '@/core/rules/sentence'
+import { srProfileLinks } from '@/core/special-requests/lists'
 import { count, fixed, percent, points } from './format'
 import type { CcT } from './lang'
 
@@ -84,6 +85,15 @@ const CATEGORY_LINKED = new Set(['category-mix', 'products'])
 /** The store profile's cluster alerts (BO 4763, `CommandCenterStoreProfileSections.ClusterAlerts`). */
 const CLUSTER_ALERTS_SECTION = 'cluster-alerts'
 
+/** The store profile's special requests (BO 4787, `CommandCenterStoreProfileSections.SpecialRequests`). */
+const SPECIAL_REQUESTS_SECTION = 'special-requests'
+
+/** Which special-request lists the reader may open (`SpecialRequests:03` all requests, `:01` the store's page). */
+export interface SrReader {
+  viewAll: boolean
+  raise: boolean
+}
+
 /** The expected date's statuses the Items owed section carries (BackOffice 4723, `DpExpectedStates`). */
 const EXPECTED_STATUSES = new Set(['Expected', 'NoDeliveryExpected', 'NotCovered'])
 
@@ -101,7 +111,7 @@ function owedExpected(section: string, column: string, value: CcCellValue | unde
  * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
  * category profile (`scope` the narrowing a link takes).
  */
-export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT): TableView {
+export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT, srReader?: SrReader): TableView {
   const keys = new Set(section.columns.map((c) => c.key))
   const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
@@ -110,6 +120,15 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
       columns.map((c) => [c.key, owedExpected(section.key, c.key, row[c.key], t) ?? cellText(row[twin(c.key)], c.unit, t)]),
     )
     const category = row.category
+    // oms 1048: the two counts open the list that shows the same requests (the same store and state), for a reader who
+    // may open it; otherwise they stand alone.
+    if (section.key === SPECIAL_REQUESTS_SECTION) {
+      const links = srProfileLinks(typeof row.store === 'string' ? row.store : '', srReader ?? { viewAll: false, raise: false }, lang)
+      const targets: Record<string, CcTarget> = {}
+      if (links.waiting) targets.waitingForStore = { kind: 'link', href: links.waiting }
+      if (links.arrived) targets.arrivedNotCollected = { kind: 'link', href: links.arrived }
+      return Object.keys(targets).length ? { cells, targets } : { cells }
+    }
     // oms 1043: a cluster alert's row opens the alert's page (`alertId`, BO 4763); its overdue flag is a word.
     if (section.key === CLUSTER_ALERTS_SECTION) {
       if (row.overdue === true && 'overdue' in cells) cells.overdue = t('clusterAlert.profile.overdue')

@@ -30,6 +30,7 @@ import {
   type MaterialStoreSetKind,
 } from '@/core/models/materials'
 import { STORE_SET_KINDS, stockCheckApi } from './api'
+import { withReturnPoSubtracted } from '@/core/materials/return-po'
 import { EXPORT_AS_TEXT, stockColumns } from './columns'
 import { materialListText, parseMaterialList } from './material-list'
 import {
@@ -139,7 +140,12 @@ function StockCheck() {
     const api = gridApi.current
     if (!api) return
     try {
-      const sheet = gridSheet(api, t('export.sheet'), { asText: (colId) => EXPORT_AS_TEXT.has(colId) })
+      const sheet = withReturnPoSubtracted(
+        gridSheet(api, t('export.sheet'), { asText: (colId) => EXPORT_AS_TEXT.has(colId) }),
+        t('columns.returnPoSubtracted'),
+        t('returnPo.yes'),
+        t('returnPo.no'),
+      )
       await writeWorkbook([sheet], xlsxFileName(t('export.fileName')))
       notify.success(t('export.done'), t('export.doneDetail', { count: sheet.count, n: fsi(figure(sheet.count)) }))
     } catch {

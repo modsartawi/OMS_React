@@ -25,7 +25,9 @@
 //   5. MAT-00004 shows the unavailable panel and NO grid; Try again asks again;
 //   6. the 51st material is refused on the client, with no call;
 //   7. Export writes xlsx: identities as text, signed quantities as numbers, no isolates;
-//   8. no page errors.
+//   8. no page errors;
+//   9. (BackOffice 4914) the Return PO column sits right after ATP, a recorded-only figure carries the
+//      "not subtracted yet" marker and a subtracted one does not, and the export adds "Return PO subtracted".
 //
 //   1. run the app:  npx vite --port 5199 --strictPort
 //   2. node tools/materials-stock-drive.mjs          (DRIVE_PORT=5244 for another port)
@@ -60,8 +62,9 @@ const envelope = (data, { status = 200, success = true, message = '', errorCode 
 })
 
 /** A stock cell exactly as the contract has it. */
-const cell = (materialNumber, storeCode, storeName, atp, sapUnrestricted, pos, oms, updatedAt = '2026-10-09T10:42:00') => ({
-  materialNumber, storeCode, storeName, atp, sapUnrestricted, pos, oms, updatedAt,
+const cell = (materialNumber, storeCode, storeName, atp, sapUnrestricted, pos, oms, updatedAt = '2026-10-09T10:42:00',
+  returnPo = 0, returnPoSubtracted = false) => ({
+  materialNumber, storeCode, storeName, atp, sapUnrestricted, pos, oms, returnPo, returnPoSubtracted, updatedAt,
 })
 
 const STORE_DETAILS = [
@@ -98,8 +101,8 @@ function setStores(kind, value, includeClosed) {
 function stockAnswer(body) {
   if (body.materials.includes('999999')) return 'unavailable'
   const cells = [
-    cell('100777', '1002', 'Riyadh - Malaz', 3, 3, 0, 0, '2026-10-09T09:05:30'),
-    cell('101234', '1001', 'Riyadh - Olaya', 12, 15, -2, -1),
+    cell('100777', '1002', 'Riyadh - Malaz', 3, 3, 0, 0, '2026-10-09T09:05:30', 2, true),
+    cell('101234', '1001', 'Riyadh - Olaya', 12, 15, -2, -1, '2026-10-09T10:42:00', 3, false),
     cell('101234', '1002', 'Riyadh - Malaz', 4, 4, 0, 0),
   ]
   if (body.includeZero) cells.push(cell('100777', '1001', 'Riyadh - Olaya', 0, 0, 0, 0))
@@ -173,7 +176,7 @@ const waitRows = async (page, n) => {
   await page.waitForTimeout(150)
 }
 
-/** The grid's rows as `material|store|atp|sap|pos|oms|updated`, in display order. */
+/** The grid's rows as `material|store|atp|returnPo|sap|pos|oms|updated`, in display order. */
 const gridRows = (page) =>
   page.evaluate(() => {
     const byIndex = new Map()
@@ -185,7 +188,7 @@ const gridRows = (page) =>
     }
     return [...byIndex.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([, c]) => [c.materialNumber, c.storeCode, c.atp, c.sapUnrestricted, c.pos, c.oms, c.updatedAt].join('|'))
+      .map(([, c]) => [c.materialNumber, c.storeCode, c.atp, c.returnPo, c.sapUnrestricted, c.pos, c.oms, c.updatedAt].join('|'))
   })
 
 /** Add a set through the kind and value selects. */
@@ -240,12 +243,13 @@ function sheetText(files) {
 {
   const { context, page, errors, calls } = await open()
   await page.goto(`${BASE}/`)
-  const header = page.locator('nav button[aria-expanded]', { hasText: /^Materials$/ })
+  // The Stock group since f73107c6 (2026-11-20), no longer Materials.
+  const header = page.locator('nav button[aria-expanded]', { hasText: /^Stock$/ })
   await header.first().waitFor({ timeout: 20000 })
   await header.first().click()
   const leaf = page.locator('nav a[href="/stock/check"]').first()
   await leaf.waitFor({ timeout: 5000 })
-  check('1: the Stock check leaf is shown under Materials', (await leaf.textContent()).trim() === 'Stock check')
+  check('1: the Stock check leaf is shown under Stock', (await leaf.textContent()).trim() === 'Stock check')
   await leaf.click()
   await page.locator('[data-stock-materials]').waitFor({ timeout: 20000 })
   check('1: /stock/check renders the stock check itself — the STATIC route, not the placeholder or :no', (await page.locator('[data-material-placeholder]').count()) === 0 && (await page.locator('h1', { hasText: 'Stock check' }).count()) === 1)
@@ -259,8 +263,13 @@ function sheetText(files) {
 {
   const { context, page, errors, calls } = await open({ access: { canSearchMaterials: true, canCheckStock: false, canCheckGs1: true } })
   await page.goto(`${BASE}/stock/check?material=101234`)
-  await page.locator('nav a[href="/materials"]').first().waitFor({ timeout: 20000 })
-  await page.locator('[role="alert"]', { hasText: 'No access to the stock check' }).waitFor({ timeout: 10000 })
+  await page.locator('[role="alert"]', { hasText: 'No access to the stock check' }).waitFor({ timeout: 20000 })
+  // The leaves live in two groups since f73107c6: open both (a group with no leaf is not drawn at all).
+  for (const name of [/^Materials$/, /^Stock$/]) {
+    const group = page.locator('nav button[aria-expanded="false"]', { hasText: name }).first()
+    if (await group.count()) await group.click()
+  }
+  await page.locator('nav a[href="/materials/gs1"]').first().waitFor({ timeout: 10000 })
   check('1: without canCheckStock the Stock check leaf is hidden (search and GS1 stay)', (await page.locator('nav a[href="/stock/check"]').count()) === 0 && (await page.locator('nav a[href="/materials/gs1"]').count()) === 1)
   check('1: …and the typed URL shows the denied card, with no stock call', (await page.locator('[data-stock-materials]').count()) === 0 && !calls.includes('MaterialWeb/Stock'))
   check('1: no page errors (denied)', errors.length === 0, errors.join(' | '))
@@ -316,9 +325,14 @@ function sheetText(files) {
   check(
     '3: the grid has one row per material × store, sorted by material then ATP, signed quantities, local time unshifted',
     JSON.stringify(rows1) ===
-      JSON.stringify(['100777|1002|3|3|0|0|2026-10-09 09:05', '101234|1001|12|15|-2|-1|2026-10-09 10:42', '101234|1002|4|4|0|0|2026-10-09 10:42']),
+      JSON.stringify(['100777|1002|3|2|3|0|0|2026-10-09 09:05', '101234|1001|12|3|15|-2|-1|2026-10-09 10:42', '101234|1002|4|0|4|0|0|2026-10-09 10:42']),
     rows1.join(' / '),
   )
+  const order = await page.locator('[data-stock-grid] .ag-header-cell[col-id]').evaluateAll((els) => els.map((e) => e.getAttribute('col-id')))
+  check('9: the Return PO column sits right after ATP', order.indexOf('returnPo') === order.indexOf('atp') + 1, order.join())
+  const marked = await page.locator('[data-stock-grid] .ag-row [col-id="returnPo"] [data-return-po-awaiting]').count()
+  const markedRow = await page.locator('[data-stock-grid] .ag-row[row-index="1"] [col-id="returnPo"] [data-return-po-awaiting]').getAttribute('aria-label')
+  check('9: only the recorded-only figure carries the marker, named for what it means', marked === 1 && markedRow === 'Recorded, not subtracted from ATP yet', `${marked} ${markedRow}`)
   const names = await page.locator('[data-stock-grid] .ag-row[row-index="1"] [col-id="storeName"]').first().textContent()
   check('3: the store name column shows', names.trim() === 'Riyadh - Olaya', names)
   const summary = page.locator('[data-stock-summary]')
@@ -343,8 +357,9 @@ function sheetText(files) {
   const sheet = sheetText(unzipText(readFileSync(await download.path())))
   const lines = sheet.split('\n')
   check('7: the file is named for material stock', /^material-stock.*\.xlsx$/.test(download.suggestedFilename()), download.suggestedFilename())
-  check('7: the header row is the grid\'s columns', lines[0] === 'Material|Store|Store name|ATP|SAP unrestricted|POS|OMS|Last updated', lines[0])
-  check('7: material and store are text; signed quantities are numbers', lines.some((l) => l === '101234|1001|Riyadh - Olaya|n:12|n:15|n:-2|n:-1|2026-10-09 10:42'), lines.join(' / '))
+  check('7: the header row is the grid\'s columns', lines[0] === 'Material|Store|Store name|ATP|Return PO|SAP unrestricted|POS|OMS|Last updated|Return PO subtracted', lines[0])
+  check('7: material and store are text; signed quantities are numbers', lines.some((l) => l === '101234|1001|Riyadh - Olaya|n:12|n:3|n:15|n:-2|n:-1|2026-10-09 10:42|No'), lines.join(' / '))
+  check('9: the export says Yes for a subtracted figure', lines.some((l) => l === '100777|1002|Riyadh - Malaz|n:3|n:2|n:3|n:0|n:0|2026-10-09 09:05|Yes'), lines.join(' / '))
   check('7: no bidi isolates reach the file', !/[\u2066-\u2069]/.test(sheet))
 
   // 4: the toggles reach the request (and the set call); "All stores" sends null

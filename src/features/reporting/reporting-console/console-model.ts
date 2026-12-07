@@ -115,7 +115,7 @@ export function emptyForm(definition: ReportDefinition): FormState {
   const form: FormState = { dates: {}, flags: {}, lists: {}, choices: {} }
   for (const p of definition.parameters) {
     if (p.kind === 'dateRange') form.dates[p.key] = { from: '', to: '' }
-    else if (p.kind === 'flag') form.flags[p.key] = false
+    else if (p.kind === 'flag') form.flags[p.key] = p.defaultOn === true
     else if (p.kind === 'codeList') form.lists[p.key] = ''
     else if (p.kind === 'choice') form.choices[p.key] = ''
   }

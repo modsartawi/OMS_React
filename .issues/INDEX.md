@@ -1751,3 +1751,10 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Ua Users bulk create by mobile (owner ask, 2026-12-06)
 
 - [1053](1053-bulk-create-takes-a-mobile-file-staff-on-sms-and-existing-people-get-their-role.md) — Bulk create takes a mobile file: staff on SMS, and existing people get their role · *(ticket · BackOffice 4198 follow-up)* · **done 2026-12-06** · blocked by: — · no server change; browser walk owed
+
+## The business's decisions, recorded and used (BackOffice spec 4922, 2026-12-07)
+
+- [1054](1054-price-alerts-named-reasons-the-accept-note-the-protected-mark-the-earlier-dismissal-the-price-set-an.md) — Price alerts: named reasons, the accept note, the protected mark, the earlier dismissal, the price set and its result, and the history · **open** · blocked by: BackOffice 4923, 4925, 4926, 4927, 4928, 4929
+- [1055](1055-the-protected-list-entries-by-product-brand-and-sub-category-what-is-due-for-review-and-the-offers.md) — The protected list: entries by product, brand and sub-category, what is due for review, and the offers · **open** · blocked by: BackOffice 4924, 4930
+- [1056](1056-the-promotion-page-a-person-s-verdict-keep-drop-or-review.md) — The promotion page: a person's verdict, keep, drop or review · **open** · blocked by: BackOffice 4931
+- [1057](1057-decisions-my-own-my-team-s-the-monthly-page-and-how-the-system-is-used.md) — Decisions: my own, my team's, the monthly page, and how the system is used · **open** · blocked by: BackOffice 4932, 4933, 4934

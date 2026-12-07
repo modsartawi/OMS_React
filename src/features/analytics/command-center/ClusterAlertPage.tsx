@@ -5,9 +5,11 @@ import { Loader2 } from 'lucide-react'
 import { apiErrorMessage } from '@/core/api'
 import { homeHref, storeProfileHref } from '@/core/command-center-routes'
 import {
+  CLUSTER_ACCEPT_NOTE_MAX,
   CLUSTER_DISMISS_NOTE_MAX,
   CLUSTER_DISMISS_REASONS,
   CLUSTER_QUIET_MONTHS,
+  type CcClusterAlertAcceptBody,
   type CcClusterAlertDetail,
   type CcClusterAlertDismissBody,
   type CcClusterAlertEffect,
@@ -31,6 +33,7 @@ import { clusterAlertApi, clusterAlertItemsQuery, clusterAlertQuery } from './cl
 import { isSwitchedOff } from './cluster-alerts-api'
 import { canOpenClusterAlerts, clusterAlertsNotOffered } from './cluster-alerts-access'
 import {
+  acceptBody,
   alertIdOf,
   decidesAlert,
   decisionRefusal,
@@ -459,7 +462,8 @@ function Decision({ detail, canDecide, lang, t }: { detail: CcClusterAlertDetail
   const alertId = alertIdOf(detail)
   const [refusal, setRefusal] = useState<DecisionRefusal | null>(null)
   const decide = useMutation({
-    mutationFn: (body: CcClusterAlertDismissBody | null) => (body ? clusterAlertApi.dismiss(alertId, body) : clusterAlertApi.accept(alertId)),
+    mutationFn: (job: { accept: CcClusterAlertAcceptBody } | { dismiss: CcClusterAlertDismissBody }) =>
+      'dismiss' in job ? clusterAlertApi.dismiss(alertId, job.dismiss) : clusterAlertApi.accept(alertId, job.accept),
     onMutate: () => setRefusal(null),
     onSuccess: () => settleDecision(client, null),
     onError: (err) => setRefusal(settleDecision(client, err)),
@@ -472,8 +476,8 @@ function Decision({ detail, canDecide, lang, t }: { detail: CcClusterAlertDetail
       busy={decide.isPending}
       refusal={refusal}
       failed={failed}
-      onAccept={() => decide.mutate(null)}
-      onDismiss={(body) => decide.mutate(body)}
+      onAccept={(body) => decide.mutate({ accept: body })}
+      onDismiss={(body) => decide.mutate({ dismiss: body })}
       lang={lang}
       t={t}
     />
@@ -501,7 +505,7 @@ export function DecisionCard({
   busy: boolean
   refusal: DecisionRefusal | null
   failed: string
-  onAccept: () => void
+  onAccept: (body: CcClusterAlertAcceptBody) => void
   onDismiss: (body: CcClusterAlertDismissBody) => void
   lang: CcLang
   t: CcT
@@ -581,7 +585,7 @@ export function DecisionForm({
 }: {
   busy: boolean
   /** Null for a broken step: it is dismissed, never accepted (`CCALERT-424`). */
-  onAccept: (() => void) | null
+  onAccept: ((body: CcClusterAlertAcceptBody) => void) | null
   onDismiss: (body: CcClusterAlertDismissBody) => void
   t: CcT
   initial?: { reason?: string; note?: string }
@@ -589,16 +593,42 @@ export function DecisionForm({
   const [reason, setReason] = useState(initial?.reason ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   const [months, setMonths] = useState(DEFAULT_QUIET)
+  // BO 4925: an accept may carry a note. Optional: blank is a plain accept; the box stops at the server's width.
+  const [acceptNote, setAcceptNote] = useState('')
   const problem = dismissProblem(reason, note)
   const ready = problem === null && !busy
   return (
     <div className="flex flex-col gap-3" data-cc-alert-form>
       {onAccept && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={onAccept} disabled={busy} data-cc-alert-accept>
-            {busy && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
-            {t('clusterAlert.decision.accept')}
-          </Button>
+        <div className="flex flex-col gap-2">
+          <Field
+            label={
+              <span className="flex items-baseline justify-between gap-2">
+                {t('clusterAlert.decision.acceptNoteLabel')}
+                <span className="font-normal tabular-nums text-muted-foreground">
+                  <Ltr>{formatCount(acceptNote.trim().length, CLUSTER_ACCEPT_NOTE_MAX)}</Ltr>
+                </span>
+              </span>
+            }
+            hint={t('clusterAlert.decision.acceptNoteHint')}
+          >
+            <Textarea
+              value={acceptNote}
+              onChange={(e) => setAcceptNote(e.target.value)}
+              rows={2}
+              dir="auto"
+              maxLength={CLUSTER_ACCEPT_NOTE_MAX}
+              disabled={busy}
+              className="w-full"
+              data-cc-alert-accept-note
+            />
+          </Field>
+          <div>
+            <Button variant="primary" onClick={() => onAccept(acceptBody(acceptNote))} disabled={busy} data-cc-alert-accept>
+              {busy && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
+              {t('clusterAlert.decision.accept')}
+            </Button>
+          </div>
         </div>
       )}
       <div className={onAccept ? 'flex flex-col gap-2 border-t border-border/60 pt-3' : 'flex flex-col gap-2'}>

@@ -126,6 +126,10 @@ export interface ProtectedShare {
   from: string
   to: string
   categories: ProtectedShareRow[]
+  /** False before the evaluator's daily window is read: no categories, and the note says so. Absent on an older server. */
+  isRead?: boolean
+  noteEn?: string
+  noteAr?: string
 }
 
 /** `PriceWatchOfferStatuses`. */

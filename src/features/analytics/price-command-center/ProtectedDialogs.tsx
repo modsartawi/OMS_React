@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { apiErrorCode, apiErrorMessage } from '@/core/api'
@@ -69,7 +69,7 @@ function ReasonSelect({ value, reasons, onChange, disabled, allowKeep }: {
       <option value="">{allowKeep ? t('protectedList.form.reasonKeep') : t('protectedList.form.reasonPick')}</option>
       {reasons.map((r) => (
         <option key={r.reasonCode} value={r.reasonCode}>
-          {reasonName(r.nameEn, r.nameAr, i18n.language)}
+          {fsi(reasonName(r.nameEn, r.nameAr, i18n.language) || r.reasonCode)}
         </option>
       ))}
     </Select>
@@ -119,12 +119,23 @@ function Footer({ busy, ready, label, onClose, onConfirm, tone = 'primary' }: {
   tone?: 'primary' | 'danger'
 }) {
   const { t } = useTranslation(NS)
+  // One send per Confirm: a second click before `busy` shows is ignored. The latch opens again once the send settles
+  // (busy back to false), so a refused send may be corrected and sent again.
+  const sending = useRef(false)
+  const wasBusy = useRef(busy)
+  if (wasBusy.current && !busy) sending.current = false
+  wasBusy.current = busy
+  const confirm = () => {
+    if (!ready || busy || sending.current) return
+    sending.current = true
+    onConfirm()
+  }
   return (
     <>
       <Button variant="text" onClick={onClose} disabled={busy}>
         {t('protectedList.cancel')}
       </Button>
-      <Button variant={tone} disabled={!ready || busy} onClick={() => ready && !busy && onConfirm()} data-protected-confirm="">
+      <Button variant={tone} disabled={!ready || busy} onClick={confirm} data-protected-confirm="">
         {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
         {busy ? t('protectedList.sending') : label}
       </Button>
@@ -197,7 +208,7 @@ export function ProtectDialog({ title, confirmLabel, initial, reasons, maxReview
           maxReviewDate={maxReviewDate}
           onChange={(reviewDate) => set({ reviewDate })}
           disabled={busy}
-          error={dateProblem === 'required' ? undefined : words(dateProblem, maxReviewDate)}
+          error={words(dateProblem, maxReviewDate)}
         />
         {form.scopeKind !== 'PRODUCT' && <p className="text-xs text-muted-foreground">{t('protectedList.form.scopeOwnership')}</p>}
         {problem !== null && problem !== dateProblem && problem !== 'noteTooLong' && (

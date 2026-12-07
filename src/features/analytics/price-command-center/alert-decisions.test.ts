@@ -223,6 +223,14 @@ describe('an accepted alert shows the price proposed beside the price set', () =
   })
 })
 
+describe('a price-set part with nothing to say', () => {
+  it('is absent when no accept stands behind it and no side closed the gap', () => {
+    const empty = { proposedPrice: 19.95, acceptedAt: '0001-01-01T00:00:00', priceSet: null, priceSetDay: null, daysTaken: null, changed: null, acceptedNotChanged: false, gapClosedBy: '' }
+    const html = draw(createElement(AlertDetails, { alert: alert({ status: 'RESOLVED', priceSet: empty as never }) }))
+    expect(html).not.toContain('data-alert-price-set')
+  })
+})
+
 describe('after eight weeks, the result as "a reading, not proof", or the reason it cannot be measured', () => {
   const measure = {
     status: 'WAITING',
@@ -255,6 +263,13 @@ describe('after eight weeks, the result as "a reading, not proof", or the reason
     expect(html).toContain('+30%')
     const arabic = draw(createElement(AlertDetails, { alert: alert({ status: 'RESOLVED', measure: m }) }), { lng: 'ar' })
     expect(arabic).toContain(ar.decisions.measure.reading)
+  })
+
+  it('a status it does not know is shown as its code, never as "waiting"', () => {
+    const html = draw(createElement(AlertDetails, { alert: alert({ status: 'RESOLVED', measure: { ...measure, status: 'SUSPENDED' } }) }))
+    expect(html).toContain('data-alert-measure="SUSPENDED"')
+    expect(html).toContain('SUSPENDED</bdi>')
+    expect(html).not.toContain('2026-10-29')
   })
 
   it.each(['CHANGED_AGAIN', 'PROMOTION', 'TOO_FEW_UNITS', 'EMPTY_GROUP'])('not measurable says why: %s', (reason) => {

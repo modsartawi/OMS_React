@@ -51,9 +51,13 @@ function Counts({ data }: { data: DecisionCounts }) {
   const { t } = useTranslation(NS)
   if (data.rows.length === 0)
     return <p className="text-sm text-muted-foreground">{t('month.empty', { month: fsi(data.month) })}</p>
-  // Each kind's total, then its categories.
-  const lines = data.totals.flatMap((total) => [total, ...data.rows.filter((r) => r.kind === total.kind)])
-  const withResults = lines.filter((r) => r.result.due > 0)
+  // Each kind's total, then its categories. A total is marked as one: a row whose category is '' is a real row (the
+  // decisions with no single category), and must not share the total's key or label.
+  const lines: Line[] = data.totals.flatMap((total) => [
+    { key: `total:${total.kind}`, total: true, row: total },
+    ...data.rows.filter((r) => r.kind === total.kind).map((r) => ({ key: `${r.kind}:${r.category}`, total: false, row: r })),
+  ])
+  const withResults = lines.filter((l) => l.row.result.due > 0)
   return (
     <>
       <p className="text-sm text-muted-foreground" data-month-period="">
@@ -79,10 +83,10 @@ function Counts({ data }: { data: DecisionCounts }) {
             </tr>
           </thead>
           <tbody>
-            {lines.map((r) => (
-              <tr key={`${r.kind}:${r.category}`} className={'border-t border-border/60' + (r.category ? '' : ' bg-muted/20 font-medium')} data-month-row={`${r.kind}:${r.category}`}>
+            {lines.map(({ key, total, row: r }) => (
+              <tr key={key} className={'border-t border-border/60' + (total ? ' bg-muted/20 font-medium' : '')} data-month-row={key}>
                 <td className={td}>
-                  <Where row={r} />
+                  <Where row={r} total={total} />
                 </td>
                 <td className={td}>{r.proposed === null ? <span className="text-muted-foreground">{t('month.notProposed')}</span> : <Ltr>{formatFigure(r.proposed)}</Ltr>}</td>
                 <td className={td}>
@@ -112,10 +116,13 @@ function Counts({ data }: { data: DecisionCounts }) {
   )
 }
 
-function Where({ row }: { row: DecisionCountsRow }) {
+type Line = { key: string; total: boolean; row: DecisionCountsRow }
+
+function Where({ row, total }: { row: DecisionCountsRow; total: boolean }) {
   const { t } = useTranslation(NS)
   const kind = t(`kind.${row.kind}`, { defaultValue: row.kind })
-  if (!row.category) return <span>{t('month.kindTotal', { kind })}</span>
+  if (total) return <span>{t('month.kindTotal', { kind })}</span>
+  if (!row.category) return <span className="ps-3 text-muted-foreground">{t('month.noCategory')}</span>
   return (
     <span className="ps-3">
       <bdi>{row.categoryName || row.category}</bdi>
@@ -124,10 +131,10 @@ function Where({ row }: { row: DecisionCountsRow }) {
 }
 
 /** The month's results: the measured ones in one table, the not-measurable ones apart, by reason. */
-function Results({ rows }: { rows: DecisionCountsRow[] }) {
+function Results({ rows }: { rows: Line[] }) {
   const { t } = useTranslation(NS)
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">{t('month.noResults')}</p>
-  const unmeasured = rows.filter((r) => r.result.notMeasurable > 0)
+  const unmeasured = rows.filter((l) => l.row.result.notMeasurable > 0)
   return (
     <>
       <h3 className="text-sm font-semibold">{t('month.measuredTitle')}</h3>
@@ -146,12 +153,12 @@ function Results({ rows }: { rows: DecisionCountsRow[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {rows.map(({ key, total, row: r }) => {
               const split = resultSplit(r.result)
               return (
-                <tr key={`${r.kind}:${r.category}`} className="border-t border-border/60">
+                <tr key={key} className="border-t border-border/60">
                   <td className={td}>
-                    <Where row={r} />
+                    <Where row={r} total={total} />
                   </td>
                   <td className={td}>
                     <Ltr>{formatFigure(split.due)}</Ltr>
@@ -196,12 +203,12 @@ function Results({ rows }: { rows: DecisionCountsRow[] }) {
                 </tr>
               </thead>
               <tbody>
-                {unmeasured.map((r) => {
+                {unmeasured.map(({ key, total, row: r }) => {
                   const split = resultSplit(r.result)
                   return (
-                    <tr key={`${r.kind}:${r.category}`} className="border-t border-border/60">
+                    <tr key={key} className="border-t border-border/60">
                       <td className={td}>
-                        <Where row={r} />
+                        <Where row={r} total={total} />
                       </td>
                       <td className={td}>
                         <Ltr>{formatFigure(split.notMeasurable.count)}</Ltr>

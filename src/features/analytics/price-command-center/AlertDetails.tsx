@@ -144,6 +144,8 @@ function PriceSet({ alert }: { alert: PriceAlertView }) {
   const { t } = useTranslation(NS)
   const set = alert.priceSet!
   const state = priceSetState(set)
+  // Never accepted and no side named as closing the gap: nothing to say, so no part at all.
+  if (state === 'gapClosedOnly' && !set.gapClosedBy) return null
   const money = (v: number | null) => formatMoneyIn(v, alert.currency)
   return (
     <Part data={{ 'data-alert-price-set': state }} title={t('decisions.priceSet.heading')}>
@@ -201,8 +203,13 @@ function Measure({ measure, currency }: { measure: PriceAlertMeasure; currency: 
         <p data-alert-measure-reason={measure.notMeasurableReason}>
           {t(`decisions.measure.notMeasurable.${measure.notMeasurableReason}`, { defaultValue: t('decisions.measure.notMeasurable.unknown') })}
         </p>
-      ) : (
+      ) : measure.status === 'WAITING' ? (
         <p>{t('decisions.measure.waiting', { day: fsi(dayOf(measure.dueDay)), change: fsi(dayOf(measure.changeDay)) })}</p>
+      ) : (
+        // A status this page does not know yet is shown as its code, never read as waiting.
+        <p className="font-mono text-xs">
+          <bdi>{measure.status}</bdi>
+        </p>
       )}
       {!measure.marginRead && <p className="text-xs text-muted-foreground">{t('decisions.measure.marginNotRead')}</p>}
     </Part>

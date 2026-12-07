@@ -655,6 +655,8 @@
     "decision": {
       "title": "Decision",
       "accept": "Accept the move",
+      "acceptNoteLabel": "Note for the accept (optional)",
+      "acceptNoteHint": "Why you accept, if it helps whoever reads the decision later. It may stay empty.",
       "dismiss": "Dismiss",
       "waiting": "Waiting for the category manager's decision.",
       "accepted": "Accepted by {{by}} on {{at}}. Waiting for the matrix.",

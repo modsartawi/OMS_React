@@ -15,6 +15,7 @@ import { PERMISSIONS_KEY, type PermissionsAnswer } from '@/core/permissions'
 import en from '@/locales/en/price-command-center.json'
 import ar from '@/locales/ar/price-command-center.json'
 import PriceCommandCenterPage from './PriceCommandCenterPage'
+import { ProtectDialog } from './ProtectedDialogs'
 
 const VIEW = ['PriceWatch:03']
 const MANAGE = ['PriceWatch:03', 'PriceWatch:06']
@@ -178,6 +179,50 @@ describe('the Protected tab', () => {
     expect(listOff.split(en.protectedList.switchedOff.list)).toHaveLength(2)
     const offersOff = draw(`${URL}&view=offers`, VIEW, (client) => fail(client, ['price-watch', 'protected', 'offers'], off))
     expect(offersOff).toContain(en.protectedList.switchedOff.offers)
+  })
+
+  it('offers Renew and End with Manage before the reasons are read; only Change and Protect wait for them', () => {
+    const html = draw(URL, MANAGE, seedList(list([entry()]), { state: 'live' }, false))
+    expect(rowOf(html, 'E1')).toContain('data-protected-renew="E1"')
+    expect(rowOf(html, 'E1')).toContain('data-protected-end="E1"')
+    expect(rowOf(html, 'E1')).not.toContain('data-protected-change')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-protected-add=""/)
+  })
+
+  it("says the share is not read yet today (the server's note), not an empty table", () => {
+    const html = draw(`${URL}&view=share`, VIEW, (client) =>
+      client.setQueryData(['price-watch', 'protected', 'share'], {
+        from: '2026-11-08T00:00:00',
+        to: '2026-12-07T00:00:00',
+        categories: [],
+        isRead: false,
+        noteEn: 'Not yet read today.',
+        noteAr: 'لم تُقرأ اليوم بعد.',
+      }),
+    )
+    expect(html).toContain('data-protected-share-unread=""')
+    expect(html).toContain('Not yet read today.')
+    expect(html).not.toContain(en.protectedList.empty.share)
+    expect(html).not.toContain('data-protected-share=""')
+  })
+
+  it('protect form: says a review date is needed when it is empty, and isolates each reason name in its option', () => {
+    const html = renderToStaticMarkup(
+      createElement(ProtectDialog, {
+        title: 'Protect',
+        confirmLabel: 'Protect',
+        initial: { scopeKind: 'PRODUCT', scopeValue: '100012345', reason: 'SUPPLIER_AGREEMENT', note: '', reviewDate: '' },
+        reasons,
+        maxReviewDate: '2027-12-08T00:00:00',
+        busy: false,
+        error: null,
+        onEdit: () => {},
+        onConfirm: () => {},
+        onClose: () => {},
+      }),
+    )
+    expect(html).toContain(en.protectedList.problem.required)
+    expect(html).toContain('>⁨Supplier agreement⁩</option>')
   })
 
   it('reads in Arabic, with no English sentence and no raw key left', async () => {

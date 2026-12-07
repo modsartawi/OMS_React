@@ -107,6 +107,15 @@ export function withEntry(list: ProtectedList | undefined, entry: ProtectedEntry
   }
 }
 
+/**
+ * A refused answer that says the offer is no longer there to answer: unknown (PWT-00150), already answered (PWT-00151)
+ * or not the caller's (PWT-00152). It leaves the screen and the offers are read again.
+ */
+export function offerIsGone(err: unknown): boolean {
+  const code = apiErrorCode(err)
+  return code === PROTECTED_ERRORS.offerUnknown || code === PROTECTED_ERRORS.offerAnswered || code === PROTECTED_ERRORS.offerNotYours
+}
+
 /** The cached open offers without an answered one: it leaves the list at once, whatever the answer. */
 export function withoutOffer(offers: ProtectionOfferView[] | undefined, offerId: string): ProtectionOfferView[] | undefined {
   return offers?.filter((o) => o.offerId !== offerId)

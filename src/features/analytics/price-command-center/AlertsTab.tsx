@@ -29,6 +29,7 @@ import {
   formatGapPercent,
   recommendedView,
   refusalReloadsAlerts,
+  refusalReloadsReasons,
   shownAlerts,
   type AlertFilter,
   type AlertScope,
@@ -93,8 +94,11 @@ export default function AlertsTab() {
       decided(t('alerts.dismissed'))
     },
     onError: (err) => {
-      // Refused inside the dialog, which stays open; a stale alert also reloads the list behind it.
-      if (refusalReloadsAlerts(apiErrorCode(err))) void client.invalidateQueries({ queryKey: ALERTS_KEY })
+      // Refused inside the dialog, which stays open; a stale alert also reloads the list behind it, and a reason retired
+      // since the reasons were read reloads them (it leaves the dialog).
+      const code = apiErrorCode(err)
+      if (refusalReloadsAlerts(code)) void client.invalidateQueries({ queryKey: ALERTS_KEY })
+      if (refusalReloadsReasons(code)) void client.invalidateQueries({ queryKey: REASONS_KEY })
     },
   })
   const rows = list.data ? shownAlerts(list.data, filter.state) : []

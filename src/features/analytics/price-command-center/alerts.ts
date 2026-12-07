@@ -91,6 +91,14 @@ export function refusalReloadsAlerts(code: string | null | undefined): boolean {
   return code === PRICE_ALERT_ERRORS.alertChanged || code === PRICE_ALERT_ERRORS.alertNotOpen || code === PRICE_ALERT_ERRORS.alertUnknown
 }
 
+/**
+ * A dismissal refused for its reason (PWT-00036): the reason was retired after the list was read, so the reasons are read
+ * again and the retired one leaves the dialog.
+ */
+export function refusalReloadsReasons(code: string | null | undefined): boolean {
+  return code === PRICE_ALERT_ERRORS.dismissReasonRequired
+}
+
 /** The server's own order, kept on the client: value at risk, then gap, both widest first, then the alert id. */
 function byValueAtRisk(a: PriceAlertView, b: PriceAlertView): number {
   return b.valueAtRisk - a.valueAtRisk || b.gapPercent - a.gapPercent || (a.alertId < b.alertId ? -1 : a.alertId > b.alertId ? 1 : 0)

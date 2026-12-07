@@ -34,6 +34,7 @@ import {
   entryStanding,
   isSwitchedOff,
   listRequest,
+  offerIsGone,
   PROTECTED_VIEWS,
   protectedViewOf,
   reasonName,
@@ -160,7 +161,7 @@ function EntriesView({ view }: { view: EntryListView }) {
           {t(`protectedList.empty.${view}`)}
         </p>
       ) : (
-        <EntriesTable rows={rows} canManage={canManage && !!reasons.data} onEdit={open} />
+        <EntriesTable rows={rows} canManage={canManage} canChange={!!reasons.data} onEdit={open} />
       )}
       {editing?.kind === 'protect' && (
         <ProtectDialog
@@ -199,9 +200,11 @@ function EntriesView({ view }: { view: EntryListView }) {
 }
 
 /** The entries, one row each: scope, reason and note, review date and standing, who and when, and the actions. */
-export function EntriesTable({ rows, canManage, onEdit }: {
+export function EntriesTable({ rows, canManage, canChange, onEdit }: {
   rows: readonly ProtectedEntryView[]
   canManage: boolean
+  /** Change needs the reasons read; Renew and End do not. */
+  canChange: boolean
   onEdit: (editing: Editing) => void
 }) {
   const { t, i18n } = useTranslation(NS)
@@ -269,9 +272,11 @@ export function EntriesTable({ rows, canManage, onEdit }: {
                         <Button variant="outlined" onClick={() => onEdit({ kind: 'renew', entry: e })} data-protected-renew={e.entryId}>
                           {t('protectedList.renew.action')}
                         </Button>
-                        <Button variant="outlined" onClick={() => onEdit({ kind: 'change', entry: e })} data-protected-change={e.entryId}>
-                          {t('protectedList.change.action')}
-                        </Button>
+                        {canChange && (
+                          <Button variant="outlined" onClick={() => onEdit({ kind: 'change', entry: e })} data-protected-change={e.entryId}>
+                            {t('protectedList.change.action')}
+                          </Button>
+                        )}
                         <Button variant="text" onClick={() => onEdit({ kind: 'end', entry: e })} data-protected-end={e.entryId}>
                           {t('protectedList.end.action')}
                         </Button>
@@ -290,11 +295,19 @@ export function EntriesTable({ rows, canManage, onEdit }: {
 
 /** Each category's share of thirty-day sales that the protected list covers, largest first (as the server orders it). */
 function ShareView() {
-  const { t } = useTranslation(NS)
+  const { t, i18n } = useTranslation(NS)
   const share = useQuery({ queryKey: [...PROTECTED_KEY, 'share'], queryFn: () => protectedApi.share(), retry: false })
   if (share.isError) return isSwitchedOff(share.error) ? <SwitchedOff what="list" /> : <ReadFailed err={share.error} />
   if (share.isPending) return <p className="text-sm text-muted-foreground">{t('protectedList.loading')}</p>
   const rows = share.data.categories
+  // Before the evaluator's daily window is read the server sends no categories and says so (BO spec 4922 review fix):
+  // its note, not an empty table.
+  if (share.data.isRead === false)
+    return (
+      <p className="rounded-lg border border-border/60 bg-card/40 p-4 text-sm text-muted-foreground" data-protected-share-unread="">
+        <bdi>{reasonName(share.data.noteEn ?? '', share.data.noteAr ?? '', i18n.language) || t('protectedList.share.notRead')}</bdi>
+      </p>
+    )
   const th = 'px-2 py-1.5 text-start text-xs font-medium text-muted-foreground'
   const td = 'px-2 py-2 align-top tabular-nums'
   return (
@@ -386,6 +399,15 @@ function OffersView() {
       void client.invalidateQueries({ queryKey: PROTECTED_KEY })
     },
     onError: (err, job) => {
+      // An offer no longer there to answer (unknown, answered, not the caller's) leaves the screen, and the offers are
+      // read again; the refusal still says why.
+      if (offerIsGone(err)) {
+        setAnswering(null)
+        client.setQueryData<ProtectionOfferView[]>(OFFERS_KEY, (list) => withoutOffer(list, job.offer.offerId))
+        void client.invalidateQueries({ queryKey: OFFERS_KEY })
+        setRefusal({ err, offer: job.offer })
+        return
+      }
       if (job.body.answer !== 'CHANGE') setRefusal({ err, offer: job.offer })
     },
   })
@@ -427,7 +449,10 @@ function OffersView() {
                     <Button
                       variant="primary"
                       disabled={!!busyId}
-                      onClick={() => answer.mutate({ offer: o, body: answerBody('CONFIRM') })}
+                      onClick={() => {
+                        setRefusal(null)
+                        answer.mutate({ offer: o, body: answerBody('CONFIRM') })
+                      }}
                       data-offer-confirm={o.offerId}
                     >
                       {busyId === o.offerId && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
@@ -438,6 +463,7 @@ function OffersView() {
                       disabled={!!busyId || !reasons.data}
                       onClick={() => {
                         answer.reset()
+                        setRefusal(null)
                         setAnswering({ kind: 'change', offer: o })
                       }}
                       data-offer-change={o.offerId}
@@ -447,7 +473,10 @@ function OffersView() {
                     <Button
                       variant="text"
                       disabled={!!busyId}
-                      onClick={() => answer.mutate({ offer: o, body: answerBody('DECLINE') })}
+                      onClick={() => {
+                        setRefusal(null)
+                        answer.mutate({ offer: o, body: answerBody('DECLINE') })
+                      }}
                       data-offer-decline={o.offerId}
                     >
                       {t('protectedList.offers.decline')}

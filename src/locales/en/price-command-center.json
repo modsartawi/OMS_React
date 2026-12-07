@@ -603,6 +603,7 @@
       "window": "Net sales over {{range}}.",
       "category": "Category",
       "sales": "Sales",
+      "notRead": "Not yet read today.",
       "protectedSales": "Protected sales",
       "percent": "Protected share",
       "products": "Protected products"

@@ -38,6 +38,14 @@ export const CLUSTER_QUIET_MONTHS = [3, 6, 12] as const
 /** The server keeps at most this much of a note (`CcClusterAlertEvent.Widths.Note`). */
 export const CLUSTER_DISMISS_NOTE_MAX = 500
 
+/** An accept's optional note: the server keeps at most this much (BO 4925, the same event column as a dismissal's). */
+export const CLUSTER_ACCEPT_NOTE_MAX = 500
+
+/** `POST .../{alertId}/Accept`'s optional body (BO 4925): `{}` when there is no note. */
+export interface CcClusterAlertAcceptBody {
+  note?: string
+}
+
 /** A measure's states (`CcClusterAlertMeasureStatuses`). */
 export const CLUSTER_MEASURE_STATUSES = ['waiting', 'measured', 'not-measurable'] as const
 

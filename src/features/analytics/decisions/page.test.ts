@@ -208,6 +208,27 @@ describe('the Decisions page', () => {
     expect(html).toContain('610')
   })
 
+  it('Month: a category-less row is "no single category", apart from its kind total (own key, own label)', () => {
+    const client = new QueryClient()
+    client.setQueryData(PERMISSIONS_KEY, answer(ALL))
+    const blank = { ...counts.rows[0], category: '', categoryName: '' }
+    client.setQueryData(decisionsKeys.counts(''), { ...counts, rows: [...counts.rows, blank] })
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(MemoryRouter, { initialEntries: [`${DECISIONS_PATH}?tab=month`] }, createElement(DecisionsPage)),
+      ),
+    )
+    expect(html).toContain('data-month-row="total:price-alert"')
+    expect(html).toContain('data-month-row="price-alert:"')
+    expect(html).toContain('No single category')
+    // The total's label once in the counts table and once in each results table, never on the blank row.
+    const table = html.slice(html.indexOf('data-month-counts'), html.indexOf('data-month-measured'))
+    expect(table.split('all categories').length - 1).toBe(1)
+    expect(table.split('No single category').length - 1).toBe(1)
+  })
+
   it('Usage: by role and page, the unused pages and tools, the period and the 180-day limit', () => {
     const html = draw(ALL, '?tab=usage')
     expect(html).toContain('data-tab-panel="usage"')
@@ -218,7 +239,25 @@ describe('the Decisions page', () => {
     expect(html).toContain('data-usage-period')
     expect(html).toContain('2026-09-09')
     expect(html).toContain('180')
+    // Other is itself shown only with enough people (BO spec 4922 review fix): the tab says so, as the help does.
+    expect(html).toContain('Other itself is shown only when it holds at least')
     expect(html).not.toContain('u-7')
+  })
+
+  it('Usage: an answer without the assistant part still draws, with no assistant line', () => {
+    const client = new QueryClient()
+    client.setQueryData(PERMISSIONS_KEY, answer(ALL))
+    client.setQueryData(decisionsKeys.usage({}), { ...usage, assistant: null })
+    const html = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(MemoryRouter, { initialEntries: [`${DECISIONS_PATH}?tab=usage`] }, createElement(DecisionsPage)),
+      ),
+    )
+    expect(html).toContain('data-usage-period')
+    expect(html).toContain('Area manager')
+    expect(html).not.toContain('data-usage-assistant')
   })
 
   it('Arabic: right to left, in Arabic words', async () => {

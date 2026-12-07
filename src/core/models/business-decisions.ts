@@ -185,7 +185,8 @@ export interface UsageReport {
   from: string
   to: string
   minPeople: number
-  assistant: UsageAssistantPart
+  /** Null when the server sends no assistant part. */
+  assistant: UsageAssistantPart | null
   roles: UsageRole[]
   unused: { pages: UsageSubject[]; tools: UsageSubject[] }
 }

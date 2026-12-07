@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import type { ProtectedEntryView, ProtectedList, ProtectionOfferView } from '@/core/models/price-watch-protected'
 import {
+  offerIsGone,
   answerBody,
   entryStanding,
   isSwitchedOff,
@@ -146,6 +147,20 @@ describe('an answered offer', () => {
       answer: 'CHANGE',
       scopeKind: 'BRAND',
     })
+  })
+})
+
+describe('a refused answer', () => {
+  const refusal = (code: string) => new ApiError('business', 'x', 400, [{ errorCode: code, internalErrorCode: '', errorMessage: 'x' }])
+
+  it("drops the offer from the screen when it is unknown, already answered or not the caller's", () => {
+    for (const code of ['PWT-00150', 'PWT-00151', 'PWT-00152']) expect(offerIsGone(refusal(code))).toBe(true)
+  })
+
+  it('keeps it on any other refusal or failure', () => {
+    expect(offerIsGone(refusal('PWT-00084'))).toBe(false)
+    expect(offerIsGone(new ApiError('server', 'x', 500))).toBe(false)
+    expect(offerIsGone(new Error('x'))).toBe(false)
   })
 })
 

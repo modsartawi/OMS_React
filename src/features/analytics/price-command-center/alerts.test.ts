@@ -207,6 +207,11 @@ describe('dismiss refuses to send without a reason, and OTHER without a note', (
     expect(arabic).not.toContain('Supplier agreement')
   })
 
+  it('isolates each server reason name in its native option (an option takes only a string)', () => {
+    expect(dialog('', '')).toContain('>⁨Supplier agreement⁩</option>')
+    expect(dialog('', '', 'ar')).toContain('>⁨اتفاقية مع المورد⁩</option>')
+  })
+
   it('says so when the reasons could not be read, and cannot be sent', () => {
     const html = draw(
       createElement(DismissDialogView, {
@@ -338,6 +343,13 @@ describe('a decision refused on a stale list reloads it (review fix)', () => {
     expect(al.refusalReloadsAlerts('PWT-00036')).toBe(false)
     expect(al.refusalReloadsAlerts('PWT-00037')).toBe(false)
     expect(al.refusalReloadsAlerts(null)).toBe(false)
+  })
+
+  it('a dismissal refused for its reason (PWT-00036: retired since the list was read) reads the reasons again', () => {
+    expect(al.refusalReloadsReasons('PWT-00036')).toBe(true)
+    expect(al.refusalReloadsReasons('PWT-00037')).toBe(false)
+    expect(al.refusalReloadsReasons('PWT-00040')).toBe(false)
+    expect(al.refusalReloadsReasons(null)).toBe(false)
   })
 })
 

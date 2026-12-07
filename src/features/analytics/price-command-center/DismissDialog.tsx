@@ -148,7 +148,7 @@ export function DismissDialogView({
             <option value="">{reasonsState === 'ready' ? t('dismiss.reasonPick') : t(`dismiss.reasons.${reasonsState}`)}</option>
             {reasons.map((r) => (
               <option key={r.reasonCode} value={r.reasonCode}>
-                {reasonName(r.nameEn, r.nameAr, i18n.language) || r.reasonCode}
+                {fsi(reasonName(r.nameEn, r.nameAr, i18n.language) || r.reasonCode)}
               </option>
             ))}
           </Select>

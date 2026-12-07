@@ -8,9 +8,11 @@
  */
 import { apiErrorCode, apiErrorData } from '@/core/api'
 import {
+  CLUSTER_ACCEPT_NOTE_MAX,
   CLUSTER_ALERT_CODES,
   CLUSTER_DISMISS_NOTE_MAX,
   CLUSTER_DISMISS_REASONS,
+  type CcClusterAlertAcceptBody,
   type CcClusterAlertDetail,
   type CcClusterAlertNotOpen,
   type ClusterDismissReason,
@@ -40,6 +42,15 @@ export function dismissProblem(reason: string, note: string): DismissProblem | n
   if (reason === 'other' && length === 0) return 'note'
   if (length > CLUSTER_DISMISS_NOTE_MAX) return 'noteTooLong'
   return null
+}
+
+/**
+ * An accept's body (BO 4925): no note at all when it is blank (the note is optional, an empty one is a plain accept), else
+ * the note trimmed and clamped to the server's width, so nothing longer than it keeps is ever sent.
+ */
+export function acceptBody(note: string): CcClusterAlertAcceptBody {
+  const trimmed = note.trim()
+  return trimmed ? { note: trimmed.slice(0, CLUSTER_ACCEPT_NOTE_MAX) } : {}
 }
 
 /** The night writes as this actor (`CommandCenterClusterAlertNight.NightActor`): its events and the alerts it ends. */

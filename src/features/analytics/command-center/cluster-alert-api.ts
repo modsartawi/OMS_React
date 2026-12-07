@@ -5,6 +5,7 @@
  */
 import { api } from '@/core/api'
 import type {
+  CcClusterAlertAcceptBody,
   CcClusterAlertDecided,
   CcClusterAlertDetail,
   CcClusterAlertDismissBody,
@@ -25,8 +26,9 @@ export const clusterAlertApi = {
   detail: (alertId: string): Promise<CcClusterAlertDetail> => api.get<CcClusterAlertDetail>(path(alertId)),
   /** `GET .../{alertId}/Items` — every item of the effect, read now from the matrix copy. */
   items: (alertId: string): Promise<CcClusterAlertItems> => api.get<CcClusterAlertItems>(`${path(alertId)}/Items`),
-  /** `POST .../{alertId}/Accept`. */
-  accept: (alertId: string): Promise<CcClusterAlertDecided> => api.post<CcClusterAlertDecided>(`${path(alertId)}/Accept`, {}),
+  /** `POST .../{alertId}/Accept` `{ note? }` (the note optional, BO 4925). */
+  accept: (alertId: string, body: CcClusterAlertAcceptBody = {}): Promise<CcClusterAlertDecided> =>
+    api.post<CcClusterAlertDecided>(`${path(alertId)}/Accept`, body),
   /** `POST .../{alertId}/Dismiss` `{ reason, note, quietMonths }`. */
   dismiss: (alertId: string, body: CcClusterAlertDismissBody): Promise<CcClusterAlertDecided> =>
     api.post<CcClusterAlertDecided>(`${path(alertId)}/Dismiss`, body),

@@ -28,7 +28,7 @@ import type { CcCategoryProfile, CcCellValue, CcLang, CcProfileSection } from '@
 import { formatPair } from '@/core/util/bidi'
 import ClusterAlertPage, { DecisionCard, settleDecision } from './ClusterAlertPage'
 import { clusterAlertApi, clusterAlertQuery } from './cluster-alert-api'
-import { dismissProblem, type DecisionRefusal } from './cluster-alert-view'
+import { acceptBody, dismissProblem, type DecisionRefusal } from './cluster-alert-view'
 import CategoryProfilePage from './CategoryProfilePage'
 import StoreProfilePage from './StoreProfilePage'
 import { categoryProfileQuery } from './category-profile-api'
@@ -178,6 +178,40 @@ describe('dismissing', () => {
     const form = drawCard({})
     for (const r of ['no-shelf-space', 'temporary-event', 'store-closing-or-moving', 'figures-wrong', 'other']) expect(form).toContain(`value="${r}"`)
     for (const m of ['3', '6', '12']) expect(form).toContain(`value="${m}"`)
+  })
+})
+
+describe('accepting, with an optional note (BO 4925)', () => {
+  const acceptNoteTag = (html: string): string => {
+    const at = html.indexOf('data-cc-alert-accept-note')
+    return html.slice(html.lastIndexOf('<textarea', at), html.indexOf('>', at) + 1)
+  }
+
+  it('offers a note beside Accept, optional (Accept is not held for it), at most the server’s 500 characters', () => {
+    const html = drawCard({})
+    expect(html).toContain('data-cc-alert-accept-note')
+    expect(acceptNoteTag(html)).toContain('maxLength="500"')
+    expect(html).toContain(en.clusterAlert.decision.acceptNoteLabel)
+    const at = html.indexOf('data-cc-alert-accept=')
+    const acceptTag = html.slice(html.lastIndexOf('<button', at), html.indexOf('>', at) + 1).replace(/class="[^"]*"/, '')
+    expect(acceptTag).not.toContain('disabled')
+  })
+
+  it('sends nothing for an empty note, the note trimmed otherwise, clamped to the server width', () => {
+    expect(acceptBody('')).toEqual({})
+    expect(acceptBody('   ')).toEqual({})
+    expect(acceptBody('  Agreed with the matrix  ')).toEqual({ note: 'Agreed with the matrix' })
+    expect(acceptBody('x'.repeat(600)).note).toHaveLength(500)
+  })
+
+  it('posts the note to the accept route', async () => {
+    api.post.mockResolvedValue({})
+    await clusterAlertApi.accept(ALERT_ID, { note: 'Agreed' })
+    expect(api.post).toHaveBeenLastCalledWith(`CommandCenter/ClusterAlerts/${ALERT_ID}/Accept`, { note: 'Agreed' })
+  })
+
+  it('says it in Arabic too', () => {
+    expect(ar.clusterAlert.decision.acceptNoteLabel).toMatch(/[؀-ۿ]/)
   })
 })
 

@@ -66,15 +66,19 @@ export default function UsageTab() {
 
 function Usage({ data }: { data: UsageReport }) {
   const { t, i18n } = useTranslation(NS)
-  const days = data.assistant?.limitDays || 180
+  // The assistant part may be absent (an older server, or its record switched off): draw the rest without it.
+  const assistant = data.assistant ?? null
+  const days = assistant?.limitDays || 180
   return (
     <>
       <div className="flex flex-col gap-1 text-sm" data-usage-period="">
         <p>{t('usage.period', { from: fsi(formatDay(data.from)), to: fsi(formatDay(data.to)) })}</p>
-        <p className="text-muted-foreground" data-usage-assistant="">
-          {t('usage.assistantPeriod', { from: fsi(formatDay(data.assistant.from)), to: fsi(formatDay(data.assistant.to)), days: fsi(formatFigure(days)) })}
-          {data.assistant.limited && <> {t('usage.assistantLimited', { days: fsi(formatFigure(days)) })}</>}
-        </p>
+        {assistant && (
+          <p className="text-muted-foreground" data-usage-assistant="">
+            {t('usage.assistantPeriod', { from: fsi(formatDay(assistant.from)), to: fsi(formatDay(assistant.to)), days: fsi(formatFigure(days)) })}
+            {assistant.limited && <> {t('usage.assistantLimited', { days: fsi(formatFigure(days)) })}</>}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">{t('usage.byRoleOnly', { min: fsi(formatFigure(data.minPeople)) })}</p>
       </div>
       {data.roles.length === 0 ? (

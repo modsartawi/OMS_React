@@ -98,6 +98,30 @@ export interface ReportTableSchema {
   isSummary: boolean
   frozen: number
   columns: ReportColumnSchema[]
+  /** BackOffice 4919: the table's drill-down into another report's form; null / absent for none. */
+  drillDown?: ReportDrillDown | null
+}
+
+/**
+ * BackOffice 4919 (spec 4915): a result table's **drill-down** — a row's link to another report's run form, filled from
+ * that row. The server checks every declaration against the registered reports when it builds its catalogue, and resolves
+ * each target parameter's kind, so the viewer builds the console address (4918) without reading the target's definition.
+ */
+export interface ReportDrillDown {
+  /** The target report's key. */
+  targetReport: string
+  /** The row action's label. */
+  label: ReportText
+  values: ReportDrillDownValue[]
+}
+
+/** One target parameter's value: the row's `column`, or the fixed `value` (a flag `1`/`0`, a choice's option, a
+ * comma-separated code list). */
+export interface ReportDrillDownValue {
+  parameter: string
+  kind: 'dateRange' | 'codeList' | 'flag' | 'choice'
+  column: string | null
+  value: string | null
 }
 
 export interface ReportJobTable {
@@ -149,6 +173,19 @@ export interface ReportTableQuery {
   sort?: { colId: string; sort: 'asc' | 'desc' | null | undefined }[]
   /** AG Grid's filter model. */
   filter?: Record<string, unknown>
+}
+
+/**
+ * BackOffice 4919: the reports the caller may run, as the catalogue door (`GET Reports/Catalogue`) lists them. The SAME
+ * cache entry as the reporting console's catalogue, so the console and the viewer read it once between them; only the
+ * keys are read here.
+ */
+export const RUNNABLE_REPORTS_KEY = ['reporting', 'catalogue'] as const
+
+export const runnableReportsApi = {
+  catalogue(): Promise<{ reports: { key: string }[] }> {
+    return api.get<{ reports: { key: string }[] }>('Reports/Catalogue')
+  },
 }
 
 /** The caller's runs, both kinds: My reports & exports and the shell's poll share this one cache entry. */

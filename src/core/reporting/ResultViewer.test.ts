@@ -1,7 +1,10 @@
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import type { ReportJobDetail, ReportTablePage, ReportTableSchema } from './api'
-import { ViewerBody, pinnedTotals, summaryPageKey } from './ResultViewer'
+import type { ColDef, ColGroupDef } from 'ag-grid-community'
+import { RUNNABLE_REPORTS_KEY, type ReportJobDetail, type ReportTablePage, type ReportTableSchema } from './api'
+import { drillDownAddress } from './drill-down'
+import { readAddressValue } from './report-address'
+import { DRILL_COLUMN, ViewerBody, gridColumns, pinnedTotals, summaryPageKey, type GridProps } from './ResultViewer'
 import { drawRail, seeded } from './test-render'
 import { job } from './test-fixtures'
 
@@ -115,5 +118,94 @@ describe('the pinned total rows', () => {
       { payType: 'Filtered total', amount: 12.5 },
       { payType: 'Total', amount: 100 },
     ])
+  })
+})
+
+// BackOffice 4919 (spec 4915): a result table may declare a Drill-down into another report's form. The viewer shows it on
+// each row only when the catalogue lists the target as runnable by the user; it builds the target's console address
+// (4918), which opens the form filled in and NOT run (the console's own test proves the form side).
+describe('the drill-down (4919)', () => {
+  const ITEM_COMPARE = 'PosSapItemCompareReport'
+  const BY_DAY_STORE: ReportTableSchema = {
+    key: 'byDayStore', title: t('By day and store'), isSummary: false, frozen: 2,
+    columns: [
+      { key: 'day', header: t('Day'), type: 'Date', scale: 0, total: '', highlightNonZero: false, group: null },
+      { key: 'store', header: t('Store'), type: 'Text', scale: 0, total: '', highlightNonZero: false, group: null },
+      money('difference', 'Difference', { highlightNonZero: true }),
+    ],
+    drillDown: {
+      targetReport: ITEM_COMPARE,
+      label: { en: 'Drill-down', ar: 'تفصيل' },
+      values: [
+        { parameter: 'period', kind: 'dateRange', column: 'day', value: null },
+        { parameter: 'stores', kind: 'codeList', column: 'store', value: null },
+        { parameter: 'differentOnly', kind: 'flag', column: null, value: '1' },
+      ],
+    },
+  }
+  const BY_DAY: ReportTableSchema = { ...BY_DAY_STORE, key: 'byDay', title: t('By day'), drillDown: null }
+  const GAPS: ReportJobDetail = {
+    job: job({ jobId: 'G1', title: 'POS-SAP quantity gaps', reportKey: 'PosSapQuantityGapsReport' }),
+    tables: [
+      { key: 'byDay', ordinal: 0, rowCount: 3, isCut: false, schema: BY_DAY },
+      { key: 'byDayStore', ordinal: 1, rowCount: 4, isCut: false, schema: BY_DAY_STORE },
+    ],
+    parameters: [],
+  }
+  // A gaps row as the table-page door gives it (a Date cell is the server's DateTime stamp).
+  const ROW = { day: '2026-11-03T00:00:00', store: 'P101', posQty: 6, sapQty: 5, difference: 1 }
+
+  /** The grid stub draws the row action the viewer hands it, for ROW. */
+  const DrillGrid = ({ table, drillDown }: GridProps) =>
+    createElement(
+      'div',
+      { 'data-grid': table.key },
+      drillDown ? createElement('a', { 'data-drill': '', href: drillDown.href(ROW) ?? '' }, drillDown.label) : null,
+    )
+  const drawGaps = (runnable: string[] | null, lng: 'en' | 'ar' = 'en', tab = 'byDayStore') =>
+    drawRail(
+      createElement(ViewerBody, { detail: GAPS, Grid: DrillGrid, initialTab: tab }),
+      lng,
+      seeded(runnable === null ? [] : [[RUNNABLE_REPORTS_KEY, { reports: runnable.map((key) => ({ key })) }]]),
+    )
+  const colId = (c: ColDef | ColGroupDef) => ('children' in c ? c.groupId : c.colId)
+  const href = (html: string) => /data-drill="" href="([^"]+)"/.exec(html)?.[1]?.replaceAll('&amp;', '&') ?? ''
+
+  it("🔑 a row's Drill-down opens the item compare form with that day, that store and Different only, not run", () => {
+    const address = href(drawGaps([ITEM_COMPARE, 'PosSapQuantityGapsReport']))
+    expect(address).toMatch(/^\/reporting\/console\?/)
+    const params = new URLSearchParams(address.slice(address.indexOf('?') + 1))
+    expect(params.get('report')).toBe(ITEM_COMPARE)
+    expect(readAddressValue(params, 'period', 'dateRange')).toEqual({ kind: 'dateRange', from: '2026-11-03', to: '2026-11-03' })
+    expect(readAddressValue(params, 'stores', 'codeList')).toEqual({ kind: 'codeList', codes: ['P101'] })
+    expect(readAddressValue(params, 'differentOnly', 'flag')).toEqual({ kind: 'flag', on: true })
+    // Nothing else is carried: the items stay empty, and the address only opens the form (4918) — it never runs it.
+    expect([...params.keys()]).toEqual(['report', 'p.period.from', 'p.period.to', 'p.stores', 'p.differentOnly'])
+  })
+
+  it('🚩 no Drill-down when the user may not run the target', () => {
+    expect(drawGaps(['PosSapQuantityGapsReport'])).not.toContain('data-drill')
+    // Nor before the catalogue has answered.
+    expect(drawGaps(null)).not.toContain('data-drill')
+  })
+
+  it('the label in EN and AR', () => {
+    expect(drawGaps([ITEM_COMPARE])).toMatch(/data-drill="[^>]*>Drill-down<\/a>/)
+    expect(drawGaps([ITEM_COMPARE], 'ar')).toMatch(/data-drill="[^>]*>تفصيل<\/a>/)
+  })
+
+  it('a table without a drill-down draws as today: no row action, no extra column', () => {
+    expect(drawGaps([ITEM_COMPARE], 'en', 'byDay')).not.toContain('data-drill')
+    expect(gridColumns(BY_DAY, 'en').map(colId)).toEqual(['day', 'store', 'difference'])
+  })
+
+  it('the grid gets the action as one more column, after the declared ones', () => {
+    const cols = gridColumns(BY_DAY_STORE, 'en', undefined, { label: 'Drill-down', href: () => '/x' })
+    expect(cols.map(colId)).toEqual(['day', 'store', 'difference', DRILL_COLUMN])
+  })
+
+  it('a row missing a mapped value gets no address (so no action), never a half-filled form', () => {
+    expect(drillDownAddress(BY_DAY_STORE.drillDown!, { ...ROW, store: null })).toBeNull()
+    expect(drillDownAddress(BY_DAY_STORE.drillDown!, { ...ROW, day: '' })).toBeNull()
   })
 })

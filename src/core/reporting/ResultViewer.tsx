@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useState, type ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColDef, ColGroupDef, IDatasource, IGetRowsParams, RowClassParams } from 'ag-grid-community'
+import type { ColDef, ColGroupDef, ICellRendererParams, IDatasource, IGetRowsParams, RowClassParams } from 'ag-grid-community'
+import { Link } from 'react-router'
 import { FileSpreadsheet, Info, Search } from 'lucide-react'
 import '@/core/ag-grid-setup'
 import { ApiError, apiErrorCode, apiErrorMessage } from '@/core/api'
@@ -17,6 +18,8 @@ import SideSheetHeader from '@/core/ui/SideSheetHeader'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import {
   OWNER_DOORS,
+  RUNNABLE_REPORTS_KEY,
+  runnableReportsApi,
   type ReportColumnSchema,
   type ReportJobDetail,
   type ReportJobTable,
@@ -25,6 +28,7 @@ import {
   type ReportText,
   type ResultDoors,
 } from './api'
+import { drillDownAddress } from './drill-down'
 import { KeySetFilter, type KeySetParams } from './KeySetFilter'
 import { useUnopenedRuns } from './unopened'
 import { useRunDownload } from './use-run-download'
@@ -94,7 +98,21 @@ export interface GridProps {
   table: ReportJobTable & { schema: ReportTableSchema }
   /** The doors the pages come through (the owner's by default). */
   doors?: ResultDoors
+  /** BackOffice 4919: the row action into the table's drill-down target — only when the user may run the target. */
+  drillDown?: GridDrillDown
 }
+
+/** A drill-down as the grid draws it: the label in the page's language and each row's address (null: no action). */
+export interface GridDrillDown {
+  label: string
+  href: (row: Record<string, unknown>) => string | null
+}
+
+/** The drill-down action column's id, after the declared columns. */
+export const DRILL_COLUMN = '__drillDown'
+
+/** How long the runnable-reports list is trusted before a new open of a result reads it again. */
+const RUNNABLE_STALE_MS = 60_000
 
 export function ViewerBody({
   detail,
@@ -119,6 +137,20 @@ export function ViewerBody({
   const [paramsOpen, setParamsOpen] = useState(false)
   const download = useRunDownload(doors.file)
   const current = tabs.find((x) => x.key === tab) ?? tabs[0]
+  // BackOffice 4919: a drill-down shows only when the catalogue lists its target as runnable by the user. The catalogue
+  // is read only when a table declares one, so a result without a drill-down reads nothing new.
+  const runnable = useQuery({
+    queryKey: RUNNABLE_REPORTS_KEY,
+    queryFn: () => runnableReportsApi.catalogue(),
+    enabled: tabs.some((x) => x.schema.drillDown),
+    staleTime: RUNNABLE_STALE_MS,
+    select: (catalogue) => new Set(catalogue.reports.map((r) => r.key)),
+  })
+  const drill = current?.schema.drillDown
+  const drillDown: GridDrillDown | undefined =
+    drill && runnable.data?.has(drill.targetReport)
+      ? { label: said(drill.label, lang) || t('viewer.drillDown'), href: (row) => drillDownAddress(drill, row) }
+      : undefined
 
   return (
     <div className="flex flex-col gap-3" data-result-viewer={job.jobId}>
@@ -174,7 +206,9 @@ export function ViewerBody({
         </p>
       )}
 
-      {current && <Grid key={job.jobId + '/' + current.key} jobId={job.jobId} table={current} doors={doors} />}
+      {current && (
+        <Grid key={job.jobId + '/' + current.key} jobId={job.jobId} table={current} doors={doors} drillDown={drillDown} />
+      )}
 
       {paramsOpen && <ParametersSheet detail={detail} onClose={() => setParamsOpen(false)} />}
     </div>
@@ -302,11 +336,29 @@ const RANGE_FILTER = { filterOptions: ['inRange', 'equals', 'greaterThanOrEqual'
 /** A key column's values for the set filter: their cache entry and their read (the viewer's door set). */
 export type KeyValues = (column: string) => { key: readonly unknown[]; load: KeySetParams['loadValues'] }
 
+/** BackOffice 4919: a row's drill-down link (none on the pinned total rows, or when the row lacks a mapped value). */
+function DrillDownCell(p: ICellRendererParams & { drill: GridDrillDown }) {
+  if (p.node?.rowPinned || !p.data) return null
+  const to = p.drill.href(p.data as Record<string, unknown>)
+  if (!to) return null
+  return (
+    <Link to={to} className="text-primary underline-offset-2 hover:underline" data-drill-down="">
+      {p.drill.label}
+    </Link>
+  )
+}
+
 /**
  * The table's columns: column-group bands over consecutive columns of one group; the frozen keys pinned left. A Text key
  * column filters by a list of its values (`keyValues`, the distinct-values door); the rest by text / number / date range.
+ * With a `drill` (4919), one more column after the declared ones carries each row's drill-down link.
  */
-export function gridColumns(schema: ReportTableSchema, lang: Lang, keyValues?: KeyValues): (ColDef | ColGroupDef)[] {
+export function gridColumns(
+  schema: ReportTableSchema,
+  lang: Lang,
+  keyValues?: KeyValues,
+  drill?: GridDrillDown,
+): (ColDef | ColGroupDef)[] {
   const filterOf = (c: ReportColumnSchema, i: number): Pick<ColDef, 'filter' | 'filterParams'> => {
     if (keyValues && c.type === 'Text' && i < schema.frozen) {
       const values = keyValues(c.key)
@@ -347,24 +399,41 @@ export function gridColumns(schema: ReportTableSchema, lang: Lang, keyValues?: K
     band = { key: c.group.en, def: { groupId: 'band-' + i, headerName: said(c.group, lang), children: [leaf(c, i)] } }
     out.push(band.def)
   })
+  if (drill)
+    out.push({
+      colId: DRILL_COLUMN,
+      headerName: '',
+      pinned: 'right',
+      width: 120,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: DrillDownCell,
+      cellRendererParams: { drill },
+    })
   return out
 }
 
 const pinnedRowClass = (p: RowClassParams) => (p.node.rowPinned ? 'bg-muted font-semibold' : undefined)
 
 /** One table on the infinite row model: every page, sort and filter is the server's. */
-export function ResultGrid({ jobId, table, doors = OWNER_DOORS }: GridProps) {
+export function ResultGrid({ jobId, table, doors = OWNER_DOORS, drillDown }: GridProps) {
   const { t, i18n } = useTranslation('report-viewer')
   const lang: Lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
   const [pinned, setPinned] = useState<Record<string, unknown>[]>([])
   const schema = table.schema
   const columnDefs = useMemo(
     () =>
-      gridColumns(schema, lang, (column) => ({
-        key: [...doors.key(jobId), 'values', table.key, column],
-        load: () => doors.values(jobId, table.key, column),
-      })),
-    [schema, lang, doors, jobId, table.key],
+      gridColumns(
+        schema,
+        lang,
+        (column) => ({
+          key: [...doors.key(jobId), 'values', table.key, column],
+          load: () => doors.values(jobId, table.key, column),
+        }),
+        drillDown,
+      ),
+    [schema, lang, doors, jobId, table.key, drillDown],
   )
   const defaultColDef = useMemo<ColDef>(() => ({ ...OMS_GRID_BASE_COL_DEF, sortable: true, resizable: true }), [])
 

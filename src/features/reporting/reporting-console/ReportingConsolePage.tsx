@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, Clock, Folder, FolderOpen, Home, Play, Star, Table2, Zap } from 'lucide-react'
 import { REPORT_JOBS_KEY, reportJobsApi } from '@/core/reporting/api'
+import { addressValuesKey } from '@/core/reporting/report-address'
 import type { GridProps } from '@/core/reporting/ResultViewer'
 import { useUnopenedRuns } from '@/core/reporting/unopened'
 import { apiErrorMessage } from '@/core/api'
@@ -21,6 +22,7 @@ import { formatDateTime } from '@/core/util/date-format'
 import { canOpenReportingConsole } from './access'
 import {
   REPORT_CATALOGUE_KEY,
+  reportCatalogueApi,
   reportDefinitionKey,
   reportingConsoleApi,
   type CatalogueReport,
@@ -34,6 +36,7 @@ import {
   buildTree,
   emptyForm,
   findFolder,
+  formFromAddress,
   formProblems,
   runParameters,
   searchReports,
@@ -83,7 +86,7 @@ function useLang(): Lang {
 
 export function ConsoleBody() {
   const { t } = useTranslation(NS)
-  const catalogue = useQuery({ queryKey: REPORT_CATALOGUE_KEY, queryFn: () => reportingConsoleApi.catalogue() })
+  const catalogue = useQuery({ queryKey: REPORT_CATALOGUE_KEY, queryFn: () => reportCatalogueApi.catalogue() })
 
   if (catalogue.isPending)
     return (
@@ -148,7 +151,8 @@ function Explorer({ catalogue }: { catalogue: ReportCatalogue }) {
         {query.trim() ? (
           <SearchResults catalogue={catalogue} query={query} lang={lang} />
         ) : report ? (
-          <ReportPane key={report.key} report={report} />
+          // Keyed on the address's values too (4918): a new drill-down into the same report opens a freshly filled form.
+          <ReportPane key={`${report.key}?${addressValuesKey(params)}`} report={report} />
         ) : node ? (
           <FolderView node={node} lang={lang} />
         ) : (
@@ -436,6 +440,7 @@ function SearchResults({ catalogue, query, lang }: { catalogue: ReportCatalogue;
 function ReportPane({ report }: { report: CatalogueReport }) {
   const { t } = useTranslation(NS)
   const lang = useLang()
+  const [params] = useSearchParams()
   const definition = useQuery({
     queryKey: reportDefinitionKey(report.key),
     queryFn: () => reportingConsoleApi.definition(report.key),
@@ -447,17 +452,20 @@ function ReportPane({ report }: { report: CatalogueReport }) {
       </p>
     )
   if (definition.isError) return <ErrorBanner message={apiErrorMessage(definition.error, t('report.loadFailed'))} className="p-3" />
-  return <ReportForm definition={definition.data} lang={lang} />
+  return <ReportForm definition={definition.data} lang={lang} address={params} />
 }
 
 export function ReportForm({
   definition,
   lang,
+  address,
   initialDisplay,
   Grid,
 }: {
   definition: ReportDefinition
   lang: Lang
+  /** BackOffice 4918: the console's address; the parameter values it carries fill the form, which is NOT run. */
+  address?: URLSearchParams
   /** Test-only: start in a Display state (markup tests cannot click). */
   initialDisplay?: DisplayState
   /** The result grid; a stub in markup tests. */
@@ -467,8 +475,10 @@ export function ReportForm({
   const qc = useQueryClient()
   const markOpened = useUnopenedRuns((s) => s.markOpened)
   const unmarkOpened = useUnopenedRuns((s) => s.unmarkOpened)
-  const [form, setForm] = useState<FormState>(() => emptyForm(definition))
-  const [tried, setTried] = useState(false)
+  const [opened] = useState(() => (address ? formFromAddress(definition, address) : { form: emptyForm(definition), filled: false }))
+  const [form, setForm] = useState<FormState>(opened.form)
+  // A form filled from its address shows its problems at once (a span over the limit, a malformed day), never runs.
+  const [tried, setTried] = useState(opened.filled)
   const [queued, setQueued] = useState<ReportRun | null>(null)
   const [display, setDisplay] = useState<DisplayState | null>(initialDisplay ?? null)
   const [folded, setFolded] = useState(initialDisplay?.phase === 'shown')

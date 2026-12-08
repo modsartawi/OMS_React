@@ -98,6 +98,46 @@ export interface ReportTableSchema {
   isSummary: boolean
   frozen: number
   columns: ReportColumnSchema[]
+  /** BackOffice 4919: the table's drill-down into another report's form; null / absent for none. */
+  drillDown?: ReportDrillDown | null
+  /** BackOffice 4920: the table's link inside the same result (a row narrows another tab); null / absent for none. */
+  link?: ReportTableLink | null
+}
+
+/**
+ * BackOffice 4920 (spec 4915): a result table's **link inside the same result** — clicking a row sets `targetTable`'s
+ * grid filter on `targetColumn` to the row's `column` value and switches to that tab. The server checks the declaration
+ * (both tables and columns exist, the columns share a type) when it builds its catalogue.
+ */
+export interface ReportTableLink {
+  /** The clicked table's column whose value narrows the target. */
+  column: string
+  /** The target table's key, in the same result. */
+  targetTable: string
+  /** The target table's column the value filters. */
+  targetColumn: string
+}
+
+/**
+ * BackOffice 4919 (spec 4915): a result table's **drill-down** — a row's link to another report's run form, filled from
+ * that row. The server checks every declaration against the registered reports when it builds its catalogue, and resolves
+ * each target parameter's kind, so the viewer builds the console address (4918) without reading the target's definition.
+ */
+export interface ReportDrillDown {
+  /** The target report's key. */
+  targetReport: string
+  /** The row action's label. */
+  label: ReportText
+  values: ReportDrillDownValue[]
+}
+
+/** One target parameter's value: the row's `column`, or the fixed `value` (a flag `1`/`0`, a choice's option, a
+ * comma-separated code list). */
+export interface ReportDrillDownValue {
+  parameter: string
+  kind: 'dateRange' | 'codeList' | 'flag' | 'choice'
+  column: string | null
+  value: string | null
 }
 
 export interface ReportJobTable {
@@ -149,6 +189,72 @@ export interface ReportTableQuery {
   sort?: { colId: string; sort: 'asc' | 'desc' | null | undefined }[]
   /** AG Grid's filter model. */
   filter?: Record<string, unknown>
+}
+
+export type ReportMode = 'Quick' | 'Heavy'
+export type ReportRunStatus = 'Waiting' | 'Running' | 'Done' | 'Failed' | 'Cancelled'
+
+export interface CatalogueFolder {
+  folderId: string
+  /** Null for a top folder (the tree is two levels deep). */
+  parentFolderId: string | null
+  name: string
+  /** The names from the top joined by `/` — searched with a report's title and purpose. */
+  path: string
+  /** Runnable reports in it and its subfolders. */
+  reportCount: number
+}
+
+/** One run as the console lists it. Times are local wall-clock ISO stamps. */
+export interface ReportRun {
+  jobId: string
+  jobNumber: string
+  reportKey: string
+  title: ReportText
+  status: ReportRunStatus
+  startedAs: 'Display' | 'Background'
+  rowCount: number
+  isCut: boolean
+  parametersJson: string
+  addedTime: string
+  processedTime: string | null
+}
+
+export interface CatalogueReport {
+  key: string
+  title: ReportText
+  purpose: ReportText
+  mode: ReportMode
+  folderId: string
+  favourite: boolean
+  /** The caller's latest run ("you ran …"), null when never. */
+  lastRun: ReportRun | null
+}
+
+export interface ReportCatalogue {
+  /** The rail is on. Off: every list is empty. */
+  enabled: boolean
+  folders: CatalogueFolder[]
+  reports: CatalogueReport[]
+  /** Starred report keys, newest first. */
+  favourites: string[]
+  recentRuns: ReportRun[]
+  waitingCount: number
+  maxWaiting: number
+}
+
+/**
+ * The catalogue door's ONE cache entry and ONE read (`GET Reports/Catalogue`). The reporting console lists it; the result
+ * viewer (BackOffice 4919) reads only its runnable report keys, to show a drill-down whose target the user may run; the
+ * folders admin invalidates it after a re-filing. One key with one fetcher, so whichever screen reads first fills the
+ * entry with the shape every other reader expects.
+ */
+export const REPORT_CATALOGUE_KEY = ['reporting', 'catalogue'] as const
+
+export const reportCatalogueApi = {
+  catalogue(): Promise<ReportCatalogue> {
+    return api.get<ReportCatalogue>('Reports/Catalogue')
+  },
 }
 
 /** The caller's runs, both kinds: My reports & exports and the shell's poll share this one cache entry. */

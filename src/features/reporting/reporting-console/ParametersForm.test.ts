@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { ITEM_COMPARE, POS_SAP_ITEM_COMPARE } from './console-fixtures'
 import { emptyForm, runParameters, type FormState } from './console-model'
+import type { ReportDefinition, ReportParameterSchema } from './api'
 import ParametersForm from './ParametersForm'
 import { drawConsole } from './test-render'
 
@@ -122,5 +123,48 @@ describe('the POS-SAP item compare form (4837)', () => {
       expect(block(drawItem(form), 'differentOnly')).not.toMatch(/data-lock|disabled=""/)
       expect(runParameters(POS_SAP_ITEM_COMPARE, form).differentOnly).toBe(false)
     }
+  })
+})
+
+// BackOffice 4917: a flag can START TICKED (`defaultOn`) without being forced. POS-SAP quantity gaps declares Different
+// only so: the form opens with it ticked, the user may untick it, and what the box shows is what is sent.
+describe('a flag declared ticked (4917)', () => {
+  const byKey = (key: string) => POS_SAP_ITEM_COMPARE.parameters.find((p) => p.key === key)!
+  const differentOnly: ReportParameterSchema = {
+    ...byKey('differentOnly'),
+    label: { en: 'Different only (by day and store)', ar: 'المختلف فقط (حسب اليوم والفرع)' },
+    forcedWhenEmpty: [],
+    forcedReason: null,
+    defaultOn: true,
+  }
+  const GAPS: ReportDefinition = {
+    ...POS_SAP_ITEM_COMPARE,
+    key: 'PosSapQuantityGapsReport',
+    parameters: [byKey('period'), byKey('stores'), differentOnly],
+  }
+  const drawGaps = (form: FormState, lng: 'en' | 'ar') =>
+    drawConsole(createElement(ParametersForm, { definition: GAPS, form, onChange: () => {} }), lng)
+  const box = (html: string) => /<input[^>]*type="checkbox"[^>]*>/.exec(block(html, 'differentOnly'))?.[0] ?? ''
+
+  for (const [lng, label] of [
+    ['en', 'Different only (by day and store)'],
+    ['ar', 'المختلف فقط (حسب اليوم والفرع)'],
+  ] as const) {
+    it(`🔑 is drawn ticked and can be unticked (${lng})`, () => {
+      const opened = emptyForm(GAPS)
+      const flag = block(drawGaps(opened, lng), 'differentOnly')
+      expect(flag).toContain(label)
+      expect(box(drawGaps(opened, lng))).toContain('checked=""')
+      expect(flag).not.toMatch(/data-lock|data-forced|disabled=""/)
+      expect(runParameters(GAPS, opened).differentOnly).toBe(true)
+
+      const unticked = { ...opened, flags: { ...opened.flags, differentOnly: false } }
+      expect(box(drawGaps(unticked, lng))).not.toContain('checked=""')
+      expect(runParameters(GAPS, unticked).differentOnly).toBe(false)
+    })
+  }
+
+  it('a flag without a declared default still opens unticked', () => {
+    expect(emptyForm(POS_SAP_ITEM_COMPARE).flags.total).toBe(false)
   })
 })

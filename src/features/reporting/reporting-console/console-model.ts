@@ -10,6 +10,7 @@ import type {
   ReportParameterSchema,
   ReportText,
 } from './api'
+import { readAddressValue } from '@/core/reporting/report-address'
 
 export type Lang = 'en' | 'ar'
 
@@ -114,11 +115,36 @@ export function emptyForm(definition: ReportDefinition): FormState {
   const form: FormState = { dates: {}, flags: {}, lists: {}, choices: {} }
   for (const p of definition.parameters) {
     if (p.kind === 'dateRange') form.dates[p.key] = { from: '', to: '' }
-    else if (p.kind === 'flag') form.flags[p.key] = false
+    else if (p.kind === 'flag') form.flags[p.key] = p.defaultOn === true
     else if (p.kind === 'codeList') form.lists[p.key] = ''
     else if (p.kind === 'choice') form.choices[p.key] = ''
   }
   return form
+}
+
+/**
+ * The form a report opens with from its address (BackOffice 4918): the empty form, with every declared parameter the
+ * address carries filled in (`@/core/reporting/report-address` fixes the format). A key the report does not declare is
+ * ignored, and so is a choice that is not one of its options; a malformed day is a blank end. A flag the address turns off
+ * is still forced while its lists are empty ({@link isForced} reads the lists, never the flag). `filled` is true when the
+ * address filled any parameter: the page then shows the form's problems at once, as a refused Run would.
+ */
+export function formFromAddress(definition: ReportDefinition, params: URLSearchParams): { form: FormState; filled: boolean } {
+  const form = emptyForm(definition)
+  let filled = false
+  for (const p of definition.parameters) {
+    const value = readAddressValue(params, p.key, p.kind)
+    if (!value) continue
+    if (value.kind === 'dateRange') form.dates[p.key] = { from: value.from, to: value.to }
+    else if (value.kind === 'codeList') form.lists[p.key] = value.codes.join('\n')
+    else if (value.kind === 'flag') form.flags[p.key] = value.on
+    else if (value.kind === 'choice') {
+      if (!p.options.includes(value.value)) continue
+      form.choices[p.key] = value.value
+    }
+    filled = true
+  }
+  return { form, filled }
 }
 
 /** A pasted list read as the server reads it: split on line breaks, tabs, commas and semicolons; trimmed; once each. */

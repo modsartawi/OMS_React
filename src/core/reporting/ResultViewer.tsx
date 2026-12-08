@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useState, type ComponentType } from 'react'
+import { useEffect, useId, useMemo, useReducer, useState, type ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColDef, ColGroupDef, IDatasource, IGetRowsParams, RowClassParams } from 'ag-grid-community'
+import type { ColDef, ColGroupDef, ICellRendererParams, IDatasource, IGetRowsParams, RowClassParams } from 'ag-grid-community'
+import { Link } from 'react-router'
 import { FileSpreadsheet, Info, Search } from 'lucide-react'
 import '@/core/ag-grid-setup'
 import { ApiError, apiErrorCode, apiErrorMessage } from '@/core/api'
@@ -14,9 +15,12 @@ import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
 import SideSheet from '@/core/ui/SideSheet'
 import SideSheetHeader from '@/core/ui/SideSheetHeader'
+import { fsi } from '@/core/util/bidi'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import {
   OWNER_DOORS,
+  REPORT_CATALOGUE_KEY,
+  reportCatalogueApi,
   type ReportColumnSchema,
   type ReportJobDetail,
   type ReportJobTable,
@@ -25,7 +29,9 @@ import {
   type ReportText,
   type ResultDoors,
 } from './api'
+import { drillDownAddress } from './drill-down'
 import { KeySetFilter, type KeySetParams } from './KeySetFilter'
+import { linkFilter, type FilterModel } from './table-link'
 import { useUnopenedRuns } from './unopened'
 import { useRunDownload } from './use-run-download'
 
@@ -94,12 +100,79 @@ export interface GridProps {
   table: ReportJobTable & { schema: ReportTableSchema }
   /** The doors the pages come through (the owner's by default). */
   doors?: ResultDoors
+  /** BackOffice 4919: the row action into the table's drill-down target — only when the user may run the target. */
+  drillDown?: GridDrillDown
+  /** BackOffice 4920: the column filter the grid opens with (a link from another tab set it); absent for none. */
+  filter?: FilterModel
+  /** BackOffice 4920: the grid's filter as the user changes it (an empty model when cleared). */
+  onFilterChange?: (model: FilterModel) => void
+  /** BackOffice 4920: a row click, when the table links inside the result; absent otherwise (rows not clickable). */
+  onRowClick?: (row: Record<string, unknown>) => void
 }
+
+/** BackOffice 4920: the viewer's tab and each tab's grid filter (kept across tab switches, so a link can set one). */
+export interface ViewerState {
+  tab: string | undefined
+  filters: Record<string, FilterModel>
+}
+
+export type ViewerAction =
+  | { type: 'tab'; table: string }
+  | { type: 'rowClick'; table: string; row: Record<string, unknown> }
+  | { type: 'filter'; table: string; model: FilterModel | null }
+
+/**
+ * One step of the viewer's state. A row click on a table that declares a link (4920) sets the target tab's filter on the
+ * target column to the row's value — keeping that tab's other column filters — and switches to it; a row without the value,
+ * or a table without a link, changes nothing. A grid's filter change is kept for its tab; an empty one removes it, so the
+ * tab reads every row again.
+ */
+export function viewerStep(detail: ReportJobDetail, state: ViewerState, action: ViewerAction): ViewerState {
+  switch (action.type) {
+    case 'tab':
+      return { ...state, tab: action.table }
+    case 'filter': {
+      const filters = { ...state.filters }
+      if (action.model && Object.keys(action.model).length > 0) filters[action.table] = action.model
+      else delete filters[action.table]
+      return { ...state, filters }
+    }
+    case 'rowClick': {
+      const target = linkTarget(detail, action.table)
+      const link = target && detail.tables.find((x) => x.key === action.table)?.schema?.link
+      const filter = target && link ? linkFilter(link, action.row, target.schema) : null
+      if (!target || !filter) return state
+      return { tab: target.key, filters: { ...state.filters, [target.key]: { ...state.filters[target.key], ...filter } } }
+    }
+  }
+}
+
+/** The tab a table's link narrows (a drawn, non-summary table of this result), or undefined. */
+function linkTarget(detail: ReportJobDetail, table: string): GridProps['table'] | undefined {
+  const link = detail.tables.find((x) => x.key === table)?.schema?.link
+  if (!link) return undefined
+  return detail.tables.find(
+    (x): x is GridProps['table'] => x.key === link.targetTable && x.key !== table && x.schema != null && !x.schema.isSummary,
+  )
+}
+
+/** A drill-down as the grid draws it: the label in the page's language and each row's address (null: no action). */
+export interface GridDrillDown {
+  label: string
+  href: (row: Record<string, unknown>) => string | null
+}
+
+/** The drill-down action column's id, after the declared columns. */
+export const DRILL_COLUMN = '__drillDown'
+
+/** How long the runnable-reports list is trusted before a new open of a result reads it again. */
+const RUNNABLE_STALE_MS = 60_000
 
 export function ViewerBody({
   detail,
   Grid = ResultGrid,
   initialTab,
+  initialFilters,
   doors = OWNER_DOORS,
 }: {
   detail: ReportJobDetail
@@ -108,6 +181,8 @@ export function ViewerBody({
   /** The grid; a stub in markup tests (AG Grid draws nothing without a DOM). */
   Grid?: ComponentType<GridProps>
   initialTab?: string
+  /** BackOffice 4920: each tab's grid filter at open (markup tests draw a state the viewer stepped to). */
+  initialFilters?: Record<string, FilterModel>
 }) {
   const { t, i18n } = useTranslation('report-viewer')
   const lang: Lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
@@ -115,10 +190,30 @@ export function ViewerBody({
   const drawn = detail.tables.filter((x): x is GridProps['table'] => x.schema != null)
   const summary = drawn.find((x) => x.schema.isSummary)
   const tabs = drawn.filter((x) => !x.schema.isSummary)
-  const [tab, setTab] = useState(initialTab ?? tabs[0]?.key)
+  const [state, dispatch] = useReducer((s: ViewerState, a: ViewerAction) => viewerStep(detail, s, a), {
+    tab: initialTab ?? tabs[0]?.key,
+    filters: initialFilters ?? {},
+  })
+  const tab = state.tab
   const [paramsOpen, setParamsOpen] = useState(false)
   const download = useRunDownload(doors.file)
   const current = tabs.find((x) => x.key === tab) ?? tabs[0]
+  // BackOffice 4919: a drill-down shows only when the catalogue lists its target as runnable by the user. The catalogue
+  // is read only when a table declares one, so a result without a drill-down reads nothing new.
+  const runnable = useQuery({
+    queryKey: REPORT_CATALOGUE_KEY,
+    queryFn: () => reportCatalogueApi.catalogue(),
+    enabled: tabs.some((x) => x.schema.drillDown),
+    staleTime: RUNNABLE_STALE_MS,
+    select: (catalogue) => new Set(catalogue.reports.map((r) => r.key)),
+  })
+  const drill = current?.schema.drillDown
+  // BackOffice 4920: the tab the current table's link narrows; its rows are clickable only when there is one.
+  const linked = current ? linkTarget(detail, current.key) : undefined
+  const drillDown: GridDrillDown | undefined =
+    drill && runnable.data?.has(drill.targetReport)
+      ? { label: said(drill.label, lang) || t('viewer.drillDown'), href: (row) => drillDownAddress(drill, row) }
+      : undefined
 
   return (
     <div className="flex flex-col gap-3" data-result-viewer={job.jobId}>
@@ -155,7 +250,7 @@ export function ViewerBody({
                 variant={on ? 'secondary' : 'ghost'}
                 role="tab"
                 aria-selected={on}
-                onClick={() => setTab(x.key)}
+                onClick={() => dispatch({ type: 'tab', table: x.key })}
                 data-result-tab={x.key}
               >
                 <bdi>{said(x.schema.title, lang)}</bdi>
@@ -174,7 +269,24 @@ export function ViewerBody({
         </p>
       )}
 
-      {current && <Grid key={job.jobId + '/' + current.key} jobId={job.jobId} table={current} doors={doors} />}
+      {current && linked && (
+        <p className="text-xs text-muted-foreground" data-link-hint={linked.key}>
+          {t('viewer.linkHint', { table: fsi(said(linked.schema.title, lang)) })}
+        </p>
+      )}
+
+      {current && (
+        <Grid
+          key={job.jobId + '/' + current.key}
+          jobId={job.jobId}
+          table={current}
+          doors={doors}
+          drillDown={drillDown}
+          filter={state.filters[current.key]}
+          onFilterChange={(model) => dispatch({ type: 'filter', table: current.key, model })}
+          onRowClick={linked ? (row) => dispatch({ type: 'rowClick', table: current.key, row }) : undefined}
+        />
+      )}
 
       {paramsOpen && <ParametersSheet detail={detail} onClose={() => setParamsOpen(false)} />}
     </div>
@@ -302,11 +414,29 @@ const RANGE_FILTER = { filterOptions: ['inRange', 'equals', 'greaterThanOrEqual'
 /** A key column's values for the set filter: their cache entry and their read (the viewer's door set). */
 export type KeyValues = (column: string) => { key: readonly unknown[]; load: KeySetParams['loadValues'] }
 
+/** BackOffice 4919: a row's drill-down link (none on the pinned total rows, or when the row lacks a mapped value). */
+function DrillDownCell(p: ICellRendererParams & { drill: GridDrillDown }) {
+  if (p.node?.rowPinned || !p.data) return null
+  const to = p.drill.href(p.data as Record<string, unknown>)
+  if (!to) return null
+  return (
+    <Link to={to} className="text-primary underline-offset-2 hover:underline" data-drill-down="">
+      <bdi>{p.drill.label}</bdi>
+    </Link>
+  )
+}
+
 /**
  * The table's columns: column-group bands over consecutive columns of one group; the frozen keys pinned left. A Text key
  * column filters by a list of its values (`keyValues`, the distinct-values door); the rest by text / number / date range.
+ * With a `drill` (4919), one more column after the declared ones carries each row's drill-down link.
  */
-export function gridColumns(schema: ReportTableSchema, lang: Lang, keyValues?: KeyValues): (ColDef | ColGroupDef)[] {
+export function gridColumns(
+  schema: ReportTableSchema,
+  lang: Lang,
+  keyValues?: KeyValues,
+  drill?: GridDrillDown,
+): (ColDef | ColGroupDef)[] {
   const filterOf = (c: ReportColumnSchema, i: number): Pick<ColDef, 'filter' | 'filterParams'> => {
     if (keyValues && c.type === 'Text' && i < schema.frozen) {
       const values = keyValues(c.key)
@@ -347,24 +477,45 @@ export function gridColumns(schema: ReportTableSchema, lang: Lang, keyValues?: K
     band = { key: c.group.en, def: { groupId: 'band-' + i, headerName: said(c.group, lang), children: [leaf(c, i)] } }
     out.push(band.def)
   })
+  if (drill)
+    out.push({
+      colId: DRILL_COLUMN,
+      headerName: '',
+      pinned: 'right',
+      width: 120,
+      sortable: false,
+      filter: false,
+      resizable: false,
+      cellRenderer: DrillDownCell,
+      cellRendererParams: { drill },
+    })
   return out
 }
 
 const pinnedRowClass = (p: RowClassParams) => (p.node.rowPinned ? 'bg-muted font-semibold' : undefined)
+/** BackOffice 4920: a table whose rows narrow another tab shows them as clickable. */
+const clickableRowClass = (p: RowClassParams) => (p.node.rowPinned ? 'bg-muted font-semibold' : 'cursor-pointer')
 
 /** One table on the infinite row model: every page, sort and filter is the server's. */
-export function ResultGrid({ jobId, table, doors = OWNER_DOORS }: GridProps) {
+export function ResultGrid({ jobId, table, doors = OWNER_DOORS, drillDown, filter, onFilterChange, onRowClick }: GridProps) {
   const { t, i18n } = useTranslation('report-viewer')
   const lang: Lang = i18n.language?.startsWith('ar') ? 'ar' : 'en'
   const [pinned, setPinned] = useState<Record<string, unknown>[]>([])
+  // BackOffice 4920: the filter the grid opens with (a link set it), applied before the first page is read.
+  const [initialState] = useState(() => (filter ? { filter: { filterModel: filter } } : undefined))
   const schema = table.schema
   const columnDefs = useMemo(
     () =>
-      gridColumns(schema, lang, (column) => ({
-        key: [...doors.key(jobId), 'values', table.key, column],
-        load: () => doors.values(jobId, table.key, column),
-      })),
-    [schema, lang, doors, jobId, table.key],
+      gridColumns(
+        schema,
+        lang,
+        (column) => ({
+          key: [...doors.key(jobId), 'values', table.key, column],
+          load: () => doors.values(jobId, table.key, column),
+        }),
+        drillDown,
+      ),
+    [schema, lang, doors, jobId, table.key, drillDown],
   )
   const defaultColDef = useMemo<ColDef>(() => ({ ...OMS_GRID_BASE_COL_DEF, sortable: true, resizable: true }), [])
 
@@ -404,7 +555,12 @@ export function ResultGrid({ jobId, table, doors = OWNER_DOORS }: GridProps) {
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           pinnedBottomRowData={pinned}
-          getRowClass={pinnedRowClass}
+          getRowClass={onRowClick ? clickableRowClass : pinnedRowClass}
+          initialState={initialState}
+          onFilterChanged={(e) => onFilterChange?.(e.api.getFilterModel())}
+          onRowClicked={(e) => {
+            if (onRowClick && !e.node.rowPinned && e.data) onRowClick(e.data as Record<string, unknown>)
+          }}
         />
       </div>
       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">

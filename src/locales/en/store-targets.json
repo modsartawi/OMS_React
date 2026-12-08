@@ -4,7 +4,10 @@
     "requests": "Target change requests",
     "approvals": "Waiting for my approval",
     "answers": "Approved requests to answer",
-    "reasons": "Change reasons"
+    "reasons": "Change reasons",
+    "month": "Target month",
+    "corrections": "Target corrections",
+    "mine": "My store target"
   },
   "access": {
     "checking": "Checking your access…",
@@ -102,7 +105,6 @@
   "answer": {
     "title": "Your answer",
     "correct": "Answer with a correction",
-    "correctLater": "Answering with a correction opens from the store's month page, which is not available yet.",
     "reason": "Reason to decline",
     "reasonHint": "The store reads it.",
     "refusedTitle": "The answer was not saved",

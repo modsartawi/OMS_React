@@ -20,14 +20,20 @@ export const ST_ANSWERS_PATH = `${ST_AREA_PATH}/answers`
 export const ST_REASONS_PATH = `${ST_AREA_PATH}/reasons`
 
 /**
- * 🔌 THE HOOK FOR WEB 1063. "Answer with a correction" opens the target owner's correction of the store's month, carrying the
- * request, so 4977's correction door links its answer (`requestId` in its body, BackOffice 4978's `IStoreTargetRequestCorrections`).
- * The page does not exist yet: while `ST_CORRECTION_PAGE_BUILT` is false the answers page says so instead of linking. 1063
- * mounts its correction page at `ST_CORRECTION_PATH` reading `?store=&month=&request=` (or changes this one builder), then
- * flips the flag.
+ * 🔌 THE HOOK 1064 LEFT FOR WEB 1063, now connected: "Answer with a correction" opens the target owner's correction of the
+ * store's month carrying the request (`?store=&month=&request=`), so 4977's correction door answers it (`requestId` in its
+ * body, BackOffice 4978's `IStoreTargetRequestCorrections`, in the same transaction).
  */
 export const ST_CORRECTION_PATH = `${ST_AREA_PATH}/correct`
-export const ST_CORRECTION_PAGE_BUILT = false
+
+/** The target owner's month (web 1063): load the workbook, its checks, the compare, the publish. `?month=yyyy-MM`. */
+export const ST_MONTH_PATH = `${ST_AREA_PATH}/month`
+/** A store's month (web 1063): what it holds, its versions, its corrections. `?month=&store=`. */
+export const ST_STORE_MONTH_PATH = `${ST_AREA_PATH}/store`
+/** A month's corrections by area (web 1063). `?month=&area=`. */
+export const ST_CORRECTIONS_PATH = `${ST_AREA_PATH}/corrections`
+/** A store user's own target and its parts (web 1063), at a till's width. `?month=&store=`. */
+export const ST_MINE_PATH = `${ST_AREA_PATH}/mine`
 
 export type StLang = 'en' | 'ar'
 
@@ -48,3 +54,33 @@ export function stCorrectionHref(r: { store: string; month: string; requestId: s
   if (lang === 'ar') q.set('lang', 'ar')
   return `${ST_CORRECTION_PATH}?${q.toString()}`
 }
+
+/** `yyyy-MM` of a date (local: the estate's one wall clock). */
+export const monthText = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
+/** The month a link names (`yyyy-MM`, years 2000-2999 as the server takes them), else this month. */
+export function stMonthOf(value: string | null | undefined, now: Date = new Date()): string {
+  const m = /^(2\d{3})-(0[1-9]|1[0-2])$/.exec((value ?? '').trim())
+  return m ? `${m[1]}-${m[2]}` : monthText(now)
+}
+
+/** The month before `yyyy-MM`. */
+export function monthBefore(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return monthText(new Date(y, m - 2, 1))
+}
+
+const withQuery = (path: string, pairs: [string, string | undefined][], lang: StLang) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of pairs) if (v) q.set(k, v)
+  if (lang === 'ar') q.set('lang', 'ar')
+  const text = q.toString()
+  return text ? `${path}?${text}` : path
+}
+
+export const stMonthHref = (month: string, lang: StLang = 'en') => withQuery(ST_MONTH_PATH, [['month', month]], lang)
+export const stStoreMonthHref = (r: { store: string; month: string }, lang: StLang = 'en') =>
+  withQuery(ST_STORE_MONTH_PATH, [['month', r.month], ['store', r.store]], lang)
+export const stCorrectionsHref = (r: { month: string; area?: string }, lang: StLang = 'en') =>
+  withQuery(ST_CORRECTIONS_PATH, [['month', r.month], ['area', r.area]], lang)
+export const stMineHref = (month: string, lang: StLang = 'en') => withQuery(ST_MINE_PATH, [['month', month]], lang)

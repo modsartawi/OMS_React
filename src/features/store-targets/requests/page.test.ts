@@ -223,7 +223,8 @@ describe('the approve buttons and the reader’s reach (proof 2)', () => {
     })
     expect(html).toContain('data-st-answer="Q1"')
     expect(html).toContain('data-st-decline=""')
-    expect(html).toContain('data-st-correct-later=""')
+    // The hook web 1063 connected: the correction of the store's month, answering this request.
+    expect(html).toContain('href="/store-targets/correct?store=P101&amp;month=2026-12&amp;request=Q1"')
     expect(html).not.toContain('data-st-approve')
   })
 })

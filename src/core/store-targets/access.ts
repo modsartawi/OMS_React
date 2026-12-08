@@ -28,3 +28,10 @@ export const canOpenStoreTargetRequests = (p: Permissions): boolean =>
   p.has('StoreTargetRequests:03') ||
   canViewAllStoreTargets(p) ||
   canMaintainStoreTargets(p)
+
+/** The target owner's month and a store's month (web 1063): the owner, or a reader of every store's targets. */
+export const canOpenStoreTargetMonth = (p: Permissions): boolean => canMaintainStoreTargets(p) || canViewAllStoreTargets(p)
+
+/** A store user's own target (web 1063 `Mine`): a reader of their stores' requests (raise, approve or view). */
+export const canReadOwnStoreTarget = (p: Permissions): boolean =>
+  canRaiseStoreTargetRequests(p) || canApproveStoreTargetRequests(p) || p.has('StoreTargetRequests:03')

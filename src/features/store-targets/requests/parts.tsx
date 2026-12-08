@@ -5,6 +5,7 @@ import { Check, Loader2, PencilLine, X } from 'lucide-react'
 import { ApiError, apiErrorMessage } from '@/core/api'
 import { ST_NOTE_MAX, type StAccess, type StRequest } from '@/core/models/store-targets'
 import { useStLang } from '@/core/store-targets/lang'
+import StLangFrame from '@/core/store-targets/StLangFrame'
 import {
   closingWords,
   dayOf,
@@ -16,10 +17,9 @@ import {
   whereItStands,
   type StStep,
 } from '@/core/store-targets/requests'
-import { ST_CORRECTION_PAGE_BUILT, stCorrectionHref, stRequestHref } from '@/core/store-targets/routes'
+import { stCorrectionHref, stRequestHref } from '@/core/store-targets/routes'
 import type { Severity } from '@/core/ui/severity'
 import Button from '@/core/ui/Button'
-import Chip from '@/core/ui/Chip'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Field from '@/core/ui/Field'
 import Ltr from '@/core/ui/Ltr'
@@ -42,21 +42,9 @@ export function useStAccess() {
   return { access, off }
 }
 
-/** The page's root in its language: `dir` and `lang` on it, the language switch on top. Never wider than the screen. */
+/** The page's root in its language: `dir` and `lang` on it, the language switch on top (`@/core/store-targets/StLangFrame`). */
 export function StFrame({ children }: { children: ReactNode }) {
-  const { lang, dir, t, setLang } = useSt()
-  return (
-    <div dir={dir} lang={lang} className="flex w-full min-w-0 max-w-5xl flex-col gap-3" data-st-page="">
-      <div className="flex flex-wrap items-center justify-end gap-1.5" role="group" aria-label={t('lang.label')}>
-        {(['en', 'ar'] as const).map((option) => (
-          <Chip key={option} on={lang === option} onClick={() => setLang(option)} lang={option} data-st-lang={option}>
-            {t(`lang.${option}`)}
-          </Chip>
-        ))}
-      </div>
-      {children}
-    </div>
-  )
+  return <StLangFrame ns={NS}>{children}</StLangFrame>
 }
 
 /**
@@ -338,7 +326,7 @@ export function DecisionForm({ request }: { request: StRequest }) {
 
 /**
  * The target owner's answer to a request every step approved: decline it with a reason, or answer it with a correction of
- * the store's month (web 1063's correction page; until it exists the page says so — the hook is `ST_CORRECTION_PAGE_BUILT`).
+ * the store's month (web 1063's correction page, carrying the request so the correction answers it).
  */
 export function AnswerForm({ request }: { request: StRequest }) {
   const { t, lang } = useSt()
@@ -350,16 +338,10 @@ export function AnswerForm({ request }: { request: StRequest }) {
     <section className="flex min-w-0 flex-col gap-2 rounded-lg border border-attention-border p-3" data-st-answer={request.requestId}>
       <h2 className="text-sm font-semibold">{t('answer.title')}</h2>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {ST_CORRECTION_PAGE_BUILT ? (
-          <Link to={stCorrectionHref(request, lang)} className={buttonClass('primary')} data-st-correct="">
-            <PencilLine className="h-3.5 w-3.5" aria-hidden />
-            {t('answer.correct')}
-          </Link>
-        ) : (
-          <span className="text-xs text-muted-foreground" data-st-correct-later="">
-            {t('answer.correctLater')}
-          </span>
-        )}
+        <Link to={stCorrectionHref(request, lang)} className={buttonClass('primary')} data-st-correct="">
+          <PencilLine className="h-3.5 w-3.5" aria-hidden />
+          {t('answer.correct')}
+        </Link>
       </div>
       <Field label={t('answer.reason')} hint={t('answer.reasonHint')} className="min-w-0">
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={ST_NOTE_MAX} dir="auto" className="w-full" data-st-decline-note="" />

@@ -1775,5 +1775,5 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Store targets (BackOffice spec 4974, 2026-12-07)
 
-- [1063](1063-store-targets-load-a-month-check-it-compare-publish-and-correct-a-store.md) — Store targets: load a month, check it, compare, publish, and correct a store · **open** · blocked by: BackOffice 4975, 4976, 4977
-- [1064](1064-store-targets-a-store-s-change-request-and-its-approvals.md) — Store targets: a store's change request and its approvals · **proving** *(the live walk against a local SIS.Api is left)* · blocked by: BackOffice 4978 (landed) · area `/store-targets/*`; the correction answer hooks into 1063 (`ST_CORRECTION_PAGE_BUILT`)
+- [1063](1063-store-targets-load-a-month-check-it-compare-publish-and-correct-a-store.md) — Store targets: load a month, check it, compare, publish, and correct a store · **proving** *(the live walk against a local SIS.Api is left)* · blocked by: BackOffice 4975, 4976, 4977 (landed) · pages `/store-targets/{month,store,correct,corrections,mine}`; answers 1064's correction hook
+- [1064](1064-store-targets-a-store-s-change-request-and-its-approvals.md) — Store targets: a store's change request and its approvals · **proving** *(the live walk against a local SIS.Api is left)* · blocked by: BackOffice 4978 (landed) · area `/store-targets/*`; the correction answer opens 1063's correction page

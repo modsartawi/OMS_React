@@ -50,10 +50,9 @@ The live walk against a local SIS.Api with `StoreTargets:Enabled=X` could not ru
 
 ## Open points
 
-1. **Answer with a correction (web 1063).** The owner's answer card says the correction opens from the month page "not available
-   yet". The hook: `ST_CORRECTION_PATH` / `stCorrectionHref({store, month, requestId})` / `ST_CORRECTION_PAGE_BUILT` in
-   `src/core/store-targets/routes.ts`. 1063 mounts its correction page there (reading `?store=&month=&request=`, sending
-   `requestId` in 4977's correction body) and flips the flag. [Not linked until then.]
+1. **Answer with a correction (web 1063).** Done by web 1063: the answer card links `stCorrectionHref({store, month, requestId})`
+   (`/store-targets/correct?store=&month=&request=`), whose page sends `requestId` in 4977's correction body; the
+   `ST_CORRECTION_PAGE_BUILT` flag and the "not available yet" sentence are gone.
 2. **Level names.** `OPS_SENIOR` is worded "Area manager" / "مدير المنطقة" (BackOffice 4978 open point 1 keeps OPS_SENIOR as the
    default second step); `OPS_DISTRICT` is "District manager" / "مدير القطاع". Owner to confirm the words with the level.
 3. **People are shown by name, the deciders by user id.** The server's events carry the actor's user id only (`by`), so a decided

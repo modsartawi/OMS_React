@@ -6,7 +6,8 @@
  *
  * Pure but for the canvas, which is injected (`PhotoTools`; the browser's is `browserPhotoTools`), so a test sees what is
  * drawn and what is sent. Copied in spirit from the NPHIES attachment pair (`features/nphies/authorizations/attachment-*`),
- * which a feature may not import.
+ * which a feature may not import. In core since oms 1062: the store's "done" photo on an open point (desktop) is resized the
+ * same way before `POST FieldVisits/OpenPoints/{pointId}/Photo`.
  */
 
 export const PHOTO_MAX_EDGE = 1600

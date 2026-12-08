@@ -10,7 +10,7 @@ import en from '@/locales/en/field-visits.json'
 import ar from '@/locales/ar/field-visits.json'
 import { FV_STAFF_JOBS } from '@/core/models/field-visits'
 import type { FvChange } from './save-queue'
-import type { PhotoRefusal } from './photo'
+import type { PhotoRefusal } from '@/core/field-visits/photo'
 
 function leaves(node: unknown, prefix = ''): string[] {
   if (typeof node !== 'object' || node === null) return [prefix]

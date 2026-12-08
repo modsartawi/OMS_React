@@ -1,7 +1,11 @@
 {
   "menu": {
     "group": "Field visits",
-    "visit": "Visit a store"
+    "visit": "Visit a store",
+    "plan": "Visit plan",
+    "area": "Scores and open points",
+    "store": "A store's visits",
+    "checklist": "Visit checklist"
   },
   "access": {
     "checking": "Checking your access…",
@@ -67,7 +71,8 @@
     "refused": {
       "type": "Choose a photo (JPEG or PNG).",
       "unreadable": "The phone could not read this photo. Take it again."
-    }
+    },
+    "openFailed": "The photo could not be opened."
   },
   "points": {
     "title": "Open points",
@@ -75,7 +80,22 @@
     "facts": "Open for {{days}} days · visits that found it: {{visits}}",
     "lastFinding": "Last found:",
     "storeDone": "Done by the store",
-    "notOnChecklist": "This item is not on today's checklist; the point stays open."
+    "notOnChecklist": "This item is not on today's checklist; the point stays open.",
+    "none": "No open point.",
+    "closed": "Closed",
+    "age": "Open for {{days}} days",
+    "survived": "Visits it survived: {{n}}",
+    "opened": "Found on",
+    "storeNote": "The store says:",
+    "donePhoto": "The store's photo",
+    "mark": "Mark done by the store",
+    "markAgain": "Change the store's note",
+    "doneNote": "What the store did",
+    "doneHint": "A note, a photo, or both. The point stays open until a visit scores it at the maximum.",
+    "photoChange": "Change the photo",
+    "doneSave": "Save",
+    "doneFailed": "The point was not marked done",
+    "cancel": "Cancel"
   },
   "readOnly": {
     "earlierDay": "This visit is of {{day}}. A visit can be changed on its own day only.",
@@ -130,5 +150,209 @@
     "correct": "Correct an answer",
     "see": "See the answers",
     "home": "Back to my stores"
+  },
+  "plan": {
+    "status": {
+      "visited": "Planned, visited",
+      "missed": "Planned, not visited",
+      "planned": "Planned, still ahead",
+      "unplanned": "Visited, not planned"
+    },
+    "copy": {
+      "reason": {
+        "NO_TWIN": "No such weekday in this month",
+        "PAST": "The day has passed",
+        "LEVEL": "No visiting seat on that day",
+        "STORE": "Not your store on that day",
+        "AREA": "Outside the pilot areas",
+        "other": "Left out by the server"
+      },
+      "run": "Copy the plan of {{from}}",
+      "hint": "Each store goes to the same weekday of this month (the second Tuesday to the second Tuesday).",
+      "failed": "The plan was not copied",
+      "result": "Added: {{added}}. Already planned: {{already}}.",
+      "dropped": "Left out: {{n}}"
+    },
+    "title": "Visit plan",
+    "subtitle": "The month by day and store, planned against done.",
+    "month": "Month",
+    "previous": "Previous month",
+    "next": "Next month",
+    "visitor": "Visitor",
+    "mine": "My plan",
+    "totals": "The month in numbers",
+    "count": {
+      "planned": "Planned"
+    },
+    "weekday": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "legend": "Each store on a day says:",
+    "openVisit": "Open the visit",
+    "remove": "Take {{store}} out of the plan",
+    "removeFailed": "The row was not taken out",
+    "add": {
+      "title": "Plan a store",
+      "hint": "One of your stores on a day from today on.",
+      "day": "Day",
+      "store": "Store",
+      "pick": "Choose…",
+      "save": "Add to the plan",
+      "failed": "The store was not planned"
+    },
+    "activities": {
+      "title": "Other work",
+      "hint": "An office day, a meeting, training or travel, with its hours. No score.",
+      "type": "Kind of work",
+      "hoursLabel": "Hours",
+      "hours": "{{n}} h",
+      "note": "Note",
+      "save": "Add",
+      "addFailed": "The entry was not added",
+      "failed": "The other work could not be read",
+      "remove": "Remove this entry",
+      "removeFailed": "The entry was not removed"
+    },
+    "visitors": {
+      "title": "Planned against done, by visitor",
+      "hint": "Pick a visitor to see their month."
+    }
+  },
+  "level": {
+    "SUPERVISOR": "Supervisor",
+    "SENIOR": "Senior supervisor",
+    "AREA": "Area manager",
+    "DIRECTOR": "Director"
+  },
+  "reads": {
+    "noScore": "No score",
+    "none": "No visit in this period.",
+    "open": "Open",
+    "period": "From {{from}} to {{to}}",
+    "col": {
+      "month": "Month",
+      "visits": "Visits",
+      "average": "Average score",
+      "findings": "Findings",
+      "closedBySystem": "Closed by the system"
+    }
+  },
+  "store": {
+    "title": "A store's field visits",
+    "subtitle": "Its visits, its scores over time and its open points.",
+    "code": "Store code",
+    "open": "Open",
+    "points": "Open points",
+    "pointsHint": "Found by visits and still open. The store marks what it fixed; the next visit closes it.",
+    "months": "Scores by month",
+    "visits": "Visits",
+    "visitsHint": "Newest first. Open one to read its answers.",
+    "card": {
+      "lastVisit": "Last visit",
+      "score": "Its score",
+      "level": "Visitor's level",
+      "closedBy": "Ended by",
+      "byVisitor": "The visitor",
+      "openPoints": "Open points",
+      "oldest": "Oldest open point, days",
+      "none": "No visit yet"
+    }
+  },
+  "area": {
+    "title": "Scores and open points",
+    "subtitle": "Where the stores you read are weak, what stays open, and what was not visited.",
+    "areaLabel": "Area",
+    "areaHint": "The district's name or id; empty = all your stores.",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "scores": "Scores",
+    "by": "Group by",
+    "byOption": {
+      "store": "Store",
+      "section": "Section",
+      "area": "Area",
+      "visitor": "Visitor",
+      "month": "Month"
+    },
+    "points": "Open points",
+    "pointsHint": "Each with its age and the visits it survived.",
+    "order": "Order",
+    "orderOption": {
+      "age": "Oldest first",
+      "visits": "Most visits survived first"
+    },
+    "notVisited": "Stores not visited",
+    "notVisitedHint": "No visit within the set number of days; never visited first.",
+    "allVisited": "Every store was visited in time.",
+    "never": "Never visited",
+    "daysSince": "{{n}} days since the last visit",
+    "noArea": "No area"
+  },
+  "read": {
+    "title": "Field visit",
+    "subtitle": "The visit as it was scored.",
+    "notAnswered": "Not answered",
+    "photo": "Photo {{n}}",
+    "edit": "Change it on the visit page"
+  },
+  "checklist": {
+    "title": "Visit checklist",
+    "subtitle": "Sections and items in English and Arabic. Each change makes a new version; visits keep the version they started on.",
+    "made": "Your change made version {{n}}.",
+    "madeHint": "Visits started from now on use it; earlier visits keep their version.",
+    "madeBadge": "Made by your change",
+    "current": "In use",
+    "versions": "Versions",
+    "versionsHint": "Newest first: who made each, when and why.",
+    "version": "Version {{n}}",
+    "show": "Show",
+    "source": {
+      "SEED": "First load",
+      "EDIT": "Changed here",
+      "IMPORT": "Imported",
+      "other": "Other"
+    },
+    "shown": "Version {{n}}",
+    "shownCurrent": "The version in use. Change a section or an item; each change makes a new version.",
+    "shownOld": "An earlier version, read only.",
+    "backToCurrent": "Show the version in use",
+    "empty": "No checklist yet. Import the export of the checklist in use to make the first version.",
+    "retired": "Retired",
+    "everyLevel": "Every level",
+    "editSection": "Change",
+    "editItem": "Change",
+    "addItem": "Add an item",
+    "addSection": "Add a section",
+    "textEn": "Wording in English",
+    "textAr": "Wording in Arabic",
+    "nameEn": "Name in English",
+    "nameAr": "Name in Arabic",
+    "section": "Section",
+    "order": "Place",
+    "levels": "Levels that answer it",
+    "levelsHint": "None ticked = every level.",
+    "retire": "Retire the item",
+    "retireSection": "Retire the section and its items",
+    "note": "Why",
+    "noteHint": "Optional; left empty, the server writes what changed.",
+    "save": "Save as a new version",
+    "nothing": "Nothing changed yet.",
+    "changeFailed": "The change was not saved",
+    "import": {
+      "title": "Import the checklist",
+      "hint": "The CSV export of the checklist in use. It makes one new version; rows it does not hold are kept, retired.",
+      "hintFirst": "The CSV export of the checklist in use makes the first version.",
+      "pick": "Choose the file",
+      "failed": "The file was not imported",
+      "created": "Version {{n}} made from the file: {{sections}} sections, {{items}} items, {{retired}} retired, {{carried}} kept retired.",
+      "same": "The file is the checklist in use already; no version was made."
+    }
   }
 }

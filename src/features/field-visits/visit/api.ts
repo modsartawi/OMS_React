@@ -6,7 +6,7 @@
 import { api } from '@/core/api'
 import { FV_REACH_KEY, readFieldVisitAccess } from '@/core/field-visits/access'
 import type { FvPhotoFiled, FvPlanRow, FvStaffLine, FvStore, FvVisit } from '@/core/models/field-visits'
-import { photoForm } from './photo'
+import { photoForm } from '@/core/field-visits/photo'
 
 export const FV_KEYS = {
   reach: FV_REACH_KEY,

@@ -137,6 +137,9 @@ export const SCREEN_KEYS = [
   'SpecialRequestsPurchasing:02',
   // Field visits (BackOffice spec 4966 / 4967; web 1061): visit one's stores
   'FieldVisits:01',
+  // oms 1062: read by reach (the store's page, the area's, the plan of others), and maintain the checklist
+  'FieldVisits:03',
+  'FieldVisitsChecklist:02',
   // Demand planning's opening orders (BackOffice spec 4716 / 4742): view, enter, approve
   'DemandPlanningOpening:03',
   'DemandPlanningOpening:01',

@@ -1,7 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
-import { ApiError } from '@/core/api'
 import { useFvLang, wordingOf } from '@/core/field-visits/lang'
 import { answerBlock, scoresOf, type FvDraft } from '@/core/field-visits/visit'
 import type { FvItem, FvVisit } from '@/core/models/field-visits'
@@ -12,8 +10,7 @@ import Ltr from '@/core/ui/Ltr'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
 import { fsi } from '@/core/util/bidi'
-import { FV_KEYS, fvApi } from './api'
-import { PHOTO_ACCEPT } from './photo'
+import { PHOTO_ACCEPT } from '@/core/field-visits/photo'
 
 export const NS = 'field-visits'
 
@@ -23,12 +20,8 @@ export const FINDING_MAX = 400
 /** The page's language and translator (`?lang=`), fixed to this namespace. */
 export const useFv = () => useFvLang(NS)
 
-/** The reader's access answer; a 404 means the server's switch is off. */
-export function useFvAccess() {
-  const access = useQuery({ queryKey: FV_KEYS.reach, queryFn: fvApi.reach, retry: false, staleTime: 60_000 })
-  const off = access.error instanceof ApiError && access.error.statusCode === 404
-  return { access, off }
-}
+/** The reader's access answer; a 404 means the server's switch is off (in core since oms 1062, the desktop pages read it too). */
+export { useFvAccess } from '@/core/field-visits/access'
 
 /**
  * The page's root in its language: `dir` and `lang` on it, the language switch on top. Phone first: never wider than the

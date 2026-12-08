@@ -1771,7 +1771,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## Field visits (BackOffice spec 4966, 2026-12-07)
 
 - [1061](1061-a-field-visit-on-a-phone-start-score-section-by-section-findings-photos-end.md) — A field visit on a phone: start, score section by section, findings, photos, end · **proving** *(live walk against a local SIS.Api outstanding)* · blocked by: BackOffice 4967, 4968, 4969, 4970 (all landed)
-- [1062](1062-field-visits-on-a-desktop-the-plan-open-points-scores-and-the-checklist.md) — Field visits on a desktop: the plan, open points, scores, and the checklist · **open** · blocked by: BackOffice 4968, 4970, 4971, 4972
+- [1062](1062-field-visits-on-a-desktop-the-plan-open-points-scores-and-the-checklist.md) — Field visits on a desktop: the plan, open points, scores, and the checklist · **proving** *(live walk against a local SIS.Api outstanding)* · blocked by: BackOffice 4968, 4970, 4971, 4972 (all landed)
 
 ## Store targets (BackOffice spec 4974, 2026-12-07)
 

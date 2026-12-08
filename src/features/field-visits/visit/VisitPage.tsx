@@ -32,9 +32,10 @@ import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import Textarea from '@/core/ui/Textarea'
 import { formatCount, fsi } from '@/core/util/bidi'
+import { mintRequestId } from '@/core/util/request-id'
 import { FV_KEYS, fvApi } from './api'
 import { FvFrame, FvOff, ItemCard, NS, PhotoButton, ThumbButton, useFv, useFvAccess } from './parts'
-import { preparePhoto } from './photo'
+import { preparePhoto } from '@/core/field-visits/photo'
 import { pendingChange, pendingOf, refusedOf, unsavedOf, waitingAnswers, type FvEntry, type FvQueue } from './save-queue'
 import { useSaveQueue } from './use-save-queue'
 
@@ -133,7 +134,7 @@ function Visit({ visit }: { visit: FvVisit }) {
       setPhotoError(t(`photo.refused.${photo.refusal}`))
       return
     }
-    enqueue({ kind: 'photo', itemKey, clientRequestId: crypto.randomUUID(), file: photo.blob, fileName: photo.fileName })
+    enqueue({ kind: 'photo', itemKey, clientRequestId: mintRequestId(), file: photo.blob, fileName: photo.fileName })
   }
   /** Every draft ready to go is queued (a finding typed but not yet left). */
   const flush = (of: FvItem[]) => {

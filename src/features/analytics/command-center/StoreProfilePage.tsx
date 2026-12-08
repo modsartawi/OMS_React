@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { homeHref, pickPeriod, targetHref, withPeriod } from '@/core/command-center-routes'
 import type { HrefOf } from '@/core/findings/finding-card'
 import type { CcStoreProfile } from '@/core/models/command-center'
+import { canViewFieldVisits } from '@/core/field-visits/access'
 import { usePermissions } from '@/core/permissions'
 import { canRaiseSpecialRequests, canViewAllSpecialRequests } from '@/core/special-requests/access'
 import Ltr from '@/core/ui/Ltr'
@@ -73,6 +74,8 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
   // oms 1048: the special requests counts link to the list this reader may open (all requests, or the store's page).
   const permissions = usePermissions()
   const srReader = { viewAll: canViewAllSpecialRequests(permissions), raise: canRaiseSpecialRequests(permissions) }
+  // oms 1062: the field visits card links to the pharmacy's field visits page for a reader of field visits.
+  const fvReader = { fieldVisits: canViewFieldVisits(permissions) }
   return (
     <div className="flex flex-col gap-4" data-cc-store={profile.store}>
       <header className="flex flex-col gap-1">
@@ -99,7 +102,7 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
         {profile.sections.map((section) => (
-          <ProfileSection key={section.key} section={storeSectionView(section, lang, t, srReader)} hrefOf={hrefOf} t={t} />
+          <ProfileSection key={section.key} section={storeSectionView(section, lang, t, srReader, fvReader)} hrefOf={hrefOf} t={t} />
         ))}
         {/* oms 1040 (BO 4754): today's transfer proposals; not drawn with the transfers switch off. */}
         <StoreTransfersCard store={profile.store} t={t} />

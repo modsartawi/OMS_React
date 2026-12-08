@@ -1,0 +1,310 @@
+{
+  "menu": {
+    "store": "Cancellation requests",
+    "team": "Cancellations to answer",
+    "figures": "Cancellation figures",
+    "reasons": "Cancellation reasons"
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "off": "Insurance invoice cancellation is switched off on this server.",
+  "loading": "Loading…",
+  "failedTitle": "Could not read",
+  "failed": "Something went wrong; try again.",
+  "state": {
+    "Waiting": "Waiting for the insurance team",
+    "Executed": "Executed",
+    "Rejected": "Rejected",
+    "Withdrawn": "Withdrawn",
+    "unknown": "Unknown state"
+  },
+  "wait": {
+    "overdue": "Overdue: was due on {{date}}",
+    "due": "Due on {{date}}"
+  },
+  "age": {
+    "days": "{{days}} d {{hours}} h",
+    "hours": "{{hours}} h"
+  },
+  "block": {
+    "tooLong": "The note is longer than 400 characters."
+  },
+  "request": {
+    "title": "Cancellation request",
+    "subtitle": "An insurance invoice the store asks the insurance team to cancel.",
+    "insuranceShare": "Insurance share",
+    "total": "of a total",
+    "invoice": "Invoice",
+    "reason": "Reason",
+    "note": "Note",
+    "oldNumber": "BusinessMonitor number",
+    "backToStore": "The store's requests",
+    "backToTeam": "The insurance team's list",
+    "raisedBy": "Raised by {{user}} on {{time}}",
+    "rejectedBecause": "Rejected because:",
+    "closed": {
+      "Executed": "Executed by {{user}} on {{time}}",
+      "Rejected": "Rejected by {{user}} on {{time}}",
+      "Withdrawn": "Withdrawn by {{user}} on {{time}}"
+    }
+  },
+  "store": {
+    "title": "Insurance invoice cancellation",
+    "subtitle": "Your store's requests to the insurance team, with their state and age.",
+    "noStore": "You raise requests for no store. Ask your administrator to add you to your store's list.",
+    "pickStore": "Store",
+    "allStores": "All my stores",
+    "show": "Show",
+    "tab": {
+      "waiting": "Waiting",
+      "answered": "Answered or withdrawn",
+      "all": "All"
+    },
+    "new": "New request",
+    "count": "Requests: {{n}}",
+    "empty": "No request here.",
+    "open": "Open the request",
+    "raised": "Raised on {{date}}",
+    "waitingFor": "Waiting for",
+    "answeredAfter": "Closed after"
+  },
+  "withdraw": {
+    "open": "Withdraw",
+    "note": "Why (optional)",
+    "keep": "Keep it",
+    "send": "Withdraw the request",
+    "done": "The request was withdrawn.",
+    "refusedTitle": "The request was not withdrawn"
+  },
+  "raise": {
+    "title": "New cancellation request",
+    "subtitle": "Find the insurance invoice, say why it must be cancelled, and add the papers.",
+    "store": "Store",
+    "pickStore": "Pick the store",
+    "invoice": "The invoice",
+    "searchBy": "Find it by",
+    "by": {
+      "number": "Its number",
+      "day": "Its day"
+    },
+    "number": "Invoice number",
+    "day": "Day",
+    "find": "Find",
+    "searching": "Searching…",
+    "noInvoice": "No insurance invoice of this store matches. A sale reaches head office about a minute after the till.",
+    "hasOpen": "A request for this invoice is already waiting.",
+    "pick": "Pick",
+    "picked": "Picked",
+    "pickedInvoice": "Invoice picked:",
+    "reason": "Reason",
+    "pickReason": "Pick a reason",
+    "noteRequired": "Note (required for this reason)",
+    "noteOptional": "Note (optional)",
+    "files": "Files",
+    "filesHint": "The corrected data or the return — a photo or a PDF. They are filed once the request is sent.",
+    "pickFiles": "Add files",
+    "removeFile": "Remove",
+    "fileRefused": {
+      "type": "not a photo or a PDF",
+      "size": "over 10 MB"
+    },
+    "block": {
+      "invoice": "Find and pick the invoice.",
+      "open": "This invoice already has a request waiting.",
+      "reason": "Pick a reason.",
+      "note": "This reason needs a note.",
+      "tooLong": "The note is longer than 400 characters."
+    },
+    "cancel": "Cancel",
+    "send": "Send to the insurance team",
+    "sent": "The request was sent to the insurance team.",
+    "refusedTitle": "The request was not sent"
+  },
+  "answer": {
+    "title": "Answer",
+    "hint": "Execute the cancellation, or reject it with a reason. The store is told.",
+    "executeNote": "Note (optional)",
+    "execute": "Executed",
+    "rejectReason": "Rejection reason",
+    "pickReason": "Pick a reason",
+    "reject": "Reject",
+    "block": {
+      "reason": "A rejection needs a reason.",
+      "note": "This reason needs a note.",
+      "tooLong": "The note is longer than 400 characters."
+    },
+    "executed": "The request was executed; the store is told.",
+    "rejected": "The request was rejected; the store is told.",
+    "refusedTitle": "The answer was not saved"
+  },
+  "facts": {
+    "title": "The invoice at head office",
+    "return": {
+      "yes": "A return of this invoice reached head office from the till.",
+      "no": "No return of this invoice has reached head office.",
+      "unread": "Head office's sales could not be read just now; the lines and returns are not shown."
+    },
+    "noLines": "No item line.",
+    "qty": "Qty {{qty}}"
+  },
+  "event": {
+    "title": "What happened",
+    "empty": "Nothing yet.",
+    "Raised": "Raised by the store",
+    "Withdrawn": "Withdrawn by the store",
+    "Executed": "Executed by the insurance team",
+    "Rejected": "Rejected by the insurance team",
+    "Imported": "Brought over from BusinessMonitor",
+    "other": "Changed",
+    "by": "by {{user}}"
+  },
+  "team": {
+    "title": "Cancellations to answer",
+    "subtitle": "Every store's waiting requests, oldest first.",
+    "payer": "Payer",
+    "anyPayer": "Every payer",
+    "payerOption": "{{name}} ({{n}})",
+    "reason": "Reason",
+    "anyReason": "Every reason",
+    "store": "Store",
+    "onlyOverdue": "Only overdue",
+    "waiting": "{{n}} waiting",
+    "overdue": "{{n}} overdue",
+    "empty": "No request waits here.",
+    "open": "Open"
+  },
+  "figures": {
+    "title": "Cancellation figures",
+    "subtitle": "The requests raised in the range: how many, how they ended, and how long the answer took.",
+    "from": "From",
+    "to": "To",
+    "read": "Show",
+    "block": {
+      "order": "The range ends before it starts.",
+      "tooLong": "At most 400 days."
+    },
+    "range": "Raised from {{from}} to {{to}}",
+    "all": "All requests",
+    "none": "None.",
+    "group": {
+      "totals": "In all",
+      "byReason": "By reason",
+      "byPayer": "By payer",
+      "byStore": "By store",
+      "byArea": "By area",
+      "byWeek": "By week"
+    },
+    "head": {
+      "totals": "Requests",
+      "byReason": "Reason",
+      "byPayer": "Payer",
+      "byStore": "Store",
+      "byArea": "Area",
+      "byWeek": "Week"
+    },
+    "col": {
+      "requests": "Raised",
+      "executed": "Executed",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "waiting": "Waiting",
+      "overdue": "Overdue",
+      "avgHours": "Avg hours",
+      "p90Hours": "90% within (h)"
+    },
+    "noArea": "No area",
+    "week": "Week of {{date}}",
+    "noHours": "—"
+  },
+  "reasons": {
+    "title": "Cancellation reasons",
+    "subtitle": "Why a store asks, and why the insurance team rejects: rename, reorder, add, retire.",
+    "list": "List",
+    "kind": {
+      "REQUEST": "Why a store asks",
+      "REJECTION": "Why the team rejects"
+    },
+    "active": "Active",
+    "retired": "Retired",
+    "needsNote": "Needs a note",
+    "updated": "Changed by {{user}} on {{time}}",
+    "nameEn": "English name",
+    "nameAr": "Arabic name",
+    "sortOrder": "Order",
+    "code": "Code",
+    "codeHint": "A-Z, 0-9 and _; it never changes.",
+    "retire": "Retire",
+    "bringBack": "Bring back",
+    "save": "Save",
+    "add": "Add",
+    "addTitle": "A new reason: {{list}}",
+    "saved": "The reason was saved.",
+    "added": "The reason was added.",
+    "refusedTitle": "The reason was not saved",
+    "block": {
+      "code": "A code is 1 to 30 of A-Z, 0-9 and _.",
+      "nameEn": "Write the English name.",
+      "nameAr": "Write the Arabic name.",
+      "tooLong": "A name is at most 100 characters.",
+      "sortOrder": "The order is a whole number."
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "hint": "The corrected data or the return — a photo or a PDF.",
+    "noGrant": "You cannot read this request's files.",
+    "loading": "Loading the documents…",
+    "empty": "No document yet.",
+    "listRefused": "You may not read these documents.",
+    "listFailed": "The documents could not be read.",
+    "source": "Added by",
+    "previewRegion": "Preview",
+    "noSelection": "Pick a document to see it.",
+    "previewLoading": "Loading the document…",
+    "previewAlt": "Document {{fileName}}",
+    "previewFailed": "The document could not be opened.",
+    "addRegion": "Add a document",
+    "addButton": "Add a document",
+    "addFailed": "The document was not filed.",
+    "captionLabel": "What is it?",
+    "captionHint": "For example: corrected invoice, return receipt.",
+    "withdrawTitle": "Withdraw",
+    "withdrawFinal": "A withdrawal is final.",
+    "withdrawNoteRequired": "Write a note.",
+    "withdrawConfirm": "Withdraw",
+    "withdrawFailed": "Not withdrawn.",
+    "withdrawGone": "{{fileName}} is no longer there.",
+    "withdrawForbidden": "You may not withdraw documents."
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to cancellation requests",
+    "deniedHint": "Ask your administrator for the insurance cancellation role of your store.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "teamAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the insurance team's list",
+    "deniedHint": "Ask your administrator for the insurance team's cancellation role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "figuresAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the figures",
+    "deniedHint": "Ask your administrator for a cancellation role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "reasonsAccess": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the reasons",
+    "deniedHint": "Ask your administrator for the cancellation reasons role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  }
+}

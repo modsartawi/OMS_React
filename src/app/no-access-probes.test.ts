@@ -10,6 +10,9 @@
  * The second (oms 1047, BackOffice spec 4780 / 4781): `SpecialRequests/Access` answers the STORES a reader raises special
  * requests for (the demand planning store-user list, or their seat), which is data the permissions answer does not carry;
  * the menu leaf still reads the one answer (`SpecialRequests:01|03`). Its door, and its own test's stub of it.
+ *
+ * The third (oms 1060, BackOffice spec 4960 / 4961): `InsuranceCancellation/Access` answers the STORES a reader raises
+ * cancellation requests for, the same kind of data; the menu leaves read the one answer (`InsuranceCancellation:01|02|03`).
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -22,6 +25,8 @@ const ALLOWED_DATA_READS = [
   ALLOWED_ACCESS_READ,
   { file: 'features/special-requests/requests/api.ts', literal: "'SpecialRequests/Access'" },
   { file: 'features/special-requests/requests/api.test.ts', literal: "'SpecialRequests/Access'" },
+  { file: 'features/insurance/cancellation/api.ts', literal: "'InsuranceCancellation/Access'" },
+  { file: 'features/insurance/cancellation/api.test.ts', literal: "'InsuranceCancellation/Access'" },
 ]
 
 /** Line and block comments out, string contents kept (a probe path IS a string). */

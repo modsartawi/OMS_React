@@ -1766,7 +1766,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Insurance invoice cancellation requests (BackOffice spec 4960, 2026-12-07)
 
-- [1060](1060-insurance-invoice-cancellation-the-store-s-requests-the-insurance-team-s-list-and-the-figures.md) — Insurance invoice cancellation: the store's requests, the insurance team's list, and the figures · **open** · blocked by: BackOffice 4961, 4962, 4963, 4964
+- [1060](1060-insurance-invoice-cancellation-the-store-s-requests-the-insurance-team-s-list-and-the-figures.md) — Insurance invoice cancellation: the store's requests, the insurance team's list, and the figures · **proving** *(live walk against a local SIS.Api outstanding)* · blocked by: BackOffice 4961, 4962, 4963, 4964 (all landed)
 
 ## Field visits (BackOffice spec 4966, 2026-12-07)
 

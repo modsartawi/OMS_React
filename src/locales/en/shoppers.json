@@ -1,0 +1,97 @@
+{
+  "title": "Shoppers",
+  "subtitle": "The chain's members over the last 12 months: how often they shop, how much they buy on promotion, and how much of each category's sales carries a member.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to Shoppers",
+    "deniedHint": "Your account does not hold the analytics view grant. Ask an administrator if you need it.",
+    "unreachableTitle": "This screen is unavailable",
+    "unreachableHint": "Your access could not be checked, so the screen stays closed. Try again shortly."
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "menu": {
+    "shoppers": "Shoppers"
+  },
+  "loading": "Loading the shopper reading…",
+  "loadFailed": "The shopper reading could not be loaded.",
+  "switchedOff": "The shopper reading is switched off on this server.",
+  "notBuilt": "The shopper reading has not been built yet: it is ready the morning after its first night.",
+  "window": "From {{from}} to {{to}}, data as of {{asOf}}",
+  "windowOnly": "From {{from}} to {{to}}",
+  "figure": {
+    "fewerThan": "Fewer than {{n}}"
+  },
+  "format": {
+    "sar": "SAR {{value}}",
+    "percent": "{{value}}%"
+  },
+  "total": "Total",
+  "moneyNote": "Money in SAR after discount and before VAT.",
+  "column": {
+    "group": "Group",
+    "months": "Months active",
+    "members": "Members",
+    "sales": "Sales",
+    "discount": "Discount",
+    "depth": "Depth",
+    "category": "Category",
+    "categorySales": "Category sales",
+    "salesWithMember": "Sales with a member",
+    "share": "Share with a member",
+    "discountShare": "Discount share with a member",
+    "scored": "With a score"
+  },
+  "section": {
+    "totals": "The chain's members",
+    "coverage": "Coverage by category",
+    "monthsActive": "Members by months active",
+    "frequency": "By frequency group",
+    "promotion": "By promotion group",
+    "both": "By both groups",
+    "sensitivity": "Sensitivity to promotion",
+    "definitions": "What the words mean"
+  },
+  "totals": {
+    "members": "Members",
+    "sales": "Sales",
+    "discount": "Discount",
+    "depth": "Depth",
+    "visits": "Visits",
+    "promotionVisits": "Visits with a promotion",
+    "receipts": "Receipts",
+    "promotionReceipts": "Receipts with a promotion",
+    "shared": "Shared numbers, counted apart",
+    "sharedSales": "Sales on shared numbers",
+    "sharedDiscount": "Discount on shared numbers"
+  },
+  "coverage": {
+    "leftOut": "Categories left out of the total, sales included (too few members to show): {{n}}",
+    "notInTotal": "Not in the total",
+    "total": "Total of the categories shown"
+  },
+  "both": {
+    "caption": "Rows are frequency groups and columns promotion groups; the last row and column are each group's total."
+  },
+  "band": {
+    "much_less": "Much less",
+    "less": "Less",
+    "same": "The same",
+    "more": "More",
+    "much_more": "Much more"
+  },
+  "mix": {
+    "reason": {
+      "not-built": "Not available yet: the shopper reading has not been built.",
+      "refused": "Not shown: the buyers by group are read over the whole chain, which your access does not cover.",
+      "unavailable": "Not available this morning: the shopper reading could not be read."
+    },
+    "notFound": "No member bought in this category in the window.",
+    "hereMembers": "Buyers here",
+    "hereSales": "Sales here",
+    "chainMembers": "Members in the chain"
+  }
+}

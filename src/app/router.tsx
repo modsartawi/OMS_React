@@ -3,6 +3,7 @@ import { ALL_ITEMS_PATH, LIBRARY_PAGES, libraryRedirect, type LibraryPage, type 
 import { CC_ROUTES } from '@/core/command-center-routes'
 import { CLUSTER_ALERT_ROUTE } from '@/core/command-center-routes'
 import { PP_ROUTE } from '@/core/promotion-performance-routes'
+import { SHOPPERS_ROUTE } from '@/core/shoppers-routes'
 import { setNavigator } from '@/core/nav'
 import ProtectedLayout from '@/features/auth/ProtectedLayout'
 import RouteError from '@/app/RouteError'
@@ -13,6 +14,8 @@ import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
 import { demandPlanningRoute } from './demand-planning-routes'
 import { specialRequestsRoute } from './special-requests-routes'
+import { storeTargetsRoute } from './store-targets-routes'
+import { fieldVisitsRoute } from './field-visits-routes'
 import { posRoute } from './pos-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
@@ -362,6 +365,13 @@ export const router = createBrowserRouter([
         path: PP_ROUTE,
         lazy: async () => ({ Component: (await import('@/features/analytics/promotion-performance/PromotionPerformancePage')).default }),
       },
+      {
+        // oms 1059 (BackOffice spec 4952): Shoppers, the chain's shopper reading. Gated in the page (the view grant), and
+        // sends the reader home until the build switch (`shoppers/access`, `VITE_SHOPPERS=on`); the server's routes are
+        // absent while `Analytics:Shoppers` is off.
+        path: SHOPPERS_ROUTE,
+        lazy: async () => ({ Component: (await import('@/features/analytics/shoppers/ShoppersPage')).default }),
+      },
       // The price command center (oms 934, BackOffice spec 4127): price alerts, and the tabs 935–939 add. Gated in-page
       // by `canViewPriceWatch` (`PriceWatch:03`); the server's grant filter is the boundary.
       {
@@ -601,6 +611,10 @@ export const router = createBrowserRouter([
       demandPlanningRoute,
       // Special requests (oms 1047, BackOffice spec 4780): the whole area at `/special-requests/*`, in `./special-requests-routes`.
       specialRequestsRoute,
+      // Store targets (oms 1064, BackOffice spec 4974): the whole area at `/store-targets/*`, in `./store-targets-routes`.
+      storeTargetsRoute,
+      // Field visits (oms 1061, BackOffice spec 4966): the whole area at `/field-visits/*`, in `./field-visits-routes`.
+      fieldVisitsRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per
       // signal, re-read every minute. Behind its own key, `StockHealth:03`.
       {

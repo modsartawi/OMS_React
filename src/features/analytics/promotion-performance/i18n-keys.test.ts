@@ -15,6 +15,6 @@ describe('promotion-performance — en and ar', () => {
   })
 
   it('the Arabic is Arabic, not English left in place', () => {
-    for (const text of [ar.title, ar.tiles.title, ar.readAs.label, ar.header.partOf, ar.find.placeholder]) expect(text).toMatch(/[؀-ۿ]/)
+    for (const text of [ar.title, ar.tiles.title, ar.readAs.label, ar.header.partOf, ar.find.placeholder, ar.buyers.title, ar.buyers.caution, ar.buyers.cameBack.tooEarly, ar.buyers.cameBack.noRegularPeriod]) expect(text).toMatch(/[؀-ۿ]/)
   })
 })

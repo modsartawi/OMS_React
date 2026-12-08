@@ -413,5 +413,50 @@
     "earlier": "Earlier verdicts",
     "earlierLoading": "Reading the earlier verdicts…",
     "earlierFailed": "The earlier verdicts could not be read."
+  },
+  "buyers": {
+    "title": "Buyers",
+    "subtitle": "Who the promotion brought in: its loyalty members by class and by group, and who came back at the regular price.",
+    "caution": "The reading cannot say whether a sale needed the promotion.",
+    "whole": {
+      "title": "The whole promotion",
+      "members": "Member buyers",
+      "withoutNumber": "Invoices with no loyalty number",
+      "count": "Count",
+      "sales": "Sales",
+      "discount": "Discount"
+    },
+    "classes": {
+      "title": "By class",
+      "class": "Class",
+      "members": "Buyers",
+      "share": "Share of the buyers"
+    },
+    "items": {
+      "title": "Came back at the regular price, by item",
+      "item": "Item",
+      "buyers": "Buyers",
+      "cameBack": "Came back at the regular price",
+      "share": "{{share}} of the item's buyers",
+      "window": "In the {{days}} days from {{from}} to {{to}}",
+      "classShare": "{{share}} of this class's buyers"
+    },
+    "cameBack": {
+      "tooEarly": "Too early: the {{days}} days after the promotion are not over yet",
+      "noRegularPeriod": "No regular-price period: on a promotion on {{n}} of {{days}} days",
+      "notBuilt": "Not available yet: no night has built this reading.",
+      "unavailable": "Not available: this reading could not be read this morning.",
+      "tooEarlyPlain": "Too early: the days after the promotion are not over yet",
+      "noRegularPeriodPlain": "No regular-price period: the item was on a promotion on most of the days after it"
+    },
+    "historyShort": "The history is short: a buyer may read as newer than they are.",
+    "state": {
+      "not_built": "Not available yet: no night has built the buyers of this promotion.",
+      "no_sale": "No sale of a non-medicine item under this promotion is held, so there are no buyers to show.",
+      "not_a_bonus_buy": "The buyers are read for bonus buys and their promotion numbers only.",
+      "out_of_reach": "Not shown: the buyers are read over the whole chain, which your access does not cover.",
+      "unavailable": "Not available this morning: the buyers could not be read. The rest of the page stands."
+    },
+    "definitions": "What the words mean"
   }
 }

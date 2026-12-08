@@ -1,0 +1,220 @@
+{
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to store targets",
+    "deniedHint": "Ask your administrator for the store targets role you need.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "off": "Store targets are switched off on this server.",
+  "failed": "The server could not answer. Try again.",
+  "failedTitle": "Not loaded",
+  "loading": "Loading…",
+  "month": {
+    "title": "Target month",
+    "subtitle": "Load the month’s workbook, check it, compare it with the tills’ targets and last month, and publish it.",
+    "pick": "Month",
+    "corrections": "The month’s corrections"
+  },
+  "load": {
+    "title": "Load the month’s workbook",
+    "hint": "An .xlsx with one row per store; the headings are the target table’s columns. A new file replaces the month’s draft.",
+    "file": "Workbook",
+    "send": "Load",
+    "done": "{{rows}} stores loaded for {{month}}.",
+    "refusedTitle": "The file is refused ({{n}} problems); the draft is as it was",
+    "failedTitle": "The file was not loaded; the draft is as it was"
+  },
+  "problems": {
+    "row": "Row {{row}}",
+    "file": "The file"
+  },
+  "draft": {
+    "title": "Draft",
+    "none": "No workbook is loaded for {{month}}.",
+    "rows": "{{n}} stores",
+    "loads": "load {{n}}, by {{user}}"
+  },
+  "checks": {
+    "title": "Checks",
+    "none": "No warnings.",
+    "count": "{{n}} warnings, {{open}} not accepted (parts may differ from the total by {{tolerance}}).",
+    "groupCount": "{{open}} open of {{n}}",
+    "tick": "Choose store {{store}}",
+    "acceptedBy": "Accepted by {{user}}",
+    "note": "Note",
+    "acceptTicked": "Accepts the {{n}} stores chosen.",
+    "acceptAll": "Accepts all {{n}} open warnings of this check.",
+    "accept": "Accept with the note",
+    "accepted": "Warnings accepted.",
+    "block": {
+      "note": "Write the note first.",
+      "tooLong": "The note is too long."
+    },
+    "code": {
+      "STT-101": "Open store without a row",
+      "STT-102": "Closed store with a row",
+      "STT-103": "Cash, insurance and Nupco do not add up to the total",
+      "STT-104": "The categories do not add up to the total",
+      "STT-105": "A negative figure"
+    }
+  },
+  "compare": {
+    "title": "Compare {{month}} with the tills’ targets and {{last}}",
+    "total": "In total",
+    "figure": "Figure",
+    "draft": "Draft",
+    "table": "Tills now",
+    "vsTable": "Draft − tills",
+    "afterPublish": "Tills after publish",
+    "lastMonth": "Last month",
+    "vsLastMonth": "Draft − last month",
+    "notInTable": "The target table here does not keep this figure.",
+    "byStore": "Store by store",
+    "pickFigure": "Figure",
+    "findStore": "Store",
+    "onlyDifferent": "Only different",
+    "count": "{{n}} of {{of}} stores",
+    "empty": "No store to show.",
+    "store": "Store",
+    "status": "Against the tills",
+    "kind": {
+      "new": "New",
+      "untouched": "Not in the draft",
+      "differs": "Different",
+      "same": "Same"
+    }
+  },
+  "publish": {
+    "title": "Publish",
+    "compareOnly": "Compare only: publishing is switched off on this server, so nothing is written to the tills’ targets.",
+    "noDraft": "Load the month’s workbook first.",
+    "held": "Publish is held: {{n}} warnings are not accepted.",
+    "statement": "Publishing writes {{n}} stores for {{month}} to the tills’ targets: {{inserted}} new, {{updated}} replaced. {{untouched}} stores not in the draft are left as they are.",
+    "send": "Publish {{n}} stores",
+    "sendHeld": "Publish",
+    "done": "{{n}} stores published for {{month}}.",
+    "refusedTitle": "Not published",
+    "result": "Published: {{n}} stores ({{inserted}} new, {{updated}} replaced), {{signals}} signals for the tills."
+  },
+  "store": {
+    "title": "A store’s month",
+    "subtitle": "What the store holds now, every version written, and its corrections.",
+    "pick": "Store",
+    "open": "Open",
+    "none": "Type a store code to open its month.",
+    "area": "Area {{area}}",
+    "currency": "Currency {{currency}}",
+    "noTarget": "The store has no target this month.",
+    "now": "Now",
+    "corrections": "Corrections",
+    "noCorrections": "No corrections.",
+    "versions": "Versions",
+    "noVersions": "Nothing written by the back office yet.",
+    "version": "Version {{v}}",
+    "by": "by {{user}}"
+  },
+  "kind": {
+    "FOUND": "Found in the table",
+    "PUBLISH": "Published",
+    "CORRECT": "Correction"
+  },
+  "correct": {
+    "open": "Correct",
+    "title": "Correct {{store}} for {{month}}",
+    "answers": "Answers the change request",
+    "hint": "Type only the figures that change; the others keep their value. Plain numbers, up to three decimals.",
+    "now": "Now {{value}}",
+    "reason": "Reason",
+    "pickReason": "Choose the reason",
+    "note": "Note",
+    "send": "Save the correction",
+    "done": "Store {{store}} corrected.",
+    "compareOnly": "Compare only: publishing is switched off on this server, and a correction writes the tills’ targets too.",
+    "acceptWarnings": "Accept these warnings with the note",
+    "warnedTitle": "The corrected figures raise warnings",
+    "refusedTitle": "Not corrected",
+    "block": {
+      "store": "Choose the store.",
+      "reason": "Choose the reason: a correction is never saved without one.",
+      "figure": "A figure is not a plain number of up to three decimals.",
+      "noChange": "Change at least one figure.",
+      "noteTooLong": "The note is too long.",
+      "note": "Accepting warnings needs a note."
+    }
+  },
+  "correction": {
+    "total": "Total",
+    "to": "to",
+    "superseded": "Superseded by a later publish",
+    "version": "version {{v}} (was {{before}})",
+    "reason": "Reason",
+    "by": "by {{user}}",
+    "answered": "The change request it answered",
+    "warnings": "Warnings accepted: {{codes}}"
+  },
+  "corrections": {
+    "title": "Target corrections",
+    "subtitle": "A month’s corrections by area, with before and after.",
+    "count": "{{n}} corrections; change in the total",
+    "pickArea": "Area",
+    "allAreas": "All areas",
+    "noArea": "No area",
+    "empty": "No corrections this month.",
+    "areaCount": "{{n}} corrections"
+  },
+  "totals": {
+    "published": "Published total",
+    "now": "Total now",
+    "change": "Change",
+    "stores": "Stores",
+    "storesValue": "{{n}} written, {{corrected}} corrected",
+    "table": "The tills’ table total"
+  },
+  "mine": {
+    "title": "My store’s target",
+    "subtitle": "The target the tills hold for your store this month, and its parts.",
+    "noStore": "No store is linked to you.",
+    "noTarget": "No target for this month yet.",
+    "total": "Target",
+    "noTotal": "Not kept here",
+    "payments": "By payment",
+    "categories": "By category",
+    "other": "Other targets"
+  },
+  "figure": {
+    "TSAmount": "Total sales target",
+    "PlatinumAmount": "Platinum",
+    "DiamondAmount": "Diamond",
+    "GoldAmount": "Gold",
+    "SilverAmount": "Silver",
+    "BronzeAmount": "Bronze",
+    "PearlAmount": "Pearl",
+    "CapsuranceAmount": "Capsurance",
+    "CasuranceAmount": "Casurance",
+    "CashAmount": "Cash",
+    "InsuranceAmount": "Insurance",
+    "NupcoAmount": "Nupco",
+    "HouseBrandAmount": "House brand",
+    "OwnBrandAmount": "Own brand",
+    "TSAmountMan": "Total (manual)",
+    "CasuranceAmountMan": "Casurance (manual)",
+    "CashAmountMan": "Cash (manual)",
+    "InsuranceAmountMan": "Insurance (manual)",
+    "NupcoAmountMan": "Nupco (manual)",
+    "CatBabyCareAmount": "Baby care",
+    "CatBeautyCareAmount": "Beauty care",
+    "CatHWAmount": "Health and wellness",
+    "CatPersonalCareAmount": "Personal care",
+    "CatPharmaOTCAmount": "Pharma without prescription",
+    "CatPharmaRxAmount": "Pharma on prescription",
+    "KPIAmount": "KPI target",
+    "NupcoBorder": "Nupco border",
+    "TSSARAmount": "Total in riyals"
+  }
+}

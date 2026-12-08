@@ -6,7 +6,7 @@
  *
  * `selling` is two tables (the pharmacies, then the regions); `not-available` is one section per missing part, each with
  * the server's reason. `cluster-fit` and `availability` are drawn by 1016's own sections (`./ClusterFit`), and
- * `price-index` by 1046's (`./PriceIndexSection`); they are only placed here.
+ * `price-index` by 1046's (`./PriceIndexSection`) and `shoppers` by 1059's (`./ShoppersCard`); they are only placed here.
  */
 import type { CcCategoryLine, CcCategoryProfile, CcSellingLine, CcTarget } from '@/core/models/command-center'
 import { formatRange, fsi } from '@/core/util/bidi'
@@ -14,7 +14,7 @@ import { cellText, type ColumnView, type RowView, type TableView } from './profi
 import type { CcT } from './lang'
 
 /** A section to draw in order: a table, or a 1016 cluster-fit part the page draws itself. */
-export type CategoryPart = { kind: 'table'; table: TableView } | { kind: 'cluster-fit' } | { kind: 'availability' } | { kind: 'price-index' }
+export type CategoryPart = { kind: 'table'; table: TableView } | { kind: 'cluster-fit' } | { kind: 'availability' } | { kind: 'price-index' } | { kind: 'shoppers' }
 
 type Raw = Record<string, string | number | boolean | null | undefined>
 
@@ -142,6 +142,10 @@ export function categoryParts(profile: CcCategoryProfile, t: CcT): CategoryPart[
       case 'price-index':
         // 1046 (BO 4774): drawn by its own section (`./PriceIndexSection`); only when the server sent its block.
         if (profile.priceIndex) parts.push({ kind: 'price-index' })
+        break
+      case 'shoppers':
+        // oms 1059 (BO 4958): drawn by its own card (`./ShoppersCard`); only when the server sent its block.
+        if (profile.shoppers) parts.push({ kind: 'shoppers' })
         break
       case 'not-available':
         // The server's reasons are English only (a BackOffice follow-up): shown as sent, under the page's own title.

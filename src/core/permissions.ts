@@ -135,6 +135,18 @@ export const SCREEN_KEYS = [
   'SpecialRequestsInsurance:02',
   'SpecialRequestsPurchasing:03',
   'SpecialRequestsPurchasing:02',
+  // Store targets (BackOffice spec 4974 / 4975, 4978; web 1063, 1064): the target owner (02) and view all (03); a store's
+  // change requests: raise (01), approve a step owed to the reader (02), view the reader's stores' (03)
+  'StoreTargets:02',
+  'StoreTargets:03',
+  'StoreTargetRequests:01',
+  'StoreTargetRequests:02',
+  'StoreTargetRequests:03',
+  // Field visits (BackOffice spec 4966 / 4967; web 1061): visit one's stores
+  'FieldVisits:01',
+  // oms 1062: read by reach (the store's page, the area's, the plan of others), and maintain the checklist
+  'FieldVisits:03',
+  'FieldVisitsChecklist:02',
   // Demand planning's opening orders (BackOffice spec 4716 / 4742): view, enter, approve
   'DemandPlanningOpening:03',
   'DemandPlanningOpening:01',
@@ -203,6 +215,13 @@ export const SCREEN_KEYS = [
   // Insurance invoice lookup (BackOffice spec 4649, ticket 4650's seed): `BackOfficeScreen[InsuranceInvoiceLookup, 03]` view
   // only — the search; the screen acts on nothing.
   'InsuranceInvoiceLookup:03',
+  // Insurance invoice cancellation (BackOffice spec 4960, `Seed-InsuranceCancellation-Authorization.sql`): `01` raise and
+  // withdraw for the reader's stores, `02` the insurance team's list and answer, `03` view all; the reasons their own
+  // controller, `02` maintain. (`06`, the one-time BusinessMonitor import, has no page.)
+  'InsuranceCancellation:01',
+  'InsuranceCancellation:02',
+  'InsuranceCancellation:03',
+  'InsuranceCancellationReasons:02',
   // POS transaction console (BackOffice spec 4695, ticket 4696's seed): `BackOfficeScreen[PosTransactionConsole, 03]` view
   // (the search, the console), `06` the raw mirror rows.
   'PosTransactionConsole:03',

@@ -17,6 +17,7 @@
 import type { AnalyticsLabel } from './analytics'
 import type { CcCategoryPriceIndex } from './command-center-price-index'
 import type { CcClusterAlertSummary } from './cluster-alert'
+import type { ShopperCategoryMix } from './shoppers'
 
 // ── The shared vocabulary ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -329,6 +330,8 @@ export const CC_CATEGORY_SECTIONS = [
   'selling',
   'cluster-fit',
   'availability',
+  // oms 1059 (BO 4958): the category's buyers by group, while `Analytics:Shoppers` is on.
+  'shoppers',
   'not-available',
 ] as const
 
@@ -424,6 +427,8 @@ export interface CcCategoryProfile {
   availability?: CcCategoryAvailability | null
   /** 1046 (BO 4774): the price index per competitor; absent while `CommandCenter:PriceIndex` is off and on a second-level profile. */
   priceIndex?: CcCategoryPriceIndex
+  /** oms 1059 (BO 4958): the category's member buyers by group beside the chain's; absent while `Analytics:Shoppers` is off. */
+  shoppers?: ShopperCategoryMix
   notAvailable: CcNotAvailable[]
 }
 

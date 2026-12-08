@@ -15,6 +15,15 @@ import { canViewReferrals } from '@/features/insurance/referrals/access'
 // 1012 · Insurance invoices (BackOffice spec 4649; 4650's seed `InsuranceInvoiceLookup:03` view only)
 import { FileSearch } from 'lucide-react'
 import { canViewInsuranceInvoices } from '@/features/insurance/invoices/access'
+// 1060 · Insurance invoice cancellation (BackOffice spec 4960; `InsuranceCancellation:01|02|03`, `InsuranceCancellationReasons:02`)
+import { ChartColumn, FileX, ListOrdered, ListTodo } from 'lucide-react'
+import {
+  canAnswerCancellation,
+  canMaintainCancellationReasons,
+  canOpenStoreCancellation,
+  canReadCancellation,
+} from '@/features/insurance/cancellation/access'
+import { IC_FIGURES_PATH, IC_PATH, IC_REASONS_PATH, IC_TEAM_PATH } from '@/features/insurance/cancellation/paths'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -88,6 +97,33 @@ export const INSURANCE_MENU: ShellMenuItem = {
       icon: FileSearch,
       routerLink: '/insurance/invoices',
       requires: canViewInsuranceInvoices,
+    },
+
+    // 1060 · Insurance invoice cancellation — the store's requests (its prefix: a new one and one request light it), the insurance
+    // team's list, the figures and the reasons, each on its own predicate.
+    {
+      labelKey: 'insurance-cancellation:menu.store',
+      icon: FileX,
+      routerLink: IC_PATH,
+      requires: canOpenStoreCancellation,
+    },
+    {
+      labelKey: 'insurance-cancellation:menu.team',
+      icon: ListTodo,
+      routerLink: IC_TEAM_PATH,
+      requires: canAnswerCancellation,
+    },
+    {
+      labelKey: 'insurance-cancellation:menu.figures',
+      icon: ChartColumn,
+      routerLink: IC_FIGURES_PATH,
+      requires: canReadCancellation,
+    },
+    {
+      labelKey: 'insurance-cancellation:menu.reasons',
+      icon: ListOrdered,
+      routerLink: IC_REASONS_PATH,
+      requires: canMaintainCancellationReasons,
     },
   ],
 }

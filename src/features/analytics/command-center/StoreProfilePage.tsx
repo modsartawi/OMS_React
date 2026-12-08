@@ -97,9 +97,9 @@ function ProfileBody({ profile, request, t }: { profile: CcStoreProfile; request
           <Ltr>{formatRange(profile.lastYearFrom, profile.lastYearTo)}</Ltr>
         </p>
       </header>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 lg:grid-flow-row-dense">
         {profile.sections.map((section) => (
-          <ProfileSection key={section.key} section={storeSectionView(section, lang, t, srReader)} hrefOf={hrefOf} t={t} />
+          <ProfileSection key={section.key} section={storeSectionView(section, lang, t, srReader, profile.store)} hrefOf={hrefOf} t={t} />
         ))}
         {/* oms 1040 (BO 4754): today's transfer proposals; not drawn with the transfers switch off. */}
         <StoreTransfersCard store={profile.store} t={t} />

@@ -31,9 +31,15 @@ export const sarChange = (value: number | null | undefined, t: CcT): string => {
 export const percent = (share: number | null | undefined, t: CcT): string =>
   isNumber(share) ? t('format.percent', { value: fixed(share * 100, 1) }) : ''
 
-/** A difference of two fractions in percentage points, signed (`0.034` → `+3.4 pts`). */
+/** Points text with its sign: `+` when above zero as shown; a difference that rounds to zero reads `0.0`, never `-0.0`. */
+const signedPoints = (text: string): string => {
+  const plain = text.replace(/^-(?=0\.0$)/, '')
+  return plain === '0.0' || plain.startsWith('-') ? plain : `+${plain}`
+}
+
+/** A difference of two fractions in percentage points, signed (`0.034` → `+3.4 pts`, `-0.0001` → `0.0 pts`). */
 export const points = (difference: number | null | undefined, t: CcT): string =>
-  isNumber(difference) ? t('format.points', { value: `${difference > 0 ? '+' : ''}${fixed(difference * 100, 1)}` }) : ''
+  isNumber(difference) ? t('format.points', { value: signedPoints(fixed(difference * 100, 1)) }) : ''
 
 /** Minutes, whole (`42 min`). */
 export const minutes = (value: number | null | undefined, t: CcT): string => (isNumber(value) ? t('format.minutes', { value: fixed(value) }) : '')

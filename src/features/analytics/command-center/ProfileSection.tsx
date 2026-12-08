@@ -120,6 +120,7 @@ export function ProfileTable({ table, hrefOf, t }: { table: TableView; hrefOf: H
       </div>
       {table.cut80 !== undefined && <p className="text-xs text-muted-foreground">{t('profile.cut80')}</p>}
       {table.moneyInclVat && <p className="text-xs text-muted-foreground">{t('profile.inclVat')}</p>}
+      {table.moneyStockAtCostSalesInclVat && <p className="text-xs text-muted-foreground">{t('profile.stockAtCostSalesInclVat')}</p>}
     </div>
   )
 }

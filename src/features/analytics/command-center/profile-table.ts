@@ -45,6 +45,8 @@ export interface TableView {
   cut80?: number
   /** A money column includes VAT: the page says so under the table. */
   moneyInclVat: boolean
+  /** oms 1065: the stock at cost beside the sales including VAT (stock by category): the page says both. */
+  moneyStockAtCostSalesInclVat?: boolean
   /** oms 1065: a long or many-columned table spans both columns of the page's grid. */
   wide: boolean
 }
@@ -57,17 +59,30 @@ export const isFigure = (unit: string): boolean => unit !== 'text' && unit !== '
 
 /**
  * oms 1065 (BO spec 4980): the columns that are a change — against last year, or against the peers — read signed
- * (`+12.3%`, `+750`); a level never does. `growthDifference` is the server's "(points)" column: signed points.
+ * (`+12.3%`, `+750`); a level never does. A difference of two shares (`growthDifference`, the server's "(points)"
+ * column; a mix's or stock-by-category's share `difference`) is percentage points, signed.
  */
-const SIGNED_COLUMNS = new Set(['change', 'changeValue', 'changeShare', 'growth', 'peerMedianGrowth', 'difference'])
-const POINTS_COLUMNS = new Set(['growthDifference'])
+const SIGNED_COLUMNS = new Set(['change', 'changeValue', 'changeShare', 'growth', 'peerMedianGrowth'])
+const POINTS_COLUMNS = new Set(['growthDifference', 'difference'])
+
+/** The overstock line (BO `OverstockDays`): cover days just over it keep a decimal, rounded up, so they never read 180. */
+const OVERSTOCK_DAYS = 180
 
 /** oms 1065: the server sends a distance in km to two decimals and cover days to one, as plain numbers (their labels
- * name the unit); the page shows the km to one decimal and the days whole. */
-const DECIMALS_OF_COLUMN: Record<string, number> = { distance: 1, coverDays: 0 }
+ * name the unit); the page shows the km to one decimal and the days whole — below 181 to one decimal, rounded up. */
+const DECIMALS_OF_COLUMN = new Map<string, (value: number) => string>([
+  ['distance', (value) => fixed(value, 1)],
+  ['coverDays', (value) => (value < OVERSTOCK_DAYS + 1 && !Number.isInteger(value) ? fixed(Math.ceil(value * 10 - 1e-9) / 10, 1) : fixed(value, 0))],
+])
 
-/** A positive figure with its `+`; zero and negatives as they are. */
-const signed = (value: number, text: string): string => (value > 0 && text !== '' && !/^0(\.0+)?$/.test(text) ? `+${text}` : text)
+/** A figure's text that rounded to zero from below ("-0.0", "-0.00") reads as zero, without the minus. */
+const unsignedZero = (text: string): string => text.replace(/^-(?=0(\.0+)?$)/, '')
+
+/** A positive figure with its `+`, unless it already carries one; zero (however rounded) and negatives as they are. */
+const signed = (value: number, text: string): string => {
+  const plain = unsignedZero(text)
+  return value > 0 && plain !== '' && !plain.startsWith('+') && !/^0(\.0+)?$/.test(plain) ? `+${plain}` : plain
+}
 
 /** A raw cell as text, by its column (`column` names a change, km or days) and unit. Money is in the column's own words
  * (its label names SAR and VAT, or the item-master cost). */
@@ -76,9 +91,12 @@ export function cellText(value: CcCellValue | undefined, unit: string, t: CcT, c
   if (typeof value === 'boolean') return value ? '✓' : ''
   if (typeof value === 'string') return value
   if (POINTS_COLUMNS.has(column)) return points(value, t)
-  if (column in DECIMALS_OF_COLUMN) return fixed(value, DECIMALS_OF_COLUMN[column])
+  const decimals = DECIMALS_OF_COLUMN.get(column)
+  if (decimals) return decimals(value)
   if (SIGNED_COLUMNS.has(column)) {
     if (unit === 'share') return t('format.percent', { value: signed(value, fixed(value * 100, 1)) })
+    // points() signs its own figure: one sign, never "++".
+    if (unit === 'points') return points(value, t)
     return signed(value, cellText(value, unit, t))
   }
   switch (unit) {
@@ -110,6 +128,9 @@ const WIDE_SECTIONS = new Set(['products', 'movers', 'town', 'dead-stock', 'over
 
 /** oms 1065: the stock sections' money is at item-master cost (their labels say so), not sales including VAT. */
 const AT_COST_SECTIONS = new Set(['stock', 'dead-stock', 'overstock', 'stock-by-category'])
+
+/** oms 1065: the at-cost sections that also carry sales including VAT: their line names both bases. */
+const AT_COST_BESIDE_SALES_SECTIONS = new Set(['stock-by-category'])
 
 /** oms 1065: our pharmacies in the same city (BO 4983); a pharmacy opens its store profile. */
 const TOWN_SECTION = 'town'
@@ -143,7 +164,7 @@ function owedExpected(section: string, column: string, value: CcCellValue | unde
  * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
  * category profile (`scope` the narrowing a link takes).
  */
-export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT, srReader?: SrReader): TableView {
+export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT, srReader?: SrReader, profiledStore?: string): TableView {
   const keys = new Set(section.columns.map((c) => c.key))
   const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
@@ -169,7 +190,8 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
     }
     if (section.key === TOWN_SECTION) {
       const store = row.store
-      return typeof store === 'string' && store ? { cells, targets: { store: { kind: 'store', storeCode: store } } } : { cells }
+      // The profiled pharmacy's own row stays plain: it would open the page already open.
+      return typeof store === 'string' && store && store !== profiledStore ? { cells, targets: { store: { kind: 'store', storeCode: store } } } : { cells }
     }
     return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
       ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }
@@ -189,6 +211,7 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
     rows,
     ...(cut > 0 ? { cut80: cut } : {}),
     moneyInclVat: !AT_COST_SECTIONS.has(section.key) && columns.some((c) => c.unit === 'sar'),
+    ...(AT_COST_BESIDE_SALES_SECTIONS.has(section.key) && columns.some((c) => c.unit === 'sar') ? { moneyStockAtCostSalesInclVat: true } : {}),
     wide: WIDE_SECTIONS.has(section.key),
   }
 }

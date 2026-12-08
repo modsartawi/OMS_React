@@ -187,6 +187,7 @@
   "profile": {
     "notAvailableYet": "Not available yet",
     "inclVat": "Money figures include VAT.",
+    "stockAtCostSalesInclVat": "Stock at item-master cost; sales include VAT.",
     "cut80": "The products above the line make 80% of sales.",
     "notAvailable": "Not available this morning",
     "lastGood": "Last good copy: {{date}}"
@@ -836,7 +837,7 @@
     "noRegion": "No region"
   },
   "deadStock": {
-    "storeTitle": "Dead stock today",
+    "storeTitle": "Dead stock, latest list",
     "asOf": "The list of {{day}}",
     "noList": "No dead-stock list has been built yet.",
     "failed": "The dead-stock figures could not be loaded.",

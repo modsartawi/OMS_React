@@ -38,8 +38,6 @@
     "sales": "Sales",
     "discount": "Discount",
     "depth": "Depth",
-    "visits": "Visits",
-    "promotionVisits": "Visits with a promotion",
     "category": "Category",
     "categorySales": "Category sales",
     "salesWithMember": "Sales with a member",
@@ -71,7 +69,9 @@
     "sharedDiscount": "Discount on shared numbers"
   },
   "coverage": {
-    "leftOut": "Categories left out of the total, sales included (too few members to show): {{n}}"
+    "leftOut": "Categories left out of the total, sales included (too few members to show): {{n}}",
+    "notInTotal": "Not in the total",
+    "total": "Total of the categories shown"
   },
   "both": {
     "caption": "Rows are frequency groups and columns promotion groups; the last row and column are each group's total."
@@ -90,9 +90,6 @@
       "unavailable": "Not available this morning: the shopper reading could not be read."
     },
     "notFound": "No member bought in this category in the window.",
-    "buyers": "Member buyers",
-    "here": "Here",
-    "chain": "The chain",
     "hereMembers": "Buyers here",
     "hereSales": "Sales here",
     "chainMembers": "Members in the chain"

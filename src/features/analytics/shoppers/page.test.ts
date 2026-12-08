@@ -89,6 +89,24 @@ describe('the Shoppers page', () => {
     expect(coverage).toContain('too few members to show): 1')
   })
 
+  it('coverage: a category left out of the total says so on its row, and the total says it is of the categories shown', () => {
+    // BO ShopperReadingService: a category whose members are hidden (fewer than the minimum, or withheld beside one) is
+    // listed but left out of the total whole.
+    const rows = rowsOf(sectionOf(drawPage(), 'coverage'))
+    expect(rows['Baby care']).toContain('Not in the total')
+    expect(rows['Skin care']).not.toContain('Not in the total')
+    expect(rows.total).toContain('Total of the categories shown')
+    const html = sectionOf(drawPage(), 'coverage')
+    expect(html).toMatch(/data-shoppers-row="Baby care"[^>]*data-shoppers-left-out=""/)
+    expect(html).not.toMatch(/data-shoppers-row="Skin care"[^>]*data-shoppers-left-out/)
+  })
+
+  it('the plain counts (visits, receipts) are machine values, isolated left to right', () => {
+    const totals = sectionOf(drawPage(), 'totals')
+    for (const key of ['visits', 'promotionVisits', 'receipts', 'promotionReceipts'])
+      expect(totals).toMatch(new RegExp(`data-shoppers-total="${key}".*?<dd[^>]*><bdi dir="ltr">[\\d,]+</bdi></dd>`))
+  })
+
   it('"fewer than 20" is shown as words, never a number; a withheld figure is shown as nothing', () => {
     const promotion = rowsOf(sectionOf(drawPage(), 'promotion'))
     expect(promotion.only).toContain('Fewer than 20')

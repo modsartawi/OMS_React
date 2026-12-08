@@ -145,10 +145,10 @@ function Totals({ reading, t }: { reading: ShopperReading; t: ShopperT }) {
     ['sales', <FigureText key="s" text={sarText(totals.sales, t)} />],
     ['discount', <FigureText key="d" text={sarText(totals.discount, t)} />],
     ['depth', <FigureText key="p" text={percentText(totals.depth, t)} />],
-    ['visits', <FigureText key="v" text={figureText(totals.shoppingDays)} />],
-    ['promotionVisits', <FigureText key="pv" text={figureText(totals.promotionDays)} />],
-    ['receipts', <FigureText key="r" text={figureText(totals.receipts)} />],
-    ['promotionReceipts', <FigureText key="pr" text={figureText(totals.promotionReceipts)} />],
+    ['visits', <Ltr key="v">{figureText(totals.shoppingDays)}</Ltr>],
+    ['promotionVisits', <Ltr key="pv">{figureText(totals.promotionDays)}</Ltr>],
+    ['receipts', <Ltr key="r">{figureText(totals.receipts)}</Ltr>],
+    ['promotionReceipts', <Ltr key="pr">{figureText(totals.promotionReceipts)}</Ltr>],
     ['shared', <ShopperCountText key="sh" figure={{ members: totals.sharedNumbers, fewerThan: totals.sharedFewerThan }} t={t} />],
     ['sharedSales', <FigureText key="ss" text={sarText(totals.sharedSales, t)} />],
     ['sharedDiscount', <FigureText key="sd" text={sarText(totals.sharedDiscount, t)} />],
@@ -283,7 +283,12 @@ function Sensitivity({ reading, lang, t }: { reading: ShopperReading; lang: Shop
   )
 }
 
-/** Each category's sales and how much of it carries a member, largest first; the total over the categories shown. */
+/** A category whose members are hidden (fewer than the minimum, or withheld beside one) is listed but left out of the
+ * total whole (BO `ShopperReadingService.WithholdCategories`), or the total less the shown rows would give its money back. */
+const leftOutOfTotal = (c: { members: number | null }): boolean => c.members === null
+
+/** Each category's sales and how much of it carries a member, largest first; the total over the categories shown, and each
+ * row left out of it marked in words. */
 function Coverage({ reading, t }: { reading: ShopperReading; t: ShopperT }) {
   const total = reading.coverageTotal
   return (
@@ -304,9 +309,10 @@ function Coverage({ reading, t }: { reading: ShopperReading; t: ShopperT }) {
           </thead>
           <tbody>
             {reading.coverage.map((c) => (
-              <tr key={c.category} className="border-b border-border/40" data-shoppers-row={c.category}>
+              <tr key={c.category} className="border-b border-border/40" data-shoppers-row={c.category} data-shoppers-left-out={leftOutOfTotal(c) ? '' : undefined}>
                 <th scope="row" className={`${th} text-start`}>
                   <bdi>{c.category}</bdi>
+                  {leftOutOfTotal(c) && <span className="block text-xs font-normal text-muted-foreground">{t('coverage.notInTotal')}</span>}
                 </th>
                 <td className={td}>
                   <FigureText text={sarText(c.sales, t)} />
@@ -327,7 +333,7 @@ function Coverage({ reading, t }: { reading: ShopperReading; t: ShopperT }) {
             ))}
             <tr className="border-t-2 border-t-border font-semibold" data-shoppers-row="total">
               <th scope="row" className={`${th} text-start`}>
-                {t('total')}
+                {t('coverage.total')}
               </th>
               <td className={td}>
                 <FigureText text={sarText(total.sales, t)} />

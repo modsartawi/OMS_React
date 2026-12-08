@@ -22,7 +22,7 @@ import { isFigure, type TableView } from './profile-table'
 export default function ProfileSection({ section, hrefOf, t }: { section: TableView; hrefOf: HrefOf; t: CcT }) {
   return (
     <section
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 bg-card p-4"
+      className={`flex min-w-0 flex-col gap-3 rounded-lg border border-border/60 bg-card p-4${section.wide ? ' lg:col-span-2' : ''}`}
       data-cc-profile-section={section.key}
       data-cc-state={section.state}
     >

@@ -36,9 +36,10 @@ const tableOf = (t: CcT) => (
     return linked ? { cells, targets: linked } : { cells }
   }),
   moneyInclVat: columns.some((c) => c.unit === 'sar'),
+  wide: false,
 })
 
-const notYet = (key: string, title: string, reason: string): TableView => ({ key, title, state: 'not-available-yet', note: reason, columns: [], rows: [], moneyInclVat: false })
+const notYet = (key: string, title: string, reason: string): TableView => ({ key, title, state: 'not-available-yet', note: reason, columns: [], rows: [], moneyInclVat: false, wide: false })
 
 const words = (t: CcT) => (key: string, options?: Record<string, unknown>) => t(`categoryProfile.${key}`, options ?? {})
 

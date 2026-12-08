@@ -36,14 +36,15 @@ notes, column labels) are the server's `{ en, ar }` labels. What the page still 
 
 ## Proof
 
-- [ ] Every new section key draws as a table from its columns, in the server's order
-- [ ] A positive change reads with `+`, a negative with `-`; an empty change stays empty, never 0
-- [ ] Distance reads to one decimal and cover days whole
-- [ ] The two dead-stock panels read apart (the card says "Dead stock today")
-- [ ] The wide sections span the grid
-- [ ] Category cells of the new sections and Town pharmacies link
-- [ ] Arabic and English, right to left
-- [ ] No hard-coded text; both locale files carry every label
+- [x] Every new section key draws as a table from its columns, in the server's order
+- [x] A positive change reads with `+`, a negative with `-`; an empty change stays empty, never 0
+- [x] Distance reads to one decimal and cover days whole
+- [x] The two dead-stock panels read apart (the card says "Dead stock today")
+- [x] The stock sections (at item-master cost) carry no "Money figures include VAT." line
+- [x] The wide sections span the grid
+- [x] Category cells of the new sections and Town pharmacies link
+- [x] Arabic and English, right to left
+- [x] No hard-coded text; both locale files carry every label
 
 ## Done when
 
@@ -51,3 +52,15 @@ The page renders every new section for a real store (a live walk against a SIS.A
 boxes are ticked.
 
 ## Comments
+
+- 2026-12-08 built on branch `t1065` (merged into `spec4980`). Test `src/features/analytics/command-center/store-profile-4980.test.ts`
+  (7, the real page over a profile in the shipped shape of BO 4982-4986: every new key, signs, km/days, wide sections,
+  links, the at-cost stock without the VAT line, the card's new title). Mutation-checked: dropping `difference` from the
+  signed columns, and the at-cost carve-out, each turn a test red. Code: `profile-table.ts` (signed/points/decimals by
+  column key, category links for the new sections, Town pharmacy -> store profile, `wide`, at-cost sections),
+  `ProfileSection.tsx` (`lg:col-span-2`), locale `deadStock.storeTitle` "Dead stock today" / "المخزون الراكد اليوم".
+  Found on the way: the page printed "Money figures include VAT." under every table with a SAR column, which is wrong for
+  the stock sections (item-master cost) - they no longer get it. Analytics + core vitest 333 files / 3663 tests green, tsc
+  and lint clean. Observations need nothing: BO 4986's sentences ride the `sentence`/`sentenceAr` columns the page reads.
+- **Owed (owner / live walk):** the page against a SIS.Api with spec 4980 deployed, for a real store, in both languages
+  (Done when). Left `open` until then.

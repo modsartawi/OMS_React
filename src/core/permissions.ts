@@ -210,6 +210,13 @@ export const SCREEN_KEYS = [
   // Insurance invoice lookup (BackOffice spec 4649, ticket 4650's seed): `BackOfficeScreen[InsuranceInvoiceLookup, 03]` view
   // only — the search; the screen acts on nothing.
   'InsuranceInvoiceLookup:03',
+  // Insurance invoice cancellation (BackOffice spec 4960, `Seed-InsuranceCancellation-Authorization.sql`): `01` raise and
+  // withdraw for the reader's stores, `02` the insurance team's list and answer, `03` view all; the reasons their own
+  // controller, `02` maintain. (`06`, the one-time BusinessMonitor import, has no page.)
+  'InsuranceCancellation:01',
+  'InsuranceCancellation:02',
+  'InsuranceCancellation:03',
+  'InsuranceCancellationReasons:02',
   // POS transaction console (BackOffice spec 4695, ticket 4696's seed): `BackOfficeScreen[PosTransactionConsole, 03]` view
   // (the search, the console), `06` the raw mirror rows.
   'PosTransactionConsole:03',

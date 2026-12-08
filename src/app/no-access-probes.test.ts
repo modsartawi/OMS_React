@@ -11,10 +11,13 @@
  * requests for (the demand planning store-user list, or their seat), which is data the permissions answer does not carry;
  * the menu leaf still reads the one answer (`SpecialRequests:01|03`). Its door, and its own test's stub of it.
  *
- * The third (oms 1064, BackOffice spec 4974 / 4978): `StoreTargetRequests/Access` answers the stores a reader raises or
+ * The third (oms 1060, BackOffice spec 4960 / 4961): `InsuranceCancellation/Access` answers the STORES a reader raises
+ * cancellation requests for, the same kind of data; the menu leaves read the one answer (`InsuranceCancellation:01|02|03`).
+ *
+ * The fourth (oms 1064, BackOffice spec 4974 / 4978): `StoreTargetRequests/Access` answers the stores a reader raises or
  * approves target change requests for, again data the permissions answer does not carry; the menu reads the one answer.
  *
- * The fourth (oms 1063, BackOffice spec 4974 / 4975): `StoreTargets/Access` answers the server's publish SWITCH
+ * The fifth (oms 1063, BackOffice spec 4974 / 4975): `StoreTargets/Access` answers the server's publish SWITCH
  * (`StoreTargets:Publish`, "compare only" while off), a setting the permissions answer does not carry; the menu reads the one answer.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -28,6 +31,8 @@ const ALLOWED_DATA_READS = [
   ALLOWED_ACCESS_READ,
   { file: 'features/special-requests/requests/api.ts', literal: "'SpecialRequests/Access'" },
   { file: 'features/special-requests/requests/api.test.ts', literal: "'SpecialRequests/Access'" },
+  { file: 'features/insurance/cancellation/api.ts', literal: "'InsuranceCancellation/Access'" },
+  { file: 'features/insurance/cancellation/api.test.ts', literal: "'InsuranceCancellation/Access'" },
   { file: 'features/store-targets/requests/api.ts', literal: "'StoreTargetRequests/Access'" },
   { file: 'features/store-targets/requests/api.test.ts', literal: "'StoreTargetRequests/Access'" },
   { file: 'features/store-targets/month/api.ts', literal: "'StoreTargets/Access'" },

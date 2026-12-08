@@ -75,5 +75,32 @@ export const insuranceRoute: RouteObject = {
       path: 'invoices',
       lazy: async () => ({ Component: (await import('@/features/insurance/invoices/InsuranceInvoicesPage')).default }),
     },
+
+    // 1060 · Insurance invoice cancellation (BackOffice spec 4960) — the store's requests, a new request, one request, the
+    // insurance team's list, the figures and the reasons. Static leaves; `requests/:requestId` is the only param.
+    {
+      path: 'cancellation',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/StoreRequestsPage')).default }),
+    },
+    {
+      path: 'cancellation/new',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/NewRequestPage')).default }),
+    },
+    {
+      path: 'cancellation/requests/:requestId',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/RequestPage')).default }),
+    },
+    {
+      path: 'cancellation/team',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/TeamListPage')).default }),
+    },
+    {
+      path: 'cancellation/figures',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/FiguresPage')).default }),
+    },
+    {
+      path: 'cancellation/reasons',
+      lazy: async () => ({ Component: (await import('@/features/insurance/cancellation/ReasonsPage')).default }),
+    },
   ],
 }

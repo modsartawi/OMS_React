@@ -1,0 +1,250 @@
+{
+  "menu": {
+    "group": "Store targets",
+    "requests": "Target change requests",
+    "approvals": "Waiting for my approval",
+    "answers": "Approved requests to answer",
+    "reasons": "Change reasons"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to store target requests",
+    "deniedHint": "Ask your administrator for the store targets role you need.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "off": "Store targets are switched off on this server.",
+  "failed": "The server did not answer. Try again in a moment.",
+  "failedTitle": "Could not read the target requests",
+  "loading": "Loading…",
+  "state": {
+    "Draft": "Draft, not sent",
+    "Waiting": "Waiting for approval",
+    "WithOwner": "Approved, with the target owner",
+    "Refused": "Refused",
+    "Declined": "Declined",
+    "Answered": "Answered",
+    "unknown": "Unknown state"
+  },
+  "level": {
+    "OPS_SUPERVISOR": "Supervisor",
+    "OPS_SENIOR": "Area manager",
+    "OPS_DISTRICT": "District manager",
+    "OPS_DIRECTOR": "Operations director"
+  },
+  "stands": {
+    "draft": "Not sent yet.",
+    "waiting": "Waiting for the {{level}}.",
+    "withOwner": "Every step approved: waiting for the target owner's answer.",
+    "refused": "Refused.",
+    "declined": "Declined by the target owner.",
+    "answered": "Answered with a correction.",
+    "unknown": "Where it stands is not known.",
+    "nobody": "Nobody holds this step today.",
+    "with": "With:",
+    "sep": ", "
+  },
+  "request": {
+    "title": "Target change request",
+    "subtitle": "Its steps, who has it, and how it ended.",
+    "back": "Back to the requests",
+    "notFound": "There is no such request, or it is not one you may read.",
+    "store": "Store",
+    "month": "Month",
+    "period": "Period",
+    "reason": "Reason",
+    "needsFile": "(needs a file)",
+    "retired": "(reason retired)",
+    "note": "Note"
+  },
+  "steps": {
+    "title": "Steps",
+    "sent": "Sent by the store",
+    "owner": "Target owner",
+    "by": "by {{user}}",
+    "status": {
+      "sent": "Sent",
+      "pending": "Not yet",
+      "waiting": "Waiting",
+      "done": "Approved",
+      "refused": "Refused",
+      "skipped": "Not reached",
+      "answered": "Answered",
+      "declined": "Declined",
+      "unknown": "Not known"
+    }
+  },
+  "closing": {
+    "refused": "Refused at the {{level}} step",
+    "declined": "Declined by the target owner",
+    "answered": "Answered by the target owner",
+    "noNote": "No note was written."
+  },
+  "decide": {
+    "title": "Your decision ({{level}})",
+    "note": "Note",
+    "noteHint": "Required to refuse; optional to approve.",
+    "refusedTitle": "The decision was not saved",
+    "block": {
+      "note": "Write why you refuse.",
+      "tooLong": "The note is longer than 400 characters."
+    },
+    "refuse": "Refuse",
+    "approve": "Approve",
+    "approved": "Approved.",
+    "refused": "Refused: the store is told."
+  },
+  "answer": {
+    "title": "Your answer",
+    "correct": "Answer with a correction",
+    "correctLater": "Answering with a correction opens from the store's month page, which is not available yet.",
+    "reason": "Reason to decline",
+    "reasonHint": "The store reads it.",
+    "refusedTitle": "The answer was not saved",
+    "block": {
+      "note": "Write why you decline.",
+      "tooLong": "The reason is longer than 400 characters."
+    },
+    "decline": "Decline",
+    "declined": "Declined: the store is told."
+  },
+  "list": {
+    "title": "Target change requests",
+    "subtitle": "Each request, where it stands and who has it.",
+    "noStore": "No store is linked to your user. Ask your administrator.",
+    "pickStore": "Store",
+    "allStores": "All my stores",
+    "show": "Show",
+    "tab": {
+      "open": "Open",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "ask": "Ask for a change",
+    "count": "{{n}} requests",
+    "empty": "No request here.",
+    "raised": "Asked on {{date}} by {{user}}",
+    "openOne": "Open the request of store {{store}}, {{month}}: {{state}}"
+  },
+  "approvals": {
+    "title": "Waiting for my approval",
+    "subtitle": "The requests whose step is yours today: approve or refuse with a note.",
+    "empty": "Nothing waits for you.",
+    "notYours": "This store is outside your reach: open the request to read it."
+  },
+  "answers": {
+    "title": "Approved requests to answer",
+    "subtitle": "Every step approved them: answer with a correction, or decline with a reason.",
+    "reasons": "Change reasons",
+    "empty": "No approved request waits for an answer."
+  },
+  "ask": {
+    "title": "Ask for a change",
+    "subtitle": "Ask the target owner to change your store's target for a month.",
+    "store": "Store",
+    "pickStore": "Pick a store",
+    "month": "Month",
+    "from": "From",
+    "to": "To",
+    "reason": "Reason",
+    "pickReason": "Pick a reason",
+    "reasonWithFile": "{{name}} (needs a file)",
+    "reasonNeedsFile": "This reason needs a file: attach one.",
+    "note": "Note",
+    "files": "Files",
+    "filesHint": "A photo or a PDF, up to 10 MB each.",
+    "pickFiles": "Attach files",
+    "fileRefused": {
+      "type": "Only a photo (JPG, PNG) or a PDF.",
+      "size": "Larger than 10 MB."
+    },
+    "removeFile": "Remove",
+    "refusedTitle": "The request was not saved",
+    "keptAsDraft": "Saved as a draft, not sent",
+    "sent": "Sent for approval.",
+    "cancel": "Cancel",
+    "send": "Send for approval",
+    "block": {
+      "store": "Pick the store.",
+      "month": "Pick the month.",
+      "reason": "Pick a reason.",
+      "period": "Give the period's first and last day.",
+      "periodOrder": "The period ends before it starts.",
+      "periodMonth": "The period must be inside the month.",
+      "file": "This reason needs a file: attach one before you send.",
+      "noteTooLong": "The note is longer than 400 characters.",
+      "fileNotPossible": "This reason needs a file, and you cannot attach files here. Ask your administrator."
+    },
+    "noFiles": "You cannot attach files here (no file grant, or no file server). A reason that needs a file cannot be asked."
+  },
+  "submit": {
+    "title": "Send this draft",
+    "hint": "The request is saved but not sent. Attach its files below, then send it for approval.",
+    "refusedTitle": "The request was not sent",
+    "send": "Send for approval"
+  },
+  "files": {
+    "title": "Files",
+    "noGrant": "You cannot read this request's files.",
+    "loading": "Loading the files…",
+    "empty": "No file yet.",
+    "listRefused": "You may not read these files.",
+    "listFailed": "The files could not be read.",
+    "source": "Added by",
+    "previewRegion": "Preview",
+    "noSelection": "Pick a file to see it.",
+    "previewLoading": "Loading the file…",
+    "previewAlt": "File {{fileName}}",
+    "previewFailed": "The file could not be opened.",
+    "addRegion": "Attach a file",
+    "addButton": "Attach a file",
+    "addFailed": "The file was not saved.",
+    "captionLabel": "What is it?",
+    "captionHint": "For example: road closure letter.",
+    "withdrawTitle": "Withdraw",
+    "withdrawFinal": "A withdrawal is final.",
+    "withdrawNoteRequired": "Write a note.",
+    "withdrawConfirm": "Withdraw",
+    "withdrawFailed": "Not withdrawn.",
+    "withdrawGone": "{{fileName}} is no longer there.",
+    "withdrawForbidden": "You may not withdraw files."
+  },
+  "reasons": {
+    "title": "Change reasons",
+    "subtitle": "The reasons a store may give, and which need a file.",
+    "add": "Add a reason",
+    "noArabic": "No Arabic name yet",
+    "needsFile": "Needs a file",
+    "noFile": "No file needed",
+    "when": {
+      "both": "Before and after publishing",
+      "before": "Before publishing only",
+      "after": "After publishing only",
+      "none": "Never offered"
+    },
+    "retired": "Retired",
+    "edit": "Change",
+    "saved": "Reason saved.",
+    "flag": {
+      "needsFile": "Needs a file",
+      "beforePublish": "Before publishing",
+      "afterPublish": "After publishing",
+      "active": "In use"
+    },
+    "nameEn": "English name",
+    "nameAr": "Arabic name",
+    "order": "Order",
+    "refusedTitle": "The reason was not saved",
+    "block": {
+      "nameEn": "Write the English name.",
+      "tooLong": "A name is longer than 100 characters."
+    },
+    "cancel": "Cancel",
+    "save": "Save"
+  }
+}

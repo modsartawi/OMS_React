@@ -10,6 +10,9 @@
  * The second (oms 1047, BackOffice spec 4780 / 4781): `SpecialRequests/Access` answers the STORES a reader raises special
  * requests for (the demand planning store-user list, or their seat), which is data the permissions answer does not carry;
  * the menu leaf still reads the one answer (`SpecialRequests:01|03`). Its door, and its own test's stub of it.
+ *
+ * The third (oms 1064, BackOffice spec 4974 / 4978): `StoreTargetRequests/Access` answers the stores a reader raises or
+ * approves target change requests for, again data the permissions answer does not carry; the menu reads the one answer.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -22,6 +25,8 @@ const ALLOWED_DATA_READS = [
   ALLOWED_ACCESS_READ,
   { file: 'features/special-requests/requests/api.ts', literal: "'SpecialRequests/Access'" },
   { file: 'features/special-requests/requests/api.test.ts', literal: "'SpecialRequests/Access'" },
+  { file: 'features/store-targets/requests/api.ts', literal: "'StoreTargetRequests/Access'" },
+  { file: 'features/store-targets/requests/api.test.ts', literal: "'StoreTargetRequests/Access'" },
 ]
 
 /** Line and block comments out, string contents kept (a probe path IS a string). */

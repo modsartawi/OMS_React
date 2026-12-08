@@ -1777,3 +1777,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1063](1063-store-targets-load-a-month-check-it-compare-publish-and-correct-a-store.md) — Store targets: load a month, check it, compare, publish, and correct a store · **open** · blocked by: BackOffice 4975, 4976, 4977
 - [1064](1064-store-targets-a-store-s-change-request-and-its-approvals.md) — Store targets: a store's change request and its approvals · **open** · blocked by: BackOffice 4978
+
+## The store profile for the C-suite (BackOffice spec 4980, 2026-12-08)
+
+- [1065](1065-command-center-the-store-profile-shows-last-year-the-movers-the-town-and-the-stock.md) — Command center: the store profile shows last year, the movers, the town and the stock · **open** · blocked by: BackOffice 4982, 4983, 4984, 4985, 4986

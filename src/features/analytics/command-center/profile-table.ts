@@ -12,6 +12,7 @@
 import type { AnalyticsLabel } from '@/core/models/analytics'
 import type { CcCellValue, CcLang, CcProfileSection, CcTarget } from '@/core/models/command-center'
 import { saysIn } from '@/core/rules/sentence'
+import { fvProfileHref } from '@/core/field-visits/routes'
 import { srProfileLinks } from '@/core/special-requests/lists'
 import { count, fixed, percent, points } from './format'
 import type { CcT } from './lang'
@@ -94,6 +95,14 @@ export interface SrReader {
   raise: boolean
 }
 
+/** The store profile's field visits (BO 4972, `CommandCenterStoreProfileSections.FieldVisits`). */
+const FIELD_VISITS_SECTION = 'field-visits'
+
+/** Whether the reader may open a pharmacy's field visits page (`FieldVisits:03`, oms 1062). */
+export interface FvReader {
+  fieldVisits: boolean
+}
+
 /** The expected date's statuses the Items owed section carries (BackOffice 4723, `DpExpectedStates`). */
 const EXPECTED_STATUSES = new Set(['Expected', 'NoDeliveryExpected', 'NotCovered'])
 
@@ -111,7 +120,7 @@ function owedExpected(section: string, column: string, value: CcCellValue | unde
  * colour): one column, read from the twin in Arabic. The `inTop80` flag draws the 80% cut. A category cell opens its
  * category profile (`scope` the narrowing a link takes).
  */
-export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT, srReader?: SrReader): TableView {
+export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT, srReader?: SrReader, fvReader?: FvReader): TableView {
   const keys = new Set(section.columns.map((c) => c.key))
   const twin = (key: string) => (lang === 'ar' && keys.has(`${key}Ar`) ? `${key}Ar` : key)
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
@@ -128,6 +137,11 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
       if (links.waiting) targets.waitingForStore = { kind: 'link', href: links.waiting }
       if (links.arrived) targets.arrivedNotCollected = { kind: 'link', href: links.arrived }
       return Object.keys(targets).length ? { cells, targets } : { cells }
+    }
+    // oms 1062: the open points and the last visit open the pharmacy's field visits page, for a reader of field visits.
+    if (section.key === FIELD_VISITS_SECTION) {
+      const href = fvProfileHref(typeof row.store === 'string' ? row.store : '', fvReader?.fieldVisits === true, lang)
+      return href ? { cells, targets: { openPoints: { kind: 'link', href }, lastVisitDay: { kind: 'link', href } } } : { cells }
     }
     // oms 1043: a cluster alert's row opens the alert's page (`alertId`, BO 4763); its overdue flag is a word.
     if (section.key === CLUSTER_ALERTS_SECTION) {

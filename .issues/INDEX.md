@@ -1754,7 +1754,26 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## The business's decisions, recorded and used (BackOffice spec 4922, 2026-12-07)
 
-- [1054](1054-price-alerts-named-reasons-the-accept-note-the-protected-mark-the-earlier-dismissal-the-price-set-an.md) — Price alerts: named reasons, the accept note, the protected mark, the earlier dismissal, the price set and its result, and the history · **open** · blocked by: BackOffice 4923, 4925, 4926, 4927, 4928, 4929
+- [1054](1054-price-alerts-named-reasons-the-accept-note-the-protected-mark-the-earlier-dismissal-the-price-set-an.md) — Price alerts: named reasons, the accept note, the protected mark, the earlier dismissal, the price set and its result, and the history · **proving** · blocked by: BackOffice 4923, 4925, 4926, 4927, 4928, 4929
 - [1055](1055-the-protected-list-entries-by-product-brand-and-sub-category-what-is-due-for-review-and-the-offers.md) — The protected list: entries by product, brand and sub-category, what is due for review, and the offers · **proving** · blocked by: BackOffice 4924, 4930
 - [1056](1056-the-promotion-page-a-person-s-verdict-keep-drop-or-review.md) — The promotion page: a person's verdict, keep, drop or review · **proving** · blocked by: BackOffice 4931
 - [1057](1057-decisions-my-own-my-team-s-the-monthly-page-and-how-the-system-is-used.md) — Decisions: my own, my team's, the monthly page, and how the system is used · **proving** · blocked by: BackOffice 4932, 4933, 4934
+
+## The shopper reading (BackOffice spec 4952, 2026-12-07)
+
+- [1058](1058-the-promotion-page-who-the-promotion-brought-in-its-discount-by-group-and-who-came-back.md) — The promotion page: who the promotion brought in, its discount by group, and who came back · **open** · blocked by: BackOffice 4956, 4957
+- [1059](1059-shoppers-the-chain-s-reading-and-the-category-profile-s-card.md) — Shoppers: the chain's reading, and the category profile's card · **open** · blocked by: BackOffice 4953, 4954, 4955, 4958
+
+## Insurance invoice cancellation requests (BackOffice spec 4960, 2026-12-07)
+
+- [1060](1060-insurance-invoice-cancellation-the-store-s-requests-the-insurance-team-s-list-and-the-figures.md) — Insurance invoice cancellation: the store's requests, the insurance team's list, and the figures · **open** · blocked by: BackOffice 4961, 4962, 4963, 4964
+
+## Field visits (BackOffice spec 4966, 2026-12-07)
+
+- [1061](1061-a-field-visit-on-a-phone-start-score-section-by-section-findings-photos-end.md) — A field visit on a phone: start, score section by section, findings, photos, end · **open** · blocked by: BackOffice 4967, 4968, 4969, 4970
+- [1062](1062-field-visits-on-a-desktop-the-plan-open-points-scores-and-the-checklist.md) — Field visits on a desktop: the plan, open points, scores, and the checklist · **open** · blocked by: BackOffice 4968, 4970, 4971, 4972
+
+## Store targets (BackOffice spec 4974, 2026-12-07)
+
+- [1063](1063-store-targets-load-a-month-check-it-compare-publish-and-correct-a-store.md) — Store targets: load a month, check it, compare, publish, and correct a store · **open** · blocked by: BackOffice 4975, 4976, 4977
+- [1064](1064-store-targets-a-store-s-change-request-and-its-approvals.md) — Store targets: a store's change request and its approvals · **open** · blocked by: BackOffice 4978

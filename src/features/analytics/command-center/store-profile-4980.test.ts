@@ -111,7 +111,8 @@ const added: CcProfileSection[] = [
     'observations',
     'Observations',
     [col('measure', 'Code'), col('sentence', 'Observation'), col('sentenceAr', 'Observation (Arabic)')],
-    [{ measure: 'growth', sentence: 'Sales a day fell 24.1% against last year; the peers grew 3.5%.', sentenceAr: 'تراجعت المبيعات اليومية 24.1% عن العام الماضي؛ ونما النظراء 3.5%.' }],
+    [{ measure: 'period-growth', sentence: 'Sales a day fell 24.1% against last year; the peers grew 3.5%.', sentenceAr: 'تراجعت المبيعات اليومية 24.1% عن العام الماضي؛ ونما النظراء 3.5%.' },
+      { measure: 'insurance-share', sentence: 'Insurance is a far larger share of sales here than at its peers.', sentenceAr: 'حصة التأمين من المبيعات هنا أكبر بكثير منها لدى نظرائها.' }],
   ),
 ]
 
@@ -180,6 +181,11 @@ describe('the store profile with spec 4980', () => {
     expect(cellsOf(arHtml, 'movers')).toContain('الأكثر تراجعاً عن العام الماضي')
     expect(cellsOf(arHtml, 'observations')).toContain('تراجعت المبيعات اليومية 24.1% عن العام الماضي؛ ونما النظراء 3.5%.')
     expect(cellsOf(html, 'observations')).toContain('Sales a day fell 24.1% against last year; the peers grew 3.5%.')
+    // BO 4986: the period's computed sentences (`period-*`) come first, the night's stored findings after, drawn alike.
+    const observations = cellsOf(html, 'observations')
+    expect(observations.indexOf('Sales a day fell 24.1% against last year; the peers grew 3.5%.')).toBeLessThan(
+      observations.indexOf('Insurance is a far larger share of sales here than at its peers.'),
+    )
   })
 
   it('a change reads signed; an empty change stays empty, never 0', () => {

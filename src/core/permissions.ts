@@ -135,6 +135,13 @@ export const SCREEN_KEYS = [
   'SpecialRequestsInsurance:02',
   'SpecialRequestsPurchasing:03',
   'SpecialRequestsPurchasing:02',
+  // Store targets (BackOffice spec 4974 / 4975, 4978; web 1063, 1064): the target owner (02) and view all (03); a store's
+  // change requests: raise (01), approve a step owed to the reader (02), view the reader's stores' (03)
+  'StoreTargets:02',
+  'StoreTargets:03',
+  'StoreTargetRequests:01',
+  'StoreTargetRequests:02',
+  'StoreTargetRequests:03',
   // Field visits (BackOffice spec 4966 / 4967; web 1061): visit one's stores
   'FieldVisits:01',
   // oms 1062: read by reach (the store's page, the area's, the plan of others), and maintain the checklist

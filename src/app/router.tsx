@@ -13,6 +13,7 @@ import { insuranceRoute } from './insurance-routes'
 import { returnsRoute } from './returns-routes'
 import { demandPlanningRoute } from './demand-planning-routes'
 import { specialRequestsRoute } from './special-requests-routes'
+import { storeTargetsRoute } from './store-targets-routes'
 import { fieldVisitsRoute } from './field-visits-routes'
 import { posRoute } from './pos-routes'
 
@@ -602,6 +603,8 @@ export const router = createBrowserRouter([
       demandPlanningRoute,
       // Special requests (oms 1047, BackOffice spec 4780): the whole area at `/special-requests/*`, in `./special-requests-routes`.
       specialRequestsRoute,
+      // Store targets (oms 1064, BackOffice spec 4974): the whole area at `/store-targets/*`, in `./store-targets-routes`.
+      storeTargetsRoute,
       // Field visits (oms 1061, BackOffice spec 4966): the whole area at `/field-visits/*`, in `./field-visits-routes`.
       fieldVisitsRoute,
       // Stock health (oms 912, BackOffice spec 4011 / door 4012) - whether batch stock is in good shape, one tile per

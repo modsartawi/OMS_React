@@ -836,7 +836,7 @@
     "noRegion": "No region"
   },
   "deadStock": {
-    "storeTitle": "Dead stock",
+    "storeTitle": "Dead stock today",
     "asOf": "The list of {{day}}",
     "noList": "No dead-stock list has been built yet.",
     "failed": "The dead-stock figures could not be loaded.",

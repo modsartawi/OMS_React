@@ -45,6 +45,8 @@ export interface TableView {
   cut80?: number
   /** A money column includes VAT: the page says so under the table. */
   moneyInclVat: boolean
+  /** oms 1065: a long or many-columned table spans both columns of the page's grid. */
+  wide: boolean
 }
 
 /**
@@ -53,11 +55,32 @@ export interface TableView {
  */
 export const isFigure = (unit: string): boolean => unit !== 'text' && unit !== 'flag'
 
-/** A raw cell as text, by its column's unit. Money is in the column's own words (its label names SAR and VAT). */
-export function cellText(value: CcCellValue | undefined, unit: string, t: CcT): string {
+/**
+ * oms 1065 (BO spec 4980): the columns that are a change — against last year, or against the peers — read signed
+ * (`+12.3%`, `+750`); a level never does. `growthDifference` is the server's "(points)" column: signed points.
+ */
+const SIGNED_COLUMNS = new Set(['change', 'changeValue', 'changeShare', 'growth', 'peerMedianGrowth', 'difference'])
+const POINTS_COLUMNS = new Set(['growthDifference'])
+
+/** oms 1065: the server sends a distance in km to two decimals and cover days to one, as plain numbers (their labels
+ * name the unit); the page shows the km to one decimal and the days whole. */
+const DECIMALS_OF_COLUMN: Record<string, number> = { distance: 1, coverDays: 0 }
+
+/** A positive figure with its `+`; zero and negatives as they are. */
+const signed = (value: number, text: string): string => (value > 0 && text !== '' && !/^0(\.0+)?$/.test(text) ? `+${text}` : text)
+
+/** A raw cell as text, by its column (`column` names a change, km or days) and unit. Money is in the column's own words
+ * (its label names SAR and VAT, or the item-master cost). */
+export function cellText(value: CcCellValue | undefined, unit: string, t: CcT, column = ''): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? '✓' : ''
   if (typeof value === 'string') return value
+  if (POINTS_COLUMNS.has(column)) return points(value, t)
+  if (column in DECIMALS_OF_COLUMN) return fixed(value, DECIMALS_OF_COLUMN[column])
+  if (SIGNED_COLUMNS.has(column)) {
+    if (unit === 'share') return t('format.percent', { value: signed(value, fixed(value * 100, 1)) })
+    return signed(value, cellText(value, unit, t))
+  }
   switch (unit) {
     case 'share':
       return percent(value, t)
@@ -79,8 +102,17 @@ const label = (l: AnalyticsLabel | null | undefined, lang: CcLang): string => sa
 const stateOf = (section: CcProfileSection): SectionState =>
   section.state === 'not-available' ? 'not-available' : section.state === 'not-yet' || section.notAvailable ? 'not-available-yet' : 'ok'
 
-/** The sections whose `category` column names a top-level category the page can open. */
-const CATEGORY_LINKED = new Set(['category-mix', 'products'])
+/** The sections whose `category` column names a top-level category the page can open (oms 1065: and spec 4980's). */
+const CATEGORY_LINKED = new Set(['category-mix', 'products', 'movers', 'dead-stock', 'overstock', 'empty-shelf', 'stock-by-category'])
+
+/** oms 1065: the long or many-columned sections, drawn across the page's whole grid. */
+const WIDE_SECTIONS = new Set(['products', 'movers', 'town', 'dead-stock', 'overstock', 'empty-shelf'])
+
+/** oms 1065: the stock sections' money is at item-master cost (their labels say so), not sales including VAT. */
+const AT_COST_SECTIONS = new Set(['stock', 'dead-stock', 'overstock', 'stock-by-category'])
+
+/** oms 1065: our pharmacies in the same city (BO 4983); a pharmacy opens its store profile. */
+const TOWN_SECTION = 'town'
 
 /** The store profile's cluster alerts (BO 4763, `CommandCenterStoreProfileSections.ClusterAlerts`). */
 const CLUSTER_ALERTS_SECTION = 'cluster-alerts'
@@ -117,7 +149,7 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
   const columns = section.columns.filter((c) => !(c.key.endsWith('Ar') && keys.has(c.key.slice(0, -2))))
   const rows = section.rows.map((row): RowView => {
     const cells = Object.fromEntries(
-      columns.map((c) => [c.key, owedExpected(section.key, c.key, row[c.key], t) ?? cellText(row[twin(c.key)], c.unit, t)]),
+      columns.map((c) => [c.key, owedExpected(section.key, c.key, row[c.key], t) ?? cellText(row[twin(c.key)], c.unit, t, c.key)]),
     )
     const category = row.category
     // oms 1048: the two counts open the list that shows the same requests (the same store and state), for a reader who
@@ -134,6 +166,10 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
       if (row.overdue === true && 'overdue' in cells) cells.overdue = t('clusterAlert.profile.overdue')
       const alertId = row.alertId
       return typeof alertId === 'string' && alertId ? { cells, targets: { category: { kind: 'cluster-alert', alertId } } } : { cells }
+    }
+    if (section.key === TOWN_SECTION) {
+      const store = row.store
+      return typeof store === 'string' && store ? { cells, targets: { store: { kind: 'store', storeCode: store } } } : { cells }
     }
     return CATEGORY_LINKED.has(section.key) && typeof category === 'string' && category
       ? { cells, targets: { category: { kind: 'category', level: 'top', code: category } } }
@@ -152,6 +188,7 @@ export function storeSectionView(section: CcProfileSection, lang: CcLang, t: CcT
     columns: columns.map((c) => ({ key: c.key, label: label(c.label, lang), unit: c.unit })),
     rows,
     ...(cut > 0 ? { cut80: cut } : {}),
-    moneyInclVat: columns.some((c) => c.unit === 'sar'),
+    moneyInclVat: !AT_COST_SECTIONS.has(section.key) && columns.some((c) => c.unit === 'sar'),
+    wide: WIDE_SECTIONS.has(section.key),
   }
 }

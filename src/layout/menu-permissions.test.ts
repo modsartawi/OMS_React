@@ -30,8 +30,12 @@ const ADMIN = permissionsOf({ screens: [...SCREEN_KEYS], extras: HOST_ON })
 const offered = () => true
 
 describe('the real MENU over the one permissions answer', () => {
-  // A build with every page rolled out (BackOffice 4509: Promotion performance waits for its switch until 4519).
-  beforeAll(() => vi.stubEnv('VITE_PROMOTION_PERFORMANCE', 'on'))
+  // A build with every page rolled out (BackOffice 4509: Promotion performance waits for its switch until 4519; oms 1059:
+  // Shoppers waits for `VITE_SHOPPERS`).
+  beforeAll(() => {
+    vi.stubEnv('VITE_PROMOTION_PERFORMANCE', 'on')
+    vi.stubEnv('VITE_SHOPPERS', 'on')
+  })
   afterAll(() => vi.unstubAllEnvs())
 
   it('every leaf is gated (an ungated one would need a reason)', () => {

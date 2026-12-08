@@ -20,6 +20,7 @@ import PriceIndexSection from './PriceIndexSection'
 import ProfileSection from './ProfileSection'
 import QueryState from './QueryState'
 import ScopeFilter from './ScopeFilter'
+import ShoppersCard from './ShoppersCard'
 
 /**
  * A category profile (oms 949, BackOffice spec 4165 "The category profile"; BO 4178 "a filter … and a period"): one
@@ -138,6 +139,8 @@ function ProfileBody({ profile, request, t, children }: { profile: CcCategoryPro
             <CategoryAvailability key="availability" availability={profile.availability} lang={lang} t={t} />
           ) : part.kind === 'price-index' ? (
             profile.priceIndex && <PriceIndexSection key="price-index" priceIndex={profile.priceIndex} lang={lang} t={t} />
+          ) : part.kind === 'shoppers' ? (
+            profile.shoppers && <ShoppersCard key="shoppers" mix={profile.shoppers} lang={lang} t={t} />
           ) : (
             <ProfileSection key={part.table.key} section={part.table} hrefOf={hrefOf} t={t} />
           ),

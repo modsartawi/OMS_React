@@ -11,6 +11,8 @@ import { canOpenClusterAlerts } from '@/features/analytics/command-center/cluste
 import { LIBRARY_PAGES, type LibraryMenuPage } from '@/features/analytics/boards/library-pages'
 import { canViewPriceWatch } from '@/features/analytics/price-command-center/access'
 import { DECISIONS_PATH } from '@/core/decisions-routes'
+import { SHOPPERS_PATH } from '@/core/shoppers-routes'
+import { canOpenShoppers } from '@/features/analytics/shoppers/access'
 import { canOpenDecisions } from '@/features/analytics/decisions/access'
 import type { MenuOffer, ShellMenuItem } from './menu-model'
 
@@ -163,6 +165,13 @@ export const ANALYTICS_MENU: ShellMenuItem = {
       requires: canViewPriceWatch,
     },
     PROMOTIONS_MENU,
+    // oms 1059 (BackOffice spec 4952): Shoppers, on the view grant once the build switch (`VITE_SHOPPERS=on`) is set.
+    {
+      labelKey: 'shoppers:menu.shoppers',
+      icon: Users,
+      routerLink: SHOPPERS_PATH,
+      requires: canOpenShoppers,
+    },
     // 1057 (BackOffice spec 4922): the business's decisions, last, on its own grants (any of BusinessDecisions 01, 05, 06).
     {
       labelKey: 'decisions:menu.decisions',

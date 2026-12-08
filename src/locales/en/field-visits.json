@@ -1,0 +1,134 @@
+{
+  "menu": {
+    "group": "Field visits",
+    "visit": "Visit a store"
+  },
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to field visits",
+    "deniedHint": "Ask your administrator for the field visit role.",
+    "unreachableTitle": "Your access could not be checked",
+    "unreachableHint": "Reload the page; if it keeps failing, tell IT support."
+  },
+  "lang": {
+    "label": "Page language",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "off": "Field visits are switched off on this server.",
+  "loading": "Loading…",
+  "failedTitle": "Something went wrong",
+  "failed": "The server did not answer. Try again.",
+  "start": {
+    "title": "Start a visit",
+    "subtitle": "Your stores for today, the planned ones first.",
+    "objective": "Objective of the visit",
+    "objectiveHint": "Optional. You can change it on the last screen.",
+    "planned": "Planned today",
+    "open": "Visit open",
+    "begin": "Start",
+    "continue": "Continue",
+    "failed": "The visit did not start",
+    "noStore": "No store to visit today. Your stores come from your seat in the store hierarchy.",
+    "noVisit": "You cannot visit stores: you hold no seat at a visiting level today."
+  },
+  "visit": {
+    "title": "Store visit",
+    "subtitle": "Score each item; every tap is saved."
+  },
+  "progress": {
+    "label": "Items answered",
+    "answered": "Answered"
+  },
+  "nav": {
+    "label": "Visit screens",
+    "goTo": "Go to",
+    "back": "Back",
+    "next": "Next",
+    "score": "See the score",
+    "section": "Section {{n}} of {{of}}: {{name}}",
+    "blockedTitle": "A finding is missing",
+    "blocked": "An item scored below the maximum needs what was found. Write it before leaving this screen."
+  },
+  "item": {
+    "compulsory": "Compulsory",
+    "scores": "Score",
+    "scoreLabel": "Score {{score}} of {{max}}",
+    "finding": "What was found",
+    "findingHint": "A short note the store can act on",
+    "findingNeeded": "Write what was found: a score below the maximum needs it.",
+    "clear": "Clear this answer"
+  },
+  "photo": {
+    "add": "Add photo",
+    "count": "Photos: {{n}}",
+    "waiting": "Waiting to upload: {{n}}",
+    "refusedTitle": "The photo was not added",
+    "refused": {
+      "type": "Choose a photo (JPEG or PNG).",
+      "unreadable": "The phone could not read this photo. Take it again."
+    }
+  },
+  "points": {
+    "title": "Open points",
+    "hint": "Found on earlier visits. Score 5 to close a point; anything lower keeps it open.",
+    "facts": "Open for {{days}} days · visits that found it: {{visits}}",
+    "lastFinding": "Last found:",
+    "storeDone": "Done by the store",
+    "notOnChecklist": "This item is not on today's checklist; the point stays open."
+  },
+  "readOnly": {
+    "earlierDay": "This visit is of {{day}}. A visit can be changed on its own day only.",
+    "system": "This visit was closed by the system at midnight; it can no longer change.",
+    "cannot": "This visit can no longer change."
+  },
+  "save": {
+    "saving": "Saving changes: {{n}}…",
+    "failing": "Not saved yet: {{n}}. No connection; retrying by itself.",
+    "retry": "Retry now",
+    "refused": "The server refused a change",
+    "dismiss": "OK",
+    "answer": "An answer",
+    "staff": "Staff present",
+    "words": "Objective and notes",
+    "photo": "A photo"
+  },
+  "last": {
+    "title": "Staff, notes and end",
+    "objective": "Objective of the visit",
+    "notes": "Notes",
+    "visitPhoto": "A photo of the visit"
+  },
+  "staff": {
+    "title": "Staff present",
+    "less": "One less: {{job}}",
+    "more": "One more: {{job}}",
+    "job": {
+      "PHARMACIST": "Pharmacists",
+      "ORDER_TAKER": "Order takers",
+      "LABOUR": "Labour",
+      "OTHER": "Others"
+    }
+  },
+  "end": {
+    "ask": "End visit",
+    "compulsory": "Answer these compulsory items first:",
+    "blocked": "Items scored below the maximum that still need what was found: {{n}}.",
+    "unsaved": "Changes waiting to be saved: {{n}}. End the visit once they are saved.",
+    "optional": "Optional items not answered: {{n}}. They are left out of the score.",
+    "confirm": "End the visit now",
+    "failed": "The visit did not end",
+    "refused": "Changes the server refused: {{n}}. Read and dismiss them above first."
+  },
+  "ended": {
+    "title": "Visit score",
+    "percent": "{{pct}}%",
+    "noScore": "No score: nothing was answered",
+    "points": "Points",
+    "findings": "Findings: {{n}}",
+    "system": "Closed by the system",
+    "correct": "Correct an answer",
+    "see": "See the answers",
+    "home": "Back to my stores"
+  }
+}

@@ -61,9 +61,10 @@ describe('the real MENU over the one permissions answer', () => {
     expect(labels(resolveMenu(MENU, ADMIN, offered).items)).toEqual(labels(MENU))
   })
 
-  it("…but My schedules (886), the Reporting console (4830) and My reports & exports (4831) still wait for their doors to offer them", () => {
+  it("…but My schedules (886), the Reporting console (4830), My reports & exports (4831) and Visit a store (1061) still wait for their doors to offer them", () => {
     const shown = labels(resolveMenu(MENU, ADMIN).items)
     expect(labels(MENU).filter((l) => !shown.includes(l))).toEqual([
+      'field-visits:menu.visit',
       'reporting-console:menu.console',
       'my-reports:menu.myRuns',
       'boards:menu.mySchedules',

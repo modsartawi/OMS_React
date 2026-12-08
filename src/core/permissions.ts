@@ -135,6 +135,8 @@ export const SCREEN_KEYS = [
   'SpecialRequestsInsurance:02',
   'SpecialRequestsPurchasing:03',
   'SpecialRequestsPurchasing:02',
+  // Field visits (BackOffice spec 4966 / 4967; web 1061): visit one's stores
+  'FieldVisits:01',
   // Demand planning's opening orders (BackOffice spec 4716 / 4742): view, enter, approve
   'DemandPlanningOpening:03',
   'DemandPlanningOpening:01',

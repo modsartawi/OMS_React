@@ -13,6 +13,10 @@
  *
  * The third (oms 1060, BackOffice spec 4960 / 4961): `InsuranceCancellation/Access` answers the STORES a reader raises
  * cancellation requests for, the same kind of data; the menu leaves read the one answer (`InsuranceCancellation:01|02|03`).
+ *
+ * The fourth (oms 1061, BackOffice spec 4966 / 4967): `FieldVisits/Access` answers the visitor's level and STORES (their
+ * seat's, inside the pilot areas), and whether the server's switch is on at all (404 = off) — none of it a grant. The leaf
+ * reads the one answer (`FieldVisits:01`) and is `offered` by this door, as My schedules is by its own.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -27,6 +31,8 @@ const ALLOWED_DATA_READS = [
   { file: 'features/special-requests/requests/api.test.ts', literal: "'SpecialRequests/Access'" },
   { file: 'features/insurance/cancellation/api.ts', literal: "'InsuranceCancellation/Access'" },
   { file: 'features/insurance/cancellation/api.test.ts', literal: "'InsuranceCancellation/Access'" },
+  { file: 'core/field-visits/access.ts', literal: "'FieldVisits/Access'" },
+  { file: 'features/field-visits/visit/api.test.ts', literal: "'FieldVisits/Access'" },
 ]
 
 /** Line and block comments out, string contents kept (a probe path IS a string). */

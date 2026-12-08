@@ -211,3 +211,73 @@ export interface ShopperItemMix {
   byBothGroups: ShopperShareCell[]
   definitions: ShopperDefinition[]
 }
+
+/** What a promotion's buyers section says it is (BO `PromotionBuyerStates`); figures only on `read`. */
+export const PROMOTION_BUYER_STATES = ['read', 'not_built', 'no_sale', 'not_a_bonus_buy', 'out_of_reach', 'unavailable'] as const
+
+/** What an item's came-back reading says it is (BO `PromotionCameBackStates`); counts only on `measured`. */
+export const PROMOTION_CAME_BACK_STATES = ['measured', 'too_early', 'no_regular_period', 'not_built', 'unavailable'] as const
+
+/** The invoices with no loyalty number, counted apart as invoices (`PromotionBuyersWithoutNumber`). */
+export interface PromotionBuyersWithoutNumber {
+  invoices: number | null
+  fewerThan?: number | null
+  withheld: boolean
+  sales: number | null
+  discount: number | null
+}
+
+/** A came-back count and its share of the buyers beside it (`PromotionCameBackFigures`); share null when either count is
+ * not shown. */
+export interface PromotionCameBackFigures {
+  members: number | null
+  fewerThan?: number | null
+  withheld: boolean
+  share: number | null
+}
+
+export interface PromotionCameBackGroup extends PromotionCameBackFigures {
+  group: string
+  en: string
+  ar: string
+}
+
+/** BO ticket 4957 (`PromotionCameBack`): of an item's member buyers, who bought it again at the regular price in the days
+ * after the promotion. `buyers` is left out and `byClass` empty unless `state` is `measured`. */
+export interface PromotionCameBack {
+  state: (typeof PROMOTION_CAME_BACK_STATES)[number] | string
+  windowFrom: string
+  windowTo: string
+  days: number
+  promotionDays: number
+  buyers?: PromotionCameBackFigures | null
+  byClass: PromotionCameBackGroup[]
+}
+
+/** The buyers of the whole promotion or of one of its items (`PromotionBuyerPart`). */
+export interface PromotionBuyerPart {
+  /** The item number; empty for the whole promotion. */
+  item: string
+  buyers: ShopperGroupFigures
+  withoutNumber: PromotionBuyersWithoutNumber
+  /** Already buying, lapsed, new to the product, new to the category. */
+  byClass: ShopperGroup[]
+  byFrequencyGroup: ShopperGroup[]
+  byPromotionGroup: ShopperGroup[]
+  /** Per item only (left out on the whole promotion). */
+  cameBack?: PromotionCameBack | null
+}
+
+/** BO spec 4952 tickets 4956/4957 (`PromotionBuyers`): the promotion read's `buyers` section, left out when the server's
+ * `Analytics:Shoppers` is off. */
+export interface PromotionBuyers {
+  state: (typeof PROMOTION_BUYER_STATES)[number] | string
+  minMembers: number
+  firstDay: string
+  lastDay: string
+  asOf: string
+  historyShort: boolean
+  whole?: PromotionBuyerPart | null
+  items: PromotionBuyerPart[]
+  definitions: ShopperDefinition[]
+}

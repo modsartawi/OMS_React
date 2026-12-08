@@ -1761,7 +1761,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## The shopper reading (BackOffice spec 4952, 2026-12-07)
 
-- [1058](1058-the-promotion-page-who-the-promotion-brought-in-its-discount-by-group-and-who-came-back.md) — The promotion page: who the promotion brought in, its discount by group, and who came back · **open** · blocked by: BackOffice 4956, 4957
+- [1058](1058-the-promotion-page-who-the-promotion-brought-in-its-discount-by-group-and-who-came-back.md) — The promotion page: who the promotion brought in, its discount by group, and who came back · **proving** (built 2026-12-08; live walk left) · blocked by: BackOffice 4956, 4957
 - [1059](1059-shoppers-the-chain-s-reading-and-the-category-profile-s-card.md) — Shoppers: the chain's reading, and the category profile's card · **proving** (built 2026-12-08; live walk left) · blocked by: BackOffice 4953, 4954, 4955, 4958
 
 ## Insurance invoice cancellation requests (BackOffice spec 4960, 2026-12-07)

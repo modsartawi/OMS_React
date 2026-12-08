@@ -5,6 +5,8 @@
  * tickets.
  */
 
+import type { PromotionBuyers } from './shoppers'
+
 /** What a promotion is read as: the bonus buy itself, or its promotion number (4447 decision 4, "Read as"). */
 export type PromotionScope = 'this' | 'promotion_number'
 
@@ -203,6 +205,9 @@ export interface PromotionReading {
   /** BackOffice spec 4922 (ticket 4931): the latest verdict a person gave on this promotion; left out when none was given or
    * the business decisions' promotion verdict is switched off on the server. */
   verdict?: PromotionPersonVerdict | null
+  /** BackOffice spec 4952 (tickets 4956/4957): who the promotion brought in and who came back; left out when the server's
+   * `Analytics:Shoppers` is off. */
+  buyers?: PromotionBuyers | null
 }
 
 /** A person's verdict on a promotion (BO `PromotionVerdictCodes`). */

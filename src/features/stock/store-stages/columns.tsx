@@ -14,7 +14,20 @@ import type { StageRow } from './stages'
 const CODE = 'font-mono text-[12px]'
 
 /** Every column id, so each has its header in both locales (`i18n-keys.test.ts`). */
-export const STAGE_COLUMN_IDS = ['store', 'stage', 'lastFrom', 'lastMover', 'lastWho', 'lastWhy', 'lastMovedAt'] as const
+export const STAGE_COLUMN_IDS = [
+  'store',
+  'stage',
+  'count',
+  'countDay',
+  'lastFrom',
+  'lastMover',
+  'lastWho',
+  'lastWhy',
+  'lastMovedAt',
+] as const
+
+/** The count states a row shows, so each has its label in both locales (`none` shows nothing). */
+export const COUNT_STATES = ['open', 'closed'] as const
 
 /** The movers SIS.Stock logs, so each has its label in both locales. */
 export const MOVERS = ['Person', 'CountClosing', 'Seed', 'CountReopening'] as const
@@ -55,6 +68,13 @@ export const confirmationLabel = (t: TFunction, name: string): string => t(`conf
 /** The stage's colour: Shadow is quiet, Seeding in motion, Seeded ready, Blocking live. */
 export const STAGE_SEVERITY: Record<string, Severity> = { Shadow: 'mute', Seeding: 'warn', Seeded: 'go', Blocking: 'ok' }
 
+/** The count's colour: an open count is in motion, a closed one holds the store until its seed or a release. */
+export const COUNT_SEVERITY: Record<string, Severity> = { open: 'go', closed: 'warn' }
+
+/** A count state's label; blank for a store not under count. */
+export const countStateLabel = (t: TFunction, state: string): string =>
+  state && state !== 'none' ? t(`countState.${state}`, { defaultValue: state }) : ''
+
 /** A stage's label, the server's own word when this screen does not know it. */
 export const stageLabel = (t: TFunction, stage: string): string =>
   stage ? t(`stage.${stage}`, { defaultValue: stage }) : t('dash')
@@ -78,6 +98,16 @@ export function stageColumns(t: TFunction): ColDef<StageRow>[] {
       cellRenderer: ({ data }: { data?: StageRow }) =>
         data ? <StatusBadge sev={STAGE_SEVERITY[data.stage] ?? 'mute'}>{stageLabel(t, data.stage)}</StatusBadge> : null,
     },
+    {
+      ...header(t, 'count'),
+      minWidth: 110,
+      valueFormatter: ({ value }) => countStateLabel(t, value as string),
+      cellRenderer: ({ data }: { data?: StageRow }) =>
+        data && data.count !== 'none' ? (
+          <StatusBadge sev={COUNT_SEVERITY[data.count] ?? 'mute'}>{countStateLabel(t, data.count)}</StatusBadge>
+        ) : null,
+    },
+    { ...header(t, 'countDay'), minWidth: 110, cellClass: 'tabular-nums' },
     { ...header(t, 'lastFrom'), minWidth: 110, valueFormatter: ({ value }) => (value ? stageLabel(t, value as string) : '') },
     { ...header(t, 'lastMover'), minWidth: 120, valueFormatter: ({ value }) => moverLabel(t, value as string) },
     { ...header(t, 'lastWho'), minWidth: 120, cellClass: CODE },

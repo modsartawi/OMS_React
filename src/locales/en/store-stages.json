@@ -30,7 +30,15 @@
     "stage": "Stage",
     "anyStage": "Any stage",
     "apply": "Apply",
-    "reset": "Reset"
+    "reset": "Reset",
+    "count": "Count",
+    "anyCount": "Any count",
+    "countOption": {
+      "under": "Under count",
+      "open": "Count open",
+      "closed": "Count closed",
+      "none": "Not under count"
+    }
   },
   "column": {
     "store": "Store",
@@ -39,7 +47,9 @@
     "lastMover": "Moved by",
     "lastWho": "Who",
     "lastWhy": "Why",
-    "lastMovedAt": "When"
+    "lastMovedAt": "When",
+    "count": "Count",
+    "countDay": "Count day"
   },
   "list": {
     "failedTitle": "The stages could not be read",
@@ -260,5 +270,9 @@
     "FeedForcedStop": "The feeds' forced stop proved the restart and the alarm",
     "TakeDoorSkips": "Skipped and failed takes stay under 1 in 1,000 a day",
     "WouldBeRefusalsRead": "I read the store's would-be refusals"
+  },
+  "countState": {
+    "open": "Open",
+    "closed": "Closed"
   }
 }

@@ -30,7 +30,15 @@
     "stage": "المرحلة",
     "anyStage": "أي مرحلة",
     "apply": "تطبيق",
-    "reset": "إعادة الضبط"
+    "reset": "إعادة الضبط",
+    "count": "الجرد",
+    "anyCount": "أي حالة جرد",
+    "countOption": {
+      "under": "تحت الجرد",
+      "open": "جرد مفتوح",
+      "closed": "جرد مغلق",
+      "none": "ليس تحت الجرد"
+    }
   },
   "column": {
     "store": "الفرع",
@@ -39,7 +47,9 @@
     "lastMover": "نقله",
     "lastWho": "من",
     "lastWhy": "السبب",
-    "lastMovedAt": "متى"
+    "lastMovedAt": "متى",
+    "count": "الجرد",
+    "countDay": "يوم الجرد"
   },
   "list": {
     "failedTitle": "تعذّرت قراءة المراحل",
@@ -260,5 +270,9 @@
     "FeedForcedStop": "أثبت الإيقاف القسري للتغذيات إعادة التشغيل والتنبيه",
     "TakeDoorSkips": "طلبات السحب المتخطاة والفاشلة أقل من 1 في 1,000 يوميًا",
     "WouldBeRefusalsRead": "قرأتُ حالات الرفض المحتملة للفرع"
+  },
+  "countState": {
+    "open": "مفتوح",
+    "closed": "مغلق"
   }
 }

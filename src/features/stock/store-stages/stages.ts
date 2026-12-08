@@ -201,20 +201,35 @@ export function fallbackRequest({ to, why }: { to: string; why: string }): Store
   return { state: to, why: why.trim() }
 }
 
-/** The screen's URL: a store prefix, a stage, and the store whose log is open. */
+/**
+ * The count filter: any store, a store under count (its count open or closed), only an open count, only a closed one, or a
+ * store not under count.
+ */
+export const COUNT_FILTERS = ['under', 'open', 'closed', 'none'] as const
+export type CountFilter = (typeof COUNT_FILTERS)[number]
+const isCountFilter = (s: string): s is CountFilter => (COUNT_FILTERS as readonly string[]).includes(s)
+
+/** The screen's URL: a store prefix, a stage, the store whose log is open, and the count filter. */
 export interface StagesFilters {
   store: string
   stage: '' | StageName
   open: string
+  count: '' | CountFilter
 }
 
-export const STAGES_DEFAULTS: StagesFilters = { store: '', stage: '', open: '' }
+export const STAGES_DEFAULTS: StagesFilters = { store: '', stage: '', open: '', count: '' }
 
 const code = (s: string | null) => (s ?? '').trim().toUpperCase()
 
 export function stagesFiltersFromParams(params: URLSearchParams): StagesFilters {
   const stage = (params.get('stage') ?? '').trim()
-  return { store: code(params.get('store')), stage: isStageName(stage) ? stage : '', open: code(params.get('open')) }
+  const count = (params.get('count') ?? '').trim()
+  return {
+    store: code(params.get('store')),
+    stage: isStageName(stage) ? stage : '',
+    open: code(params.get('open')),
+    count: isCountFilter(count) ? count : '',
+  }
 }
 
 export function stagesFiltersToParams(filters: StagesFilters): URLSearchParams {
@@ -222,13 +237,23 @@ export function stagesFiltersToParams(filters: StagesFilters): URLSearchParams {
   if (filters.store) qs.set('store', filters.store)
   if (filters.stage) qs.set('stage', filters.stage)
   if (filters.open) qs.set('open', filters.open)
+  if (filters.count) qs.set('count', filters.count)
   return qs
 }
 
-/** The stores shown: those starting with the store filter, in the stage filter. */
-export function stagesShown(stages: StoreStage[], filters: StagesFilters): StoreStage[] {
+/** Whether a store's count state passes the count filter. */
+function countPasses(filter: StagesFilters['count'], state: CountState): boolean {
+  if (filter === 'under') return state !== 'none'
+  return !filter || state === filter
+}
+
+/** The stores shown: those starting with the store filter, in the stage filter, passing the count filter. */
+export function stagesShown(stages: StoreStage[], filters: StagesFilters, counts: StoreCountRow[] = []): StoreStage[] {
   return stages.filter(
-    (s) => (!filters.store || s.store.toUpperCase().startsWith(filters.store)) && (!filters.stage || s.stage === filters.stage),
+    (s) =>
+      (!filters.store || s.store.toUpperCase().startsWith(filters.store)) &&
+      (!filters.stage || s.stage === filters.stage) &&
+      countPasses(filters.count, countState(countOf(counts, s.store))),
   )
 }
 
@@ -241,9 +266,14 @@ export interface StageRow {
   lastWho: string
   lastWhy: string
   lastMovedAt: string
+  /** The store's count: `none` (not under count), `open` or `closed`. */
+  count: CountState
+  /** The count day, `yyyy-MM-dd`, blank when not under count. */
+  countDay: string
 }
 
-export function stageRow(s: StoreStage): StageRow {
+/** One store as one grid row, with its count row when it is under count. */
+export function stageRow(s: StoreStage, count: StoreCountRow | null = null): StageRow {
   const m = s.lastMove
   return {
     store: s.store,
@@ -253,6 +283,8 @@ export function stageRow(s: StoreStage): StageRow {
     lastWho: m?.who ?? '',
     lastWhy: m?.why ?? '',
     lastMovedAt: m?.movedAt ?? '',
+    count: countState(count),
+    countDay: count ? count.inventoryDate.slice(0, 10) : '',
   }
 }
 

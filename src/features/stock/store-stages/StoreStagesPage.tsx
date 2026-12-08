@@ -33,6 +33,7 @@ import { storeStageApi } from './api'
 import RefusalDays from './RefusalDays'
 import { STAGE_SEVERITY, confirmationLabel, gateLabel, moverLabel, stageColumns, stageLabel } from './columns'
 import {
+  COUNT_FILTERS,
   STAGES_DEFAULTS,
   WHY_MAX,
   blockingCheck,
@@ -113,11 +114,14 @@ function Stages() {
 
   const permissions = usePermissions()
   const read = useQuery({ queryKey: LIST_KEY, queryFn: () => storeStageApi.list(), retry: false })
-  const rows = useMemo(() => stagesShown(read.data ?? [], filters).map(stageRow), [read.data, filters])
+  // Ticket 3898: the stores under count (StoreLastInventory) and the count's closing mark. Also each row's Count column.
+  const counts = useQuery({ queryKey: COUNTS_KEY, queryFn: () => storeStageApi.counts(), retry: false })
+  const rows = useMemo(() => {
+    const countRows = counts.data ?? []
+    return stagesShown(read.data ?? [], filters, countRows).map((s) => stageRow(s, countOf(countRows, s.store)))
+  }, [read.data, counts.data, filters])
   const columns = useMemo(() => stageColumns(t) as ColDef[], [t])
   const open = filters.open ? ((read.data ?? []).find((s) => s.store === filters.open) ?? null) : null
-  // Ticket 3898: the stores under count (StoreLastInventory) and the count's closing mark.
-  const counts = useQuery({ queryKey: COUNTS_KEY, queryFn: () => storeStageApi.counts(), retry: false })
 
   return (
     <div className="flex flex-col gap-3">
@@ -150,6 +154,21 @@ function Stages() {
             {STAGES.map((s) => (
               <option key={s} value={s}>
                 {stageLabel(t, s)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('filters.count')}>
+          <Select
+            value={filters.count}
+            onChange={(e) => patch({ count: e.target.value as StagesFilters['count'] })}
+            className="w-44"
+            data-stage-filter="count"
+          >
+            <option value="">{t('filters.anyCount')}</option>
+            {COUNT_FILTERS.map((c) => (
+              <option key={c} value={c}>
+                {t(`filters.countOption.${c}`)}
               </option>
             ))}
           </Select>

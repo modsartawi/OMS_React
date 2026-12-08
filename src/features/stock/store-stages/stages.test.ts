@@ -69,15 +69,15 @@ describe('the move commit', () => {
 describe('the filters and rows', () => {
   it('round-trip the URL, upper-casing the store and dropping an unknown stage', () => {
     const f = stagesFiltersFromParams(new URLSearchParams('store=p88&stage=Seeded&open=p883'))
-    expect(f).toEqual({ store: 'P88', stage: 'Seeded', open: 'P883' })
+    expect(f).toEqual({ store: 'P88', stage: 'Seeded', open: 'P883', count: '' })
     expect(stagesFiltersToParams(f).toString()).toBe('store=P88&stage=Seeded&open=P883')
     expect(stagesFiltersFromParams(new URLSearchParams('stage=Nope'))).toEqual(STAGES_DEFAULTS)
   })
 
   it('narrow by store prefix and stage', () => {
     const all = [stage('P883', 'Seeded'), stage('P884', 'Shadow'), stage('Q100', 'Seeded')]
-    expect(stagesShown(all, { store: 'P88', stage: '', open: '' }).map((s) => s.store)).toEqual(['P883', 'P884'])
-    expect(stagesShown(all, { store: '', stage: 'Seeded', open: '' }).map((s) => s.store)).toEqual(['P883', 'Q100'])
+    expect(stagesShown(all, { ...STAGES_DEFAULTS, store: 'P88' }).map((s) => s.store)).toEqual(['P883', 'P884'])
+    expect(stagesShown(all, { ...STAGES_DEFAULTS, stage: 'Seeded' }).map((s) => s.store)).toEqual(['P883', 'Q100'])
   })
 
   it('a row carries the last move, blank for a store never moved', () => {
@@ -101,6 +101,8 @@ describe('the filters and rows', () => {
       lastWho: 'u.stockctl',
       lastWhy: 'Dead link',
       lastMovedAt: '2026-11-14T10:05:00',
+      count: 'none',
+      countDay: '',
     })
     expect(stageRow(stage('P884', 'Shadow'))).toEqual({
       store: 'P884',
@@ -110,7 +112,44 @@ describe('the filters and rows', () => {
       lastWho: '',
       lastWhy: '',
       lastMovedAt: '',
+      count: 'none',
+      countDay: '',
     })
+  })
+})
+
+describe('the count column and filter', () => {
+  const counted = (storeCode: string, isCountClosed: boolean): StoreCountRow => ({
+    storeCode,
+    inventoryDate: '2026-11-10T00:00:00',
+    isCountClosed,
+    countClosedAt: isCountClosed ? '2026-11-14T00:55:00' : '0001-01-01T00:00:00',
+    countClosedBy: isCountClosed ? 'u.invctl' : '',
+  })
+  const counts = [counted('p883 ', false), counted('Q100', true)]
+  const all = [stage('P883', 'Shadow'), stage('P884', 'Shadow'), stage('Q100', 'Seeding')]
+  const shown = (count: string) =>
+    stagesShown(all, { ...STAGES_DEFAULTS, count: count as typeof STAGES_DEFAULTS.count }, counts).map((s) => s.store)
+
+  it('a row says whether its store is under count, open or closed, and its count day', () => {
+    expect(stageRow(stage('P883', 'Shadow'), countOf(counts, 'P883'))).toMatchObject({ count: 'open', countDay: '2026-11-10' })
+    expect(stageRow(stage('Q100', 'Seeding'), countOf(counts, 'Q100'))).toMatchObject({ count: 'closed', countDay: '2026-11-10' })
+    expect(stageRow(stage('P884', 'Shadow'), countOf(counts, 'P884'))).toMatchObject({ count: 'none', countDay: '' })
+  })
+
+  it('filters on under count (open or closed), open, closed and not under count', () => {
+    expect(shown('')).toEqual(['P883', 'P884', 'Q100'])
+    expect(shown('under')).toEqual(['P883', 'Q100'])
+    expect(shown('open')).toEqual(['P883'])
+    expect(shown('closed')).toEqual(['Q100'])
+    expect(shown('none')).toEqual(['P884'])
+  })
+
+  it('round-trips the count filter in the URL and drops an unknown one', () => {
+    const f = stagesFiltersFromParams(new URLSearchParams('count=under'))
+    expect(f).toEqual({ ...STAGES_DEFAULTS, count: 'under' })
+    expect(stagesFiltersToParams(f).toString()).toBe('count=under')
+    expect(stagesFiltersFromParams(new URLSearchParams('count=maybe'))).toEqual(STAGES_DEFAULTS)
   })
 })
 

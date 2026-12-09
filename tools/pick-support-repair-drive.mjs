@@ -53,7 +53,7 @@ const omsDocument = {
   confirmedAt: '0001-01-01T00:00:00', confirmedBy: '', consumedByStore: '', consumedByTrx: '', confirmMode: '', picked: 2, required: 2,
   lines: [{ lineNumber: 1, sourceLine: 1, itemNumber: '100200', description: 'RYBELSUS 7MG 30TAB', quantity: 2, uom: 'EA', shortQuantity: 0,
     shortReason: '', isPickable: true, coveredQuantity: 0, owedUnits: 2, coveredUnits: 0, required: 2, picked: 2, state: 'PICKED',
-    units: [unit(1, '1751899803373'), unit(2, 'SN-OTHER')] }],
+    units: [unit(1, '1751899803373'), { ...unit(2, 'SN-OTHER'), serialWaived: true }] }],
 }
 const diagnosis = (deliveryNo, over = {}) => ({
   deliveryNo, orderNo: '1000451111', currentStore: '1139', readyStatus: 'R', closeStatus: '', verdict: 'HEALTHY',
@@ -204,6 +204,10 @@ async function drive(dir) {
     // 1076: Swap serial from the diagnosis's document, through a REAL clipboard paste.
     await page.goto(`${BASE}/oms/pick-support?key=8006777365`)
     await page.locator('[data-ps-document="PD0001234"] summary').click()
+    // Review: a waived unit says so beside its serial; the other does not.
+    await page.locator('[data-ps-units="1"]').waitFor({ timeout: 10000 })
+    check(`${L}: the waived unit carries the serial-waived badge, only it`,
+      (await page.locator('[data-ps-units="1"] [data-ps-serial-waived]').count()) === 1)
     await page.locator('[data-ps-repair-open="PD0001234"]').click()
     check(`${L}: on an OPEN document Unvoid is disabled, Swap serial offered`,
       (await page.locator('[data-ps-repair-item="unvoid"]').isDisabled()) && (await page.locator('[data-ps-repair-item="swapSerial"]').isEnabled()))

@@ -70,9 +70,7 @@ const NO_FIELDS = { gtin: '', batchLot: '', serialNumber: '', expiryDate: '' }
 
 /** A pasted scan → what is sent. */
 export function readSwapPaste(pasted: string, ctx: SwapContext): SwapReading {
-  let text = pasted.trim().replace(/<GS>|\{GS\}/gi, GS)
-  text = text.replace(/^\][A-Za-z]\d/, '') // a symbology identifier (`]d2` DataMatrix, `]C1`, `]Q3`)
-  if (text.startsWith(GS)) text = text.slice(1)
+  const text = cleanPaste(pasted)
   if (text === '') return { kind: 'empty' }
 
   if (text.startsWith('(')) {
@@ -120,6 +118,17 @@ export function readSwapFields(
   if (problems.length === 0) return read
   const others = read.kind === 'invalid' ? read.problems.filter((p) => p !== 'gtinCheck' || !problems.includes('gtinDigits')) : []
   return { kind: 'invalid', box, problems: [...problems, ...others.filter((p) => !problems.includes(p))] }
+}
+
+/**
+ * A paste as the reader takes it: trimmed, a spelled-out `<GS>` / `{GS}` turned into U+001D, a symbology identifier
+ * (`]d2` DataMatrix, `]C1`, `]Q3`) and a leading FNC1 dropped. Shared with the waiver's paste (oms 1079).
+ */
+export function cleanPaste(pasted: string): string {
+  let text = pasted.trim().replace(/<GS>|\{GS\}/gi, GS)
+  text = text.replace(/^\][A-Za-z]\d/, '')
+  if (text.startsWith(GS)) text = text.slice(1)
+  return text
 }
 
 /** Each GS drawn as a visible mark, for the preview. */

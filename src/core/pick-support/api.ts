@@ -24,6 +24,10 @@ import type {
   PickSupportRepairRequest,
   PickSupportRepairResult,
   PickSupportSwapSerialRequest,
+  PickSerialConflicts,
+  PickSerialWaiverRequest,
+  PickSupportMoveRequest,
+  PickSupportSerialConflictsParams,
 } from '@/core/models/pick-support'
 
 export const pickSupportApi = {
@@ -103,6 +107,46 @@ export const pickSupportApi = {
       body,
     )
   },
+
+  /**
+   * `POST PickSupport/Document/{documentNo}/Waiver` (BackOffice 5023, oms 1079) — the serial-conflict waiver on one unit.
+   * `scannedText` is sent with its GS kept. Refusals `PICK-00244`–`00247`, `00225`, `00238`.
+   */
+  waiveSerial(documentNo: string, body: PickSerialWaiverRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Waiver`, body)
+  },
+
+  /** `POST PickSupport/Document/{documentNo}/Reopen` (BackOffice 5029, oms 1081) — COMPLETE → OPEN. Refusal `PICK-00253`. */
+  reopen(documentNo: string, body: PickSupportRepairRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Reopen`, body)
+  },
+
+  /**
+   * `POST PickSupport/Document/{documentNo}/Line/{lineNumber}/Unit/{pickIndex}/Remove` (BackOffice 5030, oms 1082) — one
+   * unit unpicked, its hold released. Refusals `PICK-00255` (ended / consumed), `PICK-00256` (no such unit).
+   */
+  removeUnit(documentNo: string, lineNumber: number, pickIndex: number, body: PickSupportRepairRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(
+      `PickSupport/Document/${encodeURIComponent(documentNo)}/Line/${lineNumber}/Unit/${pickIndex}/Remove`,
+      body,
+    )
+  },
+
+  /**
+   * `POST PickSupport/Document/{documentNo}/Move` (BackOffice 5031, oms 1083) — a live approval pick to another store.
+   * Refusals `PICK-00257`–`00260`, `00218`, `00003`.
+   */
+  moveStore(documentNo: string, body: PickSupportMoveRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Move`, body)
+  },
+
+  /**
+   * `GET PickSupport/SerialConflicts?from=&to=` (BackOffice 5027, oms 1080) — every waiver in the window, newest first,
+   * behind `PickSupport,03`; serials only with `PickSupportSerial,03` (`serialWithheld`). Reversed window → `PICK-00003`.
+   */
+  serialConflicts(params: PickSupportSerialConflictsParams): Promise<PickSerialConflicts> {
+    return api.get<PickSerialConflicts>('PickSupport/SerialConflicts', params)
+  },
 }
 
 /**
@@ -119,6 +163,7 @@ export const pickSupportKeys = {
   serialLife: (gtin: string, serial: string) => ['pick-support', 'serial-life', gtin, serial] as const,
   attempts: (documentNo: string) => ['pick-support', 'attempts', documentNo] as const,
   holdLedger: (documentNo: string) => ['pick-support', 'hold-ledger', documentNo] as const,
+  serialConflicts: (p: PickSupportSerialConflictsParams) => ['pick-support', 'serial-conflicts', p.from ?? '', p.to ?? ''] as const,
   storeDay: (p: PickSupportStoreDayParams) => ['pick-support', 'store-day', p.store, p.date, p.source ?? '', p.state ?? ''] as const,
 }
 

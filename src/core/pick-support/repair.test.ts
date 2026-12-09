@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import type { PickSupportRepairResult } from '@/core/models/pick-support'
-import { PICK_SUPPORT_REPAIRS, repairBody, repairMenu, repairOutcome, type RepairDocument } from './repair'
+import { PICK_SUPPORT_REPAIRS, moveStoreOptions, repairBody, repairMenu, repairOutcome, repairUnits, type RepairDocument } from './repair'
 
 const doc = (over: Partial<RepairDocument> = {}): RepairDocument => ({
   documentNo: 'PD0009001',
@@ -21,7 +21,7 @@ const refusal = (code: string, message: string) =>
 describe('repairMenu', () => {
   it('lists every registered repair, in the registry order, whether or not it applies', () => {
     expect(repairMenu(doc()).map((e) => e.id)).toEqual(PICK_SUPPORT_REPAIRS.map((r) => r.id))
-    expect(PICK_SUPPORT_REPAIRS.map((r) => r.id)).toEqual(['unvoid', 'swapSerial'])
+    expect(PICK_SUPPORT_REPAIRS.map((r) => r.id)).toEqual(['unvoid', 'swapSerial', 'waiveSerial', 'reopen', 'removeUnit', 'moveStore'])
   })
 
   it('offers Unvoid on a VOIDED or PUTBACK document whose end is EXPIRED, DELIVERED_UNSOLD or SUPPORT_RELEASED', () => {
@@ -48,6 +48,77 @@ describe('repairMenu', () => {
     expect(entry(doc(), 'swapSerial').why).toBe('notLive')
     expect(entry(doc({ state: 'OPEN', voidReason: '', units: [] }), 'swapSerial').why).toBe('noUnits')
     expect(entry(doc({ state: 'OPEN', voidReason: '', sourceType: 'DNR' }), 'swapSerial').why).toBe('sourceNotCovered')
+  })
+})
+
+describe('repairMenu: the slice-3 repairs (oms 1079, 1081-1083 over BackOffice 5023, 5029-5031)', () => {
+  const live = (over: Partial<RepairDocument> = {}) => doc({ state: 'COMPLETE', voidReason: '', ...over })
+
+  it('offers the serial-conflict waiver on any state but CONSUMED, unit-scoped', () => {
+    for (const state of ['OPEN', 'COMPLETE', 'VOIDED', 'PUTBACK']) expect(entry(live({ state }), 'waiveSerial')).toMatchObject({ why: null, scope: 'unit' })
+    expect(entry(live({ state: 'CONSUMED' }), 'waiveSerial').why).toBe('consumed')
+  })
+
+  it('a waiver needs a unit carrying a serial that is not waived yet; a withheld serial still counts as one', () => {
+    expect(entry(live({ units: [{ lineNumber: 1, pickIndex: 1, gtin: '05712249113810', serialNumber: '' }] }), 'waiveSerial').why).toBe('noSerial')
+    expect(entry(live({ units: [{ lineNumber: 1, pickIndex: 1, gtin: '05712249113810', serialNumber: '', serialWithheld: true }] }), 'waiveSerial').why).toBeNull()
+    expect(
+      entry(live({ units: [{ lineNumber: 1, pickIndex: 1, gtin: '05712249113810', serialNumber: '1751899803373', serialWaived: true }] }), 'waiveSerial').why,
+    ).toBe('allWaived')
+  })
+
+  it('offers Reopen on a COMPLETE document only', () => {
+    expect(entry(live(), 'reopen')).toMatchObject({ why: null, scope: 'document' })
+    for (const state of ['OPEN', 'CONSUMED', 'VOIDED', 'PUTBACK']) expect(entry(live({ state }), 'reopen').why).toBe('notComplete')
+  })
+
+  it('offers Remove unit on an OPEN or COMPLETE document with a unit, unit-scoped', () => {
+    expect(entry(live({ state: 'OPEN' }), 'removeUnit')).toMatchObject({ why: null, scope: 'unit' })
+    expect(entry(live(), 'removeUnit').why).toBeNull()
+    for (const state of ['CONSUMED', 'VOIDED', 'PUTBACK']) expect(entry(live({ state }), 'removeUnit').why).toBe('notLive')
+    expect(entry(live({ units: [] }), 'removeUnit').why).toBe('noUnits')
+  })
+
+  it('offers Move store on a live approval pick only: never an OMS pick, never an ended one', () => {
+    for (const sourceType of ['NPHS', 'WSFT', 'WP', 'WASL']) expect(entry(live({ sourceType }), 'moveStore')).toMatchObject({ why: null, scope: 'document' })
+    expect(entry(live({ sourceType: 'OMS' }), 'moveStore').why).toBe('notApproval')
+    for (const state of ['CONSUMED', 'VOIDED', 'PUTBACK']) expect(entry(live({ state }), 'moveStore').why).toBe('notLive')
+  })
+})
+
+describe('repairUnits', () => {
+  const units = [
+    { lineNumber: 1, pickIndex: 1, gtin: '05712249113810', serialNumber: '1751899803373' },
+    { lineNumber: 1, pickIndex: 2, gtin: '05712249113810', serialNumber: '1751899803374', serialWaived: true },
+    { lineNumber: 2, pickIndex: 1, gtin: '06281100000017', serialNumber: '' },
+    { lineNumber: 3, pickIndex: 1, gtin: '05712249113810', serialNumber: '', serialWithheld: true },
+  ]
+  const d = doc({ state: 'COMPLETE', voidReason: '', units })
+
+  it('the waiver chooses among the units with a serial not yet waived', () => {
+    expect(repairUnits('waiveSerial', d).map((u) => `${u.lineNumber}/${u.pickIndex}`)).toEqual(['1/1', '3/1'])
+  })
+
+  it('swap and remove choose among every unit', () => {
+    expect(repairUnits('swapSerial', d)).toHaveLength(4)
+    expect(repairUnits('removeUnit', d)).toHaveLength(4)
+  })
+})
+
+describe('moveStoreOptions', () => {
+  it('lists every store but the pick\'s own, once each, by code', () => {
+    const stores = [
+      { storeCode: '1201', city: 'Jeddah' },
+      { storeCode: ' 1139 ', city: 'Riyadh' },
+      { storeCode: '1005', city: 'Dammam' },
+      { storeCode: '1201', city: 'Jeddah' },
+      { storeCode: '', city: 'x' },
+    ]
+    expect(moveStoreOptions(stores, '1139')).toEqual([
+      { storeCode: '1005', city: 'Dammam' },
+      { storeCode: '1201', city: 'Jeddah' },
+    ])
+    expect(moveStoreOptions(undefined, '1139')).toEqual([])
   })
 })
 
@@ -98,6 +169,30 @@ describe('repairOutcome', () => {
     })
     for (const code of ['PICK-00249', 'PICK-00250', 'PICK-00251', 'PICK-00003'])
       expect(repairOutcome('swapSerial', { error: refusal(code, 'm') }, 'x')).toMatchObject({ code, offerRefresh: false, canResend: true })
+  })
+
+  it('the slice-3 refusals that say the document moved on offer Refresh; a refusal of the input keeps the dialog sendable', () => {
+    const stale: [string, string][] = [
+      ['waiveSerial', 'PICK-00244'],
+      ['waiveSerial', 'PICK-00245'],
+      ['waiveSerial', 'PICK-00247'],
+      ['reopen', 'PICK-00253'],
+      ['removeUnit', 'PICK-00255'],
+      ['removeUnit', 'PICK-00256'],
+      ['moveStore', 'PICK-00257'],
+      ['moveStore', 'PICK-00258'],
+    ]
+    for (const [repair, code] of stale)
+      expect(repairOutcome(repair as never, { error: refusal(code, 'm') }, 'x')).toMatchObject({ code, offerRefresh: true, canResend: false })
+    const input: [string, string][] = [
+      ['waiveSerial', 'PICK-00246'],
+      ['moveStore', 'PICK-00259'],
+      ['moveStore', 'PICK-00260'],
+      ['moveStore', 'PICK-00218'],
+      ['moveStore', 'PICK-00003'],
+    ]
+    for (const [repair, code] of input)
+      expect(repairOutcome(repair as never, { error: refusal(code, 'm') }, 'x')).toMatchObject({ code, offerRefresh: false, canResend: true })
   })
 
   it('a bodiless 403 reads denied', () => {

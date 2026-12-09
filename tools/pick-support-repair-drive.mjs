@@ -166,7 +166,7 @@ async function drive(dir) {
     await page.locator('[data-ps-repair-item="unvoid"]').waitFor({ timeout: 10000 })
     check(`${L}: Unvoid is offered on a delivered-unsold void`, await page.locator('[data-ps-repair-item="unvoid"]').isEnabled())
     check(`${L}: Swap serial is listed disabled, with why`,
-      (await page.locator('[data-ps-repair-item="swapSerial"]').isDisabled()) && (await page.locator('[data-ps-repair-why="notLive"]').count()) === 1)
+      (await page.locator('[data-ps-repair-item="swapSerial"]').isDisabled()) && (await page.locator('[data-ps-repair-entry="swapSerial"][data-ps-repair-why="notLive"]').count()) === 1)
     await page.screenshot({ path: `${SHOTS}/repair-menu-${dir}.png`, fullPage: true })
     await page.locator('[data-ps-repair-item="unvoid"]').click()
     const dialog = page.locator('[data-ps-repair-dialog="unvoid"]')

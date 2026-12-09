@@ -28,7 +28,9 @@ import { censusQuery, pageFromParams, pageToParams, type CensusFilter, type Page
 import { CASE_TABS, caseDocuments, caseSerials, type CaseTab } from './case-view'
 import { AttemptsTab, HoldsTab, SerialLifeTab } from './CaseHistory'
 import { openable, resolveView } from './resolve-view'
+import type { ConflictsFilter } from './conflicts-view'
 import type { DayFilter } from './store-day-view'
+import SerialConflictsTab from './SerialConflictsTab'
 import StoreDayTab from './StoreDayTab'
 import StuckNowTab from './StuckNowTab'
 import Input from '@/core/ui/Input'
@@ -43,7 +45,7 @@ import Field from '@/core/ui/Field'
  * doors stay the boundary: a session without the grant that reaches one gets a bare 403.
  *
  * Tabs: Search (the default; its case strip — Diagnosis, Serial, Attempts, Holds — is oms 1077), Stuck now (ticket
- * 498, the census) and Store day (oms 1078).
+ * 498, the census), Store day (oms 1078) and Serial conflicts (oms 1080, every serial-conflict waiver).
  */
 export default function PickSupportPage() {
   const { t } = useTranslation('pick-support')
@@ -111,6 +113,7 @@ function PickSupportTabs() {
     [update, query.key, queryClient],
   )
   const dayFilter = useCallback((change: Partial<DayFilter>) => update((q) => ({ ...q, ...change })), [update])
+  const conflictsFilter = useCallback((change: Partial<ConflictsFilter>) => update((q) => ({ ...q, ...change })), [update])
   // A store-day row opens its document on Search: Resolve finds its delivery or approval pick, and the document is
   // already the case's subject for Attempts and Holds.
   const openDocument = useCallback(
@@ -125,6 +128,7 @@ function PickSupportTabs() {
     { id: 'search', label: t('tabs.search') },
     { id: 'stuck', label: t('tabs.stuck') },
     { id: 'day', label: t('tabs.day') },
+    { id: 'conflicts', label: t('tabs.conflicts') },
   ]
   return (
     <div className="flex flex-col gap-3">
@@ -165,6 +169,8 @@ function PickSupportTabs() {
           <StuckNowTab filter={query} census={census} onFilter={filter} onOpen={openRow} onOpenDocument={openDocument} />
         ) : query.tab === 'day' ? (
           <StoreDayTab filter={query} onFilter={dayFilter} onOpen={openDocument} />
+        ) : query.tab === 'conflicts' ? (
+          <SerialConflictsTab filter={query} onFilter={conflictsFilter} onOpen={openDocument} />
         ) : (
           <SearchTab url={url} />
         )}
@@ -742,6 +748,7 @@ function approvalTarget(a: PickSupportApprovalDocument) {
       gtin: u.gtin,
       serialNumber: u.serialNumber,
       serialWithheld: u.serialWithheld,
+      serialWaived: u.serialWaived,
     })),
   }
 }

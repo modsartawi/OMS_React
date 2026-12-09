@@ -5,6 +5,7 @@ import type { PickSupportCensusParams, PickSupportCensusRow } from '@/core/model
 import { readStamp } from '@/core/pick-support/diagnosis'
 import { caseFromParams, caseToParams, type CaseQuery } from './case-view'
 import { searchFromParams, searchToParams, type SearchQuery } from './resolve-view'
+import { conflictsFromParams, conflictsToParams, type ConflictsFilter } from './conflicts-view'
 import { dayFromParams, dayToParams, type DayFilter } from './store-day-view'
 
 /** The census's two filters as held in the URL: the store the delivery sits at now, and a shape. */
@@ -35,20 +36,20 @@ export function censusQuery(filter: CensusFilter): PickSupportCensusParams {
   return { ...(store ? { store } : {}), ...(shape ? { shape } : {}) }
 }
 
-/** `day` — a store's day (spec 5019, BackOffice 5026; oms 1078). */
-export type PickSupportTab = 'search' | 'stuck' | 'day'
+/** `day` — a store's day (spec 5019, BackOffice 5026; oms 1078); `conflicts` — the serial conflicts list (BackOffice 5027; oms 1080). */
+export type PickSupportTab = 'search' | 'stuck' | 'day' | 'conflicts'
 
 /**
  * The whole page's URL state: the tab (`?tab=stuck`; Search is the default and writes nothing),
  * the Search tab's `?key=` / `?delivery=` and its case strip (`?case=&doc=&gtin=&serial=`, oms 1077), the census's
- * `?store=` / `?shape=`, and the store day's `?dayStore=&date=&source=&state=` (oms 1078). One reading for the page,
+ * `?store=` / `?shape=`, and the store day's `?dayStore=&date=&source=&state=` (oms 1078), and the serial conflicts' `?from=&to=` (oms 1080). One reading for the page,
  * so a write from one tab never drops another's state.
  */
-export interface PageQuery extends SearchQuery, CensusFilter, CaseQuery, DayFilter {
+export interface PageQuery extends SearchQuery, CensusFilter, CaseQuery, DayFilter, ConflictsFilter {
   tab: PickSupportTab
 }
 
-const TABS: readonly PickSupportTab[] = ['search', 'stuck', 'day']
+const TABS: readonly PickSupportTab[] = ['search', 'stuck', 'day', 'conflicts']
 
 export function pageFromParams(params: URLSearchParams): PageQuery {
   const tab = params.get('tab') as PickSupportTab
@@ -58,6 +59,7 @@ export function pageFromParams(params: URLSearchParams): PageQuery {
     ...censusFromParams(params),
     ...caseFromParams(params),
     ...dayFromParams(params),
+    ...conflictsFromParams(params),
   }
 }
 
@@ -68,6 +70,7 @@ export function pageToParams(q: PageQuery): URLSearchParams {
   for (const [k, v] of Object.entries(censusQuery(q))) out.set(k, v)
   for (const [k, v] of caseToParams(q)) out.set(k, v)
   for (const [k, v] of dayToParams(q)) out.set(k, v)
+  for (const [k, v] of conflictsToParams(q)) out.set(k, v)
   return out
 }
 

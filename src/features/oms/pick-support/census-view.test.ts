@@ -53,6 +53,8 @@ const BLANK: PageQuery = {
   gtin: '',
   serial: '',
   dayStore: '',
+  from: '',
+  to: '',
   date: '',
   source: '',
   state: '',

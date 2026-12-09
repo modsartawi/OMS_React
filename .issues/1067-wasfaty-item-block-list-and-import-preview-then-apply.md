@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5005
 blocked-by: BackOffice 5012, 1066
 ---
@@ -25,9 +25,10 @@ UI over BackOffice 5012
 
 ## Proof (→ `tdd` red-green cycles)
 
-- [ ] `ItemBlockImport_ApplyDisabledUntilACleanPreview` · vitest
-- [ ] `ItemBlockImport_PastedRows_SameAsFile` · vitest
-- [ ] `ItemBlockList_FiltersByStoreAndItem` · vitest
+- [x] `ItemBlockImport_ApplyDisabledUntilACleanPreview` · vitest
+- [x] `ItemBlockImport_PastedRows_SameAsFile` · vitest
+- [x] `ItemBlockList_FiltersByStoreAndItem` · vitest
+- [ ] On test, a paste previews, then applies. Owner step: walk it on the test host against the dev Wasfaty DB (needs BackOffice 5012 deployed).
 
 ## Boundaries
 
@@ -44,3 +45,16 @@ The tests are green and lint passes. On test, a paste previews, then applies.
 
 - BackOffice 5012 — the endpoints.
 - [1066](1066-wasfaty-area-erx-and-approval-look-ups-by-reference.md) — the Wasfaty area.
+
+## Comments
+
+- Built by 1067 (branch `oms5005-1067`). Pages: `/wasfaty/item-blocks` → `features/wasfaty/item-blocks/ItemBlockListPage.tsx`
+  (ns `wasfaty-item-blocks`, `canViewItemBlocks`, address `?store=&item=`, no filter = every block; Excel via the shared
+  `core/wasfaty` export) and `/wasfaty/item-block-import` → `features/wasfaty/item-block-import/ItemBlockImportPage.tsx`
+  (ns `wasfaty-item-block-import`, `canImportItemBlocks`). Wire readers `core/models/wasfaty-item-blocks.ts`.
+- The file's text fills the same box a paste does, so both send the same `{ text }`; a UTF-8 (BOM or not) or Excel
+  "Unicode Text" (UTF-16LE) file reads as the paste of the same cells. Any edit drops the preview: Apply needs a clean
+  preview of the very text on screen, with at least one row, not yet applied.
+- The cap (5,000, the preview's own `cap` when sent) is stated on the page and the box counts its rows (over-cap flagged).
+- Proof: 3 named tests + extras; mutation-checked (dirty preview enabling Apply, a stale preview after an edit, a dropped
+  item filter). `npm test`, `npm run typecheck`, `npm run lint` green.

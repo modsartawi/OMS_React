@@ -1,6 +1,20 @@
-import { FileCheck2, Pill, Store, UserRound } from 'lucide-react'
-import { canLookUpApprovals, canLookUpErxs, canManageWasfatyStaff, canManageWasfatyStores } from '@/core/wasfaty/access'
-import { WASFATY_APPROVALS_PATH, WASFATY_ERXS_PATH, WASFATY_STAFF_PATH, WASFATY_STORES_PATH } from '@/core/wasfaty/routes'
+import { Ban, FileCheck2, FileUp, Pill, Store, UserRound } from 'lucide-react'
+import {
+  canImportItemBlocks,
+  canLookUpApprovals,
+  canLookUpErxs,
+  canManageWasfatyStaff,
+  canManageWasfatyStores,
+  canViewItemBlocks,
+} from '@/core/wasfaty/access'
+import {
+  WASFATY_APPROVALS_PATH,
+  WASFATY_ERXS_PATH,
+  WASFATY_ITEM_BLOCK_IMPORT_PATH,
+  WASFATY_ITEM_BLOCKS_PATH,
+  WASFATY_STAFF_PATH,
+  WASFATY_STORES_PATH,
+} from '@/core/wasfaty/routes'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -35,6 +49,18 @@ export const WASFATY_MENU: ShellMenuItem = {
     },
 
     // 1067 · Item block list (`canViewItemBlocks`) and import (`canImportItemBlocks`).
+    {
+      labelKey: 'wasfaty-item-blocks:menu.list',
+      icon: Ban,
+      routerLink: WASFATY_ITEM_BLOCKS_PATH,
+      requires: canViewItemBlocks,
+    },
+    {
+      labelKey: 'wasfaty-item-block-import:menu.import',
+      icon: FileUp,
+      routerLink: WASFATY_ITEM_BLOCK_IMPORT_PATH,
+      requires: canImportItemBlocks,
+    },
 
     // 1068 · Wasfaty stores (`canManageWasfatyStores`) and staff (`canManageWasfatyStaff`).
     {

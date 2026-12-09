@@ -1,0 +1,43 @@
+{
+  "title": "Item block list",
+  "subtitle": "Every item blocked for a store, with who blocked it and when. Filter by store and item; export to Excel.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the item block list",
+    "deniedHint": "This screen needs the Wasfaty item block inquiry grant (WasfatyItemBlockInquiry · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "list": "Item block list"
+  },
+  "filter": {
+    "label": "Filter the item blocks",
+    "store": "Store code",
+    "item": "Item number",
+    "submit": "Show",
+    "reset": "All blocks",
+    "hint": "Exact codes. Leave a box empty for all stores or all items."
+  },
+  "list": {
+    "reading": "Reading the item blocks…",
+    "none": "No item is blocked for this filter.",
+    "count_one": "{{n}} block",
+    "count_other": "{{n}} blocks",
+    "failedTitle": "Could not read the item blocks",
+    "failedFallback": "The server did not say why."
+  },
+  "col": {
+    "storeCode": "Store",
+    "itemNumber": "Item",
+    "description": "Description",
+    "blockedUser": "Blocked by",
+    "blockedTime": "Blocked at"
+  },
+  "export": {
+    "button": "Export to Excel",
+    "sheet": "Item blocks",
+    "failed": "The Excel file could not be written",
+    "failedHint": "Try again in a moment."
+  }
+}

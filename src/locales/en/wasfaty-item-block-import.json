@@ -1,0 +1,77 @@
+{
+  "title": "Item block import",
+  "subtitle": "Block or unblock items for stores from a file or a paste from Excel. Preview first; apply only a clean preview.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the item block import",
+    "deniedHint": "This screen needs the Wasfaty item block import grant (WasfatyItemBlockImport · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "import": "Item block import"
+  },
+  "cap": "Up to {{cap}} rows per apply.",
+  "format": "One row per line: store code, tab, item number. Add a third column X to unblock instead of block.",
+  "drop": {
+    "zone": "Drop the tab-separated file here, or",
+    "pick": "choose a file",
+    "file": "Item block file",
+    "unreadable": "The file could not be read."
+  },
+  "fromFile": "Read from the file {{name}}. Edit it below, or paste instead.",
+  "paste": {
+    "label": "Rows",
+    "hint": "Paste the two or three columns straight from Excel."
+  },
+  "rowCount_one": "{{n}} row",
+  "rowCount_other": "{{n}} rows",
+  "overCap": "More than {{cap}}: the rows past the cap will not be applied.",
+  "clear": "Clear",
+  "preview": "Preview",
+  "apply": "Apply",
+  "applyHint": "Apply is enabled once a preview of these rows has no invalid row.",
+  "summary": {
+    "block": "To block",
+    "unblock": "To unblock",
+    "invalid": "Invalid rows",
+    "clean": "No invalid row. Apply blocks and unblocks every row in one go.",
+    "nothing": "There is nothing to apply.",
+    "fix": "Fix the invalid rows and preview again. Nothing is applied while any row is invalid."
+  },
+  "col": {
+    "line": "Line",
+    "storeCode": "Store",
+    "itemNumber": "Item",
+    "reason": "Reason",
+    "text": "Row as given",
+    "action": "Action",
+    "outcome": "Result"
+  },
+  "reason": {
+    "OverCap": "Past the cap of {{cap}} rows",
+    "WrongColumnCount": "Not two or three columns",
+    "UnknownStore": "No such store",
+    "EmptyItem": "No item number"
+  },
+  "action": {
+    "Block": "Block",
+    "Unblock": "Unblock"
+  },
+  "outcome": {
+    "Blocked": "Blocked",
+    "AlreadyBlocked": "Already blocked (kept as it was)",
+    "Unblocked": "Unblocked",
+    "NotBlocked": "Was not blocked"
+  },
+  "result": {
+    "done": "Applied: {{block}} to block, {{unblock}} to unblock.",
+    "at": " At {{at}}."
+  },
+  "refusal": {
+    "title": "Not applied",
+    "fallback": "The server did not say why.",
+    "WIB-00001": "The rows have invalid rows, so nothing was applied. Preview again to see them.",
+    "WIB-00002": "There are no rows to apply."
+  }
+}

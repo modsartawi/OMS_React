@@ -37,6 +37,10 @@ export const wasfatyRoute: RouteObject = {
       lazy: async () => ({ Component: (await import('@/features/wasfaty/staff/WasfatyStaffPage')).default }),
     },
 
-    // 1069 · Wasfaty drug list.
+    // 1069 · Wasfaty drug list (`?q=&show=&drug=&item=`); block, unblock, review.
+    {
+      path: 'drugs',
+      lazy: async () => ({ Component: (await import('@/features/wasfaty/drugs/WasfatyDrugListPage')).default }),
+    },
   ],
 }

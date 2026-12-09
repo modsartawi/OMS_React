@@ -1,6 +1,6 @@
-import { FileCheck2, Pill, Store, UserRound } from 'lucide-react'
-import { canLookUpApprovals, canLookUpErxs, canManageWasfatyStaff, canManageWasfatyStores } from '@/core/wasfaty/access'
-import { WASFATY_APPROVALS_PATH, WASFATY_ERXS_PATH, WASFATY_STAFF_PATH, WASFATY_STORES_PATH } from '@/core/wasfaty/routes'
+import { FileCheck2, ListChecks, Pill, Store, UserRound } from 'lucide-react'
+import { canLookUpApprovals, canLookUpErxs, canManageWasfatyDrugs, canManageWasfatyStaff, canManageWasfatyStores } from '@/core/wasfaty/access'
+import { WASFATY_APPROVALS_PATH, WASFATY_DRUGS_PATH, WASFATY_ERXS_PATH, WASFATY_STAFF_PATH, WASFATY_STORES_PATH } from '@/core/wasfaty/routes'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -51,5 +51,11 @@ export const WASFATY_MENU: ShellMenuItem = {
     },
 
     // 1069 · Wasfaty drug list (`canManageWasfatyDrugs`).
+    {
+      labelKey: 'wasfaty-drugs:menu.drugs',
+      icon: ListChecks,
+      routerLink: WASFATY_DRUGS_PATH,
+      requires: canManageWasfatyDrugs,
+    },
   ],
 }

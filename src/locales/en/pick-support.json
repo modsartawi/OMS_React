@@ -16,7 +16,8 @@
     "search": "Search",
     "stuck": "Stuck now",
     "stuckTotal": "Deliveries stuck now: {{total}}",
-    "day": "Store day"
+    "day": "Store day",
+    "conflicts": "Serial conflicts"
   },
   "search": {
     "label": "Number",
@@ -432,8 +433,13 @@
       "sourceNotCovered": "Repairs cover OMS, Nphies, Wasfaty, Wasfaty+ and Waseel picks only.",
       "notEnded": "Only a VOIDED or PUT BACK document can be un-voided.",
       "otherEnd": "Only a document ended by expiry, as delivered-unsold or by a support release can be un-voided.",
-      "notLive": "A serial is swapped only on an OPEN or COMPLETE document.",
-      "noUnits": "The document has no picked unit."
+      "notLive": "Only an OPEN or COMPLETE document qualifies.",
+      "noUnits": "The document has no picked unit.",
+      "consumed": "The document is CONSUMED: its sale is done.",
+      "noSerial": "No unit of the document carries a serial.",
+      "allWaived": "Every unit with a serial already carries a waiver.",
+      "notComplete": "Only a COMPLETE document can be reopened.",
+      "notApproval": "Only an approval pick (Nphies, Wasfaty, Wasfaty+, Waseel) moves store."
     },
     "document": "Document",
     "source": "Source",
@@ -462,7 +468,36 @@
     "copyEn": "Copy English",
     "copyAr": "Copy Arabic",
     "copied": "Copied",
-    "copyFailed": "The text was not copied"
+    "copyFailed": "The text was not copied",
+    "waiveSerial": {
+      "label": "Waive serial conflict",
+      "hint": "Let one unit be invoiced although its serial was sold before (a duplicate-coded box).",
+      "title": "Waive a serial conflict",
+      "what": "The unit keeps its serial. A waiver for this one unit is recorded with the box's lot and the earlier sale, and appears in the serial conflicts list. The server refuses it unless the serial is in fact sold and the pasted box carries the unit's GTIN and serial."
+    },
+    "reopen": {
+      "label": "Reopen",
+      "hint": "A COMPLETE pick goes back to OPEN, its holds kept, for the store to re-scan and confirm.",
+      "title": "Reopen a complete pick",
+      "what": "The document goes from COMPLETE to OPEN. Units and holds are kept. The store unpicks or re-scans at the till and confirms again."
+    },
+    "removeUnit": {
+      "label": "Remove a unit",
+      "hint": "Unpick one unit on the store's behalf: its hold is released and the line is left short.",
+      "title": "Remove one unit",
+      "what": "The unit is unpicked and its hold released. A COMPLETE document goes OPEN, short on that line, for the store to complete."
+    },
+    "moveStore": {
+      "label": "Move to another store",
+      "hint": "A live approval pick ends at its store and opens at another, as the till's open does.",
+      "title": "Move a pick to another store",
+      "what": "The document is put back (or voided) at its store with the reason store change, and the approved lines open at the new store. Tell both stores."
+    },
+    "unitsLeft": "Units the repair may act on: {{count}}",
+    "toStore": "The new store",
+    "moved": "Moved to store {{store}}. The new store's document: {{documentNo}}.",
+    "waivedUnit": "Waived: line {{line}} · unit {{index}}",
+    "removeWhich": "The unit to remove"
   },
   "swap": {
     "unit": "Unit",
@@ -501,5 +536,64 @@
       "tooLong": "A lot or serial is at most 20 characters.",
       "otherGtin": "This GTIN is not the unit's. The server refuses it unless it is the same article."
     }
+  },
+  "waiver": {
+    "unit": "Unit",
+    "waivedMark": "serial waived",
+    "paste": "The DataMatrix of the box that left",
+    "pasteHint": "Scan into this box, or paste the scan. It must carry this unit's GTIN and serial; its lot may differ. Keep its GS separators.",
+    "asRead": "As read",
+    "sends": "Sent as pasted, separators kept.",
+    "problem": {
+      "otherGtin": "This box carries another GTIN than the unit's: a waiver names the box that left, never another.",
+      "otherSerial": "This box carries another serial than the unit's: a waiver names the box that left, never another."
+    },
+    "conflictTitle": "The serial's sales",
+    "conflictLooking": "Reading the serial's sales…",
+    "conflictFailed": "The serial's sales could not be read. The server still checks the sale before granting.",
+    "conflictNone": "No sale of this serial is recorded: the server will refuse the waiver (PICK-00245).",
+    "conflictRestricted": "Serials are restricted for your account: the sale is read by the server and shown once the waiver is granted.",
+    "kind": "Kind",
+    "store": "Store",
+    "till": "Till",
+    "transaction": "Transaction",
+    "lot": "Lot",
+    "at": "At",
+    "net": "Net sold (HQ ledger)",
+    "granted": "The waiver",
+    "thisBox": "This box",
+    "earlierSale": "The earlier sale",
+    "waivedBy": "Waived by"
+  },
+  "conflicts": {
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "refresh": "Refresh",
+    "clear": "All",
+    "reversed": "The window ends before it starts.",
+    "looking": "Reading the serial conflicts…",
+    "failedTitle": "The serial conflicts could not be read",
+    "failed": "The serial conflicts could not be read.",
+    "empty": "No waiver in this window.",
+    "total": "Waivers",
+    "title": "Serial-conflict waivers",
+    "document": "Picking document",
+    "source": "Source",
+    "unit": "Unit",
+    "gtin": "GTIN",
+    "serial": "Serial",
+    "thisLot": "This box's lot",
+    "documentStore": "Store",
+    "documentState": "State",
+    "documentSale": "Sale",
+    "conflictSale": "Earlier sale",
+    "conflictLot": "Earlier lot",
+    "reason": "Reason",
+    "complaintRef": "Complaint",
+    "waivedBy": "Waived by",
+    "waivedAt": "Waived at",
+    "open": "Open",
+    "unitValue": "line {{line}} · unit {{index}}"
   }
 }

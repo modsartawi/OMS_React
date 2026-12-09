@@ -1,8 +1,9 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, CheckCircle2, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { PickSupportRepairResult } from '@/core/models/pick-support'
+import { lookupQueries } from '@/core/services/lookups'
 import { notify } from '@/core/services/notify'
 import Button from '@/core/ui/Button'
 import Chip from '@/core/ui/Chip'
@@ -11,13 +12,23 @@ import Modal from '@/core/ui/Modal'
 import Select from '@/core/ui/Select'
 import Textarea from '@/core/ui/Textarea'
 import { copyText } from '@/core/util/copy-text'
-import { fsi } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { pickSupportApi, pickSupportKeys } from './api'
-import { Code, PickSupportFailureBanner, TD, TH, Val } from './bits'
+import { Code, PickSupportFailureBanner, Serial, Stamp, TD, TH, Val } from './bits'
 import { FIX_REASON_MAX, FIX_REFERENCE_MAX, canConfirmFix } from './fix'
 import { TellTheStore } from './FixDialog'
-import { repairBody, repairOutcome, type RepairDocument, type RepairId, type RepairOutcome, type RepairUnit } from './repair'
+import {
+  moveStoreOptions,
+  repairBody,
+  repairOutcome,
+  repairUnits,
+  type RepairDocument,
+  type RepairId,
+  type RepairOutcome,
+  type RepairUnit,
+} from './repair'
 import { readSwapFields, readSwapPaste, showSeparators, type SwapReading } from './swap-paste'
+import { readWaiverPaste, type WaiverReading } from './waiver-paste'
 
 /** The document the dialog repairs, with what it shows of it. */
 export interface RepairTarget extends RepairDocument {
@@ -35,8 +46,9 @@ export interface RepairTarget extends RepairDocument {
  * - **done**: state before → after, the revision, what the repair did, and the store's words (EN beside AR, copyable);
  *   only Close. Every Pick support read is refreshed as it closes.
  *
- * A repair's own input sits between the document facts and the reason: none for Unvoid, the unit and the replacement
- * box for Swap serial (`SwapInput`). A later repair adds its body here.
+ * A repair's own input sits between the document facts and the reason: none for Unvoid and Reopen, the unit and the
+ * replacement box for Swap serial (`SwapInput`), the unit, the box that left and the serial's sales for the waiver
+ * (`WaiverInput`, oms 1079), the unit for Remove unit (oms 1082), the new store for Move (`MoveInput`, oms 1083).
  */
 export default function RepairDialog({
   repair,
@@ -47,7 +59,7 @@ export default function RepairDialog({
 }: {
   repair: RepairId
   target: RepairTarget
-  /** Swap serial: the unit to preselect (the row it was opened from); else the first. */
+  /** A unit-scoped repair: the unit to preselect (the row it was opened from); else the first it may act on. */
   unit?: RepairUnit
   onClose: () => void
   /** Told once a repair stood, so a host whose own load it changed reads it again. */
@@ -62,9 +74,11 @@ export default function RepairDialog({
   const [answer, setAnswer] = useState<{ outcome: RepairOutcome; error: unknown } | null>(null)
   const inFlight = useRef(false)
 
-  // Swap serial's input.
-  const units = target.units
-  const [unitKey, setUnitKey] = useState(() => keyOf(initialUnit ?? units[0]))
+  // A unit-scoped repair's unit: among those it may act on (the waiver's: a serial, no waiver yet).
+  const units = repairUnits(repair, target)
+  const [unitKey, setUnitKey] = useState(() =>
+    keyOf(initialUnit && units.some((u) => keyOf(u) === keyOf(initialUnit)) ? initialUnit : units[0]),
+  )
   const unit = units.find((u) => keyOf(u) === unitKey) ?? units[0]
   const [swap, setSwap] = useState<SwapDraft>({ mode: 'paste', paste: '', gtin: '', batchLot: '', serialNumber: '', expiryDate: '' })
   const reading = useMemo<SwapReading | null>(() => {
@@ -73,11 +87,34 @@ export default function RepairDialog({
     return swap.mode === 'paste' ? readSwapPaste(swap.paste, ctx) : readSwapFields(swap, ctx)
   }, [repair, swap, unit])
 
+  // The waiver's input: the box that left, read against the unit.
+  const [waiverPaste, setWaiverPaste] = useState('')
+  const waiverReading = useMemo<WaiverReading | null>(
+    () => (repair === 'waiveSerial' && unit ? readWaiverPaste(waiverPaste, unit, new Date()) : null),
+    [repair, waiverPaste, unit],
+  )
+
+  // The move's input: the new store.
+  const [toStore, setToStore] = useState('')
+
   const send = useMutation({
     mutationFn: (): Promise<PickSupportRepairResult> => {
       const body = repairBody(reason, reference)
       if (repair === 'unvoid') return pickSupportApi.unvoid(target.documentNo, body)
-      if (reading?.kind !== 'ok' || !unit) throw new Error('unreachable: Confirm is off without a readable box')
+      if (repair === 'reopen') return pickSupportApi.reopen(target.documentNo, body)
+      if (repair === 'moveStore') return pickSupportApi.moveStore(target.documentNo, { ...body, toStore: toStore.trim() })
+      if (!unit) throw new Error('unreachable: Confirm is off without a unit')
+      if (repair === 'removeUnit') return pickSupportApi.removeUnit(target.documentNo, unit.lineNumber, unit.pickIndex, body)
+      if (repair === 'waiveSerial') {
+        if (waiverReading?.kind !== 'ok') throw new Error('unreachable: Confirm is off without the box that left')
+        return pickSupportApi.waiveSerial(target.documentNo, {
+          ...body,
+          lineNumber: unit.lineNumber,
+          pickIndex: unit.pickIndex,
+          scannedText: waiverReading.scannedText,
+        })
+      }
+      if (reading?.kind !== 'ok') throw new Error('unreachable: Confirm is off without a readable box')
       return pickSupportApi.swapSerial(target.documentNo, unit.lineNumber, unit.pickIndex, { ...body, ...reading.send })
     },
     onSuccess: (result) => {
@@ -94,7 +131,16 @@ export default function RepairDialog({
   const outcome = answer?.outcome ?? null
   const done = outcome?.kind === 'done' ? outcome.result : null
   const blocked = outcome !== null && (outcome.kind === 'denied' || (outcome.kind === 'refused' && !outcome.canResend))
-  const inputReady = repair !== 'swapSerial' || (reading?.kind === 'ok' && unit !== undefined)
+  const inputReady =
+    repair === 'swapSerial'
+      ? reading?.kind === 'ok' && unit !== undefined
+      : repair === 'waiveSerial'
+        ? waiverReading?.kind === 'ok' && unit !== undefined
+        : repair === 'removeUnit'
+          ? unit !== undefined
+          : repair === 'moveStore'
+            ? toStore.trim() !== ''
+            : true
   const ready = canConfirmFix(reason, reference) && inputReady && !pending && !blocked && done === null
 
   const confirm = () => {
@@ -178,6 +224,36 @@ export default function RepairDialog({
               />
             )}
 
+            {repair === 'waiveSerial' && (
+              <WaiverInput
+                units={units}
+                unitKey={unit ? keyOf(unit) : ''}
+                onUnit={(k) => edit(() => setUnitKey(k))}
+                unit={unit}
+                paste={waiverPaste}
+                onPaste={(v) => edit(() => setWaiverPaste(v))}
+                reading={waiverReading}
+                disabled={pending}
+              />
+            )}
+
+            {repair === 'removeUnit' && (
+              <section className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-3" data-ps-remove="">
+                <UnitPicker
+                  label={t('repair.removeWhich')}
+                  units={units}
+                  unitKey={unit ? keyOf(unit) : ''}
+                  onUnit={(k) => edit(() => setUnitKey(k))}
+                  disabled={pending}
+                  name="remove"
+                />
+              </section>
+            )}
+
+            {repair === 'moveStore' && (
+              <MoveInput currentStore={target.storeCode} toStore={toStore} onStore={(v) => edit(() => setToStore(v))} disabled={pending} />
+            )}
+
             <div className="flex flex-col gap-1">
               <label htmlFor={reasonId} className="text-xs font-medium text-muted-foreground">
                 {t('repair.reason')}
@@ -259,6 +335,248 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd>{children}</dd>
     </div>
+  )
+}
+
+/** A native unit select (a string-only sink: each label isolated once), shared by the unit-scoped repairs. */
+function UnitPicker({
+  label,
+  units,
+  unitKey,
+  onUnit,
+  disabled,
+  name,
+}: {
+  label: string
+  units: RepairUnit[]
+  unitKey: string
+  onUnit: (key: string) => void
+  disabled: boolean
+  name: string
+}) {
+  const { t } = useTranslation('pick-support')
+  const id = useId()
+  const serialOf = (u: RepairUnit) =>
+    u.serialWithheld ? t('swap.restricted') : u.serialNumber.trim() !== '' ? fsi(u.serialNumber) : t('swap.noSerial')
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        {label}
+      </label>
+      <Select id={id} value={unitKey} onChange={(e) => onUnit(e.target.value)} disabled={disabled} className="w-full max-w-md" data-ps-unit-pick={name}>
+        {units.map((u) => (
+          <option key={keyOf(u)} value={keyOf(u)}>
+            {fsi(t('swap.unitOption', { line: fsi(String(u.lineNumber)), index: fsi(String(u.pickIndex)), serial: serialOf(u) }))}
+          </option>
+        ))}
+      </Select>
+    </div>
+  )
+}
+
+/**
+ * The waiver's input (oms 1079 over BackOffice 5023): which unit, the box that left — pasted, read and checked against
+ * the unit (`waiver-paste.ts`) — and the serial's sales, so the agent sees the conflicting sale before granting. Without
+ * the serial grant the unit's serial is withheld: nothing can be looked up here, and the server's own reading of the
+ * sale is shown once the waiver stands.
+ */
+function WaiverInput({
+  units,
+  unitKey,
+  onUnit,
+  unit,
+  paste,
+  onPaste,
+  reading,
+  disabled,
+}: {
+  units: RepairUnit[]
+  unitKey: string
+  onUnit: (key: string) => void
+  unit: RepairUnit | undefined
+  paste: string
+  onPaste: (v: string) => void
+  reading: WaiverReading | null
+  disabled: boolean
+}) {
+  const { t } = useTranslation('pick-support')
+  const pasteId = useId()
+  const notes = reading?.kind === 'invalid' ? reading.problems : []
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-3" data-ps-waiver="">
+      <UnitPicker label={t('waiver.unit')} units={units} unitKey={unitKey} onUnit={onUnit} disabled={disabled} name="waiver" />
+      {unit && <ConflictSales unit={unit} />}
+      <div className="flex flex-col gap-1">
+        <label htmlFor={pasteId} className="text-xs font-medium text-muted-foreground">
+          {t('waiver.paste')}
+        </label>
+        {/* An <input> keeps U+001D on paste (only line breaks are stripped); the value is sent as typed. */}
+        <Input
+          id={pasteId}
+          type="text"
+          value={paste}
+          onChange={(e) => onPaste(e.target.value)}
+          disabled={disabled}
+          dir="ltr"
+          spellCheck={false}
+          autoComplete="off"
+          className="w-full font-mono"
+          data-ps-waiver-paste=""
+        />
+        <span className="text-xs text-muted-foreground">{t('waiver.pasteHint')}</span>
+      </div>
+      {reading && reading.kind !== 'empty' && (
+        <div className="flex flex-col gap-2" data-ps-waiver-reading={reading.kind}>
+          <p className="text-xs">
+            <span className="text-muted-foreground">{t('swap.pasted')}: </span>
+            <bdi dir="ltr" className="font-mono break-all" data-ps-waiver-shown="">
+              {showSeparators(paste.trim())}
+            </bdi>
+          </p>
+          <table className="text-xs">
+            <thead>
+              <tr>
+                <th className={TH} />
+                <th className={TH}>{t('swap.gtin')}</th>
+                <th className={TH}>{t('swap.serial')}</th>
+                <th className={TH}>{t('swap.lot')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className={`${TD} text-muted-foreground`}>{t('waiver.asRead')}</td>
+                <td className={TD}>
+                  <Val value={reading.box.gtin} />
+                </td>
+                <td className={TD}>
+                  <Val value={reading.box.serialNumber} />
+                </td>
+                <td className={TD} data-ps-waiver-lot="">
+                  <Val value={reading.box.batchLot} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {notes.map((n) => (
+            <p key={n} className="flex items-center gap-1.5 text-xs text-danger-800" data-ps-waiver-problem={n}>
+              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t(n === 'otherGtin' || n === 'otherSerial' ? `waiver.problem.${n}` : `swap.problem.${n}`)}
+            </p>
+          ))}
+          {reading.kind === 'ok' && (
+            <p className="text-xs text-muted-foreground" data-ps-waiver-sends="">
+              {t('waiver.sends')}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** The unit's serial's sales (BackOffice 5025's serial life): the conflicting sale, as the agent sees it before granting. */
+function ConflictSales({ unit }: { unit: RepairUnit }) {
+  const { t } = useTranslation('pick-support')
+  const serial = unit.serialNumber.trim()
+  const lookable = !unit.serialWithheld && serial !== ''
+  const life = useQuery({
+    queryKey: pickSupportKeys.serialLife(unit.gtin, serial),
+    queryFn: () => pickSupportApi.serialLife(unit.gtin, serial),
+    enabled: lookable,
+    retry: false,
+  })
+  const data = life.data && !life.isError ? life.data : null
+  const restricted = !lookable || data?.serialWithheld === true
+  return (
+    <div className="flex flex-col gap-1" data-ps-waiver-sales={restricted ? 'restricted' : (data?.sales.length ?? 'pending')}>
+      <h4 className="text-xs font-semibold">{t('waiver.conflictTitle')}</h4>
+      {restricted ? (
+        <p className="text-xs text-muted-foreground">{t('waiver.conflictRestricted')}</p>
+      ) : life.isPending ? (
+        <p className="text-xs text-muted-foreground">{t('waiver.conflictLooking')}</p>
+      ) : life.isError || !data ? (
+        <p className="text-xs text-attention-800">{t('waiver.conflictFailed')}</p>
+      ) : data.sales.length === 0 ? (
+        <p className="text-xs text-attention-800" data-ps-waiver-no-sale="">
+          {t('waiver.conflictNone')}
+        </p>
+      ) : (
+        <>
+          <table className="text-xs">
+            <thead>
+              <tr>
+                <th className={TH}>{t('waiver.kind')}</th>
+                <th className={TH}>{t('waiver.store')}</th>
+                <th className={TH}>{t('waiver.till')}</th>
+                <th className={TH}>{t('waiver.transaction')}</th>
+                <th className={TH}>{t('waiver.lot')}</th>
+                <th className={TH}>{t('waiver.at')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.sales.map((s, i) => (
+                <tr key={i} data-ps-waiver-sale={s.kind}>
+                  <td className={TD}>
+                    <Code>{s.kind}</Code>
+                  </td>
+                  <td className={TD}>
+                    <Val value={s.storeCode} />
+                  </td>
+                  <td className={TD}>
+                    <Val value={s.till} />
+                  </td>
+                  <td className={TD}>
+                    <Val value={s.receiptNumber || s.transactionId} />
+                  </td>
+                  <td className={TD}>
+                    <Val value={s.lot} />
+                  </td>
+                  <td className={TD}>
+                    <Stamp value={s.at} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-muted-foreground">
+            {t('waiver.net')}: <Val value={data.netBalance} />
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The move's input (oms 1083 over BackOffice 5031): the new store, any open store but the pick's own. */
+function MoveInput({
+  currentStore,
+  toStore,
+  onStore,
+  disabled,
+}: {
+  currentStore: string
+  toStore: string
+  onStore: (v: string) => void
+  disabled: boolean
+}) {
+  const { t } = useTranslation('pick-support')
+  const id = useId()
+  const stores = useQuery(lookupQueries.storeDetails())
+  const options = moveStoreOptions(stores.data, currentStore)
+  return (
+    <section className="flex flex-col gap-1 rounded-lg border border-border/60 bg-card p-3" data-ps-move="">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        {t('repair.toStore')}
+      </label>
+      <Select id={id} value={toStore} onChange={(e) => onStore(e.target.value)} disabled={disabled} className="w-full max-w-sm" data-ps-move-store="">
+        <option value="" />
+        {options.map((o) => (
+          <option key={o.storeCode} value={o.storeCode}>
+            {fsi(o.city ? formatPair(o.storeCode, o.city) : o.storeCode)}
+          </option>
+        ))}
+      </Select>
+    </section>
   )
 }
 
@@ -461,6 +779,12 @@ function Done({ repair, result, onCopy }: { repair: RepairId; result: PickSuppor
           {result.delivered ? t('repair.delivered') : t('repair.holdsTaken', { count: result.holdsTaken })}
         </p>
       )}
+      {result.waiver && <WaiverGranted waiver={result.waiver} />}
+      {repair === 'moveStore' && (result.toStore ?? '') !== '' && (
+        <p data-ps-repair-moved={result.newDocumentNo ?? ''}>
+          {t('repair.moved', { store: fsi(result.toStore ?? ''), documentNo: fsi(result.newDocumentNo || t('dash')) })}
+        </p>
+      )}
       {swap && (
         <>
           <table className="text-xs" data-ps-repair-swap="">
@@ -500,5 +824,69 @@ function Done({ repair, result, onCopy }: { repair: RepairId; result: PickSuppor
         </div>
       </section>
     </>
+  )
+}
+
+/** The waiver as granted: this box beside the earlier sale the server read (BackOffice 5023). */
+function WaiverGranted({ waiver }: { waiver: NonNullable<PickSupportRepairResult['waiver']> }) {
+  const { t } = useTranslation('pick-support')
+  return (
+    <section className="flex flex-col gap-2" data-ps-repair-waiver={`${waiver.lineNumber}/${waiver.pickIndex}`}>
+      <p className="text-sm font-medium">
+        {t('repair.waivedUnit', { line: fsi(String(waiver.lineNumber)), index: fsi(String(waiver.pickIndex)) })}
+      </p>
+      <table className="text-xs">
+        <thead>
+          <tr>
+            <th className={TH} />
+            <th className={TH}>{t('swap.gtin')}</th>
+            <th className={TH}>{t('swap.serial')}</th>
+            <th className={TH}>{t('waiver.lot')}</th>
+            <th className={TH}>{t('waiver.store')}</th>
+            <th className={TH}>{t('waiver.till')}</th>
+            <th className={TH}>{t('waiver.transaction')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className={TD}>{t('waiver.thisBox')}</td>
+            <td className={TD}>
+              <Val value={waiver.gtin} />
+            </td>
+            <td className={TD}>
+              <Serial unit={waiver} />
+            </td>
+            <td className={TD}>
+              <Val value={waiver.batchLot} />
+            </td>
+            <td className={TD} colSpan={3} />
+          </tr>
+          <tr data-ps-repair-waiver-conflict={`${waiver.conflictStore}/${waiver.conflictMachine}/${waiver.conflictTrx}`}>
+            <td className={TD}>{t('waiver.earlierSale')}</td>
+            <td className={TD}>
+              <Val value={waiver.gtin} />
+            </td>
+            <td className={TD}>
+              <Serial unit={waiver} />
+            </td>
+            <td className={TD}>
+              <Val value={waiver.conflictLot} />
+            </td>
+            <td className={TD}>
+              <Val value={waiver.conflictStore} />
+            </td>
+            <td className={TD}>
+              <Val value={waiver.conflictMachine} />
+            </td>
+            <td className={TD}>
+              <Val value={waiver.conflictTrx} />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-xs text-muted-foreground">
+        {t('waiver.waivedBy')}: <bdi>{waiver.waivedBy}</bdi> · <Stamp value={waiver.waivedAt} />
+      </p>
+    </section>
   )
 }

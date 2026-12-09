@@ -110,6 +110,8 @@ export interface PickSupportApprovalUnit {
   gtin: string
   serialNumber: string
   serialWithheld?: boolean
+  /** BackOffice 5023: the unit carries a serial-conflict waiver. Absent from an older server: reads false. */
+  serialWaived?: boolean
   hold: string
   explanationEn: string
   explanationAr: string
@@ -268,6 +270,8 @@ export interface PickDocumentUnitModel {
   serialNumber: string
   /** True when SIS.Api withheld this unit's serial (BackOffice 2872). Absent reads false. */
   serialWithheld?: boolean
+  /** BackOffice 5023: the unit carries a serial-conflict waiver. Absent from an older server: reads false. */
+  serialWaived?: boolean
   batchLot: string
   expiryDate: string
   overrideReason: string
@@ -723,4 +727,89 @@ export interface PickSupportRepairResult {
   document: PickSupportApprovalDocument | null
   /** Swap serial only. */
   swap: PickSupportSerialSwap | null
+  /** BackOffice 5023: the waiver granted; null (or absent) for any other repair. */
+  waiver?: PickSerialWaiverModel | null
+  /** BackOffice 5031 move: the store the pick went to; `""` for any other repair. */
+  toStore?: string
+  /** BackOffice 5031 move: the live document the new store holds now; `""` for any other repair. */
+  newDocumentNo?: string
+}
+
+/**
+ * BackOffice 5023: the serial-conflict waiver's body (`POST PickSupport/Document/{no}/Waiver`). `scannedText` is the box
+ * that left, as scanned (the GS kept), carrying the unit's own GTIN and serial.
+ */
+export interface PickSerialWaiverRequest extends PickSupportRepairRequest {
+  lineNumber: number
+  pickIndex: number
+  scannedText: string
+}
+
+/** BackOffice 5023: a granted waiver. The conflicting sale as read when it was granted. `serialNumber` `""` when withheld. */
+export interface PickSerialWaiverModel {
+  documentNo: string
+  lineNumber: number
+  pickIndex: number
+  gtin: string
+  serialNumber: string
+  serialWithheld: boolean
+  batchLot: string
+  conflictStore: string
+  conflictMachine: string
+  conflictTrx: string
+  conflictLot: string
+  waivedBy: string
+  /** Local wall clock. */
+  waivedAt: string
+}
+
+/** BackOffice 5031: the move's body (`POST PickSupport/Document/{no}/Move`). */
+export interface PickSupportMoveRequest extends PickSupportRepairRequest {
+  toStore: string
+}
+
+// ---------------------------------------------------------------------------
+// Spec 5019 / BackOffice 5027 — the serial conflicts list, behind PickSupport:03
+// ---------------------------------------------------------------------------
+
+/** `GET PickSupport/SerialConflicts?from=&to=` — local days `yyyy-MM-dd`, inclusive; absent = open end. */
+export type PickSupportSerialConflictsParams = {
+  from?: string
+  to?: string
+}
+
+/** One waiver beside its document and the earlier sale of the same GTIN + serial. */
+export interface PickSerialConflictRow {
+  documentNo: string
+  sourceType: string
+  sourceKey: string
+  lineNumber: number
+  pickIndex: number
+  gtin: string
+  /** `""` when withheld (`serialWithheld`). */
+  serialNumber: string
+  serialWithheld: boolean
+  /** This box's lot, from its pasted GS1 text. */
+  batchLot: string
+  documentStore: string
+  documentState: string
+  /** The sale that consumed the document; `""` until it is consumed. */
+  documentSale: string
+  conflictStore: string
+  conflictMachine: string
+  conflictTrx: string
+  conflictLot: string
+  reason: string
+  complaintRef: string
+  waivedBy: string
+  /** Local wall clock. */
+  waivedAt: string
+}
+
+/** Newest first. `from` / `to` echo the window as applied (null = open end). */
+export interface PickSerialConflicts {
+  from: string | null
+  to: string | null
+  total: number
+  waivers: PickSerialConflictRow[]
 }

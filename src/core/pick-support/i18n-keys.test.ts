@@ -34,7 +34,11 @@ describe('pick-support locales', () => {
       'shapeExplain.DELIVERED_NOT_INVOICED',
       ...PICK_SUPPORT_REPAIRS.flatMap((r) => [`repair.${r.id}.label`, `repair.${r.id}.hint`, `repair.${r.id}.title`]),
       // Transcribed from repair.ts / swap-paste.ts, so a new reason without words fails here.
-      ...['sourceNotCovered', 'notEnded', 'otherEnd', 'notLive', 'noUnits'].map((w) => `repair.why.${w}`),
+      ...['sourceNotCovered', 'notEnded', 'otherEnd', 'notLive', 'noUnits', 'consumed', 'noSerial', 'allWaived', 'notComplete', 'notApproval'].map(
+        (w) => `repair.why.${w}`,
+      ),
+      ...PICK_SUPPORT_REPAIRS.map((r) => `repair.${r.id}.what`),
+      ...['otherGtin', 'otherSerial'].map((p) => `waiver.problem.${p}`),
       ...['notGs1', 'unknownAi', 'separatorLost', 'gtinCheck', 'gtinDigits', 'noGtin', 'noSerial', 'noLot', 'noExpiry', 'badExpiry', 'expired', 'charset', 'tooLong', 'otherGtin'].map(
         (p) => `swap.problem.${p}`,
       ),

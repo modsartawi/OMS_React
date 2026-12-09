@@ -361,6 +361,7 @@ function repairTarget(d: PickDocumentModel): RepairTarget {
         gtin: u.gtin,
         serialNumber: u.serialNumber,
         serialWithheld: u.serialWithheld,
+        serialWaived: u.serialWaived,
         batchLot: u.batchLot,
         expiryDate: u.expiryDate,
       })),

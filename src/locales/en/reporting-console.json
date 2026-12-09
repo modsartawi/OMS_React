@@ -106,8 +106,8 @@
       "columnCount": "{{found}} value(s), expected {{expected}}",
       "empty": "{{column}} is empty",
       "tooLong": "{{column}} is longer than {{expected}} characters ({{found}})",
-      "refusedRows_one": "The report refused {{count}} line. Fix it and run again.",
-      "refusedRows_other": "The report refused {{count}} lines. Fix them and run again.",
+      "refusedRows_one": "The report refused {{n}} line. Fix it and run again.",
+      "refusedRows_other": "The report refused {{n}} lines. Fix them and run again.",
       "refusedOverCap": "The report takes fewer rows than were pasted:",
       "refusedNoRows": "The report was sent no rows."
     }

@@ -137,6 +137,35 @@ describe('the item block import (oms 1067)', () => {
     expect(panel(EMPTY_IMPORT, {}, 'ar')).toMatch(/data-testid="item-block-cap"/)
   })
 
+  // Review O2 (spec 5005): an edit during an apply used to reset the mutation, and the applied result vanished though the
+  // server wrote. While a preview or an apply is on its way, the text, the file and Clear take no input.
+  it('while busy the text, the file and Clear are disabled', () => {
+    const clean = previewed(pasted(TEXT))
+    for (const busy of [{ applying: true }, { previewing: true }]) {
+      const html = panel(clean, busy)
+      expect(isDisabled(/<textarea[^>]*data-testid="item-block-text"[^>]*>/.exec(html)?.[0] ?? '')).toBe(true)
+      expect(isDisabled(/<input[^>]*data-testid="item-block-file"[^>]*>/.exec(html)?.[0] ?? '')).toBe(true)
+      expect(isDisabled(/<button[^>]*data-testid="item-block-clear"[^>]*>/.exec(html)?.[0] ?? '')).toBe(true)
+    }
+    const idle = panel(clean)
+    expect(isDisabled(/<textarea[^>]*data-testid="item-block-text"[^>]*>/.exec(idle)?.[0] ?? '')).toBe(false)
+  })
+
+  // Review O6 + O7: over the cap nothing applies (the whole file is refused), and every number set into a sentence is
+  // isolated (FSI … PDI) so it reads whole in Arabic.
+  it('over the cap says nothing applies, and numbers in sentences are isolated', () => {
+    const over = Array.from({ length: 5001 }, (_, i) => `S101\t${100000 + i}`).join('\n')
+    const html = panel(pasted(over))
+    expect(html).toMatch(/data-over-cap="true"/)
+    expect(html).toContain('nothing is applied')
+    expect(html).toMatch(/data-testid="item-block-cap"[^>]*>[^<]*\u20685,000\u2069/)
+    const invalid = panel(previewed(pasted(TEXT), readItemBlockPreview({
+      cap: 5000, blockCount: 0, unblockCount: 0, rows: [],
+      invalidRows: [{ line: 5001, text: 'S101\t1', storeCode: 'S101', itemNumber: '1', reason: 'OverCap' }],
+    })))
+    expect(invalid).toMatch(/data-reason="OverCap"[^>]*>[^<]*\u20685,000\u2069/)
+  })
+
   it('ItemBlockImport_PastedRows_SameAsFile', async () => {
     const content = 'S101\t100200\r\nS102\t100201\tX\r\n\r\nS103\t100202\r\n'
     const utf8 = new File([new Uint8Array([0xef, 0xbb, 0xbf]), content], 'blocks.txt', { type: 'text/plain' })

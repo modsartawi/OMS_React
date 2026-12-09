@@ -100,6 +100,9 @@ describe('a store’s Wasfaty login (oms 1068)', () => {
     expect(html).toMatch(/data-refusal="WFL-00001"/)
     expect(html).toContain(en.refusal['WFL-00001'])
     expect(html).not.toContain('data-testid="store-login-password"')
+    // Review O5: a failed READ is not a failed save.
+    expect(html).toContain(en.refusal.readTitle)
+    expect(html).not.toContain(en.refusal.title)
   })
 
   it('no store code yet: the prompt, no read', () => {

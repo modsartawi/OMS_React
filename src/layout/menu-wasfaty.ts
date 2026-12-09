@@ -17,6 +17,7 @@ import {
   WASFATY_STAFF_PATH,
   WASFATY_STORES_PATH,
 } from '@/core/wasfaty/routes'
+import type { Permissions } from '@/core/permissions'
 // Type-only: `menu-model` imports this module, so a value import would be a cycle.
 import type { ShellMenuItem } from './menu-model'
 
@@ -86,4 +87,14 @@ export const WASFATY_MENU: ShellMenuItem = {
       requires: canManageWasfatyDrugs,
     },
   ],
+}
+
+/**
+ * Where `/wasfaty` lands (review O9): the first leaf, in menu order, the user's grants allow. With none, the first leaf —
+ * its own gate then says which grant is missing.
+ */
+export function wasfatyHome(p: Permissions): string {
+  const leaves = WASFATY_MENU.items ?? []
+  const open = leaves.find((leaf) => leaf.routerLink && leaf.requires?.(p))
+  return open?.routerLink ?? WASFATY_ERXS_PATH
 }

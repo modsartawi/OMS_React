@@ -92,7 +92,12 @@ function RunsTable({ runs }: { runs: ReportJob[] }) {
   const queryClient = useQueryClient()
   const reread = () => void queryClient.invalidateQueries({ queryKey: REPORT_JOBS_KEY })
   const download = useRunDownload()
-  const words = { all: t('page.allValues'), yes: t('page.yes'), no: t('page.no') }
+  const words = {
+    all: t('page.allValues'),
+    yes: t('page.yes'),
+    no: t('page.no'),
+    rows: (n: number) => t('page.pastedRows', { count: n, n: fsi(n.toLocaleString('en-US')) }),
+  }
 
   const cancel = useMutation({
     mutationFn: (jobId: string) => reportJobsApi.cancel(jobId),

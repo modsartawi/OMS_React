@@ -35,6 +35,7 @@
   },
   "refusal": {
     "title": "Not saved",
+    "readTitle": "Could not read the pharmacist’s login",
     "fallback": "The server did not say why.",
     "WFL-00001": "There is no store with this code.",
     "WFL-00002": "All fields are required: the user name and, for an employee with no password yet, the password.",

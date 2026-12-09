@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { permissionsFromQuery, permissionsOf, type Permissions } from '@/core/permissions'
 import { markedLeaf, MENU, type ShellMenuItem } from './menu-model'
-import { WASFATY_MENU } from './menu-wasfaty'
+import { WASFATY_MENU, wasfatyHome } from './menu-wasfaty'
 import { isGated, resolveMenu } from './useVisibleMenu'
 
 const leavesOf = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => (i.items ? leavesOf(i.items) : [i]))
@@ -27,6 +27,14 @@ describe('the Wasfaty nav group (oms 1066)', () => {
       expect(isGated(leaf)).toBe(true)
       expect(leaf.routerLink?.startsWith('/wasfaty/')).toBe(true)
     }
+  })
+
+  // Review O9: `/wasfaty` opens the first leaf the user may open, not always the Erx look-up.
+  it('the area home is the first leaf the grants allow', () => {
+    expect(wasfatyHome(holding('WasfatyErxList:03', 'WasfatyStore:03'))).toBe('/wasfaty/erxs')
+    expect(wasfatyHome(holding('WasfatyStore:03', 'WasfatyItemMaster:03'))).toBe('/wasfaty/stores')
+    expect(wasfatyHome(holding('WasfatyItemMaster:03'))).toBe('/wasfaty/drugs')
+    expect(wasfatyHome(holding()), 'no grant: the first page, whose gate says why').toBe('/wasfaty/erxs')
   })
 
   it('each grant shows its own leaf', () => {

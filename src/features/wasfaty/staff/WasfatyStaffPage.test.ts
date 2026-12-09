@@ -40,6 +40,9 @@ describe('a pharmacist’s Wasfaty login (oms 1068)', () => {
     expect(html).toMatch(/data-refusal="WFL-00003"/)
     expect(html).toContain(en.refusal['WFL-00003'])
     expect(html).not.toContain('data-testid="staff-login-form"')
+    // Review O5: a failed READ is not a failed save.
+    expect(html).toContain(en.refusal.readTitle)
+    expect(html).not.toContain(en.refusal.title)
   })
 
   it('a refusal the page has no words for shows the server’s own', () => {

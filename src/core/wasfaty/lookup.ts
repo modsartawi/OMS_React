@@ -33,11 +33,14 @@ export interface LookupQuery<T> {
   status: 'pending' | 'error' | 'success'
   data?: T[]
   error?: unknown
+  /** True while a (re)read is on its way — a Search after a failure shows "reading", not the old failure (review O8). */
+  isFetching?: boolean
 }
 
 export function lookupState<T>(reference: string, query: LookupQuery<T>): LookupState<T> {
   if (!reference.trim()) return { kind: 'idle' }
   if (query.status === 'error') {
+    if (query.isFetching) return { kind: 'reading' }
     const code = apiErrorCode(query.error)
     if (code === WASFATY_INQUIRY_ERRORS.serviceDown) return { kind: 'serviceDown' }
     if (code === WASFATY_INQUIRY_ERRORS.notConfigured) return { kind: 'notConfigured' }

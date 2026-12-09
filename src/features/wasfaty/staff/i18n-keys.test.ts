@@ -31,7 +31,7 @@ describe(`${NS} — en and ar`, () => {
       'lookup.prompt',
       'lookup.reading',
       ...['staff', 'clinician', 'newRow', 'userName', 'password', 'passwordHint', 'passwordSet', 'passwordNotSet', 'save', 'saved'].map((k) => `form.${k}`),
-      ...['title', 'fallback', ...Object.values(WASFATY_LOGIN_ERRORS)].map((k) => `refusal.${k}`),
+      ...['title', 'readTitle', 'fallback', ...Object.values(WASFATY_LOGIN_ERRORS)].map((k) => `refusal.${k}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

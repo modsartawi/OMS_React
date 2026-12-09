@@ -62,14 +62,18 @@ function ItemBlockImportBody() {
     },
   })
 
-  // A new text forgets the last refusal with the last preview.
+  // A new text forgets the last refusal with the last preview. Review O2: while a preview or an apply is on its way the
+  // text takes no edit (the inputs are disabled, and a file read that lands late is dropped here), so a pending apply is
+  // never reset and its result never vanishes though the server wrote.
+  const busy = preview.isPending || apply.isPending
   const change = useCallback(
     (action: ImportAction) => {
+      if (busy) return
       preview.reset()
       apply.reset()
       dispatch(action)
     },
-    [preview, apply],
+    [busy, preview, apply],
   )
 
   return (
@@ -117,7 +121,7 @@ export function ImportPanel({
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-origin={state.origin.kind}>
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
         <p className="text-xs text-muted-foreground" data-testid="item-block-cap">
-          {t('cap', { cap: formatFigure(cap) })}
+          {t('cap', { cap: fsi(formatFigure(cap)) })}
         </p>
         <p className="text-xs text-muted-foreground">{t('format')}</p>
         <FileDrop busy={busy} onText={(name, text) => dispatch({ type: 'file', name, text })} />
@@ -130,6 +134,7 @@ export function ImportPanel({
           <Textarea
             value={state.text}
             onChange={(e) => dispatch({ type: 'paste', text: e.target.value })}
+            disabled={busy}
             rows={8}
             dir="ltr"
             spellCheck={false}
@@ -236,7 +241,7 @@ function PreviewAnswer({ preview }: { preview: ItemBlockPreview }) {
                         <Ltr>{row.itemNumber}</Ltr>
                       </td>
                       <td className={TD} data-reason={row.reason}>
-                        {key !== null ? t(key, { cap: formatFigure(preview.cap) }) : <Ltr>{row.reason}</Ltr>}
+                        {key !== null ? t(key, { cap: fsi(formatFigure(preview.cap)) }) : <Ltr>{row.reason}</Ltr>}
                       </td>
                       <td className={`${TD} font-mono whitespace-pre`}>
                         <Ltr>{row.text}</Ltr>

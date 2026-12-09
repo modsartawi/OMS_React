@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
@@ -69,8 +69,12 @@ export default function WasfatyDrugListPage() {
 function WasfatyDrugListBody() {
   const { t } = useTranslation(NS)
   const client = useQueryClient()
-  const { query: address, update } = useUrlQuery(drugListFromParams, drugListToParams)
+  const { query: address, update, changedFromOutside } = useUrlQuery(drugListFromParams, drugListToParams)
+  // The search box is a draft beside the address; a change from outside (Back, a pasted link) resets it (review O3).
   const [search, setSearch] = useState(address.q)
+  useEffect(() => {
+    if (changedFromOutside()) setSearch(address.q)
+  }, [address.q, changedFromOutside])
   const [grid, setGrid] = useState<GridApi<WasfatyDrugRow> | null>(null)
 
   const drugs = useQuery({ queryKey: DRUGS_KEY, queryFn: wasfatyDrugsApi.list, retry: false })
@@ -87,6 +91,13 @@ function WasfatyDrugListBody() {
       if (isWasfatyDrugListErrorCode(apiErrorCode(error))) void client.invalidateQueries({ queryKey: DRUGS_KEY })
     },
   })
+
+  // A refusal belongs to the drug it was about: selecting another row clears it (review O4).
+  const selectedKey = selected ? drugRowId(selected) : ''
+  const resetAct = act.reset
+  useEffect(() => {
+    resetAct()
+  }, [selectedKey, resetAct])
 
   const columns = useMemo(() => drugColumnDefs(t), [t])
   const exportColumns = useMemo(() => drugColumns(t), [t])

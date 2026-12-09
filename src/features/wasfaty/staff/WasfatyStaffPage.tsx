@@ -67,7 +67,7 @@ function WasfatyStaffBody() {
         </p>
       ) : login.status === 'error' ? (
         <div data-login-state="refused">
-          <LoginRefusal error={login.error} ns={NS} />
+          <LoginRefusal error={login.error} ns={NS} titleKey="refusal.readTitle" />
         </div>
       ) : login.status === 'pending' ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status" data-login-state="reading">

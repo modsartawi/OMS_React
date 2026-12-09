@@ -1,4 +1,13 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { usePermissions } from '@/core/permissions'
+import { wasfatyHome } from '@/layout/menu-wasfaty'
+
+/** `/wasfaty` opens the first leaf the user's grants allow (review O9); nothing until the grants are read. */
+function WasfatyHome() {
+  const permissions = usePermissions()
+  if (!permissions.settled) return null
+  return <Navigate to={wasfatyHome(permissions)} replace />
+}
 
 /**
  * The Wasfaty area's routes (BackOffice spec 5005 D3, oms 1066). ONE entry in `app/router.tsx` mounts this layout at
@@ -10,8 +19,8 @@ import { Navigate, type RouteObject } from 'react-router'
 export const wasfatyRoute: RouteObject = {
   path: 'wasfaty',
   children: [
-    // `/wasfaty` opens the first leaf.
-    { index: true, element: <Navigate to="erxs" replace /> },
+    // `/wasfaty` opens the first leaf the user may open.
+    { index: true, element: <WasfatyHome /> },
 
     // 1066 · Erx look-up by reference (`?ref=&open=`).
     {

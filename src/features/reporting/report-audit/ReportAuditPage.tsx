@@ -17,7 +17,7 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import Select from '@/core/ui/Select'
 import StatusBadge from '@/core/ui/StatusBadge'
 import type { Severity } from '@/core/ui/severity'
-import { formatRange } from '@/core/util/bidi'
+import { formatRange, fsi } from '@/core/util/bidi'
 import { formatDateTime, formatDay } from '@/core/util/date-format'
 import { canAuditReportRuns } from './access'
 import { AUDIT_DOORS, auditResultPath, auditSearchKey, reportAuditApi } from './api'
@@ -156,7 +156,12 @@ export function AuditBody() {
 function AuditTable({ runs }: { runs: ReportJob[] }) {
   const { t } = useTranslation('report-audit')
   const download = useRunDownload(AUDIT_DOORS.file)
-  const words = { all: t('my-reports:page.allValues'), yes: t('my-reports:page.yes'), no: t('my-reports:page.no') }
+  const words = {
+    all: t('my-reports:page.allValues'),
+    yes: t('my-reports:page.yes'),
+    no: t('my-reports:page.no'),
+    rows: (n: number) => t('my-reports:page.pastedRows', { count: n, n: fsi(n.toLocaleString('en-US')) }),
+  }
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">

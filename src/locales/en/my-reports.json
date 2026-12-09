@@ -34,6 +34,8 @@
     "allValues": "(all)",
     "yes": "Yes",
     "no": "No",
+    "pastedRows_one": "{{n}} pasted row",
+    "pastedRows_other": "{{n}} pasted rows",
     "phase": "Running: {{phase}}",
     "rowsSoFar": "{{rows}} rows so far",
     "failedHint": "The run failed: {{reason}}",

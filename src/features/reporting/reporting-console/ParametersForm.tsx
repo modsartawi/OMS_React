@@ -216,7 +216,7 @@ export default function ParametersForm({
                   ) : refused.reason === 'noRows' ? (
                     t('form.pasted.refusedNoRows')
                   ) : (
-                    t('form.pasted.refusedRows', { count: refused.problems.length })
+                    t('form.pasted.refusedRows', { count: refused.problems.length, n: fsi(refused.problems.length.toLocaleString('en')) })
                   )}
                 </p>
                 {refused.problems.length > 0 && (

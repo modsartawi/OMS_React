@@ -307,6 +307,12 @@ describe('ParametersForm_PastedRows_ShowsServerRowErrors', () => {
     expect(html).toMatch(/data-refusal="overCap"[\s\S]*2,400 \/ 2,000/)
   })
 
+  // Review O7: the count set into the refusal's sentence is isolated (FSI … PDI), in both languages.
+  it('the refused-lines count is isolated in its sentence', () => {
+    for (const lng of ['en', 'ar'] as const)
+      expect(block(drawErx(lng, pastedRowsRefusal(refused)), 'pairs')).toMatch(/data-refusal="malformedRows"[\s\S]*?\u20683\u2069/)
+  })
+
   it('no refusal draws no lines', () => {
     expect(lines(block(drawErx('en', null), 'pairs'))).toEqual([])
   })

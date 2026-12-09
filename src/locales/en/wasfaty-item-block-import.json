@@ -26,7 +26,7 @@
   },
   "rowCount_one": "{{n}} row",
   "rowCount_other": "{{n}} rows",
-  "overCap": "More than {{cap}}: the rows past the cap will not be applied.",
+  "overCap": "More than {{cap}} rows: nothing is applied while the rows are over the cap. Split the file into parts of {{cap}} rows or fewer.",
   "clear": "Clear",
   "preview": "Preview",
   "apply": "Apply",

@@ -1784,8 +1784,8 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## Wasfaty moves to the web (BackOffice spec 5005, 2026-12-09)
 
-- [1066](1066-wasfaty-area-erx-and-approval-look-ups-by-reference.md) — The Wasfaty area opens, and an erx or an approval is looked up by reference · **open** · blocked by: BackOffice 5011
-- [1067](1067-wasfaty-item-block-list-and-import-preview-then-apply.md) — The item block list filters by store and item, and an item block file is previewed before it is applied · **open** · blocked by: BackOffice 5012, 1066
-- [1068](1068-wasfaty-stores-and-staff-set-a-login-the-password-never-shows.md) — A store's and a pharmacist's Wasfaty login are set, and the password never shows · **open** · blocked by: BackOffice 5013, 1066
-- [1069](1069-wasfaty-drug-list-block-unblock-review.md) — A drug on the Wasfaty drug list is blocked, unblocked and marked reviewed · **open** · blocked by: BackOffice 5014, 1066
-- [1070](1070-reporting-console-a-report-takes-pasted-rows.md) — The reporting console takes pasted rows for a report that asks for them · **open** · blocked by: BackOffice 5010
+- [1066](1066-wasfaty-area-erx-and-approval-look-ups-by-reference.md) — The Wasfaty area opens, and an erx or an approval is looked up by reference · **proving** · blocked by: BackOffice 5011
+- [1067](1067-wasfaty-item-block-list-and-import-preview-then-apply.md) — The item block list filters by store and item, and an item block file is previewed before it is applied · **proving** · blocked by: BackOffice 5012, 1066
+- [1068](1068-wasfaty-stores-and-staff-set-a-login-the-password-never-shows.md) — A store's and a pharmacist's Wasfaty login are set, and the password never shows · **proving** · blocked by: BackOffice 5013, 1066
+- [1069](1069-wasfaty-drug-list-block-unblock-review.md) — A drug on the Wasfaty drug list is blocked, unblocked and marked reviewed · **proving** · blocked by: BackOffice 5014, 1066
+- [1070](1070-reporting-console-a-report-takes-pasted-rows.md) — The reporting console takes pasted rows for a report that asks for them · **proving** · blocked by: BackOffice 5010

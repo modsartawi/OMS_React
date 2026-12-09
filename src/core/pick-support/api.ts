@@ -21,6 +21,9 @@ import type {
   PickSupportFixRequest,
   PickSupportFixResult,
   PickSupportResolution,
+  PickSupportRepairRequest,
+  PickSupportRepairResult,
+  PickSupportSwapSerialRequest,
 } from '@/core/models/pick-support'
 
 export const pickSupportApi = {
@@ -80,6 +83,25 @@ export const pickSupportApi = {
    */
   storeDay(params: PickSupportStoreDayParams): Promise<PickSupportStoreDay> {
     return api.get<PickSupportStoreDay>('PickSupport/StoreDay', params)
+  },
+
+  // Spec 5019 — the named repairs (ADR 0159), each behind `PickSupportRepair,06` and each `{ reason, complaintRef }` at
+  // least. A later repair adds its door here and its entry in `repair.ts`.
+
+  /** `POST PickSupport/Document/{documentNo}/Unvoid` (BackOffice 5020, oms 1074). Refusals `PICK-00238`–`00243`, `00225`. */
+  unvoid(documentNo: string, body: PickSupportRepairRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Unvoid`, body)
+  },
+
+  /**
+   * `POST PickSupport/Document/{documentNo}/Unit/{lineNumber}/{pickIndex}/SwapSerial` (BackOffice 5024, oms 1076). A
+   * non-blank `scannedText` wins (sent with its GS kept); else the four fields. Refusals `PICK-00248`–`00252`, `00003`.
+   */
+  swapSerial(documentNo: string, lineNumber: number, pickIndex: number, body: PickSupportSwapSerialRequest): Promise<PickSupportRepairResult> {
+    return api.post<PickSupportRepairResult>(
+      `PickSupport/Document/${encodeURIComponent(documentNo)}/Unit/${lineNumber}/${pickIndex}/SwapSerial`,
+      body,
+    )
   },
 }
 

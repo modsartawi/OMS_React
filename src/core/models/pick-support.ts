@@ -16,14 +16,30 @@ import type { DonorRequestModel } from '@/core/models/sd-document'
 type Open<T extends string> = T | (string & {})
 
 /** Brief 2691 "Closed lists": the three stuck shapes. */
-export const PICK_SUPPORT_SHAPES = ['DONOR_AT_OLD_ORDER_STORE', 'STORE_CHANGE_NOT_FOLLOWED', 'ENDED_STILL_HOLDS'] as const
+export const PICK_SUPPORT_SHAPES = [
+  'DONOR_AT_OLD_ORDER_STORE',
+  'STORE_CHANGE_NOT_FOLLOWED',
+  'ENDED_STILL_HOLDS',
+  /**
+   * Spec 5019 (BackOffice 5021, oms 1075): a live pick whose goods reached the customer and that nobody invoiced for its
+   * source's limit. Never expired; its one fix is an instruction (invoice it at the till), never a data fix. Keyed by
+   * DOCUMENT in Stuck now: an approval pick has no delivery.
+   */
+  'DELIVERED_NOT_INVOICED',
+] as const
 export type PickSupportShape = Open<(typeof PICK_SUPPORT_SHAPES)[number]>
 
 export const PICK_SUPPORT_VERDICTS = ['HEALTHY', 'STUCK', 'UNKNOWN'] as const
 export type PickSupportVerdict = Open<(typeof PICK_SUPPORT_VERDICTS)[number]>
 
 /** What a shape's fix does to each request or document it names. */
-export const PICK_SUPPORT_ACTIONS = ['CLOSE_TRANSFERRED_OUT', 'CANCEL', 'PUT_BACK_OR_VOID'] as const
+export const PICK_SUPPORT_ACTIONS = [
+  'CLOSE_TRANSFERRED_OUT',
+  'CANCEL',
+  'PUT_BACK_OR_VOID',
+  /** BackOffice 5021: DELIVERED_NOT_INVOICED's document — nothing is changed; the store invoices it at the till. */
+  'INVOICE_AT_TILL',
+] as const
 export type PickSupportAction = Open<(typeof PICK_SUPPORT_ACTIONS)[number]>
 
 /** The kinds of number a lookup key matched (`matchedBy`). */
@@ -63,7 +79,7 @@ export const PICK_SUPPORT_CODES = {
   badInput: 'PICK-00003',
   /** The delivery is not, or no longer, in that shape — nothing was changed (Fix). */
   notInShape: 'PICK-00224',
-  /** The fix has no reason or no complaint reference — nothing was changed (Fix). */
+  /** The fix has no reason or no complaint reference — nothing was changed (Fix, every repair). */
   blankReason: 'PICK-00225',
 } as const
 
@@ -199,6 +215,14 @@ export interface PickSupportCensusRow {
   shape: PickSupportShape
   /** Local wall clock; `null` when not even the delivery's entry time is recorded. */
   since: string | null
+  /**
+   * BackOffice 5021 (R14): a document-keyed row (`DELIVERED_NOT_INVOICED`) names its picking document, source type and
+   * key; `""` (or absent, an older server) on a delivery-keyed row. Such a row's `deliveryNo` is the delivery for an `OMS`
+   * document and `""` for an approval pick; `currentStore` is the document's store; `since` is when its limit passed.
+   */
+  documentNo?: string
+  sourceType?: string
+  sourceKey?: string
 }
 
 /** The census door's query: a blank filter is never sent (blank = all). */
@@ -641,4 +665,62 @@ export interface PickSupportStoreDay {
   state: string
   total: number
   documents: PickSupportStoreDayRow[]
+}
+
+// ---------------------------------------------------------------------------
+// Spec 5019 / BackOffice 5020, 5024 — the named repairs (ADR 0159), behind PickSupportRepair:06
+// ---------------------------------------------------------------------------
+
+/** The body every repair takes. No actor: the session is the actor. */
+export interface PickSupportRepairRequest {
+  reason: string
+  complaintRef: string
+}
+
+/**
+ * BackOffice 5024: swap serial's body. `scannedText` wins when non-blank (the GS U+001D kept after a lot or serial); else
+ * all four fields (GTIN 8–14 digits, expiry `yyMMdd` or `yyyy-MM-dd`).
+ */
+export interface PickSupportSwapSerialRequest extends PickSupportRepairRequest {
+  scannedText: string
+  gtin: string
+  batchLot: string
+  serialNumber: string
+  expiryDate: string
+}
+
+/** BackOffice 5024: a unit's box before and after. Serials read `[restricted]` without the serial grant. */
+export interface PickSupportSerialSwap {
+  lineNumber: number
+  pickIndex: number
+  gtinBefore: string
+  serialBefore: string
+  batchLotBefore: string
+  expiryDateBefore: string
+  gtin: string
+  serialNumber: string
+  batchLot: string
+  expiryDate: string
+  holdMoved: boolean
+}
+
+/** What a repair did (`POST PickSupport/Document/{no}/Unvoid`, `…/Unit/{line}/{index}/SwapSerial`). */
+export interface PickSupportRepairResult {
+  /** `UNVOID`, `SWAP_SERIAL`, … */
+  repair: string
+  documentNo: string
+  stateBefore: string
+  voidReasonBefore: string
+  state: string
+  revision: number
+  /** Unvoid: the source's delivery read delivered, so no hold was taken. */
+  delivered: boolean
+  /** Unvoid: units that took their hold again; swap: 1 when the hold moved. */
+  holdsTaken: number
+  tellTheStoreEn: string
+  tellTheStoreAr: string
+  /** The document's case re-read after the commit; `null` when that re-read failed — the repair STILL stands. */
+  document: PickSupportApprovalDocument | null
+  /** Swap serial only. */
+  swap: PickSupportSerialSwap | null
 }

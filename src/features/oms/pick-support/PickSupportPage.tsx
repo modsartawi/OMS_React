@@ -10,11 +10,12 @@ import {
   type PickSupportSerialHold,
 } from '@/core/models/pick-support'
 import { donorHost, hostLabelIn } from '@/core/oms/donor-host'
-import { canOpenPickSupport, canSeePickSupportSerial } from '@/core/oms/access'
+import { canOpenPickSupport, canRepairPickSupport, canSeePickSupportSerial } from '@/core/oms/access'
 import { usePermissions } from '@/core/permissions'
 import { pickSupportApi, pickSupportDiagnosisQuery, pickSupportKeys } from '@/core/pick-support/api'
 import { Code, EnAr, PickSupportFailureBanner, Section, Serial, SerialsRestrictedNote, Stamp, TD, TH, Val } from '@/core/pick-support/bits'
 import DeliveryDiagnosis from '@/core/pick-support/DeliveryDiagnosis'
+import RepairMenu from '@/core/pick-support/RepairMenu'
 import { holdView, type HoldView } from '@/core/pick-support/diagnosis'
 import Button from '@/core/ui/Button'
 import Ltr from '@/core/ui/Ltr'
@@ -161,7 +162,7 @@ function PickSupportTabs() {
       </div>
       <div role="tabpanel" id="pick-support-panel" aria-labelledby={`pick-support-tab-${query.tab}`}>
         {query.tab === 'stuck' ? (
-          <StuckNowTab filter={query} census={census} onFilter={filter} onOpen={openRow} />
+          <StuckNowTab filter={query} census={census} onFilter={filter} onOpen={openRow} onOpenDocument={openDocument} />
         ) : query.tab === 'day' ? (
           <StoreDayTab filter={query} onFilter={dayFilter} onOpen={openDocument} />
         ) : (
@@ -182,7 +183,10 @@ function SearchTab({ url }: { url: UrlState }) {
   const [draft, setDraft] = useState(query.key)
   const queryClient = useQueryClient()
   // Advisory (ticket 540): words the hint and the holds note only. False while pending or failed.
-  const seesSerials = canSeePickSupportSerial(usePermissions())
+  const permissions = usePermissions()
+  const seesSerials = canSeePickSupportSerial(permissions)
+  // Spec 5019 (oms 1074): the repair menu, on the approval picks and the diagnosis's documents.
+  const repairs = canRepairPickSupport(permissions)
 
   // A key arriving from outside (a pasted link, Back) replaces what is typed; an echo of our own
   // write keeps it.
@@ -293,13 +297,13 @@ function SearchTab({ url }: { url: UrlState }) {
               <EnAr en={view.messageEn} ar={view.messageAr} name="noMatch" />
             </div>
           )}
-          {view?.kind === 'diagnosis' && <DeliveryDiagnosis key={view.deliveryNo} deliveryNo={view.deliveryNo} />}
+          {view?.kind === 'diagnosis' && <DeliveryDiagnosis key={view.deliveryNo} deliveryNo={view.deliveryNo} repairs />}
           {view?.kind === 'holds' && (
             <>
               <HoldsTable holds={view.holds} opened={openedNo} onOpen={open} serialsRestricted={!seesSerials} />
               {view.deliveries.length > 0 && <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />}
               {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
-              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} />}
+              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} repairs={repairs} />}
             </>
           )}
           {view?.kind === 'list' && (
@@ -310,10 +314,10 @@ function SearchTab({ url }: { url: UrlState }) {
                 <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />
               )}
               {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
-              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} />}
+              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} repairs={repairs} />}
             </>
           )}
-          {openedNo !== '' && <DeliveryDiagnosis key={openedNo} deliveryNo={openedNo} />}
+          {openedNo !== '' && <DeliveryDiagnosis key={openedNo} deliveryNo={openedNo} repairs />}
         </DiagnosisCase>
       )}
     </div>
@@ -631,14 +635,17 @@ function HoldsTable({
 /**
  * The approval picks a number names (BackOffice 2806; found by approval, receipt, patient or mobile since 5026, oms
  * 1072). They have no delivery, so there is no diagnosis to open: each row opens its till attempts or hold ledger in
- * the case strip (oms 1071). The explanation is the server's.
+ * the case strip (oms 1071). The explanation is the server's. With `repairs` (`canRepairPickSupport`, oms 1074) each row
+ * carries its Repair menu: un-void a delivered pick for invoice, swap a unit's serial, and the repairs to come.
  */
 function ApprovalList({
   approvals,
   onOpen,
+  repairs,
 }: {
   approvals: PickSupportApprovalDocument[]
   onOpen: (documentNo: string, tab: CaseTab) => void
+  repairs: boolean
 }) {
   const { t } = useTranslation('pick-support')
   const withMobile = approvals.some((a) => (a.customerMobile ?? '').trim() !== '')
@@ -708,6 +715,7 @@ function ApprovalList({
                     <Button variant="outlined" onClick={() => onOpen(a.documentNo, 'holds')} data-ps-approval-holds={a.documentNo}>
                       {t('approvals.holds')}
                     </Button>
+                    {repairs && <RepairMenu target={approvalTarget(a)} />}
                   </span>
                 </td>
               </tr>
@@ -717,4 +725,23 @@ function ApprovalList({
       </div>
     </Section>
   )
+}
+
+/** An approval pick as the repair menu reads it. */
+function approvalTarget(a: PickSupportApprovalDocument) {
+  return {
+    documentNo: a.documentNo,
+    sourceType: a.sourceType,
+    sourceKey: a.sourceKey,
+    storeCode: a.storeCode,
+    state: a.state,
+    voidReason: a.voidReason ?? '',
+    units: (a.units ?? []).map((u) => ({
+      lineNumber: u.lineNumber,
+      pickIndex: u.pickIndex,
+      gtin: u.gtin,
+      serialNumber: u.serialNumber,
+      serialWithheld: u.serialWithheld,
+    })),
+  }
 }

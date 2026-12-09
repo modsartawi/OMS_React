@@ -1794,3 +1794,6 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 - [1071](1071-pick-support-case-shows-serial-life-till-attempts-and-hold-ledger.md) — Pick support: the case shows a serial's life, a document's till attempts and its hold ledger · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5025
 - [1072](1072-pick-support-finds-by-approval-receipt-patient-mobile-and-lists-a-store-day.md) — Pick support: a pick is found by approval, receipt, patient or mobile, and a store's day is listed · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5026
+- [1074](1074-pick-support-repair-menu-and-unvoid-a-delivered-pick-for-invoice.md) — Pick support: a repair menu, and a delivered pick voided before invoicing is un-voided · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5020
+- [1075](1075-pick-support-shows-delivered-not-invoiced-in-stuck-now-and-the-diagnosis.md) — Pick support: a delivered pick that was never invoiced shows as DELIVERED_NOT_INVOICED · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5021
+- [1076](1076-pick-support-swaps-a-units-serial-from-a-pasted-gs1-scan.md) — Pick support: a unit's serial is swapped from a pasted GS1 scan · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5024, 1074

@@ -37,3 +37,7 @@ The proof is green; the on-test walk passes.
 ## Blocked by
 
 - BackOffice 5031 (on BackOffice `spec5019`); 1074 (the menu and dialog contract).
+
+## Comments
+
+- 2026-12-10 (code review, branch `oms5019-review`): the new-store list says "Reading the stores…" / a failure line (`repair.storesLoading`/`storesFailed`, en+ar) like the dialog's other reads.

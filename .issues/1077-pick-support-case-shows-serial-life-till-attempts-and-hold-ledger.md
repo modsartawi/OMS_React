@@ -66,3 +66,4 @@ The proof is green; on test, the case's three tabs read a real serial and docume
 - `DiagnosisPanel` is untouched (shared with Document Details and likely with the repair tickets' dialogs).
 - Drive `tools/pick-support-case-drive.mjs` (stubbed doors, LTR + RTL, `DRIVE_CHANNEL=chrome` on this box since the
   bundled Chromium is not installed): 40/40. The existing `pick-support-drive.mjs` console half: 223/223.
+- 2026-12-10 (code review, branch `oms5019-review`): a NEW key (typed, a Stuck now row, a list's document) drops the old case's `doc`/`gtin`/`serial` and lands on Diagnosis; tab switches still keep them (`askKey`/`openDelivery`/`openDocument` in `census-view.ts`, tested).

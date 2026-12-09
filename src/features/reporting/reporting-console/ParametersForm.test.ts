@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import { ITEM_COMPARE, POS_SAP_ITEM_COMPARE } from './console-fixtures'
-import { emptyForm, runParameters, type FormState } from './console-model'
+import { ApiError } from '@/core/api'
+import { ERX_STATUS, ITEM_COMPARE, POS_SAP_ITEM_COMPARE } from './console-fixtures'
+import { emptyForm, formProblems, pastedRowsRefusal, runParameters, type FormState, type PastedRowsRefusal } from './console-model'
 import type { ReportDefinition, ReportParameterSchema } from './api'
 import ParametersForm from './ParametersForm'
 import { drawConsole } from './test-render'
@@ -166,5 +167,147 @@ describe('a flag declared ticked (4917)', () => {
 
   it('a flag without a declared default still opens unticked', () => {
     expect(emptyForm(POS_SAP_ITEM_COMPARE).flags.total).toBe(false)
+  })
+})
+
+// oms-react 1070 (BackOffice spec 5005): the pasted-rows kind joins the form; the kinds already there draw exactly as
+// they did. The golden markup was captured from the form BEFORE 1070 touched it (both languages, every existing kind:
+// a date range, two code lists, a forced flag, a free flag, a choice, constants, the waiting count).
+describe('ParametersForm_ExistingKinds_Unchanged', () => {
+  for (const lng of ['en', 'ar'] as const) {
+    it(`🔑 draws the existing kinds byte for byte as before 1070 (${lng})`, async () => {
+      const forms: FormState[] = [
+        emptyForm(ITEM_COMPARE),
+        { ...emptyForm(ITEM_COMPARE), lists: { stores: 'S001\nS002', items: '101537' }, choices: { source: 'SAP' } },
+      ]
+      const markup = forms
+        .flatMap((form) => [
+          drawConsole(createElement(ParametersForm, { definition: ITEM_COMPARE, form, onChange: () => {} }), lng),
+          drawConsole(
+            createElement(ParametersForm, {
+              definition: POS_SAP_ITEM_COMPARE,
+              form: emptyForm(POS_SAP_ITEM_COMPARE),
+              onChange: () => {},
+              problems: [{ key: 'period', problem: 'required' }],
+            }),
+            lng,
+          ),
+        ])
+        .join('\n\n')
+      await expect(markup).toMatchFileSnapshot(`./__snapshots__/existing-kinds.${lng}.html`)
+    })
+  }
+})
+
+// oms-react 1070: a report that asks for pasted rows (Erx status, BackOffice 5010) draws a paste box headed by its
+// column labels, counts the rows live against the cap, sends the text as one string, and shows the server's per-row
+// refusals against their lines.
+describe('ParametersForm_PastedRows_ShowsColumnsAndCount', () => {
+  const drawErx = (form: FormState, lng: 'en' | 'ar' = 'en', refusal: PastedRowsRefusal | null = null) =>
+    drawConsole(createElement(ParametersForm, { definition: ERX_STATUS, form, onChange: () => {}, refusal }), lng)
+  const pasted = (text: string): FormState => ({ ...emptyForm(ERX_STATUS), pasted: { pairs: text } })
+
+  it('🔑 heads the paste box with the column labels, in English and Arabic', () => {
+    const en = block(drawErx(emptyForm(ERX_STATUS)), 'pairs')
+    expect(en).toMatch(/data-kind="pastedRows"/)
+    expect(en).toMatch(/<textarea/)
+    expect(en).toContain('Reference and patient id (paste from Excel)')
+    const heads = [...en.matchAll(/data-column="([^"]+)"[^>]*>(?:<bdi>)?([^<]+)/g)].map((m) => [m[1], m[2]])
+    expect(heads).toEqual([
+      ['reference', 'Reference'],
+      ['patientId', 'Patient id'],
+    ])
+    const ar = block(drawErx(emptyForm(ERX_STATUS), 'ar'), 'pairs')
+    expect(ar).toContain('المرجع')
+    expect(ar).toContain('هوية المريض')
+    expect(ar).toContain('المرجع وهوية المريض (الصق من Excel)')
+  })
+
+  it('🔑 counts the pasted rows live against the cap (blank lines are not rows)', () => {
+    expect(block(drawErx(emptyForm(ERX_STATUS)), 'pairs')).toMatch(/data-row-count="0"/)
+    const two = block(drawErx(pasted('REF1\tPID1\n\nREF2\tPID2\n')), 'pairs')
+    expect(two).toMatch(/data-row-count="2"/)
+    expect(two).toContain('2 / 2,000')
+    expect(two).not.toMatch(/data-over-cap/)
+  })
+
+  it('over the cap the count turns to a problem before the door', () => {
+    const many = Array.from({ length: 2001 }, (_, i) => `R${i}\tP${i}`).join('\n')
+    const html = block(drawErx(pasted(many)), 'pairs')
+    expect(html).toMatch(/data-row-count="2001"/)
+    expect(html).toMatch(/data-over-cap/)
+    expect(formProblems(ERX_STATUS, pasted(many))).toEqual([{ key: 'pairs', problem: 'overCap' }])
+    expect(formProblems(ERX_STATUS, pasted('R\tP'))).toEqual([])
+    expect(formProblems(ERX_STATUS, pasted(' \n '))).toEqual([{ key: 'pairs', problem: 'noRows' }])
+  })
+
+  it('sends the paste as ONE string, as typed', () => {
+    expect(runParameters(ERX_STATUS, pasted('REF1\tPID1\r\nREF2\tPID2'))).toEqual({ pairs: 'REF1\tPID1\r\nREF2\tPID2' })
+  })
+
+  it('the existing reports still open with no pasted rows', () => {
+    expect(emptyForm(ITEM_COMPARE).pasted).toEqual({})
+  })
+})
+
+describe('ParametersForm_PastedRows_ShowsServerRowErrors', () => {
+  const refusal400 = (message: string, code: string, data: unknown) =>
+    new ApiError('business', message, 400, [{ errorCode: code, internalErrorCode: '', errorMessage: message }], data)
+  // The 400 `RPTJ-00004` refusal's `data`, exactly as BackOffice 5010 answers it.
+  const DATA = {
+    parameter: 'pairs',
+    reason: 'malformedRows',
+    maxRows: 2000,
+    rowCount: 6,
+    problems: [
+      { row: 2, reason: 'columnCount', column: null, expected: 2, found: 1, message: 'row 2: 1 value(s), expected 2 (Reference, Patient id)' },
+      { row: 4, reason: 'empty', column: 'patientId', expected: null, found: null, message: 'row 4: Patient id is empty' },
+      { row: 6, reason: 'tooLong', column: 'reference', expected: 20, found: 24, message: 'row 6: Reference is longer than 20' },
+    ],
+  }
+  const refused = refusal400('Erx status: 3 rows are malformed.', 'RPTJ-00004', DATA)
+  const text = 'R1\tP1\nR2\nR3\tP3\nR4\t\n\nR6-123456789012345678901\tP6'
+  const form: FormState = { ...emptyForm(ERX_STATUS), pasted: { pairs: text } }
+  const drawErx = (lng: 'en' | 'ar', refusal: PastedRowsRefusal | null) =>
+    drawConsole(createElement(ParametersForm, { definition: ERX_STATUS, form, onChange: () => {}, refusal }), lng)
+  const lines = (html: string) => [...html.matchAll(/data-row-problem="(\d+)"/g)].map((m) => Number(m[1]))
+
+  it('reads the refusal off the run error; anything else is not one', () => {
+    const refusal = pastedRowsRefusal(refused)
+    expect(refusal?.parameter).toBe('pairs')
+    expect(refusal?.problems.map((p) => p.row)).toEqual([2, 4, 6])
+    expect(pastedRowsRefusal(refusal400('x', 'RPTJ-00004', null))).toBeNull()
+    expect(pastedRowsRefusal(refusal400('x', 'RPTJ-00001', DATA))).toBeNull()
+    expect(pastedRowsRefusal(new Error('boom'))).toBeNull()
+  })
+
+  it('🔑 shows each refused row against its own line, in English', () => {
+    // The values in a sentence are isolated (fsi); the words are read without the isolates.
+    const html = block(drawErx('en', pastedRowsRefusal(refused)), 'pairs').replace(/[\u2068\u2069]/g, '')
+    expect(lines(html)).toEqual([2, 4, 6])
+    expect(html).toMatch(/data-row-problem="2"[\s\S]*Line[\s\S]*2[\s\S]*1 value\(s\), expected 2/)
+    expect(html).toMatch(/data-row-problem="4"[\s\S]*Patient id[\s\S]*is empty/)
+    expect(html).toMatch(/data-row-problem="6"[\s\S]*Reference[\s\S]*longer than[\s\S]*20/)
+  })
+
+  it('🔑 ... and in Arabic', () => {
+    const html = block(drawErx('ar', pastedRowsRefusal(refused)), 'pairs')
+    expect(lines(html)).toEqual([2, 4, 6])
+    expect(html).toContain('السطر')
+    expect(html).toContain('هوية المريض')
+    expect(html).not.toContain('is empty')
+  })
+
+  it('an over-cap or empty refusal is said once, with no lines', () => {
+    const overCap = pastedRowsRefusal(
+      refusal400('m', 'RPTJ-00004', { ...DATA, reason: 'overCap', rowCount: 2400, problems: [] }),
+    )
+    const html = block(drawErx('en', overCap), 'pairs')
+    expect(lines(html)).toEqual([])
+    expect(html).toMatch(/data-refusal="overCap"[\s\S]*2,400 \/ 2,000/)
+  })
+
+  it('no refusal draws no lines', () => {
+    expect(lines(block(drawErx('en', null), 'pairs'))).toEqual([])
   })
 })

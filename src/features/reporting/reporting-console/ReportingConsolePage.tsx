@@ -38,6 +38,8 @@ import {
   findFolder,
   formFromAddress,
   formProblems,
+  pastedRowsRefusal,
+  type PastedRowsRefusal,
   runParameters,
   searchReports,
   textIn,
@@ -480,6 +482,8 @@ export function ReportForm({
   // A form filled from its address shows its problems at once (a span over the limit, a malformed day), never runs.
   const [tried, setTried] = useState(opened.filled)
   const [queued, setQueued] = useState<ReportRun | null>(null)
+  // oms-react 1070: the server's refusal of a pasted-rows parameter, shown against its lines until the form changes.
+  const [refusal, setRefusal] = useState<PastedRowsRefusal | null>(null)
   const [display, setDisplay] = useState<DisplayState | null>(initialDisplay ?? null)
   const [folded, setFolded] = useState(initialDisplay?.phase === 'shown')
   const problems = formProblems(definition, form)
@@ -520,10 +524,14 @@ export function ReportForm({
       }
       refresh()
     },
-    onError: (err) => notify.apiError(t('report.runFailed'), err),
+    onError: (err) => {
+      setRefusal(pastedRowsRefusal(err))
+      notify.apiError(t('report.runFailed'), err)
+    },
   })
   const submit = (startedAs: 'Background' | 'Display') => {
     setTried(true)
+    setRefusal(null)
     if (problems.length === 0) run.mutate(startedAs)
   }
 
@@ -600,8 +608,12 @@ export function ReportForm({
         <ParametersForm
           definition={definition}
           form={form}
-          onChange={setForm}
+          onChange={(next) => {
+            setForm(next)
+            setRefusal(null)
+          }}
           problems={tried ? problems : []}
+          refusal={refusal}
           footer={
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3" data-action-bar="">
               <span className="me-auto text-xs text-muted-foreground">

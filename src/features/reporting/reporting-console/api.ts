@@ -26,7 +26,16 @@ export {
   type ReportText,
 } from '@/core/reporting/api'
 
-export type ReportParameterKind = 'dateRange' | 'flag' | 'choice' | 'codeList' | 'constant'
+export type ReportParameterKind = 'dateRange' | 'flag' | 'choice' | 'codeList' | 'constant' | 'pastedRows'
+
+/** pastedRows: one column of the pasted rows (BackOffice 5010), in paste order. */
+export interface ReportPastedColumnSchema {
+  key: string
+  label: ReportText
+  required: boolean
+  /** The longest value the column takes; 0 = no limit. */
+  maxLength: number
+}
 
 export interface ReportParameterSchema {
   key: string
@@ -44,6 +53,10 @@ export interface ReportParameterSchema {
   forcedReason: ReportText | null
   /** flag: starts ticked, and the user may untick it (BackOffice 4917). Absent from an older server = unticked. */
   defaultOn?: boolean
+  /** pastedRows (oms-react 1070, BackOffice 5010): the columns each pasted row carries. Only this kind sends it. */
+  columns?: ReportPastedColumnSchema[]
+  /** pastedRows: the most rows one run takes. Only this kind sends it. */
+  maxRows?: number
 }
 
 export interface ReportColumnSchema {

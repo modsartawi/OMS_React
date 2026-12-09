@@ -90,3 +90,28 @@ export const POS_SAP_ITEM_COMPARE: ReportDefinition = {
     }),
   ],
 }
+
+/**
+ * Erx status (Wasfaty folder) as BackOffice 5010 declares it: ONE pasted-rows parameter, reference + patient id, at most
+ * 2,000 rows (the catalogue JSON in `E:\Projects\spec5005-notes\built.md` "Built by 5010"). Keep in step with the C#.
+ */
+export const ERX_STATUS: ReportDefinition = {
+  ...ITEM_COMPARE,
+  key: 'WasfatyErxStatus',
+  title: t('Erx status', 'حالة الوصفات'),
+  folderId: 'F-WASFATY',
+  folderPath: [{ folderId: 'F-WASFATY', name: 'Wasfaty' }],
+  parameters: [
+    param({
+      key: 'pairs',
+      kind: 'pastedRows',
+      required: true,
+      label: t('Reference and patient id (paste from Excel)', 'المرجع وهوية المريض (الصق من Excel)'),
+      columns: [
+        { key: 'reference', label: t('Reference', 'المرجع'), required: true, maxLength: 20 },
+        { key: 'patientId', label: t('Patient id', 'هوية المريض'), required: true, maxLength: 20 },
+      ],
+      maxRows: 2000,
+    }),
+  ],
+}

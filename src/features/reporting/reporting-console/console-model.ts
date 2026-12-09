@@ -10,6 +10,7 @@ import type {
   ReportParameterSchema,
   ReportText,
 } from './api'
+import { apiErrorCode, apiErrorData } from '@/core/api'
 import { readAddressValue } from '@/core/reporting/report-address'
 
 export type Lang = 'en' | 'ar'
@@ -109,15 +110,18 @@ export interface FormState {
   flags: Record<string, boolean>
   lists: Record<string, string>
   choices: Record<string, string>
+  /** pastedRows (oms-react 1070): the paste as typed, sent as one string (the server parses it). */
+  pasted: Record<string, string>
 }
 
 export function emptyForm(definition: ReportDefinition): FormState {
-  const form: FormState = { dates: {}, flags: {}, lists: {}, choices: {} }
+  const form: FormState = { dates: {}, flags: {}, lists: {}, choices: {}, pasted: {} }
   for (const p of definition.parameters) {
     if (p.kind === 'dateRange') form.dates[p.key] = { from: '', to: '' }
     else if (p.kind === 'flag') form.flags[p.key] = p.defaultOn === true
     else if (p.kind === 'codeList') form.lists[p.key] = ''
     else if (p.kind === 'choice') form.choices[p.key] = ''
+    else if (p.kind === 'pastedRows') form.pasted[p.key] = ''
   }
   return form
 }
@@ -133,6 +137,8 @@ export function formFromAddress(definition: ReportDefinition, params: URLSearchP
   const form = emptyForm(definition)
   let filled = false
   for (const p of definition.parameters) {
+    // An address never carries pasted rows (BackOffice 5010: a drill-down may not fill them).
+    if (p.kind === 'pastedRows') continue
     const value = readAddressValue(params, p.key, p.kind)
     if (!value) continue
     if (value.kind === 'dateRange') form.dates[p.key] = { from: value.from, to: value.to }
@@ -166,7 +172,12 @@ export function isForced(parameter: ReportParameterSchema, form: FormState): boo
   )
 }
 
-export type FormProblem = { key: string; problem: 'required' | 'order' | 'tooLong' }
+export type FormProblem = { key: string; problem: 'required' | 'order' | 'tooLong' | 'noRows' | 'overCap' }
+
+/** The rows a paste holds as the server counts them (BackOffice 5010): one per line, blank lines not counted. */
+export function pastedRowCount(text: string | null | undefined): number {
+  return (text ?? '').split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').length
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const dayNumber = (day: string) => Math.round(Date.parse(day + 'T00:00:00Z') / DAY_MS)
@@ -186,6 +197,10 @@ export function formProblems(definition: ReportDefinition, form: FormState): For
       else if (p.maxDays > 0 && span + 1 > p.maxDays) problems.push({ key: p.key, problem: 'tooLong' })
     } else if (p.kind === 'choice' && p.required && !form.choices[p.key]) {
       problems.push({ key: p.key, problem: 'required' })
+    } else if (p.kind === 'pastedRows') {
+      const count = pastedRowCount(form.pasted[p.key])
+      if (count === 0 && p.required) problems.push({ key: p.key, problem: 'noRows' })
+      else if ((p.maxRows ?? 0) > 0 && count > (p.maxRows ?? 0)) problems.push({ key: p.key, problem: 'overCap' })
     }
   }
   return problems
@@ -210,9 +225,67 @@ export function runParameters(definition: ReportDefinition, form: FormState): Re
       case 'choice':
         if (form.choices[p.key]) out[p.key] = form.choices[p.key]
         break
+      case 'pastedRows':
+        // The paste as ONE string: the server splits the lines and the columns (BackOffice 5010).
+        if (pastedRowCount(form.pasted[p.key]) > 0) out[p.key] = form.pasted[p.key]
+        break
       default:
         break
     }
   }
   return out
+}
+
+// ======================================= a refused paste (oms-react 1070) =======================================
+
+/** One refused row of a paste: `row` is the paste's own line number (blank lines counted), as BackOffice 5010 answers. */
+export interface PastedRowProblem {
+  row: number
+  reason: 'columnCount' | 'empty' | 'tooLong' | string
+  column: string | null
+  expected: number | null
+  found: number | null
+  /** The server's English sentence: shown only for a reason this page does not know. */
+  message: string
+}
+
+/** The `data` of a `RPTJ-00004` refusal of a pasted-rows parameter. */
+export interface PastedRowsRefusal {
+  parameter: string
+  reason: 'malformedRows' | 'overCap' | 'noRows' | string
+  maxRows: number
+  rowCount: number
+  problems: PastedRowProblem[]
+}
+
+const numberOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const stringOr = (v: unknown, fallback: string) => (typeof v === 'string' ? v : fallback)
+
+/**
+ * The pasted-rows refusal a failed run request carries, or null when the failure is anything else: a `RPTJ-00004` whose
+ * `data` names the parameter and its reason (BackOffice 5010). Read defensively — `data` is the server's.
+ */
+export function pastedRowsRefusal(err: unknown): PastedRowsRefusal | null {
+  if (apiErrorCode(err) !== 'RPTJ-00004') return null
+  const data = apiErrorData(err)
+  if (!data || typeof data !== 'object') return null
+  const d = data as Record<string, unknown>
+  if (typeof d.parameter !== 'string' || typeof d.reason !== 'string') return null
+  const problems = Array.isArray(d.problems) ? d.problems : []
+  return {
+    parameter: d.parameter,
+    reason: d.reason,
+    maxRows: numberOrNull(d.maxRows) ?? 0,
+    rowCount: numberOrNull(d.rowCount) ?? 0,
+    problems: problems
+      .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object' && typeof (p as Record<string, unknown>).row === 'number')
+      .map((p) => ({
+        row: p.row as number,
+        reason: stringOr(p.reason, ''),
+        column: typeof p.column === 'string' ? p.column : null,
+        expected: numberOrNull(p.expected),
+        found: numberOrNull(p.found),
+        message: stringOr(p.message, ''),
+      })),
+  }
 }

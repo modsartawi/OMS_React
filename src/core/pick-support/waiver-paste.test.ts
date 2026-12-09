@@ -41,6 +41,18 @@ describe('readWaiverPaste', () => {
     expect(readWaiverPaste(box.replace(GS, ''), unit, now)).toMatchObject({ kind: 'invalid', problems: ['separatorLost'] })
   })
 
+  it('a box with only GTIN and serial is waived even when its serial reads like a lot or an expiry (review)', () => {
+    // The unit's own serial starts `17` + six digits; another carries `10`. Neither swallowed an AI: there is none after it.
+    const gtinSerial = '0105712249113810211751899803373'
+    expect(readWaiverPaste(gtinSerial, unit, now)).toMatchObject({ kind: 'ok', scannedText: gtinSerial })
+    const tens = { gtin: unit.gtin, serialNumber: '5101789012' }
+    expect(readWaiverPaste('0105712249113810215101789012', tens, now)).toMatchObject({ kind: 'ok' })
+  })
+
+  it('a lost separator that swallowed the serial is still refused', () => {
+    expect(readWaiverPaste(`0105712249113810101VS6RP6021${unit.serialNumber}`, unit, now)).toMatchObject({ kind: 'invalid', problems: ['separatorLost'] })
+  })
+
   it('a human-readable (01)… text is sent as the element string it spells, the GS after the lot', () => {
     const r = readWaiverPaste('(01)05712249113810(17)270630(10)VS6RP60(21)1751899803373', unit, now)
     expect(r).toMatchObject({ kind: 'ok', scannedText: `0105712249113810172706301${'0'}VS6RP60${GS}211751899803373` })

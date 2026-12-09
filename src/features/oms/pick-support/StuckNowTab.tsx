@@ -12,6 +12,7 @@ import { readStamp } from '@/core/pick-support/diagnosis'
 import { OMS_GRID_HEADER_HEIGHT, OMS_GRID_ROW_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
 import { OMS_GRID_BASE_COL_DEF } from '@/core/theme/grid-base'
 import Button from '@/core/ui/Button'
+import Ltr from '@/core/ui/Ltr'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { censusOpenTarget, censusQuery, censusRowId, compareSince, sortSince, type CensusFilter } from './census-view'
 import Input from '@/core/ui/Input'
@@ -46,8 +47,14 @@ function ShapeCell({ value }: ICellRendererParams<PickSupportCensusRow, string>)
   const key = `shapeLabel.${shape}`
   return (
     <span className="flex flex-col leading-tight" data-ps-census-shape-cell={shape}>
-      <span className="font-mono text-[12px]">{shape}</span>
-      {i18n.exists(key, { ns: 'pick-support' }) && <span className="text-[11px] text-muted-foreground">{t(key)}</span>}
+      <span className="font-mono text-[12px]">
+        <Ltr>{shape}</Ltr>
+      </span>
+      {i18n.exists(key, { ns: 'pick-support' }) && (
+        <span className="text-[11px] text-muted-foreground">
+          <bdi>{t(key)}</bdi>
+        </span>
+      )}
     </span>
   )
 }
@@ -163,7 +170,7 @@ export default function StuckNowTab({
             {shapes.map((s) => (
               <option key={s} value={s}>
                 {/* `fsi`: a native option is a string-only sink. */}
-                {i18n.exists(`shapeLabel.${s}`, { ns: 'pick-support' }) ? `${fsi(s)} · ${t(`shapeLabel.${s}`)}` : fsi(s)}
+                {i18n.exists(`shapeLabel.${s}`, { ns: 'pick-support' }) ? fsi(formatPair(s, t(`shapeLabel.${s}`))) : fsi(s)}
               </option>
             ))}
           </Select>

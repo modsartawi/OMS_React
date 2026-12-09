@@ -69,3 +69,4 @@ The proof is green; on test, an un-voided delivered pick is consumed by an invoi
 - Adding 5023/5029/5030/5031: one registry entry, one door in `api.ts`, `repair.<id>.{label,hint,title,what}` en+ar (the
   locale test demands them), its body in `RepairDialog`.
 - Drive `tools/pick-support-repair-drive.mjs` 42/42 (LTR + RTL, `DRIVE_CHANNEL=chrome`, `DRIVE_PORT=5274`).
+- 2026-12-10 (code review, branch `oms5019-review`): `RepairMenu` measures the end edge from `document.documentElement.clientWidth` (no scrollbar drift); the dialog's Source is `formatPair(sourceType, sourceKey)`, isolated once.

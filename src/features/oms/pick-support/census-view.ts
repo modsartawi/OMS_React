@@ -74,6 +74,29 @@ export function pageToParams(q: PageQuery): URLSearchParams {
   return out
 }
 
+/**
+ * Opening a key. Every way in lands on Diagnosis. A NEW key starts a new case: the old key's document, GTIN and serial
+ * are dropped (only a tab change keeps them). The same key asked again keeps them.
+ */
+function withKey(q: PageQuery, key: string): PageQuery {
+  return key === q.key ? { ...q, case: 'diagnosis' } : { ...q, key, delivery: '', case: 'diagnosis', doc: '', gtin: '', serial: '' }
+}
+
+/** A number typed on Search. */
+export function askKey(q: PageQuery, key: string): PageQuery {
+  return withKey(q, key)
+}
+
+/** A Stuck now row: its delivery, on Search. */
+export function openDelivery(q: PageQuery, deliveryNo: string): PageQuery {
+  return { ...withKey(q, deliveryNo), tab: 'search', delivery: '' }
+}
+
+/** A list row naming a picking document: the document is the key and the case's document, on Search. */
+export function openDocument(q: PageQuery, documentNo: string): PageQuery {
+  return { ...withKey(q, documentNo), tab: 'search', delivery: '', doc: documentNo }
+}
+
 /** A `since` never written — `null`, blank, or the floor — reads as the dash (rule 6). */
 const unwritten = (since: string | null | undefined) => readStamp(since) === null
 

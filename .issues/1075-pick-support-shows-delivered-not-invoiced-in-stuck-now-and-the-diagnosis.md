@@ -55,3 +55,4 @@ The proof is green; on test, a delivered uninvoiced pick shows in Stuck now with
 - 2026-12-10 (build, branch `oms5019-5020`): labels for all four shapes (en+ar), not only DNI, so the Stuck now column reads
   alike; the explanation line only for DNI. `pick-support-drive.mjs`'s census helper now reads the shape cell's first line as
   the code (the label is the second).
+- 2026-12-10 (code review, branch `oms5019-review`): a Stuck now row opens on Diagnosis and a new key drops the old `doc`/`gtin`/`serial` (`openDelivery` in `census-view.ts`); the shape filter's option is `fsi(formatPair(code, label))`; `ShapeCell` isolates the code in `Ltr`, the label in `<bdi>`.

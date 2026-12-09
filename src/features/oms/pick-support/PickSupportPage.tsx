@@ -24,7 +24,7 @@ import StatusBadge from '@/core/ui/StatusBadge'
 import type { Severity } from '@/core/ui/severity'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { formatPair, fsi } from '@/core/util/bidi'
-import { censusQuery, pageFromParams, pageToParams, type CensusFilter, type PageQuery, type PickSupportTab } from './census-view'
+import { askKey, censusQuery, openDelivery, openDocument as openDocumentQuery, pageFromParams, pageToParams, type CensusFilter, type PageQuery, type PickSupportTab } from './census-view'
 import { CASE_TABS, caseDocuments, caseSerials, type CaseTab } from './case-view'
 import { AttemptsTab, HoldsTab, SerialLifeTab } from './CaseHistory'
 import { openable, resolveView } from './resolve-view'
@@ -103,12 +103,12 @@ function PickSupportTabs() {
   }
   const filter = useCallback((change: Partial<CensusFilter>) => update((q) => ({ ...q, ...change })), [update])
   // A census row opens its delivery on Search, as a new `?key=`: the shared panel and its fix dialog, as they are.
-  // The key Search already holds is asked again, as the Search box would: the case is read as it is now.
+  // The key Search already holds is asked again, as the Search box would: the case is read as it is now, on Diagnosis.
   const queryClient = useQueryClient()
   const openRow = useCallback(
     (deliveryNo: string) => {
       if (deliveryNo === query.key) reask(queryClient, deliveryNo)
-      update((q) => ({ ...q, tab: 'search', key: deliveryNo, delivery: '' }))
+      update((q) => openDelivery(q, deliveryNo))
     },
     [update, query.key, queryClient],
   )
@@ -119,7 +119,7 @@ function PickSupportTabs() {
   const openDocument = useCallback(
     (documentNo: string) => {
       if (documentNo === query.key) reask(queryClient, documentNo)
-      update((q) => ({ ...q, tab: 'search', key: documentNo, delivery: '', case: 'diagnosis', doc: documentNo }))
+      update((q) => openDocumentQuery(q, documentNo))
     },
     [update, query.key, queryClient],
   )
@@ -212,10 +212,11 @@ function SearchTab({ url }: { url: UrlState }) {
     if (!key) return
     // The same number again still asks again.
     // A number looked up shows its answer: the case strip goes back to Diagnosis.
+    // A new number starts a new case: the old one's document, GTIN and serial go with it.
     if (key === query.key) {
       reask(queryClient, key)
-      if (query.case !== 'diagnosis') update((q) => ({ ...q, case: 'diagnosis' }))
-    } else update((q) => ({ ...q, key, delivery: '', case: 'diagnosis' }))
+      if (query.case !== 'diagnosis') update((q) => askKey(q, key))
+    } else update((q) => askKey(q, key))
   }
 
   const open = (deliveryNo: string) => update((q) => ({ ...q, delivery: deliveryNo }))

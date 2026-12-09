@@ -64,6 +64,11 @@ export interface SwapContext {
   unitGtin: string
   /** Local now (the till measures the expiry floor against it). */
   now: Date
+  /**
+   * The lot and the expiry may be missing (the waiver's box, oms 1079): a serial that merely contains `10` or `17yyMMdd`
+   * is then not read as having swallowed them. Only a swallowed serial is a lost separator.
+   */
+  lotAndExpiryOptional?: boolean
 }
 
 const NO_FIELDS = { gtin: '', batchLot: '', serialNumber: '', expiryDate: '' }
@@ -83,7 +88,7 @@ export function readSwapPaste(pasted: string, ctx: SwapContext): SwapReading {
   // Without a separator the first lot or serial runs to the end and swallows what followed it: the swallowed text
   // carries an AI the box is missing (an expiry `17yyMMdd`, a lot `10`, a serial `21`). A lot-level code that simply has
   // no serial swallows nothing, and stays `noSerial`.
-  if (!text.includes(GS) && !text.includes(HASH) && lostSeparator(parsed.data, parsed.swallowed))
+  if (!text.includes(GS) && !text.includes(HASH) && lostSeparator(parsed.data, parsed.swallowed, ctx.lotAndExpiryOptional === true))
     return { kind: 'invalid', box: parsed.data, problems: ['separatorLost'] }
   if (parsed.problem) return { kind: 'invalid', box: parsed.data, problems: [parsed.problem] }
   return check(parsed.data, ctx, () => ({ scannedText: text, ...NO_FIELDS }))
@@ -166,9 +171,13 @@ function parseElementString(text: string): { data: Partial<SwapBox>; problem: Sw
   return { data: fill(data, raw), problem: null, swallowed }
 }
 
-function lostSeparator(box: Partial<SwapBox>, swallowed: string): boolean {
+function lostSeparator(box: Partial<SwapBox>, swallowed: string, lotAndExpiryOptional: boolean): boolean {
   if (swallowed === '') return false
-  return (!box.expiry && /17\d{6}/.test(swallowed)) || (!box.batchLot && swallowed.includes('10')) || (!box.serialNumber && swallowed.includes('21'))
+  if (!box.serialNumber && swallowed.includes('21')) return true
+  // A box that may lack its lot and expiry: a serial holding `10` or `17dddddd` is just a serial (the waiver's serial
+  // match still refuses one that swallowed them, since the unit's own serial does not carry them).
+  if (lotAndExpiryOptional) return false
+  return (!box.expiry && /17\d{6}/.test(swallowed)) || (!box.batchLot && swallowed.includes('10'))
 }
 
 function fill(data: Partial<SwapBox>, raw: Record<string, string>): Partial<SwapBox> {

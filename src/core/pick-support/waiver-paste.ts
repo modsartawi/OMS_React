@@ -32,7 +32,7 @@ const NOT_THE_WAIVERS: readonly SwapProblem[] = ['expired', 'noLot', 'noExpiry',
 export function readWaiverPaste(pasted: string, unit: WaiverUnit, now: Date): WaiverReading {
   const text = cleanPaste(pasted)
   if (text === '') return { kind: 'empty' }
-  const read = readSwapPaste(pasted, { unitGtin: '', now })
+  const read = readSwapPaste(pasted, { unitGtin: '', now, lotAndExpiryOptional: true })
   if (read.kind === 'empty') return read
   const box: Partial<SwapBox> = read.box
   if (read.kind === 'invalid') {

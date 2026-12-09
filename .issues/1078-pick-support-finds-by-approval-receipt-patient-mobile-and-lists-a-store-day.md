@@ -57,3 +57,4 @@ The proof is green; on test, the four new keys and the store day read real data.
 - The mobile column shows only when the server sent a masked mobile; the client never rebuilds it.
 - Store day: `?tab=day&dayStore=&date=&source=&state=` (`dayStore`, not `store`, which is the census's). The day is
   `localDay(new Date())`, never `toISOString()`. A row opens Search with `key` = `doc` = the document.
+- 2026-12-10 (code review, branch `oms5019-review`): an unlisted source/state from the URL is offered upper-cased (`withAsked` moved to `store-day-view.ts`, tested).

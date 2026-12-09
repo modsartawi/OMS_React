@@ -45,3 +45,7 @@ The proof is green; on test, a real waiver is granted from a real scan.
 ## Blocked by
 
 - BackOffice 5023 (on BackOffice `spec5019`); 1074 (the menu and dialog contract).
+
+## Comments
+
+- 2026-12-10 (code review, branch `oms5019-review`): the waiver's paste no longer calls a serial holding `10` or `17dddddd` a lost separator when the box has no lot/expiry (`lotAndExpiryOptional`; only a swallowed serial counts — a serial that swallowed a lot still fails the serial match); the swap keeps its full check. Diagnosis unit rows now show a "serial waived" badge (`waiver.waivedMark`, en+ar; `data-ps-serial-waived`, checked by the repair drive).

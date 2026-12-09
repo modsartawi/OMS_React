@@ -11,7 +11,7 @@ import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
 import Select from '@/core/ui/Select'
 import { formatPair, fsi } from '@/core/util/bidi'
-import { dayQuery, localDay, type DayFilter } from './store-day-view'
+import { dayQuery, localDay, withAsked, type DayFilter } from './store-day-view'
 
 /**
  * **Store day** (spec 5019, BackOffice 5026; oms 1078): every picking document a store started on one day, of any
@@ -43,9 +43,6 @@ export default function StoreDayTab({
     gcTime: 0,
   })
   const data = day.data && !day.isError ? day.data : null
-
-  // A filter typed into the URL that is not listed still shows what is being asked for.
-  const withAsked = (list: readonly string[], asked: string) => (asked && !list.includes(asked.toUpperCase()) ? [...list, asked] : [...list])
 
   return (
     <div className="flex flex-col gap-3">

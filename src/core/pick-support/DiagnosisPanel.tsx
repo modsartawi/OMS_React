@@ -474,7 +474,14 @@ function LineRows({ line }: { line: PickDocumentLineModel }) {
                       <Val value={u.pickIndex} />
                     </td>
                     <td className={TD} data-ps-serial="">
-                      <Serial unit={u} />
+                      <span className="inline-flex flex-wrap items-center gap-1">
+                        <Serial unit={u} />
+                        {u.serialWaived === true && (
+                          <span data-ps-serial-waived="">
+                            <StatusBadge sev="mute">{t('waiver.waivedMark')}</StatusBadge>
+                          </span>
+                        )}
+                      </span>
                     </td>
                     <td className={TD}>
                       <Val value={u.batchLot} />

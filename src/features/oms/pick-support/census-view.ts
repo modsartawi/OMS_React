@@ -97,3 +97,18 @@ export function compareSince(a: string | null | undefined, b: string | null | un
   const [va, vb] = [readStamp(a)!, readStamp(b)!]
   return va < vb ? -1 : va > vb ? 1 : 0
 }
+
+/**
+ * What a census row opens (BackOffice 5021, R14): its delivery when it has one; else (an approval pick in
+ * `DELIVERED_NOT_INVOICED`, keyed by document) its picking document, which Search resolves to the approval pick.
+ */
+export function censusOpenTarget(row: PickSupportCensusRow): { kind: 'delivery' | 'document'; key: string } {
+  const deliveryNo = (row.deliveryNo ?? '').trim()
+  if (deliveryNo !== '') return { kind: 'delivery', key: deliveryNo }
+  return { kind: 'document', key: (row.documentNo ?? '').trim() }
+}
+
+/** The grid's row id: a delivery in two shapes is two rows, and so are two documents of one shape. */
+export function censusRowId(row: PickSupportCensusRow): string {
+  return `${row.deliveryNo}|${row.documentNo ?? ''}|${row.shape}`
+}

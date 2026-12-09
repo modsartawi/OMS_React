@@ -43,6 +43,17 @@ export type FixOutcome =
 
 const NO_LONGER_IN_SHAPE = 'PICK-00224'
 
+/**
+ * Shapes whose one fix is an instruction, not a data repair (BackOffice 5021): `DELIVERED_NOT_INVOICED` — the store
+ * invoices it at the till. The fix door refuses them `PICK-00003`, so their card draws no Apply fix.
+ */
+const NO_DATA_FIX: readonly string[] = ['DELIVERED_NOT_INVOICED']
+
+/** Whether the shape's card offers Apply fix. A shape learnt later keeps it: the server decides whether it applies. */
+export function hasDataFix(shape: PickSupportShape): boolean {
+  return !NO_DATA_FIX.includes(shape)
+}
+
 export function fixOutcome(settled: { result: PickSupportFixResult | null | undefined } | { error: unknown }, fallback: string): FixOutcome {
   if ('result' in settled) {
     // A 200 is a fix that stood, even one whose `data` came back empty: read the delivery again.

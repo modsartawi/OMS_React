@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import type { PickSupportShapeMatch } from '@/core/models/pick-support'
-import { canFixPickSupport, canSeePickSupportSerial } from '@/core/oms/access'
+import { canFixPickSupport, canRepairPickSupport, canSeePickSupportSerial } from '@/core/oms/access'
 import { usePermissions } from '@/core/permissions'
 import { pickSupportDiagnosisQuery } from './api'
 import { PickSupportFailureBanner } from './bits'
@@ -21,11 +21,21 @@ import FixDialog from './FixDialog'
  * the panel the fix has just turned HEALTHY (no card left) to show the store's instructions.
  * `onFixed` tells a host whose own load the fix changed (Document Details' document, 499).
  */
-export default function DeliveryDiagnosis({ deliveryNo, onFixed }: { deliveryNo: string; onFixed?: () => void }) {
+export default function DeliveryDiagnosis({
+  deliveryNo,
+  onFixed,
+  repairs = false,
+}: {
+  deliveryNo: string
+  onFixed?: () => void
+  /** The host offers the repair menu (the console; spec 5019, oms 1074). Drawn only with `canRepairPickSupport`. */
+  repairs?: boolean
+}) {
   const { t } = useTranslation('pick-support')
   const diagnosis = useQuery(pickSupportDiagnosisQuery(deliveryNo))
   const permissions = usePermissions()
   const canFix = canFixPickSupport(permissions)
+  const canRepair = repairs && canRepairPickSupport(permissions)
   // Advisory (ticket 540): the note only. Each serial cell reads the server's own `serialWithheld`.
   const serialsRestricted = !canSeePickSupportSerial(permissions)
   const [fixing, setFixing] = useState<PickSupportShapeMatch | null>(null)
@@ -41,7 +51,15 @@ export default function DeliveryDiagnosis({ deliveryNo, onFixed }: { deliveryNo:
   else if (diagnosis.isError)
     body = <PickSupportFailureBanner error={diagnosis.error} title={t('panel.failedTitle')} fallback={t('panel.failed')} />
   // Callers key this component by the delivery, so the panel's filters start fresh per delivery.
-  else body = <DiagnosisPanel diagnosis={diagnosis.data} onApplyFix={canFix ? setFixing : undefined} serialsRestricted={serialsRestricted} />
+  else body = (
+      <DiagnosisPanel
+        diagnosis={diagnosis.data}
+        onApplyFix={canFix ? setFixing : undefined}
+        serialsRestricted={serialsRestricted}
+        repairs={canRepair}
+        onRepaired={onFixed}
+      />
+    )
 
   return (
     <>

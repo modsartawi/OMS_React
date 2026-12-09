@@ -227,8 +227,8 @@ export default function FixDialog({
   )
 }
 
-/** One language of the store's instructions, as sent, with its own copy button (copied verbatim). */
-function TellTheStore({
+/** One language of the store's instructions, as sent, with its own copy button (copied verbatim). Also the repair dialog's. */
+export function TellTheStore({
   lang,
   label,
   text,

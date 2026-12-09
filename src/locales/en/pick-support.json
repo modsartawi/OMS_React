@@ -39,7 +39,9 @@
     "failedTitle": "The census could not be read",
     "failed": "The deliveries stuck now could not be read.",
     "emptyFiltered": "Nothing is stuck for these filters.",
-    "empty": "Nothing is stuck"
+    "empty": "Nothing is stuck",
+    "document": "Document",
+    "source": "Source"
   },
   "noMatch": {
     "title": "Nothing matched"
@@ -236,7 +238,8 @@
     "copyEn": "Copy English",
     "copyAr": "Copy Arabic",
     "copied": "Copied",
-    "copyFailed": "The text was not copied"
+    "copyFailed": "The text was not copied",
+    "noDataFix": "No data fix: the store invoices it at the till."
   },
   "section": {
     "heading": "Pick support",
@@ -400,5 +403,103 @@
     "LEDGER": "HQ ledger",
     "LEGACY": "Legacy till",
     "NEWPOS": "NewPos"
+  },
+  "shapeLabel": {
+    "DONOR_AT_OLD_ORDER_STORE": "Donor pick at the old order store",
+    "STORE_CHANGE_NOT_FOLLOWED": "Store change not followed",
+    "ENDED_STILL_HOLDS": "Ended, still holds",
+    "DELIVERED_NOT_INVOICED": "Delivered, not invoiced"
+  },
+  "shapeExplain": {
+    "DELIVERED_NOT_INVOICED": "The goods reached the customer, but nobody invoiced the pick within its source's limit. It is never expired. There is nothing to repair: the store invoices it at the till, and the invoice consumes it."
+  },
+  "repair": {
+    "menu": "Repair",
+    "menuLabel": "Repairs for document {{documentNo}}",
+    "unvoid": {
+      "label": "Unvoid for invoice",
+      "hint": "A delivered pick that expired or was released before its invoice comes back COMPLETE, so the store can invoice it.",
+      "title": "Unvoid for invoice",
+      "what": "The document returns to COMPLETE and its void reason is cleared. The server refuses it while another live pick exists for the source, once the source's sale completed, or when a unit was sold since."
+    },
+    "swapSerial": {
+      "label": "Swap serial",
+      "hint": "Replace a unit's recorded box with the box that really left.",
+      "title": "Swap a unit's serial",
+      "what": "The unit keeps its line and index; its scan, GTIN, serial, lot and expiry are replaced. On a holding document the hold moves to the new box."
+    },
+    "why": {
+      "sourceNotCovered": "Repairs cover OMS, Nphies, Wasfaty, Wasfaty+ and Waseel picks only.",
+      "notEnded": "Only a VOIDED or PUT BACK document can be un-voided.",
+      "otherEnd": "Only a document ended by expiry, as delivered-unsold or by a support release can be un-voided.",
+      "notLive": "A serial is swapped only on an OPEN or COMPLETE document.",
+      "noUnits": "The document has no picked unit."
+    },
+    "document": "Document",
+    "source": "Source",
+    "store": "Store",
+    "state": "State",
+    "voidReason": "Void reason",
+    "reason": "Reason",
+    "reasonHint": "The document trail keeps only the first ~180 characters, so lead with the point.",
+    "reference": "Complaint reference",
+    "cancel": "Cancel",
+    "confirm": "Confirm repair",
+    "sending": "Repairing…",
+    "close": "Close",
+    "refresh": "Refresh",
+    "denied": "You do not have access to Pick support repairs",
+    "failedTitle": "The repair was not confirmed",
+    "failed": "The repair did not complete. Refresh before trying again.",
+    "done": "The repair was applied.",
+    "stateChange": "State",
+    "revision": "Revision",
+    "delivered": "The delivery reads delivered: no hold was taken (the goods are with the customer).",
+    "holdsTaken": "Holds taken again: {{count}}",
+    "holdMoved": "The hold moved to the new box.",
+    "holdNotMoved": "The document held nothing for this unit: no hold moved.",
+    "tellTheStore": "Tell the store",
+    "copyEn": "Copy English",
+    "copyAr": "Copy Arabic",
+    "copied": "Copied",
+    "copyFailed": "The text was not copied"
+  },
+  "swap": {
+    "unit": "Unit",
+    "unitOption": "Line {{line}} · unit {{index}} · {{serial}}",
+    "restricted": "serial restricted",
+    "noSerial": "no serial",
+    "modeLabel": "The replacement box",
+    "modePaste": "Paste the scan",
+    "modeFields": "Enter the fields",
+    "paste": "The replacement box's DataMatrix",
+    "pasteHint": "Scan into this box, or paste the scan. Keep its GS separators: they end the lot and the serial.",
+    "gtin": "GTIN",
+    "lot": "Lot",
+    "serial": "Serial",
+    "expiry": "Expiry (yyMMdd or yyyy-MM-dd)",
+    "asRead": "As read",
+    "pasted": "Pasted",
+    "sendsScan": "Sent as pasted, separators kept.",
+    "sendsFields": "Sent as the four fields.",
+    "box": "Box",
+    "before": "Before",
+    "after": "After",
+    "problem": {
+      "notGs1": "This is not a GS1 DataMatrix starting with its GTIN (01).",
+      "unknownAi": "The code carries a field the till does not read, or ends mid-field.",
+      "separatorLost": "The paste lost its GS separators: the lot or serial swallowed the rest. Enter the four fields instead.",
+      "gtinCheck": "The GTIN's check digit is wrong.",
+      "gtinDigits": "The GTIN must be 8 to 14 digits.",
+      "noGtin": "The GTIN is missing.",
+      "noSerial": "The serial is missing (a lot-level code carries none).",
+      "noLot": "The lot is missing.",
+      "noExpiry": "The expiry is missing.",
+      "badExpiry": "The expiry is not a date (yyMMdd or yyyy-MM-dd).",
+      "expired": "The box expires in under 30 days: the till refuses it.",
+      "charset": "A lot or serial may hold only letters, digits and - . / _",
+      "tooLong": "A lot or serial is at most 20 characters.",
+      "otherGtin": "This GTIN is not the unit's. The server refuses it unless it is the same article."
+    }
   }
 }

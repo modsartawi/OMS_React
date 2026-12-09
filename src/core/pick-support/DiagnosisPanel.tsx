@@ -18,6 +18,9 @@ import type { Severity } from '@/core/ui/severity'
 import { formatCount, formatPair, fsi } from '@/core/util/bidi'
 import { Code, Section, Serial, SerialsRestrictedNote, Stamp, StampBy, TD, TH, Text, Val } from './bits'
 import CopyDiagnosis from './CopyDiagnosis'
+import { hasDataFix } from './fix'
+import RepairMenu from './RepairMenu'
+import type { RepairTarget } from './RepairDialog'
 import ShapeBody from './ShapeBody'
 import { diagnosisHost, filterTimeline, timelineEventWord, timelineSources, transferView, verdictView } from './diagnosis'
 import { hostLabelIn } from '@/core/oms/donor-host'
@@ -41,6 +44,11 @@ import { hostLabelIn } from '@/core/oms/donor-host'
  * (Restricted / the serial / "—"). `serialsRestricted` only adds the one-line note over the units;
  * it never decides a cell.
  *
+ * Repairs (spec 5019, oms 1074/1076): with `repairs`, each document carries its Repair menu (`RepairMenu`), drawn only
+ * for a session holding `canRepairPickSupport` — `DeliveryDiagnosis` passes it from the console only.
+ *
+ * DELIVERED_NOT_INVOICED (BackOffice 5021, oms 1075) has no data fix: its card draws no Apply fix, and says so.
+ *
  * Key it by the delivery, so a new delivery starts on fresh timeline filters (`DeliveryDiagnosis`'s
  * callers do).
  */
@@ -48,12 +56,18 @@ export default function DiagnosisPanel({
   diagnosis,
   onApplyFix,
   serialsRestricted = false,
+  repairs = false,
+  onRepaired,
 }: {
   diagnosis: PickSupportDiagnosis
   /** Opens the fix dialog for one shape; absent = no Apply fix button (no `canFixPickSupport`). */
   onApplyFix?: (card: PickSupportShapeMatch) => void
   /** No `canSeePickSupportSerial`: show "Serials are restricted for your account" over the units. */
   serialsRestricted?: boolean
+  /** The session holds `canRepairPickSupport`: each document carries its Repair menu. */
+  repairs?: boolean
+  /** Told once a repair stood. */
+  onRepaired?: () => void
 }) {
   const { t, i18n } = useTranslation('pick-support')
   const view = verdictView(diagnosis)
@@ -133,7 +147,7 @@ export default function DiagnosisPanel({
       )}
 
       <StoreHistory diagnosis={diagnosis} />
-      <Documents documents={diagnosis.documents ?? []} serialsRestricted={serialsRestricted} />
+      <Documents documents={diagnosis.documents ?? []} serialsRestricted={serialsRestricted} repairs={repairs} onRepaired={onRepaired} />
       <DonorRequests requests={diagnosis.donorRequests ?? []} />
       <Timeline entries={diagnosis.timeline ?? []} />
     </div>
@@ -172,8 +186,14 @@ function ShapeCard({ card, onApplyFix }: { card: PickSupportShapeMatch; onApplyF
         <div className="flex items-center gap-2">
           <TriangleAlert className="h-4 w-4 text-attention-800" aria-hidden />
           <Code>{card.shape}</Code>
+          <ShapeLabel shape={card.shape} />
         </div>
-        {onApplyFix && (
+        {!hasDataFix(card.shape) && (
+          <span className="text-xs font-medium text-attention-800" data-ps-no-data-fix="">
+            {t('fix.noDataFix')}
+          </span>
+        )}
+        {onApplyFix && hasDataFix(card.shape) && (
           <Button onClick={() => onApplyFix(card)} data-ps-apply-fix={card.shape}>
             <Wrench className="h-3.5 w-3.5" aria-hidden />
             {t('fix.apply')}
@@ -238,7 +258,17 @@ function StoreHistory({ diagnosis }: { diagnosis: PickSupportDiagnosis }) {
 }
 
 /** 4. Documents → lines → units: one expandable entry per document, OMS and DNR told apart. */
-function Documents({ documents, serialsRestricted }: { documents: PickDocumentModel[]; serialsRestricted: boolean }) {
+function Documents({
+  documents,
+  serialsRestricted,
+  repairs,
+  onRepaired,
+}: {
+  documents: PickDocumentModel[]
+  serialsRestricted: boolean
+  repairs: boolean
+  onRepaired?: () => void
+}) {
   const { t } = useTranslation('pick-support')
   return (
     <Section name="documents" title={t('documents.title')}>
@@ -280,6 +310,11 @@ function Documents({ documents, serialsRestricted }: { documents: PickDocumentMo
                 )}
               </summary>
               <div className="flex flex-col gap-2 border-t border-border/60 p-2">
+                {repairs && (
+                  <div className="flex justify-end">
+                    <RepairMenu target={repairTarget(d)} onRepaired={onRepaired} />
+                  </div>
+                )}
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3 lg:grid-cols-4">
                   <Fact label={t('documents.revision')}>
                     <Val value={d.revision} />
@@ -307,6 +342,41 @@ function Documents({ documents, serialsRestricted }: { documents: PickDocumentMo
         </div>
       )}
     </Section>
+  )
+}
+
+/** A diagnosis document as the repair menu reads it: its units with their lines. */
+function repairTarget(d: PickDocumentModel): RepairTarget {
+  return {
+    documentNo: d.documentNo,
+    sourceType: d.sourceType,
+    sourceKey: d.sourceKey,
+    storeCode: d.storeCode,
+    state: d.state,
+    voidReason: d.voidReason ?? '',
+    units: (d.lines ?? []).flatMap((l) =>
+      (l.units ?? []).map((u) => ({
+        lineNumber: l.lineNumber,
+        pickIndex: u.pickIndex,
+        gtin: u.gtin,
+        serialNumber: u.serialNumber,
+        serialWithheld: u.serialWithheld,
+        batchLot: u.batchLot,
+        expiryDate: u.expiryDate,
+      })),
+    ),
+  }
+}
+
+/** A shape's label in the UI's words (oms 1075), beside its code; a shape learnt later shows its code alone. */
+export function ShapeLabel({ shape }: { shape: string }) {
+  const { t, i18n } = useTranslation('pick-support')
+  const key = `shapeLabel.${shape}`
+  if (!i18n.exists(key, { ns: 'pick-support' })) return null
+  return (
+    <span className="text-sm font-medium" data-ps-shape-label={shape}>
+      {t(key)}
+    </span>
   )
 }
 

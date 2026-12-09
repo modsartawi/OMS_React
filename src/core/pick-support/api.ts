@@ -13,6 +13,11 @@ import type {
   PickSupportCensus,
   PickSupportCensusParams,
   PickSupportDiagnosis,
+  PickSupportDocumentAttempts,
+  PickSupportHoldLedger,
+  PickSupportSerialLife,
+  PickSupportStoreDay,
+  PickSupportStoreDayParams,
   PickSupportFixRequest,
   PickSupportFixResult,
   PickSupportResolution,
@@ -50,6 +55,32 @@ export const pickSupportApi = {
   fix(deliveryNo: string, body: PickSupportFixRequest): Promise<PickSupportFixResult> {
     return api.post<PickSupportFixResult>(`PickSupport/Delivery/${encodeURIComponent(deliveryNo)}/Fix`, body)
   },
+
+  /**
+   * `GET PickSupport/Serial?gtin=&serial=` (spec 5019, BackOffice 5025) — a serial's life. Without the serial grant the
+   * server looks nothing up and answers `serialWithheld: true`. A blank serial is refused `PICK-00003`.
+   */
+  serialLife(gtin: string, serial: string): Promise<PickSupportSerialLife> {
+    return api.get<PickSupportSerialLife>('PickSupport/Serial', { gtin, serial })
+  },
+
+  /** `GET PickSupport/Document/{documentNo}/Attempts` (BackOffice 5025). Unknown document → `PICK-00001`. */
+  attempts(documentNo: string): Promise<PickSupportDocumentAttempts> {
+    return api.get<PickSupportDocumentAttempts>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Attempts`)
+  },
+
+  /** `GET PickSupport/Document/{documentNo}/Holds` (BackOffice 5025). Unknown document → `PICK-00001`. */
+  holdLedger(documentNo: string): Promise<PickSupportHoldLedger> {
+    return api.get<PickSupportHoldLedger>(`PickSupport/Document/${encodeURIComponent(documentNo)}/Holds`)
+  },
+
+  /**
+   * `GET PickSupport/StoreDay?store=&date=&source=&state=` (BackOffice 5026) — a store's picks for one day, newest first.
+   * A blank store, or an unknown source or state, is refused `PICK-00003`.
+   */
+  storeDay(params: PickSupportStoreDayParams): Promise<PickSupportStoreDay> {
+    return api.get<PickSupportStoreDay>('PickSupport/StoreDay', params)
+  },
 }
 
 /**
@@ -63,6 +94,10 @@ export const pickSupportKeys = {
   /** Every diagnosis read, whichever delivery. */
   deliveries: ['pick-support', 'delivery'] as const,
   census: (params: PickSupportCensusParams) => ['pick-support', 'census', params.store ?? '', params.shape ?? ''] as const,
+  serialLife: (gtin: string, serial: string) => ['pick-support', 'serial-life', gtin, serial] as const,
+  attempts: (documentNo: string) => ['pick-support', 'attempts', documentNo] as const,
+  holdLedger: (documentNo: string) => ['pick-support', 'hold-ledger', documentNo] as const,
+  storeDay: (p: PickSupportStoreDayParams) => ['pick-support', 'store-day', p.store, p.date, p.source ?? '', p.state ?? ''] as const,
 }
 
 /** The diagnosis query's options — shared by the console and Document Details (499). */

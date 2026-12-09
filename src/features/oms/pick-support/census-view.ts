@@ -3,7 +3,9 @@
 
 import type { PickSupportCensusParams, PickSupportCensusRow } from '@/core/models/pick-support'
 import { readStamp } from '@/core/pick-support/diagnosis'
+import { caseFromParams, caseToParams, type CaseQuery } from './case-view'
 import { searchFromParams, searchToParams, type SearchQuery } from './resolve-view'
+import { dayFromParams, dayToParams, type DayFilter } from './store-day-view'
 
 /** The census's two filters as held in the URL: the store the delivery sits at now, and a shape. */
 export interface CensusFilter {
@@ -33,30 +35,39 @@ export function censusQuery(filter: CensusFilter): PickSupportCensusParams {
   return { ...(store ? { store } : {}), ...(shape ? { shape } : {}) }
 }
 
-export type PickSupportTab = 'search' | 'stuck'
+/** `day` — a store's day (spec 5019, BackOffice 5026; oms 1072). */
+export type PickSupportTab = 'search' | 'stuck' | 'day'
 
 /**
  * The whole page's URL state: the tab (`?tab=stuck`; Search is the default and writes nothing),
- * the Search tab's `?key=` / `?delivery=`, and the census's `?store=` / `?shape=`. One reading for
- * the page, so a write from one tab never drops the other's state.
+ * the Search tab's `?key=` / `?delivery=` and its case strip (`?case=&doc=&gtin=&serial=`, oms 1071), the census's
+ * `?store=` / `?shape=`, and the store day's `?dayStore=&date=&source=&state=` (oms 1072). One reading for the page,
+ * so a write from one tab never drops another's state.
  */
-export interface PageQuery extends SearchQuery, CensusFilter {
+export interface PageQuery extends SearchQuery, CensusFilter, CaseQuery, DayFilter {
   tab: PickSupportTab
 }
 
+const TABS: readonly PickSupportTab[] = ['search', 'stuck', 'day']
+
 export function pageFromParams(params: URLSearchParams): PageQuery {
+  const tab = params.get('tab') as PickSupportTab
   return {
-    tab: params.get('tab') === 'stuck' ? 'stuck' : 'search',
+    tab: TABS.includes(tab) ? tab : 'search',
     ...searchFromParams(params),
     ...censusFromParams(params),
+    ...caseFromParams(params),
+    ...dayFromParams(params),
   }
 }
 
 export function pageToParams(q: PageQuery): URLSearchParams {
   const out = new URLSearchParams()
-  if (q.tab === 'stuck') out.set('tab', 'stuck')
+  if (q.tab !== 'search') out.set('tab', q.tab)
   for (const [k, v] of searchToParams(q)) out.set(k, v)
   for (const [k, v] of Object.entries(censusQuery(q))) out.set(k, v)
+  for (const [k, v] of caseToParams(q)) out.set(k, v)
+  for (const [k, v] of dayToParams(q)) out.set(k, v)
   return out
 }
 

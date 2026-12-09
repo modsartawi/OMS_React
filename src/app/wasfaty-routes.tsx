@@ -27,7 +27,15 @@ export const wasfatyRoute: RouteObject = {
 
     // 1067 · Item block list and import.
 
-    // 1068 · Wasfaty stores and staff.
+    // 1068 · Wasfaty stores and staff (`?code=`); the password never shows.
+    {
+      path: 'stores',
+      lazy: async () => ({ Component: (await import('@/features/wasfaty/stores/WasfatyStorePage')).default }),
+    },
+    {
+      path: 'staff',
+      lazy: async () => ({ Component: (await import('@/features/wasfaty/staff/WasfatyStaffPage')).default }),
+    },
 
     // 1069 · Wasfaty drug list.
   ],

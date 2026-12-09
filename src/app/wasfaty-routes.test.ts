@@ -4,7 +4,7 @@
  */
 import { matchRoutes, type RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { WASFATY_APPROVALS_PATH, WASFATY_ERXS_PATH } from '@/core/wasfaty/routes'
+import { WASFATY_APPROVALS_PATH, WASFATY_ERXS_PATH, WASFATY_STAFF_PATH, WASFATY_STORES_PATH } from '@/core/wasfaty/routes'
 import { wasfatyRoute } from './wasfaty-routes'
 
 const routes: RouteObject[] = [{ path: '/', children: [wasfatyRoute] }]
@@ -14,6 +14,8 @@ describe('the Wasfaty routes', () => {
   it.each([
     [WASFATY_ERXS_PATH, 'erxs'],
     [WASFATY_APPROVALS_PATH, 'approvals'],
+    [WASFATY_STORES_PATH, 'stores'],
+    [WASFATY_STAFF_PATH, 'staff'],
   ])('%s answers, lazily', (url, path) => {
     expect(leaf(url)?.route.path).toBe(path)
     expect(typeof wasfatyRoute.children?.find((r) => r.path === path)?.lazy).toBe('function')

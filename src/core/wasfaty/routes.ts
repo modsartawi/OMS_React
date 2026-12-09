@@ -10,3 +10,9 @@ export const WASFATY_ERXS_PATH = `${WASFATY_PATH}/erxs`
 
 /** Approval look-up by reference: `?ref=<reference>&open=<approval row id>`. */
 export const WASFATY_APPROVALS_PATH = `${WASFATY_PATH}/approvals`
+
+/** A store's Wasfaty login (oms 1068): `?code=<store code | EPHP licence>`. */
+export const WASFATY_STORES_PATH = `${WASFATY_PATH}/stores`
+
+/** A pharmacist's Wasfaty login (oms 1068): `?code=<staff id>`. */
+export const WASFATY_STAFF_PATH = `${WASFATY_PATH}/staff`

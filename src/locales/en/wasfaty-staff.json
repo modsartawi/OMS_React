@@ -1,0 +1,44 @@
+{
+  "title": "Wasfaty staff",
+  "subtitle": "Enter a staff id to see the pharmacist's Wasfaty login, and save it. The password is never shown.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to Wasfaty staff",
+    "deniedHint": "This screen needs the Wasfaty staff grant (WasfatyStaff · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "staff": "Wasfaty staff"
+  },
+  "search": {
+    "label": "Open a staff member",
+    "box": "Staff id",
+    "hint": "The employee's staff id.",
+    "submit": "Open"
+  },
+  "lookup": {
+    "prompt": "Enter a staff id and press Open.",
+    "reading": "Reading the pharmacist's Wasfaty login…"
+  },
+  "form": {
+    "staff": "Staff",
+    "newRow": "This employee has no Wasfaty login yet: the clinician id, the user name and the password are all required.",
+    "clinician": "Clinician id",
+    "userName": "User name",
+    "password": "Password",
+    "passwordHint": "Leave blank to keep the current password.",
+    "passwordSet": "A password is set.",
+    "passwordNotSet": "No password is set.",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "refusal": {
+    "title": "Not saved",
+    "fallback": "The server did not say why.",
+    "WFL-00001": "There is no store with this code.",
+    "WFL-00002": "All fields are required: the user name and, for an employee with no password yet, the password.",
+    "WFL-00003": "This staff id is not an employee.",
+    "WFL-00004": "The clinician id is empty."
+  }
+}

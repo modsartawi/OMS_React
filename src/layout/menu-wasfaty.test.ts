@@ -22,7 +22,7 @@ describe('the Wasfaty nav group (oms 1066)', () => {
 
   it('every leaf is gated and lives under /wasfaty', () => {
     const leaves = leavesOf([WASFATY_MENU])
-    expect(leaves.map((l) => l.routerLink)).toEqual(['/wasfaty/erxs', '/wasfaty/approvals'])
+    expect(leaves.map((l) => l.routerLink)).toEqual(['/wasfaty/erxs', '/wasfaty/approvals', '/wasfaty/stores', '/wasfaty/staff'])
     for (const leaf of leaves) {
       expect(isGated(leaf)).toBe(true)
       expect(leaf.routerLink?.startsWith('/wasfaty/')).toBe(true)
@@ -33,12 +33,14 @@ describe('the Wasfaty nav group (oms 1066)', () => {
     expect(shown(holding('WasfatyErxList:03'))).toEqual(['/wasfaty/erxs'])
     expect(shown(holding('WasfatyAprList:03'))).toEqual(['/wasfaty/approvals'])
     expect(shown(holding('WasfatyErxList:03', 'WasfatyAprList:03'))).toEqual(['/wasfaty/erxs', '/wasfaty/approvals'])
+    expect(shown(holding('WasfatyStore:03'))).toEqual(['/wasfaty/stores'])
+    expect(shown(holding('WasfatyStaff:03'))).toEqual(['/wasfaty/staff'])
   })
 
   it('WasfatyMenu_HiddenWithoutAnyWasfatyGrant: no grant, a near miss, an errored or pending answer — no group', () => {
     for (const p of [
       holding(),
-      holding('WasfatyErxList:06', 'WasfatyAprList:01', 'WasfatyPlus:03', 'InsuranceInvoiceLookup:03'),
+      holding('WasfatyErxList:06', 'WasfatyAprList:01', 'WasfatyStore:06', 'WasfatyStaff:01', 'WasfatyPlus:03', 'InsuranceInvoiceLookup:03'),
       permissionsFromQuery({ isPending: false, isError: true, data: undefined }),
       permissionsFromQuery({ isPending: true, isError: false, data: undefined }),
     ])
@@ -48,5 +50,7 @@ describe('the Wasfaty nav group (oms 1066)', () => {
   it('a reference’s page lights its own leaf', () => {
     expect(markedLeaf(MENU, '/wasfaty/erxs')?.labelKey).toBe('wasfaty-erxs:menu.erxs')
     expect(markedLeaf(MENU, '/wasfaty/approvals')?.labelKey).toBe('wasfaty-approvals:menu.approvals')
+    expect(markedLeaf(MENU, '/wasfaty/stores')?.labelKey).toBe('wasfaty-stores:menu.stores')
+    expect(markedLeaf(MENU, '/wasfaty/staff')?.labelKey).toBe('wasfaty-staff:menu.staff')
   })
 })

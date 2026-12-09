@@ -35,13 +35,13 @@ export function censusQuery(filter: CensusFilter): PickSupportCensusParams {
   return { ...(store ? { store } : {}), ...(shape ? { shape } : {}) }
 }
 
-/** `day` — a store's day (spec 5019, BackOffice 5026; oms 1072). */
+/** `day` — a store's day (spec 5019, BackOffice 5026; oms 1078). */
 export type PickSupportTab = 'search' | 'stuck' | 'day'
 
 /**
  * The whole page's URL state: the tab (`?tab=stuck`; Search is the default and writes nothing),
- * the Search tab's `?key=` / `?delivery=` and its case strip (`?case=&doc=&gtin=&serial=`, oms 1071), the census's
- * `?store=` / `?shape=`, and the store day's `?dayStore=&date=&source=&state=` (oms 1072). One reading for the page,
+ * the Search tab's `?key=` / `?delivery=` and its case strip (`?case=&doc=&gtin=&serial=`, oms 1077), the census's
+ * `?store=` / `?shape=`, and the store day's `?dayStore=&date=&source=&state=` (oms 1078). One reading for the page,
  * so a write from one tab never drops another's state.
  */
 export interface PageQuery extends SearchQuery, CensusFilter, CaseQuery, DayFilter {

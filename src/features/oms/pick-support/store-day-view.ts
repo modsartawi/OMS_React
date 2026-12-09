@@ -1,4 +1,4 @@
-// The Store day tab's URL state and its door params (spec 5019, BackOffice 5026; oms 1072). Pure: no React, no `t`.
+// The Store day tab's URL state and its door params (spec 5019, BackOffice 5026; oms 1078). Pure: no React, no `t`.
 
 import type { PickSupportStoreDayParams } from '@/core/models/pick-support'
 

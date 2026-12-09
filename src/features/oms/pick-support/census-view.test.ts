@@ -59,7 +59,7 @@ const BLANK: PageQuery = {
 }
 
 describe('the page URL state', () => {
-  it('Store day (oms 1072) and the case strip (oms 1071) round-trip beside the rest', () => {
+  it('Store day (oms 1078) and the case strip (oms 1077) round-trip beside the rest', () => {
     const q = pageFromParams(params('tab=day&dayStore=1139&date=2026-12-01&state=VOIDED&key=PD1&case=holds&doc=PD1&store=1112'))
     expect(q).toEqual({ ...BLANK, tab: 'day', dayStore: '1139', date: '2026-12-01', state: 'VOIDED', key: 'PD1', case: 'holds', doc: 'PD1', store: '1112' })
     expect(pageFromParams(pageToParams(q))).toEqual(q)

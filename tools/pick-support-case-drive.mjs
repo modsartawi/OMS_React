@@ -1,4 +1,4 @@
-// Pick support case strip + store day drive (spec 5019; oms 1071 / 1072, BackOffice 5025 / 5026).
+// Pick support case strip + store day drive (spec 5019; oms 1077 / 1078, BackOffice 5025 / 5026).
 //
 // Drives the REAL app in Chromium against a stub of the wire contract recorded in
 // `E:\Projects\spec5019-notes\built.md` ("Built by 5025", "Built by 5026"):
@@ -148,7 +148,7 @@ async function drive(dir) {
   const L = dir
   {
     const { context, page, errors, calls } = await open(dir)
-    // 1072: an approval number lists its approval pick, with the masked mobile — not "names no delivery".
+    // 1078: an approval number lists its approval pick, with the masked mobile — not "names no delivery".
     await page.goto(`${BASE}/oms/pick-support?key=APR-77120`)
     await page.locator('[data-ps-approval="PD0009001"]').waitFor({ timeout: 20000 })
     check(`${L}: the key hint is shown`, (await page.locator('[data-ps-key-hint]').count()) === 1)
@@ -157,7 +157,7 @@ async function drive(dir) {
     check(`${L}: the APPROVAL kind reads in words`, !(await page.locator('[data-ps-matched-by="APPROVAL"]').innerText()).includes('APPROVAL'))
     await page.screenshot({ path: `${SHOTS}/case-approvals-${dir}.png`, fullPage: true })
 
-    // 1071: Hold ledger from the approval row.
+    // 1077: Hold ledger from the approval row.
     await page.locator('[data-ps-approval-holds="PD0009001"]').click()
     await page.locator('[data-ps-ledger="PD0001234"]').waitFor({ timeout: 10000 })
     check(`${L}: the row opens Holds for its document`, calls.includes('PickSupport/Document/PD0009001/Holds') && new URL(page.url()).searchParams.get('case') === 'holds')
@@ -190,7 +190,7 @@ async function drive(dir) {
     await page.locator('[data-ps-approval="PD0009001"]').waitFor({ timeout: 10000 })
     check(`${L}: a new lookup shows its answer on Diagnosis`, new URL(page.url()).searchParams.get('case') === null)
 
-    // 1072: Store day.
+    // 1078: Store day.
     await page.goto(`${BASE}/oms/pick-support?tab=day`)
     await page.locator('[data-ps-day-store]').fill('1139')
     await page.locator('[data-ps-day-show]').click()

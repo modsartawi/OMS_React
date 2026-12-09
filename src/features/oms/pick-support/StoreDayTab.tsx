@@ -14,7 +14,7 @@ import { formatPair, fsi } from '@/core/util/bidi'
 import { dayQuery, localDay, type DayFilter } from './store-day-view'
 
 /**
- * **Store day** (spec 5019, BackOffice 5026; oms 1072): every picking document a store started on one day, of any
+ * **Store day** (spec 5019, BackOffice 5026; oms 1078): every picking document a store started on one day, of any
  * source and state unless filtered, newest first. The day is local (`localDay`), as the server's `CreatedAt` is. A
  * row opens its document on Search, where its attempts and hold ledger are one tab away.
  */

@@ -4,7 +4,7 @@ spec: BackOffice 5019
 blocked-by: BackOffice 5025
 ---
 
-# 1071 — Pick support: the case shows a serial's life, a document's till attempts and its hold ledger
+# 1077 — Pick support: the case shows a serial's life, a document's till attempts and its hold ledger
 
 Spec: BackOffice 5019, *Pick support becomes a repair console*. Companion (UI half) of BackOffice ticket 5025.
 Wire contract: `E:\Projects\spec5019-notes\built.md` "Built by 5025".

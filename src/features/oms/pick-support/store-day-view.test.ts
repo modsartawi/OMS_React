@@ -1,4 +1,4 @@
-/** The Store day tab's URL state and door params (spec 5019, BackOffice 5026; oms 1072). */
+/** The Store day tab's URL state and door params (spec 5019, BackOffice 5026; oms 1078). */
 import { describe, expect, it } from 'vitest'
 import { dayFromParams, dayQuery, dayToParams, localDay } from './store-day-view'
 

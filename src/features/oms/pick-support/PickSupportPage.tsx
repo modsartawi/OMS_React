@@ -42,8 +42,8 @@ import Field from '@/core/ui/Field'
  * Behind `canOpenPickSupport` on the ONE shared OMS probe, the predicate the menu leaf reads. The
  * doors stay the boundary: a session without the grant that reaches one gets a bare 403.
  *
- * Tabs: Search (the default; its case strip — Diagnosis, Serial, Attempts, Holds — is oms 1071), Stuck now (ticket
- * 498, the census) and Store day (oms 1072).
+ * Tabs: Search (the default; its case strip — Diagnosis, Serial, Attempts, Holds — is oms 1077), Stuck now (ticket
+ * 498, the census) and Store day (oms 1078).
  */
 export default function PickSupportPage() {
   const { t } = useTranslation('pick-support')
@@ -309,7 +309,7 @@ function SearchTab({ url }: { url: UrlState }) {
           {view?.kind === 'list' && (
             <>
               {/* An answer naming only hosts (spec 3242) shows no empty delivery list above them. */}
-              {/* Nor (oms 1072) above an answer naming only approval picks: they have no delivery. */}
+              {/* Nor (oms 1078) above an answer naming only approval picks: they have no delivery. */}
               {(view.deliveries.length > 0 || (view.hosts.length === 0 && (view.approvals ?? []).length === 0)) && (
                 <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />
               )}
@@ -404,7 +404,7 @@ function DeliveryList({
                     </td>
                     {withMobile && (
                       <td className={TD} data-ps-mobile="">
-                        {/* Masked by the server (oms 1072): shown as sent, never rebuilt. */}
+                        {/* Masked by the server (oms 1078): shown as sent, never rebuilt. */}
                         <Val value={d.customerMobile} />
                       </td>
                     )}
@@ -634,8 +634,8 @@ function HoldsTable({
 
 /**
  * The approval picks a number names (BackOffice 2806; found by approval, receipt, patient or mobile since 5026, oms
- * 1072). They have no delivery, so there is no diagnosis to open: each row opens its till attempts or hold ledger in
- * the case strip (oms 1071). The explanation is the server's. With `repairs` (`canRepairPickSupport`, oms 1074) each row
+ * 1078). They have no delivery, so there is no diagnosis to open: each row opens its till attempts or hold ledger in
+ * the case strip (oms 1077). The explanation is the server's. With `repairs` (`canRepairPickSupport`, oms 1074) each row
  * carries its Repair menu: un-void a delivered pick for invoice, swap a unit's serial, and the repairs to come.
  */
 function ApprovalList({

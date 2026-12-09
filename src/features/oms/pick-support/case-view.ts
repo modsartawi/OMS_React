@@ -1,4 +1,4 @@
-// The Search tab's case strip — Diagnosis, Serial, Attempts, Holds (spec 5019, BackOffice 5025; oms 1071): its URL
+// The Search tab's case strip — Diagnosis, Serial, Attempts, Holds (spec 5019, BackOffice 5025; oms 1077): its URL
 // state, the documents and serials the case names, and the readings of the three history doors. Pure: no React, no `t`.
 
 import type {

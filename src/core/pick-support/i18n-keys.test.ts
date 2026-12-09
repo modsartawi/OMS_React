@@ -1,5 +1,5 @@
 /**
- * The `pick-support` namespace ships English and Arabic together (spec 5019; oms 1071, 1072): the Arabic file mirrors
+ * The `pick-support` namespace ships English and Arabic together (spec 5019; oms 1077, 1078): the Arabic file mirrors
  * the English keys exactly, and every key kind and history source the code reads has its words.
  */
 import { describe, expect, it } from 'vitest'

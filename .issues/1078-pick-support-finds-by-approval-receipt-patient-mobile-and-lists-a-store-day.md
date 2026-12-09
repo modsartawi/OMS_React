@@ -4,7 +4,7 @@ spec: BackOffice 5019
 blocked-by: BackOffice 5026
 ---
 
-# 1072 — Pick support: a pick is found by approval, receipt, patient or mobile, and a store's day is listed
+# 1078 — Pick support: a pick is found by approval, receipt, patient or mobile, and a store's day is listed
 
 Spec: BackOffice 5019, *Pick support becomes a repair console*. Companion (UI half) of BackOffice ticket 5026.
 Wire contract: `E:\Projects\spec5019-notes\built.md` "Built by 5026".
@@ -15,7 +15,7 @@ Wire contract: `E:\Projects\spec5019-notes\built.md` "Built by 5026".
   patient id or a mobile. The four new `matchedBy` kinds (`APPROVAL`, `RECEIPT`, `PATIENT`, `MOBILE`) read in words.
 - A delivery row matched by patient or mobile shows the server's masked mobile (`********4567`), as sent.
 - The **approval picks** the key names (`approvalDocuments`, no delivery) are listed, so an approval-number answer
-  is not read as "names no delivery". Each row opens its till attempts or hold ledger (1071).
+  is not read as "names no delivery". Each row opens its till attempts or hold ledger (1077).
 - A **Store day** tab: store + date (today by default, local) + source + state → `GET PickSupport/StoreDay`; a row
   opens the document on Search.
 
@@ -52,7 +52,7 @@ The proof is green; on test, the four new keys and the store day read real data.
 
 - 2026-12-09 (build, branch `oms5019-5025`): the client had never modelled `approvalDocuments` (BackOffice 2806), so
   an approval-number answer would have read "This number names no delivery". `PickSupportApprovalDocument` is now
-  modelled and listed read-only (`ApprovalList`); each row opens Attempts / Holds (1071). The 5020 / 5031 companions
+  modelled and listed read-only (`ApprovalList`); each row opens Attempts / Holds (1077). The 5020 / 5031 companions
   (release, move) may add actions to that list: it is the place.
 - The mobile column shows only when the server sent a masked mobile; the client never rebuilds it.
 - Store day: `?tab=day&dayStore=&date=&source=&state=` (`dayStore`, not `store`, which is the census's). The day is

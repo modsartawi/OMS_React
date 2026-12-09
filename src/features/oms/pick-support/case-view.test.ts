@@ -1,4 +1,4 @@
-/** The case strip's URL state, what the case names, and its history readings (spec 5019, BackOffice 5025; oms 1071). */
+/** The case strip's URL state, what the case names, and its history readings (spec 5019, BackOffice 5025; oms 1077). */
 import { describe, expect, it } from 'vitest'
 import type {
   PickDocumentLineModel,

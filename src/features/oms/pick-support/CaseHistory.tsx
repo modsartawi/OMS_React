@@ -22,7 +22,7 @@ import { formatPair } from '@/core/util/bidi'
 import { holdUnitFlag, serialLifeView, type CaseSerial, type HoldUnitFlag } from './case-view'
 
 /**
- * The case strip's three history tabs (spec 5019, BackOffice 5025; oms 1071): **Serial** (a serial's life),
+ * The case strip's three history tabs (spec 5019, BackOffice 5025; oms 1077): **Serial** (a serial's life),
  * **Attempts** (a picking document's till transactions) and **Holds** (its hold ledger). Read-only, behind the
  * console's own `PickSupport:03`. Every serial cell reads the server's `serialWithheld` (ticket 540).
  */

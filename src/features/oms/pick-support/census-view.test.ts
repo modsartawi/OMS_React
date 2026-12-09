@@ -1,7 +1,7 @@
 /** The Stuck now census's URL state, door params and `since` ordering (ticket 498, brief 2691). */
 import { describe, expect, it } from 'vitest'
 import type { PickSupportCensusRow } from '@/core/models/pick-support'
-import { censusFromParams, censusQuery, compareSince, pageFromParams, pageToParams, sortSince } from './census-view'
+import { censusFromParams, censusQuery, compareSince, pageFromParams, pageToParams, sortSince, type PageQuery } from './census-view'
 
 const row = (deliveryNo: string, since: string | null, shape = 'DONOR_AT_OLD_ORDER_STORE'): PickSupportCensusRow => ({
   deliveryNo,
@@ -42,7 +42,29 @@ describe('censusQuery', () => {
   })
 })
 
+const BLANK: PageQuery = {
+  tab: 'search',
+  key: '',
+  delivery: '',
+  store: '',
+  shape: '',
+  case: 'diagnosis',
+  doc: '',
+  gtin: '',
+  serial: '',
+  dayStore: '',
+  date: '',
+  source: '',
+  state: '',
+}
+
 describe('the page URL state', () => {
+  it('Store day (oms 1072) and the case strip (oms 1071) round-trip beside the rest', () => {
+    const q = pageFromParams(params('tab=day&dayStore=1139&date=2026-12-01&state=VOIDED&key=PD1&case=holds&doc=PD1&store=1112'))
+    expect(q).toEqual({ ...BLANK, tab: 'day', dayStore: '1139', date: '2026-12-01', state: 'VOIDED', key: 'PD1', case: 'holds', doc: 'PD1', store: '1112' })
+    expect(pageFromParams(pageToParams(q))).toEqual(q)
+  })
+
   it('Search is the default tab and writes no tab param', () => {
     const q = pageFromParams(params('key=8006777365'))
     expect(q.tab).toBe('search')
@@ -51,12 +73,12 @@ describe('the page URL state', () => {
 
   it('Stuck now and its filters round-trip, beside the search key', () => {
     const q = pageFromParams(params('tab=stuck&store=1139&shape=ENDED_STILL_HOLDS&key=8006777365'))
-    expect(q).toEqual({ tab: 'stuck', key: '8006777365', delivery: '', store: '1139', shape: 'ENDED_STILL_HOLDS' })
+    expect(q).toEqual({ ...BLANK, tab: 'stuck', key: '8006777365', store: '1139', shape: 'ENDED_STILL_HOLDS' })
     expect(pageFromParams(pageToParams(q))).toEqual(q)
   })
 
   it('drops blank filters and "All" from the URL', () => {
-    expect(pageToParams({ tab: 'stuck', key: '', delivery: '', store: ' ', shape: 'ALL' }).toString()).toBe('tab=stuck')
+    expect(pageToParams({ ...BLANK, tab: 'stuck', store: ' ', shape: 'ALL' }).toString()).toBe('tab=stuck')
   })
 
   it('an unknown tab reads as Search', () => {
@@ -64,7 +86,7 @@ describe('the page URL state', () => {
   })
 
   it('keeps the search tab’s own reading (a delivery needs its key)', () => {
-    expect(pageToParams({ tab: 'search', key: '', delivery: '8006777365', store: '', shape: '' }).toString()).toBe('')
+    expect(pageToParams({ ...BLANK, delivery: '8006777365' }).toString()).toBe('')
   })
 })
 

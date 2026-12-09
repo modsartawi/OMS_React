@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Search } from 'lucide-react'
 import {
   PICK_SUPPORT_KEY_KINDS,
+  type PickSupportApprovalDocument,
   type PickSupportResolvedDelivery,
   type PickSupportResolvedHost,
   type PickSupportSerialHold,
@@ -11,8 +12,8 @@ import {
 import { donorHost, hostLabelIn } from '@/core/oms/donor-host'
 import { canOpenPickSupport, canSeePickSupportSerial } from '@/core/oms/access'
 import { usePermissions } from '@/core/permissions'
-import { pickSupportApi, pickSupportKeys } from '@/core/pick-support/api'
-import { Code, EnAr, PickSupportFailureBanner, Section, Serial, SerialsRestrictedNote, TD, TH, Val } from '@/core/pick-support/bits'
+import { pickSupportApi, pickSupportDiagnosisQuery, pickSupportKeys } from '@/core/pick-support/api'
+import { Code, EnAr, PickSupportFailureBanner, Section, Serial, SerialsRestrictedNote, Stamp, TD, TH, Val } from '@/core/pick-support/bits'
 import DeliveryDiagnosis from '@/core/pick-support/DeliveryDiagnosis'
 import { holdView, type HoldView } from '@/core/pick-support/diagnosis'
 import Button from '@/core/ui/Button'
@@ -23,7 +24,11 @@ import type { Severity } from '@/core/ui/severity'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { formatPair, fsi } from '@/core/util/bidi'
 import { censusQuery, pageFromParams, pageToParams, type CensusFilter, type PageQuery, type PickSupportTab } from './census-view'
+import { CASE_TABS, caseDocuments, caseSerials, type CaseTab } from './case-view'
+import { AttemptsTab, HoldsTab, SerialLifeTab } from './CaseHistory'
 import { openable, resolveView } from './resolve-view'
+import type { DayFilter } from './store-day-view'
+import StoreDayTab from './StoreDayTab'
 import StuckNowTab from './StuckNowTab'
 import Input from '@/core/ui/Input'
 import Chip from '@/core/ui/Chip'
@@ -36,7 +41,8 @@ import Field from '@/core/ui/Field'
  * Behind `canOpenPickSupport` on the ONE shared OMS probe, the predicate the menu leaf reads. The
  * doors stay the boundary: a session without the grant that reaches one gets a bare 403.
  *
- * Tabs: Search (the default) and Stuck now (ticket 498, the census).
+ * Tabs: Search (the default; its case strip — Diagnosis, Serial, Attempts, Holds — is oms 1071), Stuck now (ticket
+ * 498, the census) and Store day (oms 1072).
  */
 export default function PickSupportPage() {
   const { t } = useTranslation('pick-support')
@@ -79,15 +85,18 @@ function PickSupportTabs() {
   const total = census.data && !census.isError ? census.data.total : null
 
   const select = (tab: PickSupportTab) => update((q) => ({ ...q, tab }))
-  // The tabs pattern: one Tab stop, the arrows move between tabs. With two tabs either arrow is
-  // the other one, so the strip reads the same LTR and RTL.
+  // The tabs pattern: one Tab stop, the arrows move between tabs, wrapping. The arrow that points
+  // "forward" follows the reading direction, so under RTL ArrowLeft is the next tab.
   const tabRefs = useRef<Partial<Record<PickSupportTab, HTMLButtonElement | null>>>({})
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, tab: PickSupportTab) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    const other: PickSupportTab = tab === 'search' ? 'stuck' : 'search'
-    select(other)
-    tabRefs.current[other]?.focus()
+    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl'
+    const step = (e.key === 'ArrowRight') !== rtl ? 1 : -1
+    const order = tabs.map((x) => x.id)
+    const next = order[(order.indexOf(tab) + step + order.length) % order.length]
+    select(next)
+    tabRefs.current[next]?.focus()
   }
   const filter = useCallback((change: Partial<CensusFilter>) => update((q) => ({ ...q, ...change })), [update])
   // A census row opens its delivery on Search, as a new `?key=`: the shared panel and its fix dialog, as they are.
@@ -100,10 +109,21 @@ function PickSupportTabs() {
     },
     [update, query.key, queryClient],
   )
+  const dayFilter = useCallback((change: Partial<DayFilter>) => update((q) => ({ ...q, ...change })), [update])
+  // A store-day row opens its document on Search: Resolve finds its delivery or approval pick, and the document is
+  // already the case's subject for Attempts and Holds.
+  const openDocument = useCallback(
+    (documentNo: string) => {
+      if (documentNo === query.key) reask(queryClient, documentNo)
+      update((q) => ({ ...q, tab: 'search', key: documentNo, delivery: '', case: 'diagnosis', doc: documentNo }))
+    },
+    [update, query.key, queryClient],
+  )
 
   const tabs: { id: PickSupportTab; label: string }[] = [
     { id: 'search', label: t('tabs.search') },
     { id: 'stuck', label: t('tabs.stuck') },
+    { id: 'day', label: t('tabs.day') },
   ]
   return (
     <div className="flex flex-col gap-3">
@@ -142,6 +162,8 @@ function PickSupportTabs() {
       <div role="tabpanel" id="pick-support-panel" aria-labelledby={`pick-support-tab-${query.tab}`}>
         {query.tab === 'stuck' ? (
           <StuckNowTab filter={query} census={census} onFilter={filter} onOpen={openRow} />
+        ) : query.tab === 'day' ? (
+          <StoreDayTab filter={query} onFilter={dayFilter} onOpen={openDocument} />
         ) : (
           <SearchTab url={url} />
         )}
@@ -179,8 +201,11 @@ function SearchTab({ url }: { url: UrlState }) {
     const key = draft.trim()
     if (!key) return
     // The same number again still asks again.
-    if (key === query.key) reask(queryClient, key)
-    else update((q) => ({ ...q, key, delivery: '' }))
+    // A number looked up shows its answer: the case strip goes back to Diagnosis.
+    if (key === query.key) {
+      reask(queryClient, key)
+      if (query.case !== 'diagnosis') update((q) => ({ ...q, case: 'diagnosis' }))
+    } else update((q) => ({ ...q, key, delivery: '', case: 'diagnosis' }))
   }
 
   const open = (deliveryNo: string) => update((q) => ({ ...q, delivery: deliveryNo }))
@@ -189,6 +214,17 @@ function SearchTab({ url }: { url: UrlState }) {
   // `?delivery=` opens a row only when it is one this key resolved to: a stale or edited link
   // does not draw an unrelated delivery under the list.
   const openedNo = view && openable(view).includes(query.delivery) ? query.delivery : ''
+  // The delivery whose diagnosis the case shows: the one the key went straight to, or the row opened under a list.
+  const caseDelivery = view?.kind === 'diagnosis' ? view.deliveryNo : openedNo
+  // The same read DeliveryDiagnosis makes (one cache entry): its documents and units feed the case's other tabs.
+  const diagnosis = useQuery({ ...pickSupportDiagnosisQuery(caseDelivery), enabled: caseDelivery !== '' })
+  const answer = resolve.data && !resolve.isError ? resolve.data : undefined
+  const diagnosed = diagnosis.data && !diagnosis.isError ? diagnosis.data : undefined
+  const docs = caseDocuments(answer, diagnosed)
+  const serials = caseSerials(answer, diagnosed)
+  const selectCase = (tab: CaseTab) => update((q) => ({ ...q, case: tab }))
+  const askDoc = (doc: string) => update((q) => ({ ...q, doc }))
+  const openApproval = (doc: string, tab: CaseTab) => update((q) => ({ ...q, case: tab, doc }))
 
   return (
     <div className="flex flex-col gap-3">
@@ -207,6 +243,7 @@ function SearchTab({ url }: { url: UrlState }) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t(seesSerials ? 'search.placeholder' : 'search.placeholderNoSerial')}
+            title={t(seesSerials ? 'search.placeholder' : 'search.placeholderNoSerial')}
             autoFocus
             data-ps-key=""
           />
@@ -216,41 +253,76 @@ function SearchTab({ url }: { url: UrlState }) {
           {t('search.submit')}
         </Button>
       </form>
+      <p className="-mt-2 text-xs text-muted-foreground" data-ps-key-hint="">
+        {t('search.hint')}
+      </p>
 
-      {query.key !== '' && resolve.isPending && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          {t('search.looking')}
-        </div>
-      )}
-      {resolve.isError && <PickSupportFailureBanner error={resolve.error} title={t('search.failedTitle')} fallback={t('search.failed')} />}
+      <div role="tablist" aria-label={t('case.label')} className="flex flex-wrap gap-1" data-ps-case-tabs="">
+        {CASE_TABS.map((tab) => (
+          <Chip key={tab} variant="tab" on={query.case === tab} onClick={() => selectCase(tab)} data-ps-case-tab={tab}>
+            {t(`case.${tab}`)}
+          </Chip>
+        ))}
+      </div>
 
-      {view?.kind === 'noMatch' && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-card p-3" data-ps-no-match="">
-          <p className="text-sm font-semibold">{t('noMatch.title')}</p>
-          <EnAr en={view.messageEn} ar={view.messageAr} name="noMatch" />
-        </div>
+      {query.case === 'serial' && (
+        <SerialLifeTab
+          gtin={query.gtin}
+          serial={query.serial}
+          candidates={serials}
+          serialsRestricted={!seesSerials}
+          onAsk={(gtin, serial) => update((q) => ({ ...q, gtin, serial }))}
+        />
       )}
-      {view?.kind === 'diagnosis' && <DeliveryDiagnosis key={view.deliveryNo} deliveryNo={view.deliveryNo} />}
-      {view?.kind === 'holds' && (
-        <>
-          <HoldsTable holds={view.holds} opened={openedNo} onOpen={open} serialsRestricted={!seesSerials} />
-          {view.deliveries.length > 0 && <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />}
-          {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
-        </>
-      )}
-      {view?.kind === 'list' && (
-        <>
-          {/* An answer naming only hosts (spec 3242) shows no empty delivery list above them. */}
-          {(view.deliveries.length > 0 || view.hosts.length === 0) && (
-            <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />
+      {query.case === 'attempts' && <AttemptsTab doc={query.doc} candidates={docs} onAsk={askDoc} />}
+      {query.case === 'holds' && <HoldsTab doc={query.doc} candidates={docs} serialsRestricted={!seesSerials} onAsk={askDoc} />}
+      {query.case === 'diagnosis' && (
+        <DiagnosisCase>
+          {query.key === '' && <p className="text-sm text-muted-foreground">{t('case.noKey')}</p>}
+          {query.key !== '' && resolve.isPending && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              {t('search.looking')}
+            </div>
           )}
-          {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
-        </>
+          {resolve.isError && <PickSupportFailureBanner error={resolve.error} title={t('search.failedTitle')} fallback={t('search.failed')} />}
+
+          {view?.kind === 'noMatch' && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-card p-3" data-ps-no-match="">
+              <p className="text-sm font-semibold">{t('noMatch.title')}</p>
+              <EnAr en={view.messageEn} ar={view.messageAr} name="noMatch" />
+            </div>
+          )}
+          {view?.kind === 'diagnosis' && <DeliveryDiagnosis key={view.deliveryNo} deliveryNo={view.deliveryNo} />}
+          {view?.kind === 'holds' && (
+            <>
+              <HoldsTable holds={view.holds} opened={openedNo} onOpen={open} serialsRestricted={!seesSerials} />
+              {view.deliveries.length > 0 && <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />}
+              {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
+              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} />}
+            </>
+          )}
+          {view?.kind === 'list' && (
+            <>
+              {/* An answer naming only hosts (spec 3242) shows no empty delivery list above them. */}
+              {/* Nor (oms 1072) above an answer naming only approval picks: they have no delivery. */}
+              {(view.deliveries.length > 0 || (view.hosts.length === 0 && (view.approvals ?? []).length === 0)) && (
+                <DeliveryList deliveries={view.deliveries} opened={openedNo} onOpen={open} />
+              )}
+              {view.hosts.length > 0 && <HostList hosts={view.hosts} opened={openedNo} onOpen={open} />}
+              {(view.approvals ?? []).length > 0 && <ApprovalList approvals={view.approvals ?? []} onOpen={openApproval} />}
+            </>
+          )}
+          {openedNo !== '' && <DeliveryDiagnosis key={openedNo} deliveryNo={openedNo} />}
+        </DiagnosisCase>
       )}
-      {openedNo !== '' && <DeliveryDiagnosis key={openedNo} deliveryNo={openedNo} />}
     </div>
   )
+}
+
+/** The Diagnosis tab's body: the lookup's answer, as before the case strip. */
+function DiagnosisCase({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-3">{children}</div>
 }
 
 /** A `matchedBy` code as a small chip: the kind of number, in the UI's words; an unlisted kind as its code. */
@@ -275,6 +347,8 @@ function DeliveryList({
   onOpen: (deliveryNo: string) => void
 }) {
   const { t } = useTranslation('pick-support')
+  // The mobile column only when the server sent one (a PATIENT or MOBILE match).
+  const withMobile = deliveries.some((d) => (d.customerMobile ?? '').trim() !== '')
   return (
     <Section name="list" title={t('list.title')}>
       {deliveries.length === 0 ? (
@@ -289,6 +363,7 @@ function DeliveryList({
                 <th className={TH}>{t('list.currentStore')}</th>
                 <th className={TH}>{t('list.closeStatus')}</th>
                 <th className={TH}>{t('list.matchedBy')}</th>
+                {withMobile && <th className={TH}>{t('list.mobile')}</th>}
                 <th className={TH}>{t('list.stuck')}</th>
                 <th className={TH} />
               </tr>
@@ -323,6 +398,12 @@ function DeliveryList({
                         ))}
                       </span>
                     </td>
+                    {withMobile && (
+                      <td className={TD} data-ps-mobile="">
+                        {/* Masked by the server (oms 1072): shown as sent, never rebuilt. */}
+                        <Val value={d.customerMobile} />
+                      </td>
+                    )}
                     <td className={TD}>
                       {shapes.length > 0 ? (
                         <span className="flex flex-wrap items-center gap-1">
@@ -540,6 +621,97 @@ function HoldsTable({
                 </tr>
               )
             })}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  )
+}
+
+/**
+ * The approval picks a number names (BackOffice 2806; found by approval, receipt, patient or mobile since 5026, oms
+ * 1072). They have no delivery, so there is no diagnosis to open: each row opens its till attempts or hold ledger in
+ * the case strip (oms 1071). The explanation is the server's.
+ */
+function ApprovalList({
+  approvals,
+  onOpen,
+}: {
+  approvals: PickSupportApprovalDocument[]
+  onOpen: (documentNo: string, tab: CaseTab) => void
+}) {
+  const { t } = useTranslation('pick-support')
+  const withMobile = approvals.some((a) => (a.customerMobile ?? '').trim() !== '')
+  return (
+    <Section name="approvals" title={t('approvals.title')}>
+      <div className="overflow-x-auto">
+        <table className="text-sm">
+          <thead>
+            <tr>
+              <th className={TH}>{t('approvals.document')}</th>
+              <th className={TH}>{t('approvals.source')}</th>
+              <th className={TH}>{t('approvals.store')}</th>
+              <th className={TH}>{t('approvals.state')}</th>
+              <th className={TH}>{t('approvals.voidReason')}</th>
+              <th className={TH}>{t('approvals.consumedByTrx')}</th>
+              <th className={TH}>{t('approvals.lastAct')}</th>
+              <th className={TH}>{t('list.matchedBy')}</th>
+              {withMobile && <th className={TH}>{t('list.mobile')}</th>}
+              <th className={TH}>{t('approvals.explanation')}</th>
+              <th className={TH} />
+            </tr>
+          </thead>
+          <tbody>
+            {approvals.map((a) => (
+              <tr key={a.documentNo} className="border-t border-border/40" data-ps-approval={a.documentNo}>
+                <td className={TD}>
+                  <Val value={a.documentNo} />
+                </td>
+                <td className={TD}>
+                  <Val value={formatPair(a.sourceType, a.sourceKey)} />
+                </td>
+                <td className={TD}>
+                  <Val value={a.storeCode} />
+                </td>
+                <td className={TD}>
+                  <Code>{a.state}</Code>
+                </td>
+                <td className={TD}>
+                  <Code>{a.voidReason}</Code>
+                </td>
+                <td className={TD}>
+                  <Val value={a.consumedByTrx} />
+                </td>
+                <td className={TD}>
+                  <Stamp value={a.lastActAt} />
+                </td>
+                <td className={TD}>
+                  <span className="flex flex-wrap gap-1">
+                    {(a.matchedBy ?? []).map((k) => (
+                      <KeyKindChip key={k} kind={k} />
+                    ))}
+                  </span>
+                </td>
+                {withMobile && (
+                  <td className={TD} data-ps-mobile="">
+                    <Val value={a.customerMobile} />
+                  </td>
+                )}
+                <td className={`${TD} min-w-80`}>
+                  <EnAr en={a.explanationEn} ar={a.explanationAr} name="approval" />
+                </td>
+                <td className={TD}>
+                  <span className="flex flex-col items-start gap-1">
+                    <Button variant="outlined" onClick={() => onOpen(a.documentNo, 'attempts')} data-ps-approval-attempts={a.documentNo}>
+                      {t('approvals.attempts')}
+                    </Button>
+                    <Button variant="outlined" onClick={() => onOpen(a.documentNo, 'holds')} data-ps-approval-holds={a.documentNo}>
+                      {t('approvals.holds')}
+                    </Button>
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

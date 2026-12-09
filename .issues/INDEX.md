@@ -1789,3 +1789,8 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1068](1068-wasfaty-stores-and-staff-set-a-login-the-password-never-shows.md) — A store's and a pharmacist's Wasfaty login are set, and the password never shows · **proving** · blocked by: BackOffice 5013, 1066
 - [1069](1069-wasfaty-drug-list-block-unblock-review.md) — A drug on the Wasfaty drug list is blocked, unblocked and marked reviewed · **proving** · blocked by: BackOffice 5014, 1066
 - [1070](1070-reporting-console-a-report-takes-pasted-rows.md) — The reporting console takes pasted rows for a report that asks for them · **proving** · blocked by: BackOffice 5010
+
+## Pick support becomes a repair console (BackOffice spec 5019, 2026-12-09)
+
+- [1071](1071-pick-support-case-shows-serial-life-till-attempts-and-hold-ledger.md) — Pick support: the case shows a serial's life, a document's till attempts and its hold ledger · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5025
+- [1072](1072-pick-support-finds-by-approval-receipt-patient-mobile-and-lists-a-store-day.md) — Pick support: a pick is found by approval, receipt, patient or mobile, and a store's day is listed · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5026

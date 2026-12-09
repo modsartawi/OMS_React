@@ -36,6 +36,14 @@ export const PICK_SUPPORT_KEY_KINDS = [
   /** Spec 3242 (BackOffice 3234): the key is a donor host's own key — one that is not a delivery. */
   'DONOR_HOST',
   'SERIAL',
+  /** Spec 5019 (BackOffice 5026): an approval / prescription / episode number, an approval pick's own key or one its source carries. */
+  'APPROVAL',
+  /** BackOffice 5026: the printed receipt number of the NewPos sale that consumed a pick. */
+  'RECEIPT',
+  /** BackOffice 5026: the patient's national id. Its rows carry the mobile masked to its last four digits. */
+  'PATIENT',
+  /** BackOffice 5026: the customer's mobile. Its rows carry it masked to its last four digits. */
+  'MOBILE',
 ] as const
 export type PickSupportKeyKind = Open<(typeof PICK_SUPPORT_KEY_KINDS)[number]>
 
@@ -47,6 +55,8 @@ export type PickSupportTimelineSource = Open<(typeof PICK_SUPPORT_TIMELINE_SOURC
 
 /** The refusal codes of the Pick support doors (brief 2691 "The envelope"). */
 export const PICK_SUPPORT_CODES = {
+  /** BackOffice 5025: the picking document does not exist (Attempts, Holds). */
+  documentNotFound: 'PICK-00001',
   /** The delivery does not exist (Delivery, Fix). */
   notFound: 'PICK-00002',
   /** A blank key or delivery number; a shape that is not one of the three (all doors). */
@@ -70,6 +80,46 @@ export interface PickSupportResolvedDelivery {
   matchedBy: PickSupportKeyKind[]
   /** The stuck shapes it is in now; empty when in none. Non-empty is the row's stuck marker. */
   shapes: PickSupportShape[]
+  /**
+   * BackOffice 5026: the order's customer mobile, MASKED by the server to its last four digits (`********4567`); filled
+   * only when a PATIENT or MOBILE key matched it, else `""`. Absent from an older server. Shown as sent.
+   */
+  customerMobile?: string
+}
+
+/** BackOffice 2806: one unit picked on an approval document, and the hold it puts on its serial. */
+export interface PickSupportApprovalUnit {
+  lineNumber: number
+  pickIndex: number
+  gtin: string
+  serialNumber: string
+  serialWithheld?: boolean
+  hold: string
+  explanationEn: string
+  explanationAr: string
+}
+
+/**
+ * BackOffice 2806 (spec 2805 D1): one approval picking document (`NPHS`, `WSFT`, `WP`, `WASL`) a lookup key named. It
+ * has no delivery and is never in a stuck shape. Spec 5019 (BackOffice 5026) finds it by its approval number too.
+ */
+export interface PickSupportApprovalDocument {
+  documentNo: string
+  sourceType: string
+  sourceKey: string
+  storeCode: string
+  state: string
+  voidReason: string
+  consumedByTrx: string
+  /** Local wall clock: its last act; null when none is recorded. */
+  lastActAt: string | null
+  matchedBy: PickSupportKeyKind[]
+  units: PickSupportApprovalUnit[]
+  explanationEn: string
+  explanationAr: string
+  mayBeReleased: boolean
+  /** BackOffice 5026: masked by the server (`********4567`); `""` unless a PATIENT or MOBILE key matched it. */
+  customerMobile?: string
 }
 
 /**
@@ -132,6 +182,8 @@ export interface PickSupportResolution {
   serials: PickSupportSerialHold[]
   /** Spec 3242: the non-delivery donor hosts the key names, by source type then key. Absent from an older server. */
   hosts?: PickSupportResolvedHost[]
+  /** BackOffice 2806: the approval picking documents the key names, by document number. They have no delivery. */
+  approvalDocuments?: PickSupportApprovalDocument[]
 }
 
 // ---------------------------------------------------------------------------
@@ -386,4 +438,207 @@ export interface PickSupportFixResult {
   tellTheStoreAr: string
   /** The delivery re-read after the fix. `null` when that re-read failed — the fix STILL stands. */
   diagnosis: PickSupportDiagnosis | null
+}
+
+// ---------------------------------------------------------------------------
+// Spec 5019 / BackOffice 5025 — the case's history reads (Serial, Attempts, Holds)
+// ---------------------------------------------------------------------------
+
+/** Where a history row was read: HQ's sold ledger, a legacy till invoice's picks, or the NewPos mirror. */
+export const PICK_SUPPORT_HISTORY_SOURCES = ['LEDGER', 'LEGACY', 'NEWPOS'] as const
+export type PickSupportHistorySource = Open<(typeof PICK_SUPPORT_HISTORY_SOURCES)[number]>
+
+/** A hold-ledger row's kind: HOLD adds, RELEASE takes away, SOLD is 0. */
+export const PICK_SUPPORT_HOLD_KINDS = ['HOLD', 'RELEASE', 'SOLD'] as const
+
+/** One picking document that held the serial. */
+export interface PickSupportSerialLifeDocument {
+  documentNo: string
+  sourceType: string
+  sourceKey: string
+  storeCode: string
+  state: string
+  voidReason: string
+  consumedByTrx: string
+  lineNumber: number
+  pickIndex: number
+  itemNumber: string
+  gtin: string
+  batchLot: string
+  pickedAt: string | null
+}
+
+/** One sale or return of the serial, in the HQ ledger or the NewPos mirror. */
+export interface PickSupportSerialLifeSale {
+  source: PickSupportHistorySource
+  /** `SALE` or `RETURN`. */
+  kind: Open<'SALE' | 'RETURN'>
+  storeCode: string
+  till: string
+  transactionId: string
+  receiptNumber: string
+  lineNumber: number
+  itemNumber: string
+  gtin: string
+  lot: string
+  status: string
+  /** Counts in its ledger's net. */
+  completed: boolean
+  /** The ledger row's share of a pack (1 for a NewPos pick). */
+  share: number
+  pickDocumentNumber: string
+  at: string | null
+}
+
+/**
+ * `GET PickSupport/Serial?gtin=&serial=`. Without the serial grant nothing is looked up: `serialWithheld: true`, the
+ * serial blank and every list empty. `netBalance` (HQ ledger, packs) and `newPosNet` (mirror, units) are two views of
+ * the same sales: never added.
+ */
+export interface PickSupportSerialLife {
+  gtin: string
+  serialNumber: string
+  serialWithheld: boolean
+  matched: boolean
+  messageEn: string | null
+  messageAr: string | null
+  lots: string[]
+  lotConflict: boolean
+  documents: PickSupportSerialLifeDocument[]
+  sales: PickSupportSerialLifeSale[]
+  netBalance: number
+  newPosNet: number
+  /** The HQ mirror could not be read: the NewPos rows are missing, not absent. */
+  newPosUnavailable: boolean
+}
+
+export interface PickSupportAttemptUnit {
+  lineNumber: number
+  pickIndex: number
+  pickDocumentLine: number
+  pickDocumentIndex: number
+  gtin: string
+  serialNumber: string
+  serialWithheld?: boolean
+  lot: string
+}
+
+/** One till transaction that carried the document. */
+export interface PickSupportTillAttempt {
+  source: PickSupportHistorySource
+  transactionId: string
+  receiptNumber: string
+  storeCode: string
+  registerId: string
+  operatorId: string
+  status: string
+  state: string
+  isReturn: boolean
+  /** The document revision it carried; null for a legacy invoice (it records none). */
+  revision: number | null
+  openedAt: string | null
+  completedAt: string | null
+  units: PickSupportAttemptUnit[]
+}
+
+/** `GET PickSupport/Document/{documentNo}/Attempts`, oldest first. Unknown document → `PICK-00001`. */
+export interface PickSupportDocumentAttempts {
+  documentNo: string
+  total: number
+  newPosUnavailable: boolean
+  attempts: PickSupportTillAttempt[]
+}
+
+export interface PickSupportHoldRow {
+  at: string
+  kind: Open<(typeof PICK_SUPPORT_HOLD_KINDS)[number]>
+  quantity: number
+  storeCode: string
+  itemNumber: string
+  batch: string
+  takeId: string
+  soldStore: string
+  soldTrx: string
+  reason: string
+}
+
+export interface PickSupportHoldUnit {
+  lineNumber: number
+  pickIndex: number
+  itemNumber: string
+  gtin: string
+  serialNumber: string
+  serialWithheld?: boolean
+  batchLot: string
+  /** The unit is still picked on the document. */
+  onDocument: boolean
+  /** The ledger's balance for it now. */
+  held: number
+  rows: PickSupportHoldRow[]
+}
+
+export interface PickSupportDeliveryStep {
+  at: string
+  actionType: string
+  by: string
+  storeCode: string
+}
+
+export interface PickSupportDeliveryStatus {
+  deliveryNo: string
+  deliveryStatus: string
+  closeStatus: string
+  outForDeliveryAt: string | null
+  deliveredAt: string | null
+  steps: PickSupportDeliveryStep[]
+}
+
+/** `GET PickSupport/Document/{documentNo}/Holds`. Unknown document → `PICK-00001`. */
+export interface PickSupportHoldLedger {
+  documentNo: string
+  sourceType: string
+  sourceKey: string
+  storeCode: string
+  state: string
+  voidReason: string
+  units: PickSupportHoldUnit[]
+  deliveries: PickSupportDeliveryStatus[]
+}
+
+// ---------------------------------------------------------------------------
+// Spec 5019 / BackOffice 5026 — GET PickSupport/StoreDay?store=&date=&source=&state=
+// ---------------------------------------------------------------------------
+
+/** The sources and states the store-day door accepts; anything else is refused `PICK-00003`. */
+export const PICK_SUPPORT_DAY_SOURCES = ['OMS', 'NPHS', 'WSFT', 'WP', 'POS', 'DRS', 'DNR', 'PSES', 'WASL'] as const
+export const PICK_SUPPORT_DAY_STATES = ['OPEN', 'COMPLETE', 'CONSUMED', 'VOIDED', 'PUTBACK'] as const
+
+export type PickSupportStoreDayParams = {
+  store: string
+  /** `yyyy-MM-dd`, local. */
+  date: string
+  source?: string
+  state?: string
+}
+
+export interface PickSupportStoreDayRow {
+  documentNo: string
+  sourceType: string
+  sourceKey: string
+  state: string
+  voidReason: string
+  consumedByTrx: string
+  revision: number
+  createdAt: string
+  lastActAt: string | null
+}
+
+/** Newest `createdAt` first. */
+export interface PickSupportStoreDay {
+  store: string
+  date: string
+  source: string
+  state: string
+  total: number
+  documents: PickSupportStoreDayRow[]
 }

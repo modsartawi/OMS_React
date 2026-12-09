@@ -1,7 +1,7 @@
 /** The Stuck now census's URL state, door params and `since` ordering (ticket 498, brief 2691). */
 import { describe, expect, it } from 'vitest'
 import type { PickSupportCensusRow } from '@/core/models/pick-support'
-import { censusFromParams, censusOpenTarget, censusQuery, censusRowId, compareSince, pageFromParams, pageToParams, sortSince, type PageQuery } from './census-view'
+import { askKey, censusFromParams, censusOpenTarget, censusQuery, censusRowId, compareSince, openDelivery, openDocument, pageFromParams, pageToParams, sortSince, type PageQuery } from './census-view'
 
 const row = (deliveryNo: string, since: string | null, shape = 'DONOR_AT_OLD_ORDER_STORE'): PickSupportCensusRow => ({
   deliveryNo,
@@ -89,6 +89,30 @@ describe('the page URL state', () => {
 
   it('keeps the search tab’s own reading (a delivery needs its key)', () => {
     expect(pageToParams({ ...BLANK, delivery: '8006777365' }).toString()).toBe('')
+  })
+})
+
+describe('opening a key (review of oms 1077-1083)', () => {
+  const onCase: PageQuery = { ...BLANK, tab: 'stuck', key: 'OLD', delivery: 'D9', case: 'serial', doc: 'PD-OLD', gtin: '05712249113810', serial: 'SN-OLD' }
+
+  it('a Stuck now row opens its delivery on Diagnosis, with none of the old key\'s subjects', () => {
+    expect(openDelivery(onCase, '8006777365')).toEqual({ ...onCase, tab: 'search', key: '8006777365', delivery: '', case: 'diagnosis', doc: '', gtin: '', serial: '' })
+  })
+
+  it('the same delivery opened again goes back to Diagnosis and keeps its subjects', () => {
+    expect(openDelivery(onCase, 'OLD')).toEqual({ ...onCase, tab: 'search', delivery: '', case: 'diagnosis' })
+  })
+
+  it('a document opened from a list is the new key and the case\'s document, with no old unit', () => {
+    expect(openDocument(onCase, 'PD1')).toEqual({ ...onCase, tab: 'search', key: 'PD1', delivery: '', case: 'diagnosis', doc: 'PD1', gtin: '', serial: '' })
+  })
+
+  it('a new number typed on Search drops the old document, GTIN and serial', () => {
+    expect(askKey({ ...onCase, tab: 'search' }, 'NEW')).toEqual({ ...onCase, tab: 'search', key: 'NEW', delivery: '', case: 'diagnosis', doc: '', gtin: '', serial: '' })
+  })
+
+  it('the same number typed again goes back to Diagnosis and keeps the rest', () => {
+    expect(askKey({ ...onCase, tab: 'search' }, 'OLD')).toEqual({ ...onCase, tab: 'search', case: 'diagnosis' })
   })
 })
 

@@ -1,0 +1,125 @@
+{
+  "title": "Wasfaty+ orders",
+  "subtitle": "Find a Wasfaty+ order by its order no, order id, erx reference or national id, and open it to see its status, its stamps and its lines.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to Wasfaty+ orders",
+    "deniedHint": "This screen needs the Wasfaty+ orders grant (WasfatyPlusOrders · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "orders": "Wasfaty+ orders"
+  },
+  "search": {
+    "label": "Find a Wasfaty+ order",
+    "box": "Order no, order id, erx reference or national id",
+    "hint": "An exact number. It is sent in the request, never in the page address.",
+    "submit": "Search"
+  },
+  "find": {
+    "prompt": "Type any of the order's numbers and press Search.",
+    "reading": "Searching…",
+    "nothingFound": "No order found. Searched by {{kinds}}.",
+    "truncated": "More orders matched than are listed: only the newest are shown. Search by a more precise number.",
+    "failedTitle": "The search failed",
+    "failedFallback": "The server did not say why.",
+    "count_one": "{{n}} order, newest first",
+    "count_other": "{{n}} orders, newest first"
+  },
+  "kind": {
+    "OrderNo": "order no",
+    "OrderId": "order id",
+    "ErxReference": "erx reference",
+    "NationalId": "national id"
+  },
+  "matches": {
+    "label": "Matching orders",
+    "orderNo": "Order no",
+    "created": "Created",
+    "store": "Store",
+    "status": "Status",
+    "patient": "Patient",
+    "nationalId": "National id",
+    "matchedBy": "Matched by",
+    "open": "Open"
+  },
+  "order": {
+    "title": "Order",
+    "close": "Close",
+    "reading": "Opening the order…",
+    "notFound": "No Wasfaty+ order has this order id any more.",
+    "failedTitle": "The order could not be opened",
+    "failedFallback": "The server did not say why."
+  },
+  "header": {
+    "title": "Order",
+    "orderNo": "Order no",
+    "orderId": "Order id",
+    "erxReference": "Erx reference",
+    "store": "Store",
+    "branch": "Branch licence",
+    "division": "Division",
+    "vendor": "Vendor",
+    "fulfilment": "Fulfilment",
+    "pickup": "Pickup",
+    "delivery": "Delivery",
+    "deliveryDate": "Delivery date",
+    "slot": "Slot",
+    "status": "Status",
+    "materialStatus": "Material status",
+    "responseType": "Response",
+    "user": "User",
+    "stamps": "Lifecycle",
+    "flags": "Flags"
+  },
+  "stamp": {
+    "createdTime": "Created",
+    "allocatedTime": "Allocated",
+    "processTime": "Processed",
+    "statusUpdateTime": "Status updated",
+    "responseTime": "Responded",
+    "submissionTime": "Submitted",
+    "pickupConfirmationTime": "Picked up",
+    "cancellationTime": "Cancelled",
+    "authResponseReceivedTime": "Authorization received"
+  },
+  "flag": {
+    "isAllocated": "Allocated",
+    "isActiveInStore": "Active in store",
+    "isSubmitted": "Submitted",
+    "isPickedConfirmed": "Pickup confirmed",
+    "isCancelled": "Cancelled",
+    "isStoreClosed": "Store closed",
+    "isAuthResponseReceived": "Authorization received"
+  },
+  "patient": {
+    "title": "Patient",
+    "name": "Name",
+    "nationalId": "National id",
+    "masked": "Masked: only the first digit and the last four show."
+  },
+  "lines": {
+    "title": "Order lines",
+    "none": "This order has no lines.",
+    "duration": "Days",
+    "refills": "Refills",
+    "status": "Status",
+    "materialStatus": "Material status",
+    "selectedQuantity": "Selected quantity",
+    "price": "Wasfaty price",
+    "rejection": "Rejected because",
+    "noTradeDrugs": "No trade drug was offered for this line.",
+    "code": "Code",
+    "name": "Trade drug",
+    "quantity": "Quantity",
+    "stock": "Stock",
+    "material": "Material",
+    "wasfatyCode": "Wasfaty code",
+    "selected": "Selected"
+  },
+  "value": {
+    "yes": "Yes",
+    "no": "No"
+  }
+}

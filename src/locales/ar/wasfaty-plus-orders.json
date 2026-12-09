@@ -1,0 +1,129 @@
+{
+  "title": "طلبات وصفتي بلس",
+  "subtitle": "ابحث عن طلب وصفتي بلس برقم الطلب أو معرّف الطلب أو مرجع الوصفة أو رقم الهوية، وافتحه لعرض حالته وأوقاته وبنوده.",
+  "access": {
+    "checking": "جارٍ التحقق من صلاحيتك…",
+    "deniedTitle": "لا تملك صلاحية طلبات وصفتي بلس",
+    "deniedHint": "تحتاج هذه الشاشة إلى صلاحية طلبات وصفتي بلس (WasfatyPlusOrders · عرض). تواصل مع مسؤول النظام.",
+    "unreachableTitle": "تعذّر التحقق من صلاحيتك",
+    "unreachableHint": "لم يستجب الخادم. حاول مرة أخرى بعد قليل."
+  },
+  "menu": {
+    "orders": "طلبات وصفتي بلس"
+  },
+  "search": {
+    "label": "البحث عن طلب وصفتي بلس",
+    "box": "رقم الطلب أو معرّف الطلب أو مرجع الوصفة أو رقم الهوية",
+    "hint": "رقم مطابق تمامًا. يُرسل داخل الطلب، ولا يظهر أبدًا في عنوان الصفحة.",
+    "submit": "بحث"
+  },
+  "find": {
+    "prompt": "اكتب أيًّا من أرقام الطلب ثم اضغط بحث.",
+    "reading": "جارٍ البحث…",
+    "nothingFound": "لم يُعثر على طلب. تم البحث حسب {{kinds}}.",
+    "truncated": "تطابقت طلبات أكثر مما يُعرض، وتظهر الأحدث فقط. ابحث برقم أدق.",
+    "failedTitle": "فشل البحث",
+    "failedFallback": "لم يذكر الخادم السبب.",
+    "count_zero": "لا طلبات",
+    "count_one": "طلب واحد",
+    "count_two": "طلبان، الأحدث أولًا",
+    "count_few": "{{n}} طلبات، الأحدث أولًا",
+    "count_many": "{{n}} طلبًا، الأحدث أولًا",
+    "count_other": "{{n}} طلب، الأحدث أولًا"
+  },
+  "kind": {
+    "OrderNo": "رقم الطلب",
+    "OrderId": "معرّف الطلب",
+    "ErxReference": "مرجع الوصفة",
+    "NationalId": "رقم الهوية"
+  },
+  "matches": {
+    "label": "الطلبات المطابقة",
+    "orderNo": "رقم الطلب",
+    "created": "تاريخ الإنشاء",
+    "store": "الفرع",
+    "status": "الحالة",
+    "patient": "المريض",
+    "nationalId": "رقم الهوية",
+    "matchedBy": "طابق حسب",
+    "open": "فتح"
+  },
+  "order": {
+    "title": "الطلب",
+    "close": "إغلاق",
+    "reading": "جارٍ فتح الطلب…",
+    "notFound": "لم يعد هناك طلب وصفتي بلس بهذا المعرّف.",
+    "failedTitle": "تعذّر فتح الطلب",
+    "failedFallback": "لم يذكر الخادم السبب."
+  },
+  "header": {
+    "title": "الطلب",
+    "orderNo": "رقم الطلب",
+    "orderId": "معرّف الطلب",
+    "erxReference": "مرجع الوصفة",
+    "store": "الفرع",
+    "branch": "ترخيص الفرع",
+    "division": "القطاع",
+    "vendor": "المورّد",
+    "fulfilment": "طريقة التسليم",
+    "pickup": "استلام من الفرع",
+    "delivery": "توصيل",
+    "deliveryDate": "تاريخ التوصيل",
+    "slot": "الفترة",
+    "status": "الحالة",
+    "materialStatus": "حالة المواد",
+    "responseType": "الرد",
+    "user": "المستخدم",
+    "stamps": "مراحل الطلب",
+    "flags": "المؤشرات"
+  },
+  "stamp": {
+    "createdTime": "أُنشئ",
+    "allocatedTime": "خُصّص",
+    "processTime": "عولج",
+    "statusUpdateTime": "حُدّثت الحالة",
+    "responseTime": "تم الرد",
+    "submissionTime": "أُرسل",
+    "pickupConfirmationTime": "استُلم",
+    "cancellationTime": "أُلغي",
+    "authResponseReceivedTime": "وصلت الموافقة"
+  },
+  "flag": {
+    "isAllocated": "مخصّص",
+    "isActiveInStore": "نشط في الفرع",
+    "isSubmitted": "مُرسل",
+    "isPickedConfirmed": "تم تأكيد الاستلام",
+    "isCancelled": "ملغى",
+    "isStoreClosed": "الفرع مغلق",
+    "isAuthResponseReceived": "وصلت الموافقة"
+  },
+  "patient": {
+    "title": "المريض",
+    "name": "الاسم",
+    "nationalId": "رقم الهوية",
+    "masked": "مُخفى: يظهر الرقم الأول والأرقام الأربعة الأخيرة فقط."
+  },
+  "lines": {
+    "title": "بنود الطلب",
+    "none": "لا توجد بنود في هذا الطلب.",
+    "duration": "الأيام",
+    "refills": "مرات إعادة الصرف",
+    "status": "الحالة",
+    "materialStatus": "حالة المادة",
+    "selectedQuantity": "الكمية المختارة",
+    "price": "سعر وصفتي",
+    "rejection": "سبب الرفض",
+    "noTradeDrugs": "لم يُعرض أي دواء تجاري لهذا البند.",
+    "code": "الرمز",
+    "name": "الدواء التجاري",
+    "quantity": "الكمية",
+    "stock": "المخزون",
+    "material": "المادة",
+    "wasfatyCode": "رمز وصفتي",
+    "selected": "المختار"
+  },
+  "value": {
+    "yes": "نعم",
+    "no": "لا"
+  }
+}

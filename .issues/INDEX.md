@@ -1792,6 +1792,6 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## A Wasfaty+ order console (BackOffice spec 5048, 2026-12-09)
 
-- [1071](1071-wasfaty-plus-orders-find-an-order-and-open-it.md) — Wasfaty+ orders: find an order by any of its numbers and open it · **open** · blocked by: BackOffice 5049
+- [1071](1071-wasfaty-plus-orders-find-an-order-and-open-it.md) — Wasfaty+ orders: find an order by any of its numbers and open it · **proving** · blocked by: BackOffice 5049
 - [1072](1072-wasfaty-plus-orders-timeline-processing-and-live-check.md) — Wasfaty+ orders: timeline, processing and a live check with Wasfaty+ · **open** · blocked by: BackOffice 5050, 5051, 1071
 - [1073](1073-wasfaty-plus-orders-patient-reveal-and-store-list.md) — Wasfaty+ orders: patient details on request, and a store's orders by date and status · **open** · blocked by: BackOffice 5052, 5053, 1071

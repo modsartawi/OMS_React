@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5048
 blocked-by: BackOffice 5049
 ---
@@ -24,10 +24,11 @@ UI over BackOffice 5049
 
 ## Proof (→ `tdd` red-green cycles)
 
-- [ ] `WpOrders_Menu_HiddenWithoutGrant` · vitest
-- [ ] `WpOrders_SearchTerm_NeverInTheUrl` · vitest
-- [ ] `WpOrders_Detail_ShowsLinesAndSelectedTradeDrug` (fixtures) · vitest
-- [ ] `WpOrders_NationalId_Masked` · vitest
+- [x] `WpOrders_Menu_HiddenWithoutGrant` · vitest (`layout/menu-wasfaty.test.ts`; plus the page's denial in `features/wasfaty/plus-orders/WpOrdersPage.test.ts`)
+- [x] `WpOrders_SearchTerm_NeverInTheUrl` · vitest (`features/wasfaty/plus-orders/WpOrdersPage.test.ts`: fetch stubbed, both doors POST with the term / order id in the body; the page reads nothing from the address)
+- [x] `WpOrders_Detail_ShowsLinesAndSelectedTradeDrug` (fixtures) · vitest (same file)
+- [x] `WpOrders_NationalId_Masked` · vitest (same file: a leaked full id on the wire is dropped by the reader, in the order and the matches)
+- [ ] On production a real order opens. Owner step: walk `/wasfaty/plus-orders` against BackOffice 5049's doors once its grant seed has run.
 
 ## Boundaries
 
@@ -40,3 +41,13 @@ The tests are green and lint passes. On production a real order opens.
 ## Blocked by
 
 - BackOffice 5049 — the search and detail routes and the grant.
+
+## Comments
+
+- 2026-12-10 (built): page `/wasfaty/plus-orders` → `features/wasfaty/plus-orders/WpOrdersPage.tsx` (ns
+  `wasfaty-plus-orders`, en + ar; `canOpenWasfatyPlusOrders` = the NEW key `WasfatyPlusOrders:03`, added to
+  `SCREEN_KEYS` but not to the seven WPF `WASFATY_SCREEN_KEYS`); wire reader `core/models/wasfaty-plus-orders.ts`
+  (5049's DTOs, `WPO-00001`; keeps only `maskedNationalId`). The term and the opened order id live in page state, never the
+  address; both doors are POST. "No order found" names `searchedBy` via `listText`. The order view is a stack of
+  sections (header, patient, lines) with slot comments for 1072 (timeline, processing, live check) and 1073 (reveal inside
+  the patient section; the store list beside `FindBySearch`). `npm test` 1336 files / 16111 tests, typecheck, lint green.

@@ -1,0 +1,96 @@
+{
+  "title": "Wasfaty drug list",
+  "subtitle": "The Wasfaty item master with each drug's blocked and reviewed state. Select a row to block, unblock or mark its drug reviewed.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the Wasfaty drug list",
+    "deniedHint": "This screen needs the Wasfaty item master grant (WasfatyItemMaster · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "drugs": "Wasfaty drug list"
+  },
+  "search": {
+    "label": "Search the drug list",
+    "placeholder": "Drug id, item, trade or generic name, SFDA code…"
+  },
+  "show": {
+    "label": "Show",
+    "all": "All",
+    "blocked": "Blocked",
+    "needReview": "Needs review"
+  },
+  "selected": {
+    "none": "Select a row to act on its drug.",
+    "drug": "Drug",
+    "blocked": "Blocked",
+    "notBlocked": "Not blocked",
+    "needReview": "Needs review",
+    "reviewed": "Reviewed"
+  },
+  "action": {
+    "block": "Block",
+    "unblock": "Unblock",
+    "review": "Mark reviewed"
+  },
+  "list": {
+    "reading": "Reading the Wasfaty drug list…",
+    "failedTitle": "Could not read the drug list",
+    "failedFallback": "The server did not say why.",
+    "count_one": "{{shown}} of {{n}} row",
+    "count_other": "{{shown}} of {{n}} rows"
+  },
+  "col": {
+    "drugId": "Drug id",
+    "itemNumber": "Item",
+    "blocked": "Blocked",
+    "needReview": "Needs review",
+    "tradeName": "Trade name",
+    "genericName": "Generic name",
+    "genericCode": "Generic code",
+    "description": "Item description",
+    "strength": "Strength",
+    "dosageForm": "Dosage form",
+    "packageType": "Package type",
+    "packageSize": "Package size",
+    "price": "Price",
+    "unitPrice": "Unit price",
+    "sfdaCode": "SFDA code",
+    "wasfatyDrugCode": "Wasfaty drug code",
+    "ingredients": "Ingredients",
+    "company": "Company",
+    "regOwner": "Registration owner",
+    "region": "Region",
+    "unitType": "Unit type",
+    "unitTypeId": "Unit type id",
+    "granularUnit": "Granular unit",
+    "dosageUnit": "Dosage unit",
+    "dosageUnitId": "Dosage unit id",
+    "packageVolume": "Package volume",
+    "roaCode": "Route code",
+    "routeOfAdmin": "Route of administration",
+    "division": "Division",
+    "isDelivery": "Delivery",
+    "maxRefill": "Max refills",
+    "discontinueDate": "Discontinue date"
+  },
+  "value": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "export": {
+    "button": "Export to Excel",
+    "sheet": "Wasfaty drug list",
+    "failed": "Could not write the Excel file",
+    "failedHint": "Try again; if it keeps failing, tell IT."
+  },
+  "refusal": {
+    "title": "Not done",
+    "fallback": "The server did not say why.",
+    "WDL-00001": "This drug is already blocked.",
+    "WDL-00002": "This drug is not blocked.",
+    "WDL-00003": "This drug does not need review.",
+    "WDL-00004": "This drug is no longer on the Wasfaty drug list."
+  }
+}

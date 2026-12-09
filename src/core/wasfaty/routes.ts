@@ -22,3 +22,6 @@ export const WASFATY_STORES_PATH = `${WASFATY_PATH}/stores`
 
 /** A pharmacist's Wasfaty login (oms 1068): `?code=<staff id>`. */
 export const WASFATY_STAFF_PATH = `${WASFATY_PATH}/staff`
+
+/** The Wasfaty drug list — block, unblock, review (oms 1069): `?q=&show=&drug=&item=`. */
+export const WASFATY_DRUGS_PATH = `${WASFATY_PATH}/drugs`

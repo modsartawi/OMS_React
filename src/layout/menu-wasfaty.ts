@@ -1,14 +1,16 @@
-import { Ban, FileCheck2, FileUp, Pill, Store, UserRound } from 'lucide-react'
+import { Ban, FileCheck2, FileUp, ListChecks, Pill, Store, UserRound } from 'lucide-react'
 import {
   canImportItemBlocks,
   canLookUpApprovals,
   canLookUpErxs,
+  canManageWasfatyDrugs,
   canManageWasfatyStaff,
   canManageWasfatyStores,
   canViewItemBlocks,
 } from '@/core/wasfaty/access'
 import {
   WASFATY_APPROVALS_PATH,
+  WASFATY_DRUGS_PATH,
   WASFATY_ERXS_PATH,
   WASFATY_ITEM_BLOCK_IMPORT_PATH,
   WASFATY_ITEM_BLOCKS_PATH,
@@ -77,5 +79,11 @@ export const WASFATY_MENU: ShellMenuItem = {
     },
 
     // 1069 · Wasfaty drug list (`canManageWasfatyDrugs`).
+    {
+      labelKey: 'wasfaty-drugs:menu.drugs',
+      icon: ListChecks,
+      routerLink: WASFATY_DRUGS_PATH,
+      requires: canManageWasfatyDrugs,
+    },
   ],
 }

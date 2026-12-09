@@ -1789,3 +1789,9 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1068](1068-wasfaty-stores-and-staff-set-a-login-the-password-never-shows.md) — A store's and a pharmacist's Wasfaty login are set, and the password never shows · **proving** · blocked by: BackOffice 5013, 1066
 - [1069](1069-wasfaty-drug-list-block-unblock-review.md) — A drug on the Wasfaty drug list is blocked, unblocked and marked reviewed · **proving** · blocked by: BackOffice 5014, 1066
 - [1070](1070-reporting-console-a-report-takes-pasted-rows.md) — The reporting console takes pasted rows for a report that asks for them · **proving** · blocked by: BackOffice 5010
+
+## A Wasfaty+ order console (BackOffice spec 5048, 2026-12-09)
+
+- [1071](1071-wasfaty-plus-orders-find-an-order-and-open-it.md) — Wasfaty+ orders: find an order by any of its numbers and open it · **open** · blocked by: BackOffice 5049
+- [1072](1072-wasfaty-plus-orders-timeline-processing-and-live-check.md) — Wasfaty+ orders: timeline, processing and a live check with Wasfaty+ · **open** · blocked by: BackOffice 5050, 5051, 1071
+- [1073](1073-wasfaty-plus-orders-patient-reveal-and-store-list.md) — Wasfaty+ orders: patient details on request, and a store's orders by date and status · **open** · blocked by: BackOffice 5052, 5053, 1071

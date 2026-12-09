@@ -312,7 +312,7 @@ function DocumentFacts({ target }: { target: RepairTarget }) {
         <Val value={target.documentNo} />
       </Fact>
       <Fact label={t('repair.source')}>
-        <Val value={target.sourceKey ? `${target.sourceType} · ${target.sourceKey}` : target.sourceType} />
+        <Val value={formatPair(target.sourceType, target.sourceKey)} />
       </Fact>
       <Fact label={t('repair.store')}>
         <Val value={target.storeCode} />
@@ -576,6 +576,15 @@ function MoveInput({
           </option>
         ))}
       </Select>
+      {stores.isPending ? (
+        <p className="text-xs text-muted-foreground" data-ps-move-stores="pending">
+          {t('repair.storesLoading')}
+        </p>
+      ) : stores.isError ? (
+        <p className="text-xs text-attention-800" data-ps-move-stores="failed">
+          {t('repair.storesFailed')}
+        </p>
+      ) : null}
     </section>
   )
 }

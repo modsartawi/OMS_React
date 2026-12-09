@@ -35,7 +35,7 @@ export default function RepairMenu({ target, unit, onRepaired }: { target: Repai
     const r = button.getBoundingClientRect()
     // The menu's end edge meets the button's end edge, in either reading direction.
     const rtl = getComputedStyle(button).direction === 'rtl'
-    setOpen(rtl ? { top: r.bottom + 4, left: r.left } : { top: r.bottom + 4, right: window.innerWidth - r.right })
+    setOpen(rtl ? { top: r.bottom + 4, left: r.left } : { top: r.bottom + 4, right: document.documentElement.clientWidth - r.right })
   }
   const close = (refocus: boolean) => {
     setOpen(null)

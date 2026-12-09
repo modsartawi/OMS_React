@@ -46,3 +46,12 @@ export function dayToParams(q: DayFilter): URLSearchParams {
   for (const k of ['dayStore', 'date', 'source', 'state'] as const) if (q[k].trim()) out.set(k, q[k].trim())
   return out
 }
+
+/**
+ * A filter's options, with one typed into the URL that is not listed added — upper-cased, as the select's value reads
+ * it and the door sends it, so the select still shows what is being asked for.
+ */
+export function withAsked(list: readonly string[], asked: string): string[] {
+  const up = asked.trim().toUpperCase()
+  return up && !list.includes(up) ? [...list, up] : [...list]
+}

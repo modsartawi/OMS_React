@@ -1,6 +1,6 @@
 /** The Store day tab's URL state and door params (spec 5019, BackOffice 5026; oms 1078). */
 import { describe, expect, it } from 'vitest'
-import { dayFromParams, dayQuery, dayToParams, localDay } from './store-day-view'
+import { dayFromParams, dayQuery, dayToParams, localDay, withAsked } from './store-day-view'
 
 const params = (qs: string) => new URLSearchParams(qs)
 
@@ -43,5 +43,16 @@ describe('the store-day URL state', () => {
     expect(q).toEqual({ dayStore: '1139', date: '2026-12-01', source: 'WP', state: 'PUTBACK' })
     expect(dayFromParams(dayToParams(q))).toEqual(q)
     expect(dayToParams({ dayStore: '', date: '', source: '', state: '' }).toString()).toBe('')
+  })
+})
+
+describe('withAsked (review)', () => {
+  it('an unlisted filter typed into the URL is offered upper-cased, as the select shows and the door sends it', () => {
+    expect(withAsked(['OMS', 'WSFT'], 'wasl')).toEqual(['OMS', 'WSFT', 'WASL'])
+  })
+
+  it('a listed one in any case, or none, adds nothing', () => {
+    expect(withAsked(['OMS', 'WSFT'], 'oms')).toEqual(['OMS', 'WSFT'])
+    expect(withAsked(['OMS'], '')).toEqual(['OMS'])
   })
 })

@@ -17,6 +17,7 @@ import { specialRequestsRoute } from './special-requests-routes'
 import { storeTargetsRoute } from './store-targets-routes'
 import { fieldVisitsRoute } from './field-visits-routes'
 import { posRoute } from './pos-routes'
+import { wasfatyRoute } from './wasfaty-routes'
 
 // The palette's one opt-out (spec 380 K7, 375 R4), as an explicit route flag. The print
 // routes are chromeless and have no palette.
@@ -1627,6 +1628,8 @@ export const router = createBrowserRouter([
       returnsRoute,
       // POS (BackOffice spec 4695, oms 1013): the whole area at `/pos/*` — its leaves live in `./pos-routes`.
       posRoute,
+      // Wasfaty (BackOffice spec 5005, oms 1066): the whole area at `/wasfaty/*` — its leaves live in `./wasfaty-routes`.
+      wasfatyRoute,
       { path: '*', element: <Navigate to="/" replace /> },
     ]),
   },

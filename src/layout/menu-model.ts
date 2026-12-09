@@ -41,6 +41,7 @@ import { POS_MENU } from './menu-pos'
 import { SPECIAL_REQUESTS_MENU } from './menu-special-requests'
 import { STORE_TARGETS_MENU } from './menu-store-targets'
 import { FIELD_VISITS_MENU } from './menu-field-visits'
+import { WASFATY_MENU } from './menu-wasfaty'
 import { canAuthorRules, canReadAuthoring, canSupportRules, canSwitchEngine } from '@/core/rules/access'
 import { canViewPrescriptionSessions } from '@/features/oms/prescription-sessions/access'
 // Analytics (spec 766, ticket 767): declared in `./menu-analytics`, where 770–780 add their leaves.
@@ -1463,6 +1464,9 @@ export const MENU: ShellMenuItem[] = [
   // Insurance (BackOffice spec 4050, oms 922), LAST, beside Insurance rules: declared in `./menu-insurance`, where 924
   // adds its leaves without touching this file.
   INSURANCE_MENU,
+  // Wasfaty (BackOffice spec 5005, oms 1066), LAST: declared in `./menu-wasfaty`, where 1067–1069 add their leaves
+  // without touching this file.
+  WASFATY_MENU,
 ]
 
 /**

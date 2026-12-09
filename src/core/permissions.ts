@@ -314,6 +314,15 @@ export const SCREEN_KEYS = [
   'BusinessDecisions:01',
   'BusinessDecisions:06',
   'BusinessDecisions:05',
+  // Wasfaty (BackOffice spec 5005, oms 1066): each web screen is gated by its WPF screen's own grant
+  // (`BackOfficeScreen[<ControllerID>, 03]`, D4: no new keys); predicates in `@/core/wasfaty/access`.
+  'WasfatyErxList:03',
+  'WasfatyAprList:03',
+  'WasfatyItemBlockInquiry:03',
+  'WasfatyItemBlockImport:03',
+  'WasfatyStore:03',
+  'WasfatyStaff:03',
+  'WasfatyItemMaster:03',
 ] as const
 
 /**

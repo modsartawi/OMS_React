@@ -12,11 +12,13 @@ const group = MENU.find((g) => g.labelKey === 'insurance-rules:menu.group')
 const leaves = (items: ShellMenuItem[]): ShellMenuItem[] => items.flatMap((i) => (i.items ? leaves(i.items) : [i]))
 
 describe('the Insurance rules nav group', () => {
-  it('is ONE group of its own, right after Hybris stock (922 put Insurance last, beside it)', () => {
+  it('is ONE group of its own, right after Hybris stock (922 put Insurance beside it, 1066 Wasfaty last)', () => {
     expect(MENU.filter((g) => g.labelKey === 'insurance-rules:menu.group')).toHaveLength(1)
-    expect(MENU.at(-2)).toBe(group)
-    expect(MENU.at(-3)?.labelKey).toBe('hungerstation-stores:menu.hungerstation')
-    expect(MENU.at(-1)?.labelKey).toBe('insurance-patterns:menu.group')
+    expect(MENU.at(-3)).toBe(group)
+    expect(MENU.at(-4)?.labelKey).toBe('hungerstation-stores:menu.hungerstation')
+    expect(MENU.at(-2)?.labelKey).toBe('insurance-patterns:menu.group')
+    // oms 1066: the Wasfaty group sits last, after Insurance.
+    expect(MENU.at(-1)?.labelKey).toBe('wasfaty-erxs:menu.group')
   })
 
   it('607 ships Guards first, at /insurance-rules/guards', () => {

@@ -1,0 +1,94 @@
+{
+  "title": "Erx look-up",
+  "subtitle": "Type a Wasfaty reference to see its erxs. Open one to see the patient, the encounter, the diagnoses and the prescribed drugs with their trade alternatives.",
+  "access": {
+    "checking": "Checking your access…",
+    "deniedTitle": "No access to the erx look-up",
+    "deniedHint": "This screen needs the Wasfaty erx list grant (WasfatyErxList · Display). Ask your administrator.",
+    "unreachableTitle": "Could not check your access",
+    "unreachableHint": "The server did not answer. Try again in a moment."
+  },
+  "menu": {
+    "group": "Wasfaty",
+    "erxs": "Erx look-up"
+  },
+  "search": {
+    "label": "Look up a reference",
+    "box": "Reference",
+    "hint": "The Wasfaty reference, as the pharmacist received it.",
+    "submit": "Search"
+  },
+  "lookup": {
+    "prompt": "Type a reference and press Search.",
+    "reading": "Asking Wasfaty…",
+    "nothingFound": "Wasfaty answered: there is no erx under this reference.",
+    "serviceDownTitle": "The Wasfaty service did not answer",
+    "serviceDownHint": "Nothing is known about this reference yet: this is not the same as no erx. Try again in a moment.",
+    "notConfiguredTitle": "The Wasfaty service is not configured",
+    "notConfiguredHint": "This server has no Wasfaty service address (Wasfaty:BaseUrl). Ask IT to set it.",
+    "failedTitle": "The look-up failed",
+    "failedFallback": "The server did not say why."
+  },
+  "list": {
+    "count_one": "{{n}} erx",
+    "count_other": "{{n}} erxs"
+  },
+  "col": {
+    "id": "Id",
+    "erxId": "Erx",
+    "reference": "Reference",
+    "patientId": "Patient ID",
+    "storeCode": "Store",
+    "staffId": "Staff",
+    "actionDateTime": "Date",
+    "statusCode": "Status code",
+    "success": "Success",
+    "message": "Message"
+  },
+  "value": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "export": {
+    "button": "Export to Excel",
+    "sheet": "Erxs",
+    "failed": "The export failed",
+    "failedHint": "The file could not be written. Try again."
+  },
+  "detail": {
+    "title": "Erx",
+    "close": "Close",
+    "noModel": "Wasfaty sent no detail for this erx.",
+    "none": "None",
+    "patient": "Patient",
+    "fullName": "Name",
+    "gender": "Gender",
+    "age": "Age",
+    "dateOfBirth": "Date of birth",
+    "nationalId": "National ID",
+    "memberId": "Member ID",
+    "contact": "Contact",
+    "encounter": "Encounter",
+    "facility": "Facility",
+    "encounterType": "Type",
+    "clinician": "Clinician",
+    "payer": "Payer",
+    "transactionDate": "Prescribed",
+    "allergies": "Allergies",
+    "comments": "Comments",
+    "diagnoses": "Diagnoses",
+    "drugs": "Prescribed drugs",
+    "quantity": "Quantity",
+    "duration": "Days",
+    "refills": "Refills",
+    "route": "Route",
+    "prn": "As needed",
+    "tradeAlternatives": "Trade alternatives",
+    "noTradeAlternatives": "No trade alternative is mapped for this drug.",
+    "itemNumber": "Item",
+    "tradeName": "Trade name",
+    "description": "Description",
+    "company": "Company",
+    "price": "Price"
+  }
+}

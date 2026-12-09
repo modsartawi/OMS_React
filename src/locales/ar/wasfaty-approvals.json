@@ -1,0 +1,111 @@
+{
+  "title": "البحث عن طلبات الموافقة",
+  "subtitle": "اكتب مرجع وصفتي لعرض طلبات الموافقة. افتح أحدها لعرض التفويض وبنوده والتشخيصات والحالة. للعرض فقط.",
+  "access": {
+    "checking": "جارٍ التحقق من صلاحيتك…",
+    "deniedTitle": "لا تملك صلاحية البحث عن طلبات الموافقة",
+    "deniedHint": "تحتاج هذه الشاشة إلى صلاحية قائمة موافقات وصفتي (WasfatyAprList · عرض). تواصل مع مسؤول النظام.",
+    "unreachableTitle": "تعذّر التحقق من صلاحيتك",
+    "unreachableHint": "لم يستجب الخادم. حاول مرة أخرى بعد قليل."
+  },
+  "menu": {
+    "approvals": "البحث عن الموافقات"
+  },
+  "search": {
+    "label": "البحث عن مرجع",
+    "box": "المرجع",
+    "hint": "مرجع وصفتي كما وصل إلى الصيدلي.",
+    "submit": "بحث"
+  },
+  "lookup": {
+    "prompt": "اكتب مرجعًا ثم اضغط بحث.",
+    "reading": "جارٍ سؤال وصفتي…",
+    "nothingFound": "أجابت وصفتي: لا يوجد طلب موافقة بهذا المرجع.",
+    "serviceDownTitle": "لم تستجب خدمة وصفتي",
+    "serviceDownHint": "لا نعرف شيئًا عن هذا المرجع بعد، وهذا لا يعني عدم وجود طلب موافقة. حاول مرة أخرى بعد قليل.",
+    "notConfiguredTitle": "خدمة وصفتي غير مُعدّة",
+    "notConfiguredHint": "لا يوجد عنوان لخدمة وصفتي على هذا الخادم (Wasfaty:BaseUrl). اطلب من تقنية المعلومات ضبطه.",
+    "failedTitle": "فشل البحث",
+    "failedFallback": "لم يذكر الخادم السبب."
+  },
+  "list": {
+    "count_zero": "لا طلبات",
+    "count_one": "طلب موافقة واحد",
+    "count_two": "طلبا موافقة",
+    "count_few": "{{n}} طلبات موافقة",
+    "count_many": "{{n}} طلب موافقة",
+    "count_other": "{{n}} طلب موافقة"
+  },
+  "col": {
+    "id": "المعرّف",
+    "aprId": "الموافقة",
+    "erxId": "الوصفة",
+    "reference": "المرجع",
+    "patientId": "هوية المريض",
+    "storeCode": "الفرع",
+    "staffId": "الموظف",
+    "actionDateTime": "التاريخ",
+    "status": "الحالة",
+    "approved": "موافق عليه",
+    "partially": "موافقة جزئية",
+    "downloaded": "تم التنزيل",
+    "downloadedTime": "وقت التنزيل",
+    "claimSubmission": "تم رفع المطالبة",
+    "cancelled": "ملغى",
+    "cancelledTime": "وقت الإلغاء",
+    "canDispensed": "قابل للصرف",
+    "downloadAttemptCount": "محاولات التنزيل",
+    "cancelledAttemptCount": "محاولات الإلغاء",
+    "statusCode": "رمز الحالة",
+    "message": "الرسالة"
+  },
+  "value": {
+    "yes": "نعم",
+    "no": "لا"
+  },
+  "export": {
+    "button": "تصدير إلى Excel",
+    "sheet": "الموافقات",
+    "failed": "فشل التصدير",
+    "failedHint": "تعذّرت كتابة الملف. حاول مرة أخرى."
+  },
+  "detail": {
+    "title": "طلب الموافقة",
+    "close": "إغلاق",
+    "noModel": "لم ترسل وصفتي تفويضًا لهذا الطلب.",
+    "viewReading": "جارٍ سؤال وصفتي عن التفويض…",
+    "viewFailed": "تعذّرت قراءة التفويض",
+    "none": "لا يوجد",
+    "status": "الحالة",
+    "flaggedDownload": "معلَّم للتنزيل",
+    "authorization": "التفويض",
+    "result": "النتيجة",
+    "authorizationId": "رقم التفويض",
+    "payerAuthorizationId": "رقم تفويض الجهة الدافعة",
+    "denialCode": "رمز الرفض",
+    "start": "ساري من",
+    "end": "ساري إلى",
+    "patientName": "المريض",
+    "contact": "التواصل",
+    "limit": "الحد",
+    "facility": "المنشأة",
+    "encounterType": "نوع الزيارة",
+    "payer": "الجهة الدافعة",
+    "comments": "ملاحظات",
+    "diagnoses": "التشخيصات",
+    "activities": "البنود"
+  },
+  "activity": {
+    "itemNumber": "الصنف",
+    "description": "الوصف",
+    "quantity": "الكمية",
+    "pack": "العبوة",
+    "list": "سعر القائمة",
+    "net": "الصافي",
+    "patientShare": "حصة المريض",
+    "paymentAmount": "المبلغ المدفوع",
+    "approved": "موافق عليه",
+    "denial": "الرفض",
+    "instructions": "التعليمات"
+  }
+}

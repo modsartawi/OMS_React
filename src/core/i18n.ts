@@ -265,6 +265,12 @@ import priceCommandCenter from '@/locales/en/price-command-center.json'
 import priceCommandCenterAr from '@/locales/ar/price-command-center.json'
 import decisions from '@/locales/en/decisions.json' // oms 1057
 import decisionsAr from '@/locales/ar/decisions.json'
+// Wasfaty (BackOffice spec 5005, oms 1066): one namespace per screen, English and Arabic together. `wasfaty-erxs` also
+// holds the area's menu group label (`menu.group`); each leaf's label lives in its own screen's namespace.
+import wasfatyErxs from '@/locales/en/wasfaty-erxs.json'
+import wasfatyErxsAr from '@/locales/ar/wasfaty-erxs.json'
+import wasfatyApprovals from '@/locales/en/wasfaty-approvals.json'
+import wasfatyApprovalsAr from '@/locales/ar/wasfaty-approvals.json'
 import commandCenter from '@/locales/en/command-center.json'
 import commandCenterAr from '@/locales/ar/command-center.json'
 // BackOffice spec 4504 (ticket 4509): Promotion performance, English and Arabic together (the page switches between them).
@@ -399,7 +405,7 @@ i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: 'common',
-  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', ...INSURANCE_RULES_NS, 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'insurance-cancellation', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'shoppers', 'demand-planning-runs', 'demand-planning-other-orders', 'demand-planning-dead-stock', 'reporting-console', 'my-reports', 'report-viewer', 'report-folders', 'report-audit', 'running-reports', 'special-requests', 'store-targets', 'store-target-months', 'field-visits', 'decisions'],
+  ns: ['common', 'home', 'auth', 'deliveries', 'orders', 'document', 'ua-admin', 'authz-admin', 'active-sessions', 'simulation', 'bonus-buy-download', 'bonus-buy-inquiry', 'bonus-buy-maintenance', 'coupons', 'notifications', 'broadcast', 'callcenter', 'eligibility', 'authorizations', 'approval-release', 'undispense', 'loy', 'collection', 'settlement', 'reports', 'attachments', 'central-invoice', 'donor-requests', 'document-payments', 'failed-donor-transfers', 'geography', 'document-source-users', 'materials-search', 'materials-stock-check', 'materials-gs1-check', 'materials-detail', 'sync-console', 'data-sync', 'sap-export-console', 'deliverect-stores', 'deliverect-orders', 'deliverect-catalog', 'deliverect-terms', 'hungerstation-stores', 'hungerstation-materials', 'hungerstation-orders', 'hungerstation-promotions', 'hybris-stock-stores', 'hybris-stock-materials', 'hybris-stock-pushes', 'delivery-statistics', 'pick-support', 'donor-words', 'campaigns', 'campaign-workspace', 'campaign-priority', 'rule-simulator', 'rule-sessions', 'coupon-finder', 'rule-customers', 'engine-switch', 'campaign-uploads', 'campaign-promotions', 'dispatch-board', 'dispatch-scorecard', 'sourcing-order-link', 'sourcing-simulator', 'sourcing-results', 'sourcing-sets', 'sourcing-planner', 'sourcing-record', 'prescription-session', 'prescription-sessions', 'serving-lists', 'serial-refusals', 'bupa-line-outcomes', 'expired-approval-picks', 'held-stock-report', 'hold-daily-list', 'store-stages', 'stock-health', 'stock-console', 'hierarchy-board', 'store-duty', 'store-card', 'mini-pos-assignments', 'mini-pos-stores', 'mini-pos-items', 'mini-pos-scorecard', 'price-command-center', 'doc-type-config', 'loy-groups', 'copilot', 'boards', 'help', 'item-lists', 'release-queue', 'mini-pos-phone', ...INSURANCE_RULES_NS, 'insurance-patterns', 'care-connect', 'insurance-referrals', 'insurance-invoices', 'insurance-cancellation', 'pos-transactions', 'parked-returns', 'return-pincode', 'bonus-buy-bulk-change', 'inquiry-export', 'command-center', 'promotion-performance', 'shoppers', 'demand-planning-runs', 'demand-planning-other-orders', 'demand-planning-dead-stock', 'reporting-console', 'my-reports', 'report-viewer', 'report-folders', 'report-audit', 'running-reports', 'special-requests', 'store-targets', 'store-target-months', 'field-visits', 'decisions', 'wasfaty-erxs', 'wasfaty-approvals'],
   resources: {
     en: {
       common,
@@ -516,6 +522,8 @@ i18n.use(initReactI18next).init({
       'mini-pos-scorecard': miniPosScorecard,
       'price-command-center': priceCommandCenter,
       decisions,
+      'wasfaty-erxs': wasfatyErxs,
+      'wasfaty-approvals': wasfatyApprovals,
       'command-center': commandCenter,
       'promotion-performance': promotionPerformance,
       shoppers,
@@ -602,6 +610,8 @@ i18n.use(initReactI18next).init({
       'mini-pos-scorecard': miniPosScorecardAr,
       'price-command-center': priceCommandCenterAr,
       decisions: decisionsAr,
+      'wasfaty-erxs': wasfatyErxsAr,
+      'wasfaty-approvals': wasfatyApprovalsAr,
       'command-center': commandCenterAr,
       'promotion-performance': promotionPerformanceAr,
       shoppers: shoppersAr,

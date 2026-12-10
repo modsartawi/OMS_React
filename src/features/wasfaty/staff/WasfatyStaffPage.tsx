@@ -1,7 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, Loader2, Save } from 'lucide-react'
+import { Link } from 'react-router'
+import { ArrowLeft, CheckCircle2, Loader2, Save } from 'lucide-react'
 import Button from '@/core/ui/Button'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
@@ -9,12 +10,14 @@ import Ltr from '@/core/ui/Ltr'
 import ScreenGate from '@/core/ui/ScreenGate'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { canManageWasfatyStaff } from '@/core/wasfaty/access'
-import { loginFromParams, loginToParams } from '@/core/wasfaty/login'
+import { loginFromParams, loginHref, loginToParams, loginView, type LoginAddress } from '@/core/wasfaty/login'
+import LoginList, { type LoginListColumn } from '@/core/wasfaty/LoginList'
 import LoginPasswordField from '@/core/wasfaty/LoginPasswordField'
 import LoginRefusal from '@/core/wasfaty/LoginRefusal'
 import ReferenceSearch from '@/core/wasfaty/ReferenceSearch'
-import type { WasfatyStaffLogin } from '@/core/models/wasfaty-login'
-import { staffLoginKey, wasfatyStaffApi } from './api'
+import { useLoginExport } from '@/core/wasfaty/use-login-export'
+import type { WasfatyStaffLogin, WasfatyStaffLoginRow } from '@/core/models/wasfaty-login'
+import { STAFF_LOGIN_LIST_KEY, staffLoginKey, staffLoginListKey, wasfatyStaffApi } from './api'
 
 const NS = 'wasfaty-staff'
 
@@ -23,6 +26,10 @@ const NS = 'wasfaty-staff'
  * and see the employee's name, Wasfaty clinician id, user name and whether a password is set; save it.
  * 🔑 The password never shows (`LoginPasswordField`): blank keeps the stored one. Server refusals (not an employee, an
  * empty clinician id, missing fields) show inline. The staff id lives in the address (`?code=`).
+ *
+ * Oms 1084 (BackOffice spec 5059, door 5062): the page OPENS ON THE LIST of staff logins (`?q=&page=`) with New and
+ * Export to Excel; a row opens its form, New opens the staff id box (`?new=1`, Check) — and with no stored password the
+ * hint says it is required.
  *
  * The WPF `WasfatyStaff` screen's grant (`canManageWasfatyStaff`). The gate hides; the door refuses.
  */
@@ -36,9 +43,62 @@ export default function WasfatyStaffPage() {
 }
 
 function WasfatyStaffBody() {
-  const { t } = useTranslation(NS)
   const { query: address, update } = useUrlQuery(loginFromParams, loginToParams)
-  const code = address.code
+  const view = loginView(address)
+  return view === 'list' ? <StaffLoginList address={address} update={update} /> : <StaffLoginEditor address={address} update={update} />
+}
+
+type Update = (change: (prev: LoginAddress) => LoginAddress) => void
+
+const staffColumns: readonly LoginListColumn<WasfatyStaffLoginRow>[] = [
+  { key: 'staffId', cell: (r) => <Ltr>{r.staffId}</Ltr> },
+  { key: 'staffName', cell: (r) => <bdi>{r.staffName}</bdi> },
+  { key: 'clinician', cell: (r) => <Ltr>{r.clinician}</Ltr> },
+  { key: 'userName', cell: (r) => <Ltr>{r.userName}</Ltr> },
+]
+
+/** Oms 1084: the page opens on every staff login (BackOffice 5062), filtered and paged in the address. */
+function StaffLoginList({ address, update }: { address: LoginAddress; update: Update }) {
+  const { filter, page } = address
+  const list = useQuery({
+    queryKey: staffLoginListKey(filter, page),
+    queryFn: () => wasfatyStaffApi.list(filter, page),
+    retry: false,
+    placeholderData: keepPreviousData,
+  })
+  const fetchFile = useCallback(() => wasfatyStaffApi.exportList(filter), [filter])
+  const { onExport, exporting } = useLoginExport(NS, fetchFile)
+
+  const onFilter = (next: string) => {
+    // The same filter leaves the address as it is, so nothing would refetch: ask the door again.
+    if (next === filter && page === 1) void list.refetch()
+    else update((prev) => ({ ...prev, filter: next, page: 1 }))
+  }
+
+  return (
+    <LoginList
+      ns={NS}
+      testId="staff-logins"
+      filter={filter}
+      list={list}
+      columns={staffColumns}
+      codeOf={(r) => r.staffId}
+      hrefOf={(r) => loginHref({ ...address, code: r.staffId, isNew: false })}
+      passwordSetOf={(r) => r.passwordSet}
+      onFilter={onFilter}
+      onPage={(next) => update((prev) => ({ ...prev, page: next }))}
+      onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
+      onExport={onExport}
+      exporting={exporting}
+    />
+  )
+}
+
+/** One pharmacist's login (oms 1068), opened from a row or from New (oms 1084: type the code, Check). */
+function StaffLoginEditor({ address, update }: { address: LoginAddress; update: Update }) {
+  const { t } = useTranslation(NS)
+  const client = useQueryClient()
+  const { code, isNew } = address
 
   const login = useQuery({
     queryKey: staffLoginKey(code),
@@ -52,7 +112,7 @@ function WasfatyStaffBody() {
   const onSearch = useCallback(
     (next: string) => {
       if (next === code) void login.refetch()
-      else update(() => ({ code: next }))
+      else update((prev) => ({ ...prev, code: next }))
     },
     [code, login, update],
   )
@@ -60,10 +120,27 @@ function WasfatyStaffBody() {
   const box = 'rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground'
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <ReferenceSearch ns={NS} reference={code} onSearch={onSearch} testId="staff-login-search" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          to={loginHref({ ...address, code: '', isNew: false })}
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+          data-testid="staff-logins-back"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
+          {t('list.back')}
+        </Link>
+        {isNew && <h2 className="text-sm font-semibold">{t('new.title')}</h2>}
+      </div>
+      <ReferenceSearch
+        ns={NS}
+        reference={code}
+        onSearch={onSearch}
+        testId="staff-login-search"
+        submitKey={isNew ? 'new.check' : 'search.submit'}
+      />
       {code === '' ? (
-        <p className={box} data-login-state="idle">
-          {t('lookup.prompt')}
+        <p className={box} data-login-state={isNew ? 'new' : 'idle'}>
+          {isNew ? t('new.prompt') : t('lookup.prompt')}
         </p>
       ) : login.status === 'error' ? (
         <div data-login-state="refused">
@@ -76,13 +153,13 @@ function WasfatyStaffBody() {
         </p>
       ) : (
         // Keyed by the code: another staff id starts a fresh form (and an empty password), never the last one's draft.
-        <StaffLoginForm key={code} code={code} login={login.data} />
+        <StaffLoginForm key={code} code={code} login={login.data} onSaved={() => void client.invalidateQueries({ queryKey: STAFF_LOGIN_LIST_KEY })} />
       )}
     </div>
   )
 }
 
-function StaffLoginForm({ code, login }: { code: string; login: WasfatyStaffLogin }) {
+function StaffLoginForm({ code, login, onSaved }: { code: string; login: WasfatyStaffLogin; onSaved: () => void }) {
   const { t } = useTranslation(NS)
   const client = useQueryClient()
   const [clinician, setClinician] = useState(login.clinician)
@@ -97,6 +174,8 @@ function StaffLoginForm({ code, login }: { code: string; login: WasfatyStaffLogi
       setClinician(fresh.clinician)
       setUserName(fresh.userName)
       setPassword('')
+      // The list shows the new / changed login when the operator goes back to it.
+      onSaved()
     },
   })
 

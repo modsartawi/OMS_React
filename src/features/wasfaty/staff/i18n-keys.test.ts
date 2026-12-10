@@ -30,13 +30,22 @@ describe(`${NS} — en and ar`, () => {
       ...['label', 'box', 'hint', 'submit'].map((k) => `search.${k}`),
       'lookup.prompt',
       'lookup.reading',
-      ...['staff', 'clinician', 'newRow', 'userName', 'password', 'passwordHint', 'passwordSet', 'passwordNotSet', 'save', 'saved'].map((k) => `form.${k}`),
+      ...['staff', 'clinician', 'newRow', 'userName', 'password', 'passwordHint', 'passwordRequired', 'passwordSet', 'passwordNotSet', 'save', 'saved'].map((k) => `form.${k}`),
       ...['title', 'readTitle', 'fallback', ...Object.values(WASFATY_LOGIN_ERRORS)].map((k) => `refusal.${k}`),
+      // Oms 1084: the list, New and Export.
+      ...['filterLabel', 'filterBox', 'filterHint', 'filterSubmit', 'new', 'export', 'exportFailed', 'exportFailedHint', 'reading', 'failedTitle', 'failedFallback', 'none', 'count_other', 'passwordSet', 'passwordNotSet', 'back'].map((k) => `list.${k}`),
+      ...['staffId', 'staffName', 'clinician', 'userName', 'passwordSet'].map((k) => `col.${k}`),
+      ...['title', 'prompt', 'check'].map((k) => `new.${k}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })
 
   it('the hint tells the operator a blank password keeps the current one', () => {
     expect(en.form.passwordHint).toBe('Leave blank to keep the current password.')
+  })
+
+  it('a login with no stored password says it is required (oms 1084)', () => {
+    expect(en.form.passwordRequired).toBe('Required for a new login.')
+    expect(ar.form.passwordRequired).not.toBe(ar.form.passwordHint)
   })
 })

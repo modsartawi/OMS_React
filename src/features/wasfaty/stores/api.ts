@@ -6,11 +6,25 @@
  * Every call goes through `@/core/api` (`api-envelope`).
  */
 import { api } from '@/core/api'
-import { readWasfatyStoreLogin, type WasfatyStoreLogin, type WasfatyStoreLoginSave } from '@/core/models/wasfaty-login'
+import {
+  readWasfatyStoreLogin,
+  readWasfatyStoreLoginList,
+  type WasfatyLoginList,
+  type WasfatyStoreLogin,
+  type WasfatyStoreLoginRow,
+  type WasfatyStoreLoginSave,
+} from '@/core/models/wasfaty-login'
+import type { LoginExportFile } from '@/core/wasfaty/use-login-export'
 
 /** Every store-login read sits under this prefix. */
 export const STORE_LOGINS_KEY = ['wasfaty', 'store-logins'] as const
 export const storeLoginKey = (storeCode: string) => [...STORE_LOGINS_KEY, storeCode] as const
+/** The list's reads (oms 1084) sit under their own prefix, so a save can refresh them all. */
+export const STORE_LOGIN_LIST_KEY = [...STORE_LOGINS_KEY, '#list'] as const
+export const storeLoginListKey = (filter: string, page: number) => [...STORE_LOGIN_LIST_KEY, filter, page] as const
+
+/** The export's name when the server names none (the 5062 contract's name). */
+const EXPORT_FILE = 'wasfaty-store-logins.xlsx'
 
 const path = (storeCode: string) => `WasfatyWeb/Stores/${encodeURIComponent(storeCode)}`
 
@@ -25,6 +39,15 @@ export const storeSaveBody = (draft: WasfatyStoreLoginSave): WasfatyStoreLoginSa
 })
 
 export const wasfatyStoresApi = {
+  /** `GET WasfatyWeb/Stores?filter=&page=` (oms 1084, BackOffice 5062) — a page of 50 store logins, by code. */
+  async list(filter: string, page: number): Promise<WasfatyLoginList<WasfatyStoreLoginRow>> {
+    return readWasfatyStoreLoginList(await api.get<unknown>('WasfatyWeb/Stores', { filter, page }))
+  },
+  /** `GET WasfatyWeb/Stores/Export?filter=` — the filtered list as the server's xlsx (no page, never a password). */
+  async exportList(filter: string): Promise<LoginExportFile> {
+    const file = await api.blob('WasfatyWeb/Stores/Export', { filter })
+    return { blob: file.blob, fileName: file.filename ?? EXPORT_FILE }
+  },
   /** `GET WasfatyWeb/Stores/{storeCode}` — the user name, sender id and whether a password is stored. */
   async read(storeCode: string): Promise<WasfatyStoreLogin> {
     return readWasfatyStoreLogin(await api.get<unknown>(path(storeCode)))

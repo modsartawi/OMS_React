@@ -7,7 +7,8 @@ import Input from '@/core/ui/Input'
  * The password of a Wasfaty login (oms 1068, BackOffice 5013). 🔑 The password never shows: the door never sends it, the
  * field is NEVER pre-filled (the page starts it at `''` and clears it after a save), the browser is told not to fill it
  * from a saved login (`autoComplete="new-password"`), and all the page says about the stored one is "set" / "not set".
- * Blank = keep the stored password (the hint says so). Copy is the page's (`ns`, keys `form.password*`).
+ * Blank = keep the stored password (the hint says so); with none stored the hint says it is required (oms 1084: never
+ * "leave blank" for a new login). Copy is the page's (`ns`, keys `form.password*`).
  */
 export default function LoginPasswordField({
   ns,
@@ -25,7 +26,8 @@ export default function LoginPasswordField({
   const { t } = useTranslation(ns)
   return (
     <div className="flex flex-col gap-1">
-      <Field label={t('form.password')} hint={t('form.passwordHint')} className="w-72">
+      {/* Oms 1084: with no stored password there is nothing to keep — blank is refused, so the hint says it is required. */}
+      <Field label={t('form.password')} hint={passwordSet ? t('form.passwordHint') : t('form.passwordRequired')} className="w-72">
         <Input
           type="password"
           value={value}

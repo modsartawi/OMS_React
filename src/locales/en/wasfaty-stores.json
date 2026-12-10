@@ -1,6 +1,6 @@
 {
   "title": "Wasfaty stores",
-  "subtitle": "Enter a store code or an EPHP licence to see its Wasfaty login, and save it. The password is never shown.",
+  "subtitle": "Every store's Wasfaty login. Open one to edit it, or add a new one. The password is never shown.",
   "access": {
     "checking": "Checking your access…",
     "deniedTitle": "No access to Wasfaty stores",
@@ -31,7 +31,8 @@
     "passwordSet": "A password is set.",
     "passwordNotSet": "No password is set.",
     "save": "Save",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "passwordRequired": "Required for a new login."
   },
   "refusal": {
     "title": "Not saved",
@@ -41,5 +42,36 @@
     "WFL-00002": "All fields are required: the user name, the sender id and, for a store with no password yet, the password.",
     "WFL-00003": "This staff id is not an employee.",
     "WFL-00004": "The clinician id is empty."
+  },
+  "list": {
+    "filterLabel": "Filter the store logins",
+    "filterBox": "Filter",
+    "filterHint": "The start of a store code, a store name or a user name.",
+    "filterSubmit": "Filter",
+    "new": "New store login",
+    "export": "Export to Excel",
+    "exportFailed": "The export failed",
+    "exportFailedHint": "The server did not send the file. Try again.",
+    "reading": "Reading the store logins…",
+    "failedTitle": "Could not read the store logins",
+    "failedFallback": "The server did not say why.",
+    "none": "No store login matches.",
+    "count_one": "{{n}} store login",
+    "count_other": "{{n}} store logins",
+    "passwordSet": "Set",
+    "passwordNotSet": "Not set",
+    "back": "Back to the list"
+  },
+  "col": {
+    "storeCode": "Store code",
+    "storeName": "Store name",
+    "userName": "User name",
+    "senderId": "Sender id",
+    "passwordSet": "Password"
+  },
+  "new": {
+    "title": "New store login",
+    "prompt": "Type the store code (or EPHP licence) and press Check, then fill in the user name, the sender id and the password.",
+    "check": "Check"
   }
 }

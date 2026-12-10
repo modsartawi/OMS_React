@@ -6,11 +6,25 @@
  * Every call goes through `@/core/api` (`api-envelope`).
  */
 import { api } from '@/core/api'
-import { readWasfatyStaffLogin, type WasfatyStaffLogin, type WasfatyStaffLoginSave } from '@/core/models/wasfaty-login'
+import {
+  readWasfatyStaffLogin,
+  readWasfatyStaffLoginList,
+  type WasfatyLoginList,
+  type WasfatyStaffLogin,
+  type WasfatyStaffLoginRow,
+  type WasfatyStaffLoginSave,
+} from '@/core/models/wasfaty-login'
+import type { LoginExportFile } from '@/core/wasfaty/use-login-export'
 
 /** Every staff-login read sits under this prefix. */
 export const STAFF_LOGINS_KEY = ['wasfaty', 'staff-logins'] as const
 export const staffLoginKey = (staffId: string) => [...STAFF_LOGINS_KEY, staffId] as const
+/** The list's reads (oms 1084) sit under their own prefix, so a save can refresh them all. */
+export const STAFF_LOGIN_LIST_KEY = [...STAFF_LOGINS_KEY, '#list'] as const
+export const staffLoginListKey = (filter: string, page: number) => [...STAFF_LOGIN_LIST_KEY, filter, page] as const
+
+/** The export's name when the server names none (the 5062 contract's name). */
+const EXPORT_FILE = 'wasfaty-staff-logins.xlsx'
 
 const path = (staffId: string) => `WasfatyWeb/Staff/${encodeURIComponent(staffId)}`
 
@@ -25,6 +39,15 @@ export const staffSaveBody = (draft: WasfatyStaffLoginSave): WasfatyStaffLoginSa
 })
 
 export const wasfatyStaffApi = {
+  /** `GET WasfatyWeb/Staff?filter=&page=` (oms 1084, BackOffice 5062) — a page of 50 staff logins, by staff id. */
+  async list(filter: string, page: number): Promise<WasfatyLoginList<WasfatyStaffLoginRow>> {
+    return readWasfatyStaffLoginList(await api.get<unknown>('WasfatyWeb/Staff', { filter, page }))
+  },
+  /** `GET WasfatyWeb/Staff/Export?filter=` — the filtered list as the server's xlsx (no page, never a password). */
+  async exportList(filter: string): Promise<LoginExportFile> {
+    const file = await api.blob('WasfatyWeb/Staff/Export', { filter })
+    return { blob: file.blob, fileName: file.filename ?? EXPORT_FILE }
+  },
   /** `GET WasfatyWeb/Staff/{staffId}` — the employee's name, clinician id, user name and whether a password is stored. */
   async read(staffId: string): Promise<WasfatyStaffLogin> {
     return readWasfatyStaffLogin(await api.get<unknown>(path(staffId)))

@@ -85,3 +85,67 @@ export interface WasfatyStaffLoginSave {
   userName: string
   password: string
 }
+
+/**
+ * The lists of logins (oms 1084, BackOffice 5062): `GET WasfatyWeb/Stores` / `GET WasfatyWeb/Staff` `?filter=&page=`,
+ * a page of 50 ordered by code. The filter is a case-blind PREFIX of the code, the user name or the name. 🔑 Never a
+ * password — only `passwordSet` — and the readers keep only the agreed fields.
+ */
+export const WASFATY_LOGIN_PAGE_SIZE = 50
+
+export interface WasfatyLoginList<T> {
+  rows: T[]
+  /** 1-based. */
+  page: number
+  pageSize: number
+  /** Every login the filter matches (also on a page past the end). */
+  totalCount: number
+}
+
+export interface WasfatyStoreLoginRow {
+  storeCode: string
+  /** `''` when the code is not an OMS store (a NUPCO licence row). */
+  storeName: string
+  userName: string
+  senderId: string
+  passwordSet: boolean
+}
+
+export interface WasfatyStaffLoginRow {
+  staffId: string
+  /** `''` when the id is not an Employee customer. */
+  staffName: string
+  clinician: string
+  userName: string
+  passwordSet: boolean
+}
+
+const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+
+function readList<T>(v: unknown, row: (r: Obj) => T): WasfatyLoginList<T> {
+  const o = obj(v)
+  return {
+    rows: (Array.isArray(o.rows) ? o.rows : []).map((r) => row(obj(r))),
+    page: num(o.page, 1),
+    pageSize: num(o.pageSize, WASFATY_LOGIN_PAGE_SIZE),
+    totalCount: num(o.totalCount, 0),
+  }
+}
+
+export const readWasfatyStoreLoginList = (v: unknown): WasfatyLoginList<WasfatyStoreLoginRow> =>
+  readList(v, (r) => ({
+    storeCode: str(r.storeCode),
+    storeName: str(r.storeName),
+    userName: str(r.userName),
+    senderId: str(r.senderId),
+    passwordSet: r.passwordSet === true,
+  }))
+
+export const readWasfatyStaffLoginList = (v: unknown): WasfatyLoginList<WasfatyStaffLoginRow> =>
+  readList(v, (r) => ({
+    staffId: str(r.staffId),
+    staffName: str(r.staffName),
+    clinician: str(r.clinician),
+    userName: str(r.userName),
+    passwordSet: r.passwordSet === true,
+  }))

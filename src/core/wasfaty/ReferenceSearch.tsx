@@ -15,11 +15,14 @@ export default function ReferenceSearch({
   reference,
   onSearch,
   testId,
+  submitKey = 'search.submit',
 }: {
   ns: string
   reference: string
   onSearch: (reference: string) => void
   testId: string
+  /** The button's words (oms 1084: New says Check). */
+  submitKey?: string
 }) {
   const { t } = useTranslation(ns)
   const [draft, setDraft] = useState(reference)
@@ -44,7 +47,7 @@ export default function ReferenceSearch({
       </Field>
       <Button type="submit" variant="primary" disabled={!draft.trim()} data-testid={`${testId}-submit`}>
         <Search className="h-3.5 w-3.5" aria-hidden />
-        {t('search.submit')}
+        {t(submitKey)}
       </Button>
     </form>
   )

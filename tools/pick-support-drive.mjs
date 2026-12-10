@@ -1137,7 +1137,16 @@ const censusRows = (page) =>
       .map((r) => ({
         i: Number(r.getAttribute('row-index')),
         id: r.getAttribute('row-id'),
-        cell: Object.fromEntries([...r.querySelectorAll('[col-id]')].map((c) => [c.getAttribute('col-id'), c.innerText.trim()])),
+        // oms 1075: the shape cell carries its code, then its label beneath; `cell.shape` is the code, `cell.shapeLabel` the words.
+        cell: Object.fromEntries(
+          [...r.querySelectorAll('[col-id]')].flatMap((c) => {
+            const id = c.getAttribute('col-id')
+            const text = c.innerText.trim()
+            if (id !== 'shape') return [[id, text]]
+            const [code, ...label] = text.split('\n')
+            return [[id, code.trim()], ['shapeLabel', label.join(' ').trim()]]
+          }),
+        ),
       }))
       .sort((a, b) => a.i - b.i),
   )

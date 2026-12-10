@@ -72,6 +72,8 @@ export const SCREEN_KEYS = [
   'PickSupport:03',
   'PickSupport:06',
   'PickSupportSerial:03',
+  // Pick support repairs (spec 5019, BackOffice 5020): `BackOfficeScreen[PickSupportRepair, 06]`.
+  'PickSupportRepair:06',
   'OmsCreateReturn:01',
   'LocalFulfillmentReturn:03',
   'LocalFulfillmentReturn:04',

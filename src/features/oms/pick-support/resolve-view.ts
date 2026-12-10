@@ -2,6 +2,7 @@
 // 2691 "The screens"). Pure: no React, no `t`.
 
 import type {
+  PickSupportApprovalDocument,
   PickSupportResolution,
   PickSupportResolvedDelivery,
   PickSupportResolvedHost,
@@ -14,12 +15,21 @@ import type {
  * - `holds` — the key was a serial: the holds table, with the deliveries and hosts it names (if any);
  * - `list` — several deliveries (an order), or any donor host that is not a delivery (spec 3242): a pick list,
  *   each row opening its diagnosis. A host is always a row, never opened straight away: its label says what it is.
+ *
+ * `approvals` (BackOffice 2806; found by approval number since spec 5019 / 5026) are the approval picks the key names.
+ * They have no delivery, so they never open a diagnosis and never collapse the answer into one.
  */
 export type ResolveView =
   | { kind: 'noMatch'; messageEn: string; messageAr: string }
   | { kind: 'diagnosis'; deliveryNo: string }
-  | { kind: 'holds'; holds: PickSupportSerialHold[]; deliveries: PickSupportResolvedDelivery[]; hosts: PickSupportResolvedHost[] }
-  | { kind: 'list'; deliveries: PickSupportResolvedDelivery[]; hosts: PickSupportResolvedHost[] }
+  | {
+      kind: 'holds'
+      holds: PickSupportSerialHold[]
+      deliveries: PickSupportResolvedDelivery[]
+      hosts: PickSupportResolvedHost[]
+      approvals?: PickSupportApprovalDocument[]
+    }
+  | { kind: 'list'; deliveries: PickSupportResolvedDelivery[]; hosts: PickSupportResolvedHost[]; approvals?: PickSupportApprovalDocument[] }
 
 export function resolveView(r: PickSupportResolution): ResolveView {
   if (!r.matched) return { kind: 'noMatch', messageEn: r.messageEn ?? '', messageAr: r.messageAr ?? '' }
@@ -27,9 +37,13 @@ export function resolveView(r: PickSupportResolution): ResolveView {
   const serials = r.serials ?? []
   // An older server sends no hosts: every answer then reads exactly as before 3242.
   const hosts = r.hosts ?? []
-  if (serials.length > 0) return { kind: 'holds', holds: serials, deliveries, hosts }
-  if (deliveries.length === 1 && hosts.length === 0) return { kind: 'diagnosis', deliveryNo: deliveries[0].deliveryNo }
-  return { kind: 'list', deliveries, hosts }
+  const approvals = r.approvalDocuments ?? []
+  // Absent rather than empty, so an answer without approval picks reads exactly as before 5026.
+  const extra = approvals.length > 0 ? { approvals } : {}
+  if (serials.length > 0) return { kind: 'holds', holds: serials, deliveries, hosts, ...extra }
+  if (deliveries.length === 1 && hosts.length === 0 && approvals.length === 0)
+    return { kind: 'diagnosis', deliveryNo: deliveries[0].deliveryNo }
+  return { kind: 'list', deliveries, hosts, ...extra }
 }
 
 /**

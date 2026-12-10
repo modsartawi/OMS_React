@@ -25,6 +25,7 @@ import {
   canOpenList,
   canOpenPickSupport,
   canReRunFailedTransfer,
+  canRepairPickSupport,
   canSeePickSupportSerial,
 } from './access'
 
@@ -48,6 +49,8 @@ const SINGLE: [string, (p: Permissions) => boolean, string][] = [
   ['canOpenPickSupport', canOpenPickSupport, 'PickSupport:03'],
   ['canFixPickSupport', canFixPickSupport, 'PickSupport:06'],
   ['canSeePickSupportSerial', canSeePickSupportSerial, 'PickSupportSerial:03'],
+  // Spec 5019 (BackOffice 5020, oms 1074): the repairs' own grant, never the shape fixes' PickSupport:06.
+  ['canRepairPickSupport', canRepairPickSupport, 'PickSupportRepair:06'],
   ['canCreateReturn', canCreateReturn, 'OmsCreateReturn:01'],
   ['canCreateLocalFulfillmentReturn', canCreateLocalFulfillmentReturn, 'LocalFulfillmentReturn:03'],
   ['canOpenDeliveryStatistics', canOpenDeliveryStatistics, 'DocumentList:03'],

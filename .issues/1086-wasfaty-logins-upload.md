@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5059
 blocked-by: BackOffice 5064, 1084
 ---
@@ -21,11 +21,15 @@ Follows the Item block import page (1067).
 
 ## Proof
 
-- [ ] `previewShowsEachOutcomeAndNoPassword`
-- [ ] `applySendsTheSameFileAndHash`
-- [ ] `refusedRowsDownloadHasNoPasswordColumn`
-- [ ] i18n keys test
+- [x] `previewShowsEachOutcomeAndNoPassword`
+- [x] `applySendsTheSameFileAndHash`
+- [x] `refusedRowsDownloadHasNoPasswordColumn`
+- [x] i18n keys test
 
 ## Done when
 
 Tests green; a 3-row file is uploaded on production (BackOffice 5065).
+
+## Comments
+
+- 2026-12-10: built on `t1086` — Upload opens a panel above the list of both pages (`LoginUpload`, `src/core/wasfaty/LoginUploadPanel.tsx`; state and refused-rows sheet in `login-upload.ts`); the file stays in React state only. Proofs in `WasfatyStoreUpload.test.ts` / `WasfatyStaffUpload.test.ts` (stores and staff) and both `i18n-keys.test.ts`. Waits for production: the 3-row upload of BackOffice 5065.

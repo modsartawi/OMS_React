@@ -105,8 +105,10 @@ describe('a store’s Wasfaty login (oms 1068)', () => {
     expect(html).not.toContain(en.refusal.title)
   })
 
-  it('no store code yet: the prompt, no read', () => {
-    expect(draw('/')).toMatch(/data-login-state="idle"/)
+  it('no store code yet: the list, no login read (oms 1084)', () => {
+    const html = draw('/')
+    expect(html).toMatch(/data-login-state="list"/)
+    expect(html).not.toContain('data-testid="store-login-form"')
   })
 
   it('draws in Arabic with the same form', () => {

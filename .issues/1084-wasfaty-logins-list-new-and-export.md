@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5059
 blocked-by: BackOffice 5062
 ---
@@ -22,12 +22,24 @@ from `C:\Playground\oms-react`, on the Wasfaty stores and Wasfaty staff pages of
 
 ## Proof
 
-- [ ] `opensOnTheList` — rows, badge, paging
-- [ ] `newLoginSaysThePasswordIsRequired`
-- [ ] `rowClickOpensTheForm`
-- [ ] `exportCallsTheExportRoute`
-- [ ] i18n keys test (EN/AR)
+- [x] `opensOnTheList` — rows, badge, paging · vitest (`features/wasfaty/stores/WasfatyStoreList.test.ts`, `features/wasfaty/staff/WasfatyStaffList.test.ts`)
+- [x] `newLoginSaysThePasswordIsRequired` · same files (mutation-checked: an always-"leave blank" hint turns both red)
+- [x] `rowClickOpensTheForm` · same files
+- [x] `exportCallsTheExportRoute` · same files
+- [x] i18n keys test (EN/AR) · `features/wasfaty/{stores,staff}/i18n-keys.test.ts`
 
 ## Done when
 
 Tests green and the list is walked on production (BackOffice 5065).
+
+## Comments
+
+**Built (2026-12-10, branch `t1084`, repo `E:\Projects\OMS_React` — the ticket's `C:\Playground\oms-react` is stale).**
+Both pages open on the list (`?q=&page=` in the address; `?code=` opens the form, `?new=1` opens the code box with
+**Check**). Shared pieces in core: `core/wasfaty/LoginList.tsx` (filter, New, Export, table with a password-set badge,
+`GridPager`; a row and its code link open the form keeping `q`/`page` for **Back to the list**), `use-login-export.ts`
+(the server's xlsx via `api.blob`, saved with `saveBlob`), the list readers in `core/models/wasfaty-login.ts` (no
+password field kept), and `LoginPasswordField` now says "Required for a new login." whenever no password is stored.
+Codes, user names, sender ids and clinician ids are `Ltr`; names `<bdi>`. A save refreshes the list's reads. Not under
+`/analytics`, so the help-update rule does not apply. `npm test` 1347 files / 16228 tests, `typecheck`, `lint` green.
+**Waits for production:** the list walked on production (BackOffice 5065).

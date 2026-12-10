@@ -1,6 +1,6 @@
 {
   "title": "Wasfaty staff",
-  "subtitle": "Enter a staff id to see the pharmacist's Wasfaty login, and save it. The password is never shown.",
+  "subtitle": "Every pharmacist's Wasfaty login. Open one to edit it, or add a new one. The password is never shown.",
   "access": {
     "checking": "Checking your access…",
     "deniedTitle": "No access to Wasfaty staff",
@@ -31,7 +31,8 @@
     "passwordSet": "A password is set.",
     "passwordNotSet": "No password is set.",
     "save": "Save",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "passwordRequired": "Required for a new login."
   },
   "refusal": {
     "title": "Not saved",
@@ -40,6 +41,99 @@
     "WFL-00001": "There is no store with this code.",
     "WFL-00002": "All fields are required: the user name and, for an employee with no password yet, the password.",
     "WFL-00003": "This staff id is not an employee.",
-    "WFL-00004": "The clinician id is empty."
+    "WFL-00004": "The clinician id is empty.",
+    "WFL-00005": "The code typed does not match. Type the code exactly as shown.",
+    "WFL-00006": "There is no Wasfaty login for this code. Someone may have deleted it already."
+  },
+  "list": {
+    "filterLabel": "Filter the staff logins",
+    "filterBox": "Filter",
+    "filterHint": "The start of a staff id, an employee name or a user name.",
+    "filterSubmit": "Filter",
+    "new": "New staff login",
+    "export": "Export to Excel",
+    "exportFailed": "The export failed",
+    "exportFailedHint": "The server did not send the file. Try again.",
+    "reading": "Reading the staff logins…",
+    "failedTitle": "Could not read the staff logins",
+    "failedFallback": "The server did not say why.",
+    "none": "No staff login matches.",
+    "count_one": "{{n}} staff login",
+    "count_other": "{{n}} staff logins",
+    "passwordSet": "Set",
+    "passwordNotSet": "Not set",
+    "back": "Back to the list"
+  },
+  "col": {
+    "staffId": "Staff id",
+    "staffName": "Employee name",
+    "clinician": "Clinician id",
+    "userName": "User name",
+    "passwordSet": "Password"
+  },
+  "new": {
+    "title": "New staff login",
+    "prompt": "Type the staff id and press Check, then fill in the clinician id, the user name and the password.",
+    "check": "Check"
+  },
+  "delete": {
+    "open": "Delete",
+    "title": "Delete this staff login",
+    "explain": "This deletes the Wasfaty login of staff id",
+    "box": "Type the staff id again to confirm",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "deleting": "Deleting…",
+    "refusedTitle": "Not deleted",
+    "done": "Deleted"
+  },
+  "upload": {
+    "open": "Upload",
+    "title": "Upload staff logins from Excel",
+    "explain": "Fill in the template (StaffId, Clinician, UserName, Password), one login a row, then Preview. Nothing is saved until you press Apply. A blank password keeps the stored one; a new login needs one.",
+    "template": "Download template",
+    "file": "Excel file (.xlsx)",
+    "chosen": "Chosen: {{name}}",
+    "preview": "Preview",
+    "apply_one": "Apply {{n}} row",
+    "apply_other": "Apply {{n}} rows",
+    "nothingToApply": "Nothing to apply: no row is new or changed.",
+    "close": "Close",
+    "done": "Applied. The result of each row is below.",
+    "refusedDownload": "Download refused rows",
+    "refusedFailed": "The refused rows could not be saved",
+    "templateFailed": "The template could not be downloaded",
+    "sheetName": "Refused rows",
+    "outcome": {
+      "new": "New",
+      "update": "Update",
+      "unchanged": "Unchanged",
+      "refused": "Refused"
+    },
+    "password": {
+      "set": "Set",
+      "kept": "Kept"
+    },
+    "col": {
+      "row": "Row",
+      "code": "Staff id",
+      "outcome": "Outcome",
+      "reason": "Reason",
+      "password": "Password"
+    },
+    "reason": {
+      "WFL-00003": "This staff id is not an employee.",
+      "WFL-00004": "The clinician id is empty.",
+      "WFL-00007": "A new login needs a password.",
+      "WFL-00009": "This staff id is already on row {{row}}.",
+      "WFL-00012": "Not saved: the Wasfaty database refused the write."
+    },
+    "refusal": {
+      "title": "Not uploaded",
+      "fallback": "The server did not say why.",
+      "WFL-00008": "The file changed since the preview. Preview it again, then apply.",
+      "WFL-00010": "The file is too large: at most 1 MB and 2,000 rows.",
+      "WFL-00011": "The file cannot be read."
+    }
   }
 }

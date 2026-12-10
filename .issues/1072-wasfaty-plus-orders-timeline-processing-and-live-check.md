@@ -56,3 +56,12 @@ The tests are green and lint passes.
   the OMS document route `/oms/document/:documentNo` needs a document number, and 5050 sends only the sale's store and
   transaction number — the Invoices screen is the one that opens a sale by those. Outbox order: failed, then not done
   (P/G), then done; queue order within. Tests in `WpOrderActivity.test.ts` (3 Proof + processing).
+
+- 2026-12-10 (review fixes, branch oms5048-fixes): a failed recheck clears the header and line marks as well as the
+  panel (`shownLiveCheck`), and only an `Answered` check marks the order. The live check and processing are on-demand
+  `queryOptions` in `api.ts` with `gcTime: 0`, so reopening an order starts clean. `NotAsked` and an unknown outcome
+  (now `'Unknown'`, which used to be read as `DidNotAnswer`) each get their own notice; only `Answered` compares. The invoice
+  event is a link only with `RetailInvoice:03` (`canOpenRetailInvoice` moved to `core/reports/retail-invoice-path.ts`) and
+  plain text without it. The age and ms strings are one plural key each, en + ar, and the concern's parentheses moved into
+  the locale. The POS console's shadow-trx link and the Invoices menu leaf now use the same core path.
+  CONTEXT.md gained *Live check*.

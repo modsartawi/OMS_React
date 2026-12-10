@@ -1,30 +1,34 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { CircleSlash, CloudOff, Loader2, RadioTower, TriangleAlert } from 'lucide-react'
-import { apiErrorCode, apiErrorMessage } from '@/core/api'
+import { CircleHelp, CircleSlash, CloudOff, Loader2, RadioTower, TriangleAlert } from 'lucide-react'
+import { apiErrorCode } from '@/core/api'
 import { WP_LIVE_CHECK_ERRORS, type WpLiveCheck } from '@/core/models/wasfaty-plus-order-activity'
-import { WP_ORDER_CONSOLE_ERRORS } from '@/core/models/wasfaty-plus-orders'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
 import { formatDateTime } from '@/core/util/date-format'
-import { wpOrderLiveCheckKey, wpOrdersApi } from './api'
+import { wpOrderErrorMessage, wpOrderLiveCheckQuery } from './api'
 
 const NS = 'wasfaty-plus-orders'
 
 /**
  * The order's last live check, shared by the panel and the marks it puts on the order (its status in the header, each
- * line). Never asked by itself (`enabled: false`): Wasfaty+ is asked only when the agent presses the button.
+ * line). Never asked by itself: Wasfaty+ is asked only when the agent presses the button (`wpOrderLiveCheckQuery`).
  */
 export function useWpLiveCheck(orderId: string) {
-  return useQuery({
-    queryKey: wpOrderLiveCheckKey(orderId),
-    queryFn: () => wpOrdersApi.liveCheck(orderId),
-    enabled: false,
-    retry: false,
-    staleTime: Infinity,
-  })
+  return useQuery(wpOrderLiveCheckQuery(orderId))
+}
+
+/** The answer the page shows: none while the last ask failed. A recheck that failed keeps the cache's last data beside
+ *  its error, and that old answer must not mark the order any more than it fills the panel. */
+export const shownLiveCheck = (check: { data?: WpLiveCheck; error: unknown }): WpLiveCheck | undefined => (check.error ? undefined : check.data)
+
+/** The live check as the order's marks read it: a shown answer (`shownLiveCheck`) in which Wasfaty+ answered — only an
+ *  answer compares, so only an answer marks the order's status and lines. */
+export function useWpLiveCheckMarks(orderId: string): WpLiveCheck | undefined {
+  const answer = shownLiveCheck(useWpLiveCheck(orderId))
+  return answer?.outcome === 'Answered' ? answer : undefined
 }
 
 /**
@@ -36,7 +40,7 @@ export function useWpLiveCheck(orderId: string) {
 export default function WpOrderLiveCheck({ orderId }: { orderId: string }) {
   const { t } = useTranslation(NS)
   const check = useWpLiveCheck(orderId)
-  const code = check.error ? apiErrorCode(check.error) : null
+  const answer = shownLiveCheck(check)
   return (
     <div className="rounded-md border border-border/60 p-3 lg:col-span-3" data-section="live-check">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -59,17 +63,15 @@ export default function WpOrderLiveCheck({ orderId }: { orderId: string }) {
           <ErrorBanner
             title={t('liveCheck.failedTitle')}
             message={
-              code === WP_LIVE_CHECK_ERRORS.noOrderNo
+              apiErrorCode(check.error) === WP_LIVE_CHECK_ERRORS.noOrderNo
                 ? t('liveCheck.noOrderNo')
-                : code === WP_ORDER_CONSOLE_ERRORS.orderNotFound
-                  ? t('liveCheck.notFound')
-                  : apiErrorMessage(check.error, t('liveCheck.failedFallback'))
+                : wpOrderErrorMessage(check.error, t('liveCheck.notFound'), t('liveCheck.failedFallback'))
             }
             className="p-3"
           />
         </div>
       )}
-      {check.data && !check.error && <Answer check={check.data} />}
+      {answer && <Answer check={answer} />}
     </div>
   )
 }
@@ -94,8 +96,12 @@ function Answer({ check }: { check: WpLiveCheck }) {
         </Notice>
       ) : check.outcome === 'NoSuchOrder' ? (
         <Notice icon={<CircleSlash className="h-4 w-4 shrink-0" aria-hidden />} title={t('liveCheck.noSuchOrder')} hint={t('liveCheck.noSuchOrderHint')} />
-      ) : (
+      ) : check.outcome === 'Answered' ? (
         <Compared check={check} />
+      ) : check.outcome === 'NotAsked' ? (
+        <Notice icon={<CloudOff className="h-4 w-4 shrink-0" aria-hidden />} title={t('liveCheck.notAsked')} hint={t('liveCheck.notAskedHint')} />
+      ) : (
+        <Notice icon={<CircleHelp className="h-4 w-4 shrink-0" aria-hidden />} title={t('liveCheck.unknownOutcome')} hint={t('liveCheck.unknownOutcomeHint')} />
       )}
     </div>
   )

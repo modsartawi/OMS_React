@@ -21,14 +21,12 @@ import type {
   InvoiceSearchResult,
   RetailInvoiceKey,
 } from '@/core/models/retail-invoice'
-import type { Permissions } from '@/core/permissions'
 import type { InvoiceSearchQuery } from './invoice-criteria'
 
-/**
- * The screen's one grant (oms 914: off the one permissions answer), read by BOTH the nav leaf and the screen's guard:
- * `RetailInvoice:03`. ⚠️ It only hides the menu: `Search` and `Download` re-check the grant server-side.
- */
-export const canOpenRetailInvoice = (p: Permissions): boolean => p.has('RetailInvoice:03')
+/** The screen's one grant, `RetailInvoice:03` — in core beside the screen's address, since links from other features
+ *  read it too. Re-exported for the nav leaf and the screen's guard. */
+export { canOpenRetailInvoice } from '@/core/reports/retail-invoice-path'
+
 
 export const retailInvoiceApi = {
   /**

@@ -4,15 +4,17 @@
  * on demand, and a live check with Wasfaty+ that flags a mismatch and keeps "did not answer" apart from "no such order".
  */
 import { createElement } from 'react'
+import { QueryClient, QueryObserver, type QueryObserverOptions } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readWpOrderDetail } from '@/core/models/wasfaty-plus-orders'
+import { DETAIL_WIRE } from './wp-order-fixtures'
 import { stripIsolates } from '@/core/util/bidi'
 import { drawWasfaty, seededWasfaty } from '@/core/wasfaty/test-render'
 import en from '@/locales/en/wasfaty-plus-orders.json'
 import ar from '@/locales/ar/wasfaty-plus-orders.json'
-import { wpOrderDetailKey, wpOrderLiveCheckKey, wpOrderProcessingKey, wpOrdersApi } from './api'
+import { wpOrderDetailKey, wpOrderLiveCheckKey, wpOrderLiveCheckQuery, wpOrderProcessingKey, wpOrderProcessingQuery, wpOrdersApi } from './api'
 import { readWpLiveCheck, readWpOrderProcessing } from '@/core/models/wasfaty-plus-order-activity'
-import { DETAIL_WITH_TIMELINE_WIRE, LIVE_DID_NOT_ANSWER_WIRE, LIVE_MISMATCH_WIRE, LIVE_NO_SUCH_ORDER_WIRE, PROCESSING_WIRE } from './wp-order-activity-fixtures'
+import { DETAIL_WITH_TIMELINE_WIRE, TIMELINE_WIRE, LIVE_DID_NOT_ANSWER_WIRE, LIVE_MISMATCH_WIRE, LIVE_NO_SUCH_ORDER_WIRE, PROCESSING_WIRE } from './wp-order-activity-fixtures'
 import WpOrderView from './WpOrderView'
 
 const GRANT = ['WasfatyPlusOrders:03']
@@ -52,12 +54,55 @@ describe('what happened to a Wasfaty+ order (oms 1072)', () => {
     expect(timeline).toMatch(/class="[^"]*text-destructive[^"]*"[^>]*data-event-reason[^]*Branch licence expired/)
     expect(timeline).toMatch(/class="[^"]*text-destructive[^"]*"[^>]*data-event-rejection[^]*Not covered by the payer/)
 
-    // The invoice links to the sale by its store and transaction number.
-    expect(timeline).toContain('href="/reports/invoice?store=P101&amp;trx=P101-0091-008812"')
+    // The invoice names the sale by its store and transaction number.
+    expect(stripIsolates(part(timeline, 'event', 'Invoiced'))).toContain('P101 · P101-0091-008812')
 
     // Each kind says what it was, in both languages.
     expect(timeline).toContain(en.timeline.kind.Invoiced)
     expect(part(drawOrder([], 'ar'), 'section', 'timeline')).toContain(ar.timeline.kind.Invoiced)
+  })
+
+  it('a swept order says its age as one sentence, plural by the days, in both languages', () => {
+    const swept = (ageDays: number, lng: 'en' | 'ar' = 'en') =>
+      stripIsolates(
+        part(
+          drawWasfaty(createElement(WpOrderView, { orderId: ORDER_ID, onClose: () => {} }), bundles, {
+            client: seededWasfaty(GRANT, [
+              [wpOrderDetailKey(ORDER_ID), readWpOrderDetail({ ...DETAIL_WIRE, timeline: [{ ...TIMELINE_WIRE[0], kind: 'Swept', reason: 'Stale', ageDays }] })],
+            ]),
+            lng,
+          }),
+          'section',
+          'timeline',
+        ),
+      )
+    expect(swept(1)).toContain('Age 1 day<')
+    expect(swept(12)).toContain('Age 12 days<')
+    expect(swept(1, 'ar')).toContain(ar.timeline.age_one)
+    expect(swept(12, 'ar')).toContain(ar.timeline.age_many.replace('{{n}}', '12'))
+  })
+
+  it('the invoice links to the sale only for a user who may open the Invoices screen', () => {
+    const invoiceOf = (screens: string[]) =>
+      part(
+        part(
+          drawWasfaty(createElement(WpOrderView, { orderId: ORDER_ID, onClose: () => {} }), bundles, {
+            client: seededWasfaty(screens, [[wpOrderDetailKey(ORDER_ID), readWpOrderDetail(DETAIL_WITH_TIMELINE_WIRE)]]),
+          }),
+          'section',
+          'timeline',
+        ),
+        'event',
+        'Invoiced',
+      )
+
+    const linked = invoiceOf([...GRANT, 'RetailInvoice:03'])
+    expect(linked).toContain('href="/reports/invoice?store=P101&amp;trx=P101-0091-008812"')
+
+    // Without RetailInvoice:03 the sale is still named, as plain text: a link would only open a denial.
+    const plain = invoiceOf(GRANT)
+    expect(plain).not.toContain('href=')
+    expect(plain).toMatch(/data-event-invoice[^>]*>[^]*P101 · P101-0091-008812/)
   })
 
   it('WpOrders_LiveCheck_FlagsMismatch', () => {
@@ -84,6 +129,45 @@ describe('what happened to a Wasfaty+ order (oms 1072)', () => {
     expect(drawOrder()).not.toContain('data-live-mismatch')
   })
 
+  it('a recheck that fails takes its last answer off the order too, not only off the panel', () => {
+    const client = seededWasfaty(GRANT, [
+      [wpOrderDetailKey(ORDER_ID), readWpOrderDetail(DETAIL_WITH_TIMELINE_WIRE)],
+      [wpOrderLiveCheckKey(ORDER_ID), readWpLiveCheck(LIVE_MISMATCH_WIRE)],
+    ])
+    // The recheck failed: the cache keeps the last answer's data beside the error.
+    client.getQueryCache().find({ queryKey: wpOrderLiveCheckKey(ORDER_ID) })!.setState({ status: 'error', error: new Error('down'), fetchStatus: 'idle' })
+    const html = drawWasfaty(createElement(WpOrderView, { orderId: ORDER_ID, onClose: () => {} }), bundles, { client })
+
+    expect(part(html, 'section', 'live-check')).toMatch(/data-live-outcome="refused"/)
+    expect(html).not.toContain('data-live-mismatch')
+  })
+
+  it('closing the order lets go of its live check and its processing, so reopening it starts clean', async () => {
+    const answers: Record<string, unknown> = { LiveCheck: LIVE_MISMATCH_WIRE, Processing: PROCESSING_WIRE }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        status: 200,
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ statusCode: 200, success: true, message: '', errors: [], data: answers[url.split('/').pop()!] }),
+      })),
+    )
+    const client = new QueryClient()
+    const reads = [wpOrderLiveCheckQuery(ORDER_ID), wpOrderProcessingQuery(ORDER_ID)] as unknown as QueryObserverOptions<unknown, Error, unknown, unknown, readonly unknown[]>[]
+    for (const options of reads) {
+      const observer = new QueryObserver(client, options)
+      const unsubscribe = observer.subscribe(() => {})
+      // Never read by itself: only the button asks.
+      expect(client.getQueryData(options.queryKey)).toBeUndefined()
+      await observer.refetch()
+      expect(client.getQueryData(options.queryKey)).toBeDefined()
+      unsubscribe() // the order's view closes
+    }
+    await new Promise((r) => setTimeout(r, 0))
+    expect(client.getQueryCache().getAll()).toEqual([])
+  })
+
   it('WpOrders_LiveCheck_DidNotAnswer_DiffersFromNoSuchOrder', async () => {
     const drawLive = (wire: unknown, lng: 'en' | 'ar' = 'en') =>
       part(drawOrder([[wpOrderLiveCheckKey(ORDER_ID), readWpLiveCheck(wire)]], lng), 'section', 'live-check')
@@ -107,8 +191,6 @@ describe('what happened to a Wasfaty+ order (oms 1072)', () => {
     expect(drawLive(LIVE_DID_NOT_ANSWER_WIRE, 'ar')).toContain(ar.liveCheck.didNotAnswer)
     expect(drawLive(LIVE_NO_SUCH_ORDER_WIRE, 'ar')).toContain(ar.liveCheck.noSuchOrder)
 
-    // An outcome the page does not know says nothing about the order: never "no such order", never an answer.
-    expect(readWpLiveCheck({ ...LIVE_MISMATCH_WIRE, outcome: 'Mystery' }).outcome).toBe('DidNotAnswer')
 
     // Both are a successful answer of the door (not an error), asked by the order id in the body.
     const fetchStub = vi.fn().mockResolvedValue({
@@ -122,6 +204,25 @@ describe('what happened to a Wasfaty+ order (oms 1072)', () => {
     const [url, init] = fetchStub.mock.calls[0] as [string, RequestInit]
     expect(url).toMatch(/WasfatyWeb\/WpOrders\/LiveCheck$/)
     expect(JSON.parse(String(init.body))).toEqual({ orderId: ORDER_ID })
+  })
+
+  it('a check Wasfaty+ was not asked, or an outcome the page does not know, says so and compares nothing', () => {
+    const cases = [
+      ['NotAsked', 'NotAsked', en.liveCheck.notAsked, ar.liveCheck.notAsked],
+      ['Mystery', 'Unknown', en.liveCheck.unknownOutcome, ar.liveCheck.unknownOutcome],
+    ] as const
+    for (const [wire, shown, text, textAr] of cases) {
+      const html = drawOrder([[wpOrderLiveCheckKey(ORDER_ID), readWpLiveCheck({ ...LIVE_MISMATCH_WIRE, outcome: wire })]])
+      const live = part(html, 'section', 'live-check')
+      expect(live).toMatch(new RegExp(`data-live-outcome="${shown}"`))
+      expect(live).toContain(text)
+      // Never an answer, never "did not answer", never "no such order".
+      expect(live).not.toContain('data-live-order=')
+      expect(live).not.toContain(en.liveCheck.didNotAnswer)
+      expect(live).not.toContain(en.liveCheck.noSuchOrder)
+      expect(html).not.toContain('data-live-mismatch')
+      expect(part(drawOrder([[wpOrderLiveCheckKey(ORDER_ID), readWpLiveCheck({ ...LIVE_MISMATCH_WIRE, outcome: wire })]], 'ar'), 'section', 'live-check')).toContain(textAr)
+    }
   })
 
   it('the processing is read on demand, failed and stuck jobs first, each call with its status and duration', () => {

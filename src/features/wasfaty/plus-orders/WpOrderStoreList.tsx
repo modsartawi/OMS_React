@@ -13,7 +13,7 @@ import { showsPager } from '@/core/ui/pager'
 import Select from '@/core/ui/Select'
 import { fsi } from '@/core/util/bidi'
 import { formatFigure } from '@/core/util/number-format'
-import { wpOrderListKey, wpOrdersApi } from './api'
+import { wpOrderListQuery } from './api'
 import { initialStoreListFilter, storeListProblem, type StoreListFilter } from './store-list'
 import WpOrderRows from './WpOrderRows'
 
@@ -30,12 +30,7 @@ export default function WpOrderStoreList({ openId, onOpen }: { openId: string | 
   const { t } = useTranslation(NS)
   const [listed, setListed] = useState<{ filter: StoreListFilter; page: number } | null>(null)
 
-  const list = useQuery({
-    queryKey: listed ? wpOrderListKey(listed.filter, listed.page) : wpOrderListKey(initialStoreListFilter(), 0),
-    queryFn: () => wpOrdersApi.list(listed!.filter, listed!.page),
-    enabled: listed !== null,
-    retry: false,
-  })
+  const list = useQuery(wpOrderListQuery(listed))
 
   const onList = (filter: StoreListFilter) => {
     onOpen(null)
@@ -52,18 +47,19 @@ export default function WpOrderStoreList({ openId, onOpen }: { openId: string | 
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-list-state="idle">
           {t('storeList.prompt')}
         </p>
-      ) : list.status === 'pending' ? (
-        <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status" data-list-state="reading">
-          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-          {t('storeList.reading')}
-        </p>
       ) : list.status === 'error' ? (
         <div data-list-state="failed">
           <ErrorBanner title={t('storeList.failedTitle')} message={apiErrorMessage(list.error, t('storeList.failedFallback'))} className="p-3" />
         </div>
+      ) : !list.data ? (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status" data-list-state="reading">
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+          {t('storeList.reading')}
+        </p>
       ) : (
         <WpOrderStoreListPage
           page={list.data}
+          filter={listed.filter}
           openId={openId}
           onOpen={onOpen}
           busy={list.isFetching}
@@ -132,12 +128,15 @@ export function WpOrderStoreListForm({ initial, busy, onList }: { initial: Store
 /** One page of the list: its count, the rows (each opens its order) and, past one page, the pager. */
 export function WpOrderStoreListPage({
   page,
+  filter,
   openId,
   onOpen,
   onPage,
   busy,
 }: {
   page: WpOrderListResult
+  /** The filter the page answers: an empty list names its store and days, so a mistyped store shows. */
+  filter: StoreListFilter
   openId: string | null
   onOpen: (orderId: string) => void
   onPage: (page: number) => void
@@ -147,7 +146,7 @@ export function WpOrderStoreListPage({
   if (page.orders.length === 0)
     return (
       <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-list-state="none">
-        {t('storeList.none')}
+        {t('storeList.none', { store: fsi(filter.store), from: fsi(filter.from), to: fsi(filter.to) })}
       </p>
     )
 

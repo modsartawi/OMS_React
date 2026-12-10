@@ -1,13 +1,11 @@
-import type { ReactNode } from 'react'
 import type { WpLiveCheckLine } from '@/core/models/wasfaty-plus-order-activity'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check, Loader2, X } from 'lucide-react'
-import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import {
-  WP_ORDER_CONSOLE_ERRORS,
   WP_ORDER_FLAGS,
   WP_ORDER_STAMPS,
+  wpCalendarDay,
   type WpOrderDetail,
   type WpOrderLine,
 } from '@/core/models/wasfaty-plus-orders'
@@ -17,11 +15,12 @@ import Ltr from '@/core/ui/Ltr'
 import { formatRange } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatFigure, formatMoney } from '@/core/util/number-format'
-import { wpOrderDetailKey, wpOrdersApi } from './api'
-import WpOrderLiveCheck, { MismatchTag, useWpLiveCheck } from './WpOrderLiveCheck'
+import { isWpOrderNotFound, wpOrderDetailKey, wpOrderErrorMessage, wpOrdersApi } from './api'
+import WpOrderLiveCheck, { MismatchTag, useWpLiveCheckMarks } from './WpOrderLiveCheck'
 import WpOrderProcessing from './WpOrderProcessing'
 import WpOrderTimeline from './WpOrderTimeline'
-import PatientReveal from './WpPatientReveal'
+import WpPatientReveal from './WpPatientReveal'
+import { Fact, Facts } from './WpFacts'
 
 const NS = 'wasfaty-plus-orders'
 
@@ -60,10 +59,10 @@ export default function WpOrderView({ orderId, onClose }: { orderId: string; onC
           {t('order.reading')}
         </p>
       ) : detail.status === 'error' ? (
-        <div data-order-state={apiErrorCode(detail.error) === WP_ORDER_CONSOLE_ERRORS.orderNotFound ? 'notFound' : 'failed'}>
+        <div data-order-state={isWpOrderNotFound(detail.error) ? 'notFound' : 'failed'}>
           <ErrorBanner
             title={t('order.failedTitle')}
-            message={apiErrorCode(detail.error) === WP_ORDER_CONSOLE_ERRORS.orderNotFound ? t('order.notFound') : apiErrorMessage(detail.error, t('order.failedFallback'))}
+            message={wpOrderErrorMessage(detail.error, t('order.notFound'), t('order.failedFallback'))}
             className="p-3"
           />
         </div>
@@ -84,7 +83,7 @@ export default function WpOrderView({ orderId, onClose }: { orderId: string; onC
 function HeaderSection({ orderId, order }: { orderId: string; order: WpOrderDetail }) {
   const { t } = useTranslation(NS)
   // 1072: a live check that found Wasfaty+ disagreeing marks the status here.
-  const live = useWpLiveCheck(orderId).data
+  const live = useWpLiveCheckMarks(orderId)
   const slot = formatRange(order.deliveryTimeSlotStartTime, order.deliveryTimeSlotEndTime)
   const flags = WP_ORDER_FLAGS.filter((f) => order.flags[f])
   return (
@@ -105,7 +104,7 @@ function HeaderSection({ orderId, order }: { orderId: string; order: WpOrderDeta
           <Fact label={t('header.division')} free={order.branchDivision} />
           <Fact label={t('header.vendor')} value={order.vendorId} />
           <Fact label={t('header.fulfilment')} free={t(order.isPickup ? 'header.pickup' : 'header.delivery')} />
-          {!order.isPickup && <Fact label={t('header.deliveryDate')} value={order.deliveryDate} />}
+          {!order.isPickup && <Fact label={t('header.deliveryDate')} value={wpCalendarDay(order.deliveryDate)} />}
           <Fact label={t('header.slot')} value={slot} />
           <Fact label={t('header.materialStatus')} value={order.materialStatus} />
           <Fact label={t('header.responseType')} value={order.responseType} />
@@ -148,7 +147,7 @@ function PatientSection({ order }: { order: WpOrderDetail }) {
         <Fact label={t('patient.nationalId')} value={order.maskedNationalId} data={{ 'data-masked-national-id': '' }} />
       </Facts>
       {order.maskedNationalId && <p className="mt-2 text-xs text-muted-foreground">{t('patient.masked')}</p>}
-      <PatientReveal orderId={order.orderId} />
+      <WpPatientReveal orderId={order.orderId} />
     </div>
   )
 }
@@ -156,7 +155,7 @@ function PatientSection({ order }: { order: WpOrderDetail }) {
 function LinesSection({ orderId, lines }: { orderId: string; lines: WpOrderLine[] }) {
   const { t } = useTranslation(NS)
   // 1072: a live check's disagreeing lines are marked on the order's own lines too.
-  const live = useWpLiveCheck(orderId).data
+  const live = useWpLiveCheckMarks(orderId)
   return (
     <div className="lg:col-span-3" data-section="lines">
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('lines.title')}</h3>
@@ -282,28 +281,5 @@ function Line({ line, live }: { line: WpOrderLine; live?: WpLiveCheckLine }) {
         )}
       </div>
     </li>
-  )
-}
-
-function Facts({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">{children}</dl>
-    </div>
-  )
-}
-
-/** One fact: `value` is a machine value (isolated LTR), `free` is free text (isolated, its own direction). */
-function Fact({ label, value, free, data }: { label: string; value?: string; free?: string; data?: Record<`data-${string}`, string> }) {
-  const shown = value ?? free ?? ''
-  if (!shown) return null
-  return (
-    <>
-      <dt className="text-muted-foreground">
-        <bdi>{label}</bdi>
-      </dt>
-      <dd {...data}>{value !== undefined ? <Ltr>{value}</Ltr> : <bdi>{free}</bdi>}</dd>
-    </>
   )
 }

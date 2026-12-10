@@ -23,6 +23,20 @@ const bool = (v: unknown): boolean => v === true
 /** A stamp the order never reached is `null` on the wire (the column's `0001-01-01`). */
 const stamp = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
 
+/**
+ * A day the order carries as a STRING column (`WpOrder.DeliveryDate`, `WpOrder.DateOfBirth`) as its calendar day: the
+ * leading `yyyy-MM-dd` of a day or a date-time, never moved by a time zone. Unset reads blank: empty, the .NET default
+ * (`0001-01-01`, the core `isBlankDate` rule), or the `0` the new-order mapper writes for a patient with no date of
+ * birth. Anything else is shown as the order carries it.
+ */
+export function wpCalendarDay(value: string): string {
+  const v = value.trim()
+  if (v === '' || v === '0') return ''
+  const day = /^(\d{4})-\d{2}-\d{2}/.exec(v)
+  if (!day) return v
+  return Number(day[1]) <= 1 ? '' : day[0]
+}
+
 /** The refusals (400, `errors[0].errorCode`). */
 export const WP_ORDER_CONSOLE_ERRORS = {
   /** No Wasfaty+ order has that order id. */
@@ -314,12 +328,15 @@ export interface WpOrderListResult {
   hasMore: boolean
 }
 
-export function readWpOrderListResult(v: unknown): WpOrderListResult {
+/** One page off the wire. A page or page size that is missing or not positive is the one asked for (`asked`), so the
+ *  pager never divides by zero or sits on page 0. */
+export function readWpOrderListResult(v: unknown, asked: { page: number; pageSize: number }): WpOrderListResult {
   const o = obj(v)
+  const positive = (x: unknown, fallback: number) => (num(x) > 0 ? num(x) : fallback)
   return {
     orders: arr(o.orders).map(readWpOrderSearchRow),
-    page: num(o.page),
-    pageSize: num(o.pageSize),
+    page: positive(o.page, asked.page),
+    pageSize: positive(o.pageSize, asked.pageSize > 0 ? asked.pageSize : WP_ORDER_LIST_PAGE_SIZE),
     totalCount: num(o.totalCount),
     hasMore: bool(o.hasMore),
   }

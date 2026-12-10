@@ -51,3 +51,8 @@ The tests are green and lint passes. On production a real order opens.
   address; both doors are POST. "No order found" names `searchedBy` via `listText`. The order view is a stack of
   sections (header, patient, lines) with slot comments for 1072 (timeline, processing, live check) and 1073 (reveal inside
   the patient section; the store list beside `FindBySearch`). `npm test` 1336 files / 16111 tests, typecheck, lint green.
+
+- 2026-12-10 (review fixes, branch oms5048-fixes): the delivery date shows as its day via `wpCalendarDay` (the C# field
+  is a string column; a date-time is cut to its day and an unset `0001-01-01` hides the row). A test now covers every
+  kind of number in a row's `matchedBy`. Shared `isWpOrderNotFound`/`wpOrderErrorMessage` in `api.ts`, and `Facts`/`Fact`
+  moved to `WpFacts.tsx` (the reveal uses them too). CONTEXT.md gained *Wasfaty+ order console*.

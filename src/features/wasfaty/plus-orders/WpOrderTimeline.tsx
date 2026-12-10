@@ -16,9 +16,10 @@ import {
   Trash2,
 } from 'lucide-react'
 import { isWpTimelineKind, type WpTimelineEvent, type WpTimelineKind } from '@/core/models/wasfaty-plus-order-activity'
-import { retailInvoicePath } from '@/core/reports/retail-invoice-path'
+import { usePermissions } from '@/core/permissions'
+import { canOpenRetailInvoice, retailInvoicePath } from '@/core/reports/retail-invoice-path'
 import Ltr from '@/core/ui/Ltr'
-import { formatPair } from '@/core/util/bidi'
+import { formatPair, fsi } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatFigure } from '@/core/util/number-format'
 
@@ -96,16 +97,8 @@ function Event({ event: e }: { event: WpTimelineEvent }) {
         {e.kind === 'Resubmit' && e.isSuccess !== null && (
           <span className={failedResubmit ? 'text-destructive' : undefined}>{t(failedResubmit ? 'timeline.resubmitFailed' : 'timeline.resubmitOk')}</span>
         )}
-        {e.ageDays !== null && (
-          <span>
-            {t('timeline.age')} <Ltr>{formatFigure(e.ageDays)}</Ltr> {t('timeline.days')}
-          </span>
-        )}
-        {e.kind === 'Invoiced' && e.trxNumber && (
-          <Link to={retailInvoicePath(e.storeCode, e.trxNumber)} className="text-primary hover:underline" data-event-invoice>
-            <Ltr>{e.storeCode ? formatPair(e.storeCode, e.trxNumber) : e.trxNumber}</Ltr>
-          </Link>
-        )}
+        {e.ageDays !== null && <span data-event-age>{t('timeline.age', { count: e.ageDays, n: fsi(formatFigure(e.ageDays)) })}</span>}
+        {e.kind === 'Invoiced' && e.trxNumber && <Invoice storeCode={e.storeCode} trxNumber={e.trxNumber} />}
       </div>
       {e.reason && (
         <p className={reasonIsFailure ? 'mt-0.5 ps-6 text-destructive' : 'mt-0.5 ps-6 text-muted-foreground'} data-event-reason>
@@ -139,5 +132,19 @@ function Event({ event: e }: { event: WpTimelineEvent }) {
         </ul>
       )}
     </li>
+  )
+}
+
+/** The invoice's sale by its store and transaction number: a link to the Invoices screen for a user who may open it,
+ *  plain text for one who may not (the link would only open a denial). */
+function Invoice({ storeCode, trxNumber }: { storeCode: string; trxNumber: string }) {
+  const canOpen = canOpenRetailInvoice(usePermissions())
+  const sale = <Ltr>{storeCode ? formatPair(storeCode, trxNumber) : trxNumber}</Ltr>
+  return canOpen ? (
+    <Link to={retailInvoicePath(storeCode, trxNumber)} className="text-primary hover:underline" data-event-invoice>
+      {sale}
+    </Link>
+  ) : (
+    <span data-event-invoice>{sale}</span>
   )
 }

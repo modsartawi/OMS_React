@@ -1,15 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Loader2, ListChecks } from 'lucide-react'
-import { apiErrorCode, apiErrorMessage } from '@/core/api'
 import { outboxByConcern, outboxConcern, type WpOrderProcessing as Processing } from '@/core/models/wasfaty-plus-order-activity'
-import { WP_ORDER_CONSOLE_ERRORS } from '@/core/models/wasfaty-plus-orders'
 import Button from '@/core/ui/Button'
 import ErrorBanner from '@/core/ui/ErrorBanner'
 import Ltr from '@/core/ui/Ltr'
+import { fsi } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatFigure } from '@/core/util/number-format'
-import { wpOrderProcessingKey, wpOrdersApi } from './api'
+import { wpOrderErrorMessage, wpOrderProcessingQuery } from './api'
 
 const NS = 'wasfaty-plus-orders'
 
@@ -21,13 +20,7 @@ const NS = 'wasfaty-plus-orders'
  */
 export default function WpOrderProcessing({ orderId }: { orderId: string }) {
   const { t } = useTranslation(NS)
-  const read = useQuery({
-    queryKey: wpOrderProcessingKey(orderId),
-    queryFn: () => wpOrdersApi.processing(orderId),
-    enabled: false,
-    retry: false,
-    staleTime: Infinity,
-  })
+  const read = useQuery(wpOrderProcessingQuery(orderId))
   return (
     <div className="lg:col-span-3" data-section="processing">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -48,7 +41,7 @@ export default function WpOrderProcessing({ orderId }: { orderId: string }) {
       {read.error && !read.isFetching && (
         <ErrorBanner
           title={t('processing.failedTitle')}
-          message={apiErrorCode(read.error) === WP_ORDER_CONSOLE_ERRORS.orderNotFound ? t('processing.notFound') : apiErrorMessage(read.error, t('processing.failedFallback'))}
+          message={wpOrderErrorMessage(read.error, t('processing.notFound'), t('processing.failedFallback'))}
           className="p-3"
         />
       )}
@@ -96,7 +89,7 @@ function Tables({ processing }: { processing: Processing }) {
                     </td>
                     <td>
                       <bdi>{j.statusName || j.status}</bdi>
-                      {flagged && <span className="ms-1">({t(`processing.concern.${concern}`)})</span>}
+                      {flagged && <span className="ms-1">{t(`processing.concern.${concern}`)}</span>}
                     </td>
                     <td className="text-end">
                       <Ltr>{formatFigure(j.attemptCount)}</Ltr>
@@ -178,12 +171,8 @@ function Tables({ processing }: { processing: Processing }) {
   )
 }
 
-/** A duration in milliseconds: the figure isolated, the unit from the locale. */
+/** A duration in milliseconds: one locale sentence, plural by the figure, the figure isolated in it. */
 function Duration({ ms }: { ms: number }) {
   const { t } = useTranslation(NS)
-  return (
-    <>
-      <Ltr>{formatFigure(ms)}</Ltr> {t('processing.ms')}
-    </>
-  )
+  return <>{t('processing.ms', { count: ms, n: fsi(formatFigure(ms)) })}</>
 }

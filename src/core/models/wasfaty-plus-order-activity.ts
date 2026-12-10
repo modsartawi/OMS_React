@@ -208,12 +208,11 @@ export const WP_LIVE_CHECK_ERRORS = {
   noOrderNo: 'WPO-05101',
 } as const
 
-/**
- * An outcome off the wire. An unknown one is read as "did not answer": it says nothing about the order, so it must never
- * pass for an answer — and never for "no such order".
- */
-const outcome = (v: unknown): WpLiveOutcome =>
-  (WP_LIVE_OUTCOMES as readonly unknown[]).includes(v) ? (v as WpLiveOutcome) : 'DidNotAnswer'
+/** An outcome the page does not know (a newer server's): it says nothing about the order, so it is never read as an
+ *  answer, as "did not answer" or as "no such order" — it is its own notice. */
+export type WpLiveCheckOutcome = WpLiveOutcome | 'Unknown'
+
+const outcome = (v: unknown): WpLiveCheckOutcome => ((WP_LIVE_OUTCOMES as readonly unknown[]).includes(v) ? (v as WpLiveOutcome) : 'Unknown')
 
 export interface WpLiveCheckLine {
   activityId: string
@@ -237,12 +236,12 @@ export interface WpLiveCheck {
   orderId: string
   orderNo: string
   checkedAt: string | null
-  outcome: WpLiveOutcome
+  outcome: WpLiveCheckOutcome
   didNotAnswerReason: string
   ourStatus: string
   theirStatus: string
   statusMismatch: boolean
-  authOutcome: WpLiveOutcome
+  authOutcome: WpLiveCheckOutcome
   authDidNotAnswerReason: string
   lines: WpLiveCheckLine[]
   unmatchedTheirLines: WpLiveCheckTheirLine[]

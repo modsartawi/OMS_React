@@ -52,3 +52,10 @@ The tests are green and lint passes.
   the matches' table (extracted to `WpOrderRows.tsx`), `GridPager` on `totalCount`. No new hand-written controls. Proof
   is static markup + the api/mutation seams (no RTL: the click itself is the mutation, driven through a
   `MutationObserver`). Production walk remains.
+
+- 2026-12-10 (review fixes, branch oms5048-fixes): the date of birth goes through `wpCalendarDay`, so `0001-01-01`, the
+  mapper's `0` and an empty value show no row. A non-zero epoch-number DOB is still shown as stored. The store list keeps
+  the page on screen during a page turn (placeholder for the same filter only) and branches on `data`, so `GridPager`'s
+  busy state shows. A missing or non-positive `page`/`pageSize` falls back to the requested values. An empty list names the
+  store and dates it searched. `PatientReveal` was renamed `WpPatientReveal`, and `RevealedPatient` uses the shared `Fact`.
+  CONTEXT.md gained *Patient-details reveal*, kept apart from the multi-pharmacy *Reveal*.

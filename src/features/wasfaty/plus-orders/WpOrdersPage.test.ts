@@ -5,7 +5,7 @@
  */
 import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readWpOrderDetail, readWpOrderSearchResult } from '@/core/models/wasfaty-plus-orders'
+import { readWpOrderDetail, readWpOrderSearchResult, WP_ORDER_SEARCH_KINDS } from '@/core/models/wasfaty-plus-orders'
 import { stripIsolates } from '@/core/util/bidi'
 import { drawWasfaty, seededWasfaty } from '@/core/wasfaty/test-render'
 import en from '@/locales/en/wasfaty-plus-orders.json'
@@ -137,6 +137,23 @@ describe('the Wasfaty+ order console (oms 1071)', () => {
     expect(html).toMatch(/data-find-state="nothingFound"/)
     expect(html).toMatch(/No order found\. Searched by order no, order id, erx reference,? or national id\./)
     expect(drawMatches(NOTHING_WIRE, 'ar')).toContain(ar.kind.NationalId)
+  })
+
+  it('WpOrders_SearchKinds: each match says which kind of number it matched by', () => {
+    // One row per kind, and one matched by two: each row names its own kinds, in both languages.
+    const row = SEARCH_WIRE.orders[0]
+    const byKind = [...WP_ORDER_SEARCH_KINDS.map((k) => [k]), ['OrderNo', 'ErxReference']].map((matchedBy, i) => ({ ...row, orderId: `ID-${i}`, matchedBy }))
+    const wire = { ...SEARCH_WIRE, orders: byKind }
+    const html = drawMatches(wire)
+    expect(html).toContain(en.matches.matchedBy)
+    WP_ORDER_SEARCH_KINDS.forEach((k, i) => {
+      const cells = part(html, 'match', `ID-${i}`)
+      expect([k, cells.includes(en.kind[k])]).toEqual([k, true])
+      for (const other of WP_ORDER_SEARCH_KINDS.filter((o) => o !== k)) expect([k, other, cells.includes(`>${en.kind[other]}<`)]).toEqual([k, other, false])
+    })
+    expect(part(html, 'match', 'ID-4')).toMatch(/order no and erx reference/)
+    const htmlAr = drawMatches(wire, 'ar')
+    WP_ORDER_SEARCH_KINDS.forEach((k, i) => expect([k, part(htmlAr, 'match', `ID-${i}`).includes(ar.kind[k])]).toEqual([k, true]))
   })
 
   it('several matches list newest first, as the server sends them, with their count', () => {

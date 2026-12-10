@@ -6,9 +6,10 @@
  *
  * Every call goes through `@/core/api` (`api-envelope`).
  */
-import type { UseMutationOptions } from '@tanstack/react-query'
-import { api } from '@/core/api'
+import { queryOptions, type UseMutationOptions } from '@tanstack/react-query'
+import { api, apiErrorCode, apiErrorMessage } from '@/core/api'
 import {
+  WP_ORDER_CONSOLE_ERRORS,
   readWpOrderDetail,
   readWpOrderListResult,
   readWpOrderSearchResult,
@@ -19,7 +20,7 @@ import {
   type WpPatientDetails,
 } from '@/core/models/wasfaty-plus-orders'
 import { readWpLiveCheck, readWpOrderProcessing, type WpLiveCheck, type WpOrderProcessing } from '@/core/models/wasfaty-plus-order-activity'
-import { storeListRequest, type StoreListFilter } from './store-list'
+import { initialStoreListFilter, storeListRequest, type StoreListFilter } from './store-list'
 
 /** Every Wasfaty+ order read sits under this prefix. The keys live in memory only, never in the address. */
 export const WP_ORDERS_KEY = ['wasfaty', 'wp-orders'] as const
@@ -53,7 +54,8 @@ export const wpOrdersApi = {
   /** `POST WasfatyWeb/WpOrders/List` `{storeCode, fromDate, toDate, status, page, pageSize}` (5053) — one page of a
    *  store's orders, newest first, the national id masked. */
   async list(filter: StoreListFilter, page: number): Promise<WpOrderListResult> {
-    return readWpOrderListResult(await api.post<unknown>('WasfatyWeb/WpOrders/List', storeListRequest(filter, page)))
+    const request = storeListRequest(filter, page)
+    return readWpOrderListResult(await api.post<unknown>('WasfatyWeb/WpOrders/List', request), request)
   },
 
   /** `POST WasfatyWeb/WpOrders/Reveal` `{orderId}` (5052) — logs the reveal (who, when, which order), then answers the
@@ -61,6 +63,48 @@ export const wpOrdersApi = {
   async reveal(orderId: string): Promise<WpPatientDetails> {
     return readWpPatientDetails(await api.post<unknown>('WasfatyWeb/WpOrders/Reveal', { orderId }))
   },
+}
+
+/** The door's "no Wasfaty+ order has this order id" (`WPO-00001`), which every read of one order can answer. */
+export const isWpOrderNotFound = (err: unknown): boolean => apiErrorCode(err) === WP_ORDER_CONSOLE_ERRORS.orderNotFound
+
+/** What a failed read of one order says: the section's own "not found" for `WPO-00001`, else the server's message. */
+export const wpOrderErrorMessage = (err: unknown, notFound: string, fallback: string): string =>
+  isWpOrderNotFound(err) ? notFound : apiErrorMessage(err, fallback)
+
+/**
+ * A read made only when the agent asks (oms 1072): never by itself (`enabled: false`), never retried, never stale while
+ * the order is open — and dropped the moment nothing shows it (`gcTime: 0`). The order's view is keyed by its order id,
+ * so closing or switching the order lets go of the answer, and reopening the order starts with the button again.
+ */
+const ON_DEMAND = { enabled: false, retry: false, staleTime: Infinity, gcTime: 0 } as const
+
+/** "Check with Wasfaty+ now" (5051), on demand. */
+export const wpOrderLiveCheckQuery = (orderId: string) =>
+  queryOptions({ queryKey: wpOrderLiveCheckKey(orderId), queryFn: () => wpOrdersApi.liveCheck(orderId), ...ON_DEMAND })
+
+/** The order's processing (5050), on demand. */
+export const wpOrderProcessingQuery = (orderId: string) =>
+  queryOptions({ queryKey: wpOrderProcessingKey(orderId), queryFn: () => wpOrdersApi.processing(orderId), ...ON_DEMAND })
+
+/**
+ * One page of a store's list (5053), read once **List** is pressed (`listed`). A page turn keeps the page it leaves on
+ * screen until the next one comes, so the table and its pager stay put and the pager reads busy. Only a page turn: another
+ * filter is another list, and the last one's page is never shown as its.
+ */
+export const wpOrderListQuery = (listed: { filter: StoreListFilter; page: number } | null) => {
+  const request = storeListRequest(listed?.filter ?? initialStoreListFilter(), listed?.page ?? 0)
+  const sameFilter = (key: readonly unknown[]) => {
+    const was = key[key.length - 1] as typeof request | undefined
+    return was !== undefined && JSON.stringify({ ...was, page: 0 }) === JSON.stringify({ ...request, page: 0 })
+  }
+  return queryOptions({
+    queryKey: wpOrderListKey(listed?.filter ?? initialStoreListFilter(), listed?.page ?? 0),
+    queryFn: () => wpOrdersApi.list(listed!.filter, listed!.page),
+    enabled: listed !== null,
+    retry: false,
+    placeholderData: (previous, previousQuery) => (previousQuery && sameFilter(previousQuery.queryKey) ? previous : undefined),
+  })
 }
 
 /**

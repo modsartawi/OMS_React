@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { WpLiveCheckLine } from '@/core/models/wasfaty-plus-order-activity'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check, Loader2, X } from 'lucide-react'
@@ -17,6 +18,9 @@ import { formatRange } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatFigure, formatMoney } from '@/core/util/number-format'
 import { wpOrderDetailKey, wpOrdersApi } from './api'
+import WpOrderLiveCheck, { MismatchTag, useWpLiveCheck } from './WpOrderLiveCheck'
+import WpOrderProcessing from './WpOrderProcessing'
+import WpOrderTimeline from './WpOrderTimeline'
 
 const NS = 'wasfaty-plus-orders'
 
@@ -26,8 +30,9 @@ const NS = 'wasfaty-plus-orders'
  * the MASKED national id only) and the **lines** with their trade drugs, the selected one marked.
  *
  * The view is a stack of sections, each its own component reading the one detail answer: later slices add theirs here
- * without touching the others — 1072 the timeline, the processing and the live check; 1073 the patient reveal (inside
- * `PatientSection`). The order id is in page state, never the address.
+ * without touching the others — 1072 the live check (whose mismatches also mark the header's status and each line), the
+ * timeline and the processing; 1073 the patient reveal (inside `PatientSection`). The order id is in page state, never
+ * the address.
  */
 export default function WpOrderView({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const { t } = useTranslation(NS)
@@ -63,18 +68,22 @@ export default function WpOrderView({ orderId, onClose }: { orderId: string; onC
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-3" data-order-state="found">
-          <HeaderSection order={detail.data} />
+          <HeaderSection orderId={orderId} order={detail.data} />
           <PatientSection order={detail.data} />
-          <LinesSection lines={detail.data.lines} />
-          {/* 1072 · the timeline, the processing and the live check join here, each its own section. */}
+          <LinesSection orderId={orderId} lines={detail.data.lines} />
+          <WpOrderLiveCheck orderId={orderId} />
+          <WpOrderTimeline events={detail.data.timeline} />
+          <WpOrderProcessing orderId={orderId} />
         </div>
       )}
     </section>
   )
 }
 
-function HeaderSection({ order }: { order: WpOrderDetail }) {
+function HeaderSection({ orderId, order }: { orderId: string; order: WpOrderDetail }) {
   const { t } = useTranslation(NS)
+  // 1072: a live check that found Wasfaty+ disagreeing marks the status here.
+  const live = useWpLiveCheck(orderId).data
   const slot = formatRange(order.deliveryTimeSlotStartTime, order.deliveryTimeSlotEndTime)
   const flags = WP_ORDER_FLAGS.filter((f) => order.flags[f])
   return (
@@ -83,6 +92,11 @@ function HeaderSection({ order }: { order: WpOrderDetail }) {
         <Facts title={t('header.title')}>
           <Fact label={t('header.orderNo')} value={order.orderNo} />
           <Fact label={t('header.status')} value={order.orderStatus} />
+          {live?.statusMismatch && (
+            <dd className="col-start-2">
+              <MismatchTag theirs={live.theirStatus} />
+            </dd>
+          )}
           <Fact label={t('header.orderId')} value={order.orderId} />
           <Fact label={t('header.erxReference')} value={order.erxReference} />
           <Fact label={t('header.store')} value={order.storeCode} />
@@ -138,8 +152,10 @@ function PatientSection({ order }: { order: WpOrderDetail }) {
   )
 }
 
-function LinesSection({ lines }: { lines: WpOrderLine[] }) {
+function LinesSection({ orderId, lines }: { orderId: string; lines: WpOrderLine[] }) {
   const { t } = useTranslation(NS)
+  // 1072: a live check's disagreeing lines are marked on the order's own lines too.
+  const live = useWpLiveCheck(orderId).data
   return (
     <div className="lg:col-span-3" data-section="lines">
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('lines.title')}</h3>
@@ -148,7 +164,7 @@ function LinesSection({ lines }: { lines: WpOrderLine[] }) {
       ) : (
         <ul className="space-y-3">
           {lines.map((line) => (
-            <Line key={line.activityId} line={line} />
+            <Line key={line.activityId} line={line} live={live?.lines.find((l) => l.activityId === line.activityId)} />
           ))}
         </ul>
       )}
@@ -156,7 +172,7 @@ function LinesSection({ lines }: { lines: WpOrderLine[] }) {
   )
 }
 
-function Line({ line }: { line: WpOrderLine }) {
+function Line({ line, live }: { line: WpOrderLine; live?: WpLiveCheckLine }) {
   const { t } = useTranslation(NS)
   return (
     <li className="rounded-md border border-border/60 p-3" data-line={line.activityId}>
@@ -167,6 +183,7 @@ function Line({ line }: { line: WpOrderLine }) {
         <span>
           {t('lines.status')} <Ltr>{line.activityStatus}</Ltr>
         </span>
+        {live?.mismatch && <MismatchTag theirs={live.theirAuthStatus} />}
         {line.materialStatus && (
           <span>
             {t('lines.materialStatus')} <Ltr>{line.materialStatus}</Ltr>

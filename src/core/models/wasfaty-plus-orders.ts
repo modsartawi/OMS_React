@@ -12,6 +12,8 @@
  * `nationalId`, a date of birth or an address keeps none of them: those are the reveal's (oms 1073).
  */
 
+import { readWpTimeline, type WpTimelineEvent } from './wasfaty-plus-order-activity'
+
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Obj) : {})
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -149,6 +151,8 @@ export interface WpOrderDetail {
   /** Each stamp, `null` when the order never reached it. */
   stamps: Record<WpOrderStamp, string | null>
   lines: WpOrderLine[]
+  /** Everything that happened to the order, in the server's time order (oms 1072, BackOffice 5050). */
+  timeline: WpTimelineEvent[]
 }
 
 export function readWpOrderTradeDrug(v: unknown): WpOrderTradeDrug {
@@ -210,5 +214,6 @@ export function readWpOrderDetail(v: unknown): WpOrderDetail {
     flags: Object.fromEntries(WP_ORDER_FLAGS.map((f) => [f, bool(o[f])])) as Record<WpOrderFlag, boolean>,
     stamps: Object.fromEntries(WP_ORDER_STAMPS.map((s) => [s, stamp(o[s])])) as Record<WpOrderStamp, string | null>,
     lines: arr(o.lines).map(readWpOrderLine),
+    timeline: readWpTimeline(o.timeline),
   }
 }

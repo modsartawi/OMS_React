@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5048
 blocked-by: BackOffice 5050, 5051, 1071
 ---
@@ -26,9 +26,9 @@ UI over BackOffice 5050 + 5051
 
 ## Proof (→ `tdd` red-green cycles)
 
-- [ ] `WpOrders_Timeline_InTimeOrder` · vitest
-- [ ] `WpOrders_LiveCheck_FlagsMismatch` · vitest
-- [ ] `WpOrders_LiveCheck_DidNotAnswer_DiffersFromNoSuchOrder` · vitest
+- [x] `WpOrders_Timeline_InTimeOrder` · vitest
+- [x] `WpOrders_LiveCheck_FlagsMismatch` · vitest
+- [x] `WpOrders_LiveCheck_DidNotAnswer_DiffersFromNoSuchOrder` · vitest
 
 ## Boundaries
 
@@ -42,3 +42,17 @@ The tests are green and lint passes.
 
 - BackOffice 5050 (timeline) and 5051 (live check).
 - [1071](1071-wasfaty-plus-orders-find-an-order-and-open-it.md) — the page.
+
+## Comments
+
+- 2026-12-10 (built): `features/wasfaty/plus-orders/` gains `WpOrderLiveCheck.tsx`, `WpOrderTimeline.tsx`,
+  `WpOrderProcessing.tsx` (sections in `WpOrderView`); wire readers in `core/models/wasfaty-plus-order-activity.ts`
+  (5050's `timeline` on the detail, `Processing`, 5051's `LiveCheck`); doors `processing` + `liveCheck` in `api.ts`.
+  Processing and the live check are asked only on a button (`enabled: false` queries), as 5050 serves processing on demand.
+  The live check reads the server's `outcome` (`Answered` | `NoSuchOrder` | `DidNotAnswer`, an unknown one read as
+  `DidNotAnswer`) — both are 200 answers, not errors; the refusals `WPO-00001` / `WPO-05101` show in the error banner. A
+  mismatch is marked in the check's table (order row, each line, their unmatched rows) and on the order's header status
+  and its lines. ⚠ The invoice event links to `/reports/invoice?store=&trx=` (new `core/reports/retail-invoice-path.ts`):
+  the OMS document route `/oms/document/:documentNo` needs a document number, and 5050 sends only the sale's store and
+  transaction number — the Invoices screen is the one that opens a sale by those. Outbox order: failed, then not done
+  (P/G), then done; queue order within. Tests in `WpOrderActivity.test.ts` (3 Proof + processing).

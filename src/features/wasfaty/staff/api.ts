@@ -5,8 +5,10 @@
  *
  * Every call goes through `@/core/api` (`api-envelope`).
  */
+import type { QueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api'
 import {
+  readWasfatyLoginDeleted,
   readWasfatyStaffLogin,
   readWasfatyStaffLoginList,
   type WasfatyLoginList,
@@ -14,6 +16,7 @@ import {
   type WasfatyStaffLoginRow,
   type WasfatyStaffLoginSave,
 } from '@/core/models/wasfaty-login'
+import { loginDeleted } from '@/core/wasfaty/login-deleted'
 import type { LoginExportFile } from '@/core/wasfaty/use-login-export'
 
 /** Every staff-login read sits under this prefix. */
@@ -56,4 +59,15 @@ export const wasfatyStaffApi = {
   async save(staffId: string, draft: WasfatyStaffLoginSave): Promise<WasfatyStaffLogin> {
     return readWasfatyStaffLogin(await api.put<unknown>(path(staffId), staffSaveBody(draft)))
   },
+  /**
+   * `DELETE WasfatyWeb/Staff/{staffId}` (oms 1085, BackOffice 5063) — body `{ confirm }`: the code typed again, sent as
+   * typed (the door compares it trimmed and case-blind). Answers the deleted code; refuses `WFL-00005` / `WFL-00006`.
+   */
+  async delete(staffId: string, confirm: string): Promise<string> {
+    return readWasfatyLoginDeleted(await api.delWithBody<unknown>(path(staffId), { confirm }))
+  },
 }
+
+/** After a delete (oms 1085): every list page is asked again, the login's own read is forgotten, and `toast` shows. */
+export const staffLoginDeleted = (client: QueryClient, staffId: string, toast: string): void =>
+  loginDeleted(client, { list: STAFF_LOGIN_LIST_KEY, login: staffLoginKey(staffId) }, toast)

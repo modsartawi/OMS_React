@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ArrowLeft, CheckCircle2, Loader2, Save } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Loader2, Save, Trash2 } from 'lucide-react'
 import Button from '@/core/ui/Button'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
@@ -11,13 +11,14 @@ import ScreenGate from '@/core/ui/ScreenGate'
 import { useUrlQuery } from '@/core/ui/use-url-query'
 import { canManageWasfatyStaff } from '@/core/wasfaty/access'
 import { loginFromParams, loginHref, loginToParams, loginView, type LoginAddress } from '@/core/wasfaty/login'
+import LoginDeleteDialog from '@/core/wasfaty/LoginDeleteDialog'
 import LoginList, { type LoginListColumn } from '@/core/wasfaty/LoginList'
 import LoginPasswordField from '@/core/wasfaty/LoginPasswordField'
 import LoginRefusal from '@/core/wasfaty/LoginRefusal'
 import ReferenceSearch from '@/core/wasfaty/ReferenceSearch'
 import { useLoginExport } from '@/core/wasfaty/use-login-export'
 import type { WasfatyStaffLogin, WasfatyStaffLoginRow } from '@/core/models/wasfaty-login'
-import { STAFF_LOGIN_LIST_KEY, staffLoginKey, staffLoginListKey, wasfatyStaffApi } from './api'
+import { STAFF_LOGIN_LIST_KEY, staffLoginDeleted, staffLoginKey, staffLoginListKey, wasfatyStaffApi } from './api'
 
 const NS = 'wasfaty-staff'
 
@@ -153,19 +154,40 @@ function StaffLoginEditor({ address, update }: { address: LoginAddress; update: 
         </p>
       ) : (
         // Keyed by the code: another staff id starts a fresh form (and an empty password), never the last one's draft.
-        <StaffLoginForm key={code} code={code} login={login.data} onSaved={() => void client.invalidateQueries({ queryKey: STAFF_LOGIN_LIST_KEY })} />
+        <StaffLoginForm
+          key={code}
+          code={code}
+          login={login.data}
+          onSaved={() => void client.invalidateQueries({ queryKey: STAFF_LOGIN_LIST_KEY })}
+          onDeleted={() => {
+            // Back to the same list, asked again, with a "Deleted" toast (oms 1085).
+            update((prev) => ({ ...prev, code: '', isNew: false }))
+            staffLoginDeleted(client, code, t('delete.done'))
+          }}
+        />
       )}
     </div>
   )
 }
 
-function StaffLoginForm({ code, login, onSaved }: { code: string; login: WasfatyStaffLogin; onSaved: () => void }) {
+function StaffLoginForm({
+  code,
+  login,
+  onSaved,
+  onDeleted,
+}: {
+  code: string
+  login: WasfatyStaffLogin
+  onSaved: () => void
+  onDeleted: () => void
+}) {
   const { t } = useTranslation(NS)
   const client = useQueryClient()
   const [clinician, setClinician] = useState(login.clinician)
   const [userName, setUserName] = useState(login.userName)
   // 🔑 Never seeded from the answer: there is nothing to seed it with, and there never will be.
   const [password, setPassword] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const save = useMutation({
     mutationFn: () => wasfatyStaffApi.save(code, { clinician, userName, password }),
@@ -185,50 +207,73 @@ function StaffLoginForm({ code, login, onSaved }: { code: string; login: Wasfaty
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4"
-      data-login-state="found"
-      data-testid="staff-login-form"
-    >
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{t('form.staff')}</span>
-        <span className="font-mono font-medium">
-          <Ltr>{login.staffId || code}</Ltr>
-        </span>
-        {login.staffName && (
-          <bdi className="font-medium" data-testid="staff-login-name">
-            {login.staffName}
-          </bdi>
-        )}
-      </div>
-      {!login.exists && (
-        <p className="text-xs text-muted-foreground" data-testid="staff-login-new">
-          {t('form.newRow')}
-        </p>
-      )}
-      <div className="flex flex-wrap items-start gap-3">
-        <Field label={t('form.clinician')} className="w-60">
-          <Input value={clinician} onChange={(e) => setClinician(e.target.value)} dir="ltr" autoComplete="off" data-testid="staff-login-clinician" />
-        </Field>
-        <Field label={t('form.userName')} className="w-72">
-          <Input value={userName} onChange={(e) => setUserName(e.target.value)} dir="ltr" autoComplete="off" data-testid="staff-login-user" />
-        </Field>
-        <LoginPasswordField ns={NS} value={password} onChange={setPassword} passwordSet={login.passwordSet} testId="staff-login-password" />
-      </div>
-      {save.isError && <LoginRefusal error={save.error} ns={NS} />}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {save.isSuccess && (
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status" data-testid="staff-login-saved">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            {t('form.saved')}
+    <>
+      <form
+        onSubmit={submit}
+        className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4"
+        data-login-state="found"
+        data-testid="staff-login-form"
+      >
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{t('form.staff')}</span>
+          <span className="font-mono font-medium">
+            <Ltr>{login.staffId || code}</Ltr>
           </span>
+          {login.staffName && (
+            <bdi className="font-medium" data-testid="staff-login-name">
+              {login.staffName}
+            </bdi>
+          )}
+        </div>
+        {!login.exists && (
+          <p className="text-xs text-muted-foreground" data-testid="staff-login-new">
+            {t('form.newRow')}
+          </p>
         )}
-        <Button type="submit" variant="primary" disabled={save.isPending} data-testid="staff-login-save">
-          <Save className="h-3.5 w-3.5" aria-hidden />
-          {t('form.save')}
-        </Button>
-      </div>
-    </form>
+        <div className="flex flex-wrap items-start gap-3">
+          <Field label={t('form.clinician')} className="w-60">
+            <Input value={clinician} onChange={(e) => setClinician(e.target.value)} dir="ltr" autoComplete="off" data-testid="staff-login-clinician" />
+          </Field>
+          <Field label={t('form.userName')} className="w-72">
+            <Input value={userName} onChange={(e) => setUserName(e.target.value)} dir="ltr" autoComplete="off" data-testid="staff-login-user" />
+          </Field>
+          <LoginPasswordField ns={NS} value={password} onChange={setPassword} passwordSet={login.passwordSet} testId="staff-login-password" />
+        </div>
+        {save.isError && <LoginRefusal error={save.error} ns={NS} />}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {save.isSuccess && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status" data-testid="staff-login-saved">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+              {t('form.saved')}
+            </span>
+          )}
+          {login.exists && (
+            // Oms 1085: only a login that exists can be deleted; the dialog asks for the code again.
+            <Button variant="danger" onClick={() => setDeleting(true)} disabled={save.isPending} data-testid="staff-login-delete">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              {t('delete.open')}
+            </Button>
+          )}
+          <Button type="submit" variant="primary" disabled={save.isPending} data-testid="staff-login-save">
+            <Save className="h-3.5 w-3.5" aria-hidden />
+            {t('form.save')}
+          </Button>
+        </div>
+      </form>
+      {login.exists && (
+        <LoginDeleteDialog
+          ns={NS}
+          code={code}
+          open={deleting}
+          testId="staff-login-delete"
+          onClose={() => setDeleting(false)}
+          onDelete={(typed) => wasfatyStaffApi.delete(code, typed)}
+          onDeleted={() => {
+            setDeleting(false)
+            onDeleted()
+          }}
+        />
+      )}
+    </>
   )
 }

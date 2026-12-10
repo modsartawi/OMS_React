@@ -50,6 +50,15 @@ export function loginToParams(address: LoginAddress): URLSearchParams {
 /** The relative link to an address (`?code=…&q=…`), for a row or the way back. */
 export const loginHref = (address: LoginAddress): string => `?${loginToParams(address).toString()}`
 
+/**
+ * Oms 1085 (door 5063): Delete is enabled only once the code is typed again — compared trimmed and case-blind, exactly as
+ * the door compares its `confirm`, so the button and the door never disagree. Nothing typed never matches.
+ */
+export function deleteConfirmed(code: string, typed: string): boolean {
+  const want = code.trim().toUpperCase()
+  return want !== '' && typed.trim().toUpperCase() === want
+}
+
 /** The login door's refusal code, or null when the failure is anything else (network, 403, an unknown code). */
 export function loginRefusalCode(err: unknown): WasfatyLoginErrorCode | null {
   const code = apiErrorCode(err)

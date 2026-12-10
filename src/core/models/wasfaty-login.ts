@@ -23,6 +23,10 @@ export const WASFATY_LOGIN_ERRORS = {
   wrongStaff: 'WFL-00003',
   /** "Clinician is empty". */
   clinicianEmpty: 'WFL-00004',
+  /** Oms 1085 (door 5063): DELETE — the code typed again (trimmed, case-blind) is not the login's code. */
+  confirmMismatch: 'WFL-00005',
+  /** Oms 1085 (door 5063): DELETE — no Wasfaty login for this code (also when someone else deleted it a moment before). */
+  noLogin: 'WFL-00006',
 } as const
 
 export type WasfatyLoginErrorCode = (typeof WASFATY_LOGIN_ERRORS)[keyof typeof WASFATY_LOGIN_ERRORS]
@@ -38,6 +42,12 @@ export interface WasfatyStoreLogin {
   senderId: string
   passwordSet: boolean
 }
+
+/**
+ * Oms 1085 (door 5063): `DELETE WasfatyWeb/Stores/{storeCode}` / `DELETE WasfatyWeb/Staff/{staffId}`, body
+ * `{ confirm }`, answers `{ code }` — the deleted code as stored (trimmed, upper-cased). Read to that code.
+ */
+export const readWasfatyLoginDeleted = (v: unknown): string => str(obj(v).code)
 
 export function readWasfatyStoreLogin(v: unknown): WasfatyStoreLogin {
   const o = obj(v)

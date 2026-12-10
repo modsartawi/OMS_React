@@ -41,7 +41,9 @@
     "WFL-00001": "There is no store with this code.",
     "WFL-00002": "All fields are required: the user name, the sender id and, for a store with no password yet, the password.",
     "WFL-00003": "This staff id is not an employee.",
-    "WFL-00004": "The clinician id is empty."
+    "WFL-00004": "The clinician id is empty.",
+    "WFL-00005": "The code typed does not match. Type the code exactly as shown.",
+    "WFL-00006": "There is no Wasfaty login for this code. Someone may have deleted it already."
   },
   "list": {
     "filterLabel": "Filter the store logins",
@@ -73,5 +75,16 @@
     "title": "New store login",
     "prompt": "Type the store code (or EPHP licence) and press Check, then fill in the user name, the sender id and the password.",
     "check": "Check"
+  },
+  "delete": {
+    "open": "Delete",
+    "title": "Delete this store login",
+    "explain": "This deletes the Wasfaty login of store",
+    "box": "Type the store code again to confirm",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "deleting": "Deleting…",
+    "refusedTitle": "Not deleted",
+    "done": "Deleted"
   }
 }

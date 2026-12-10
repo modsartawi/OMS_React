@@ -121,5 +121,55 @@
   "value": {
     "yes": "Yes",
     "no": "No"
+  },
+  "reveal": {
+    "show": "Show patient details",
+    "logged": "Each reveal is logged with your name, the time and the order.",
+    "title": "Patient details",
+    "dateOfBirth": "Date of birth",
+    "bloodGroup": "Blood group",
+    "address": "Address",
+    "location": "Location",
+    "map": "Open the map",
+    "revealedAt": "Revealed and logged at",
+    "failedTitle": "The patient details could not be shown",
+    "notLogged": "The reveal could not be logged, so nothing is shown. Try again.",
+    "failedFallback": "The server did not say why."
+  },
+  "mode": {
+    "label": "Find an order",
+    "search": "By number",
+    "store": "By store"
+  },
+  "storeList": {
+    "label": "A store's Wasfaty+ orders",
+    "store": "Store",
+    "from": "From",
+    "to": "To",
+    "statusLabel": "Status",
+    "status": {
+      "all": "Every status",
+      "new": "New",
+      "allocated": "Allocated",
+      "submitted": "Submitted",
+      "pickedUp": "Picked up",
+      "cancelled": "Cancelled",
+      "active": "Still active"
+    },
+    "submit": "List",
+    "hint": "Orders created in the range, at most 31 days, newest first.",
+    "problem": {
+      "storeRequired": "Enter a store code.",
+      "invalid": "Enter both dates.",
+      "reversed": "The range ends before it starts.",
+      "tooLong": "The range is longer than 31 days."
+    },
+    "prompt": "Choose a store and a date range, then press List.",
+    "reading": "Listing…",
+    "none": "No order in this store matches.",
+    "failedTitle": "The list failed",
+    "failedFallback": "The server did not say why.",
+    "count_one": "{{n}} order, newest first",
+    "count_other": "{{n}} orders, newest first"
   }
 }

@@ -110,3 +110,32 @@ export const DETAIL_WIRE = {
     },
   ],
 }
+
+/** Oms 1073 — the reveal's answer (BackOffice 5052 `WpOrderPatientDetails`): the patient in full, the reveal's time. */
+export const REVEAL_WIRE = {
+  orderId: 'T3JkZXIvMjAy+Nw==',
+  orderNo: 'WP-100772',
+  patientName: 'Sara Al-Qahtani',
+  nationalId: FULL_NATIONAL_ID,
+  dateOfBirth: '1988-04-17',
+  bloodGroup: 'O+',
+  addressLine1: '6904 Anas Ibn Malik',
+  addressLine2: 'Building 3',
+  area: 'Al Malqa',
+  city: 'Riyadh',
+  latitude: 24.774265,
+  longitude: 46.738586,
+  revealedAt: '2026-12-10T09:15:00',
+}
+
+/** Oms 1073 — one page of a store's list (BackOffice 5053 `WpOrderListResult`), newest first, the id masked. */
+export const LIST_WIRE = {
+  orders: [
+    { ...SEARCH_WIRE.orders[0], matchedBy: [] },
+    { ...SEARCH_WIRE.orders[1], storeCode: 'P101', matchedBy: [] },
+  ],
+  page: 2,
+  pageSize: 50,
+  totalCount: 52,
+  hasMore: false,
+}

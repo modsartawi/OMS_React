@@ -17,6 +17,7 @@ import { formatRange } from '@/core/util/bidi'
 import { formatDateTime } from '@/core/util/date-format'
 import { formatFigure, formatMoney } from '@/core/util/number-format'
 import { wpOrderDetailKey, wpOrdersApi } from './api'
+import PatientReveal from './WpPatientReveal'
 
 const NS = 'wasfaty-plus-orders'
 
@@ -27,7 +28,7 @@ const NS = 'wasfaty-plus-orders'
  *
  * The view is a stack of sections, each its own component reading the one detail answer: later slices add theirs here
  * without touching the others — 1072 the timeline, the processing and the live check; 1073 the patient reveal (inside
- * `PatientSection`). The order id is in page state, never the address.
+ * `PatientSection`, `WpPatientReveal`). The order id is in page state, never the address.
  */
 export default function WpOrderView({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const { t } = useTranslation(NS)
@@ -122,8 +123,8 @@ function HeaderSection({ order }: { order: WpOrderDetail }) {
   )
 }
 
-/** The patient as the console shows them by default: the name and the MASKED national id (spec 5048 D5). 1073's
- *  "Show patient details" reveal belongs inside this section. */
+/** The patient as the console shows them by default: the name and the MASKED national id (spec 5048 D5), then 1073's
+ *  logged "Show patient details" reveal. */
 function PatientSection({ order }: { order: WpOrderDetail }) {
   const { t } = useTranslation(NS)
   return (
@@ -133,7 +134,7 @@ function PatientSection({ order }: { order: WpOrderDetail }) {
         <Fact label={t('patient.nationalId')} value={order.maskedNationalId} data={{ 'data-masked-national-id': '' }} />
       </Facts>
       {order.maskedNationalId && <p className="mt-2 text-xs text-muted-foreground">{t('patient.masked')}</p>}
-      {/* 1073 · Show patient details (the logged reveal) joins here. */}
+      <PatientReveal orderId={order.orderId} />
     </div>
   )
 }

@@ -239,4 +239,21 @@ describe('what happened to a Wasfaty+ order (oms 1072)', () => {
     expect([...html.matchAll(/data-call="([^"]+)"/g)].map((m) => m[1])).toEqual(['UpdateOrderStatus', 'SubmitOrder'])
     expect(part(html, 'call', 'UpdateOrderStatus')).toMatch(/2026-12-08 14:10[^]*503[^]*20,011/)
   })
+
+  it('WpOrderProcessing_Cells_KeepTheirColumnsApart (oms 1087): every header and cell of both tables is padded, in both languages', () => {
+    for (const lng of ['en', 'ar'] as const) {
+      const html = part(drawOrder([[wpOrderProcessingKey(ORDER_ID), readWpOrderProcessing(PROCESSING_WIRE)]], lng), 'section', 'processing')
+      const cells = [...html.matchAll(/<(th|td)\b([^>]*)>/g)]
+      // Both tables are there: 8 outbox columns x (header + 4 jobs), 6 call columns x (header + 2 calls).
+      expect(cells.length, lng).toBe(8 * 5 + 6 * 3)
+      for (const [tag, , attrs] of cells) {
+        // An end-aligned number column never touches its start-aligned neighbour (the walk read `AttemptsQueued`).
+        expect(attrs, `${lng} ${tag}`).toMatch(/class="[^"]*\bpx-2\b[^"]*"/)
+      }
+      // Free text wraps inside its own column instead of running into the next one.
+      for (const cell of [...html.matchAll(/<td\b[^>]*data-cell="(error|service)"[^>]*>/g)]) expect(cell[0], lng).toMatch(/\bbreak-words\b/)
+      expect([...html.matchAll(/data-cell="error"/g)].length, lng).toBe(4 + 2)
+      expect([...html.matchAll(/data-cell="service"/g)].length, lng).toBe(2)
+    }
+  })
 })

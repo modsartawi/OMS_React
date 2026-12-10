@@ -9,14 +9,17 @@ import type { QueryClient } from '@tanstack/react-query'
 import { api } from '@/core/api'
 import {
   readWasfatyLoginDeleted,
+  readWasfatyUploadResult,
   readWasfatyStaffLogin,
   readWasfatyStaffLoginList,
   type WasfatyLoginList,
+  type WasfatyUploadResult,
   type WasfatyStaffLogin,
   type WasfatyStaffLoginRow,
   type WasfatyStaffLoginSave,
 } from '@/core/models/wasfaty-login'
 import { loginDeleted } from '@/core/wasfaty/login-deleted'
+import { uploadForm, type UploadColumn } from '@/core/wasfaty/login-upload'
 import type { LoginExportFile } from '@/core/wasfaty/use-login-export'
 
 /** Every staff-login read sits under this prefix. */
@@ -28,6 +31,15 @@ export const staffLoginListKey = (filter: string, page: number) => [...STAFF_LOG
 
 /** The export's name when the server names none (the 5062 contract's name). */
 const EXPORT_FILE = 'wasfaty-staff-logins.xlsx'
+/** The upload template's name when the server names none (the 5064 contract's name). */
+const TEMPLATE_FILE = 'wasfaty-staff-logins-upload.xlsx'
+
+/** Oms 1086: the refused-rows sheet's data columns — the 5064 template's, WITHOUT `Password`. */
+export const STAFF_UPLOAD_COLUMNS: readonly UploadColumn[] = [
+  { header: 'StaffId', text: (r) => r.code },
+  { header: 'Clinician', text: (r) => r.clinician },
+  { header: 'UserName', text: (r) => r.userName },
+]
 
 const path = (staffId: string) => `WasfatyWeb/Staff/${encodeURIComponent(staffId)}`
 
@@ -65,6 +77,22 @@ export const wasfatyStaffApi = {
    */
   async delete(staffId: string, confirm: string): Promise<string> {
     return readWasfatyLoginDeleted(await api.delWithBody<unknown>(path(staffId), { confirm }))
+  },
+  /**
+   * `POST WasfatyWeb/Staff/Upload/Preview` (oms 1086, BackOffice 5064) — multipart `file`; every row's outcome, its
+   * reason and whether its password is set or kept, plus the file's `sha256`. Writes nothing.
+   */
+  async previewUpload(file: File): Promise<WasfatyUploadResult> {
+    return readWasfatyUploadResult(await api.upload<unknown>('WasfatyWeb/Staff/Upload/Preview', uploadForm(file)))
+  },
+  /** `POST WasfatyWeb/Staff/Upload/Apply` — the SAME file + the preview's `sha256` (`WFL-00008` otherwise); a result per row. */
+  async applyUpload(file: File, sha256: string): Promise<WasfatyUploadResult> {
+    return readWasfatyUploadResult(await api.upload<unknown>('WasfatyWeb/Staff/Upload/Apply', uploadForm(file, sha256)))
+  },
+  /** `GET WasfatyWeb/Staff/Upload/Template` — the header-only xlsx to fill in. */
+  async uploadTemplate(): Promise<LoginExportFile> {
+    const file = await api.blob('WasfatyWeb/Staff/Upload/Template')
+    return { blob: file.blob, fileName: file.filename ?? TEMPLATE_FILE }
   },
 }
 

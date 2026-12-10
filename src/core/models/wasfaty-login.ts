@@ -159,3 +159,63 @@ export const readWasfatyStaffLoginList = (v: unknown): WasfatyLoginList<WasfatyS
     userName: str(r.userName),
     passwordSet: r.passwordSet === true,
   }))
+
+/**
+ * Oms 1086 (door 5064): `POST WasfatyWeb/Stores|Staff/Upload/Preview` (multipart `file`) and `…/Upload/Apply` (`file` +
+ * `sha256`) answer the same shape. A row carries the NORMALISED non-password fields (a store row `senderId`, a staff row
+ * `clinician`; the other is `''`) and only `password: 'set' | 'kept'` — never the value. The reader keeps only these.
+ */
+export const WASFATY_UPLOAD_OUTCOMES = ['new', 'update', 'unchanged', 'refused'] as const
+export type WasfatyUploadOutcome = (typeof WASFATY_UPLOAD_OUTCOMES)[number]
+
+/** The row refusals (inside `rows[]`, the call still 200) and the call refusals (400, nothing written). */
+export const WASFATY_UPLOAD_ROW_ERRORS = ['WFL-00001', 'WFL-00002', 'WFL-00003', 'WFL-00004', 'WFL-00007', 'WFL-00009', 'WFL-00012'] as const
+export const WASFATY_UPLOAD_CALL_ERRORS = ['WFL-00008', 'WFL-00010', 'WFL-00011'] as const
+
+export interface WasfatyUploadRow {
+  /** The Excel row number (the header is row 1). */
+  row: number
+  code: string
+  userName: string
+  senderId: string
+  clinician: string
+  /** `''` when the wire says something unknown (drawn as such, never guessed). */
+  outcome: WasfatyUploadOutcome | ''
+  password: 'set' | 'kept' | ''
+  errorCode: string
+  message: string
+}
+
+export interface WasfatyUploadResult {
+  sha256: string
+  /** Null on preview; on apply the ULID on every audit row of this file, or null when nothing was written. */
+  uploadId: string | null
+  rows: WasfatyUploadRow[]
+  counts: Record<WasfatyUploadOutcome, number>
+}
+
+const pick = <T extends string>(v: unknown, of: readonly T[]): T | '' => (of as readonly unknown[]).includes(v) ? (v as T) : ''
+
+export function readWasfatyUploadResult(v: unknown): WasfatyUploadResult {
+  const o = obj(v)
+  const counts = obj(o.counts)
+  return {
+    sha256: str(o.sha256),
+    uploadId: typeof o.uploadId === 'string' && o.uploadId !== '' ? o.uploadId : null,
+    rows: (Array.isArray(o.rows) ? o.rows : []).map((x) => {
+      const r = obj(x)
+      return {
+        row: num(r.row, 0),
+        code: str(r.code),
+        userName: str(r.userName),
+        senderId: str(r.senderId),
+        clinician: str(r.clinician),
+        outcome: pick(r.outcome, WASFATY_UPLOAD_OUTCOMES),
+        password: pick(r.password, ['set', 'kept'] as const),
+        errorCode: str(r.errorCode),
+        message: str(r.message),
+      }
+    }),
+    counts: { new: num(counts.new, 0), update: num(counts.update, 0), unchanged: num(counts.unchanged, 0), refused: num(counts.refused, 0) },
+  }
+}

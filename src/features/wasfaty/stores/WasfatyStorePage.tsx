@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ArrowLeft, CheckCircle2, Loader2, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Loader2, Save, Trash2, Upload } from 'lucide-react'
 import Button from '@/core/ui/Button'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
@@ -13,12 +13,13 @@ import { canManageWasfatyStores } from '@/core/wasfaty/access'
 import { loginFromParams, loginHref, loginToParams, loginView, type LoginAddress } from '@/core/wasfaty/login'
 import LoginDeleteDialog from '@/core/wasfaty/LoginDeleteDialog'
 import LoginList, { type LoginListColumn } from '@/core/wasfaty/LoginList'
+import { LoginUpload } from '@/core/wasfaty/LoginUploadPanel'
 import LoginPasswordField from '@/core/wasfaty/LoginPasswordField'
 import LoginRefusal from '@/core/wasfaty/LoginRefusal'
 import ReferenceSearch from '@/core/wasfaty/ReferenceSearch'
 import { useLoginExport } from '@/core/wasfaty/use-login-export'
 import type { WasfatyStoreLogin, WasfatyStoreLoginRow } from '@/core/models/wasfaty-login'
-import { STORE_LOGIN_LIST_KEY, storeLoginDeleted, storeLoginKey, storeLoginListKey, wasfatyStoresApi } from './api'
+import { STORE_UPLOAD_COLUMNS, STORE_LOGIN_LIST_KEY, storeLoginDeleted, storeLoginKey, storeLoginListKey, wasfatyStoresApi } from './api'
 
 const NS = 'wasfaty-stores'
 
@@ -58,6 +59,13 @@ const storeColumns: readonly LoginListColumn<WasfatyStoreLoginRow>[] = [
   { key: 'senderId', cell: (r) => <Ltr>{r.senderId}</Ltr> },
 ]
 
+/** Oms 1086: the page's upload doors (BackOffice 5064). */
+const UPLOAD_DOOR = {
+  preview: (file: File) => wasfatyStoresApi.previewUpload(file),
+  apply: (file: File, sha256: string) => wasfatyStoresApi.applyUpload(file, sha256),
+  template: () => wasfatyStoresApi.uploadTemplate(),
+}
+
 /** Oms 1084: the page opens on every store login (BackOffice 5062), filtered and paged in the address. */
 function StoreLoginList({ address, update }: { address: LoginAddress; update: Update }) {
   const { filter, page } = address
@@ -69,6 +77,9 @@ function StoreLoginList({ address, update }: { address: LoginAddress; update: Up
   })
   const fetchFile = useCallback(() => wasfatyStoresApi.exportList(filter), [filter])
   const { onExport, exporting } = useLoginExport(NS, fetchFile)
+  const { t } = useTranslation(NS)
+  // Oms 1086: Upload opens a panel above the list; the picked file stays in its memory, never in the address.
+  const [uploading, setUploading] = useState(false)
 
   const onFilter = (next: string) => {
     // The same filter leaves the address as it is, so nothing would refetch: ask the door again.
@@ -77,21 +88,40 @@ function StoreLoginList({ address, update }: { address: LoginAddress; update: Up
   }
 
   return (
-    <LoginList
-      ns={NS}
-      testId="store-logins"
-      filter={filter}
-      list={list}
-      columns={storeColumns}
-      codeOf={(r) => r.storeCode}
-      hrefOf={(r) => loginHref({ ...address, code: r.storeCode, isNew: false })}
-      passwordSetOf={(r) => r.passwordSet}
-      onFilter={onFilter}
-      onPage={(next) => update((prev) => ({ ...prev, page: next }))}
-      onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
-      onExport={onExport}
-      exporting={exporting}
-    />
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {uploading && (
+        <LoginUpload
+          ns={NS}
+          testId="store-upload"
+          door={UPLOAD_DOOR}
+          columns={STORE_UPLOAD_COLUMNS}
+          listKey={STORE_LOGIN_LIST_KEY}
+          refusedFileBase="wasfaty-store-logins-refused"
+          onClose={() => setUploading(false)}
+        />
+      )}
+      <LoginList
+        ns={NS}
+        testId="store-logins"
+        filter={filter}
+        list={list}
+        columns={storeColumns}
+        codeOf={(r) => r.storeCode}
+        hrefOf={(r) => loginHref({ ...address, code: r.storeCode, isNew: false })}
+        passwordSetOf={(r) => r.passwordSet}
+        onFilter={onFilter}
+        onPage={(next) => update((prev) => ({ ...prev, page: next }))}
+        onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
+        onExport={onExport}
+        exporting={exporting}
+        actions={
+          <Button variant="secondary" onClick={() => setUploading(true)} disabled={uploading} data-testid="store-upload-open">
+            <Upload className="h-3.5 w-3.5" aria-hidden />
+            {t('upload.open')}
+          </Button>
+        }
+      />
+    </div>
   )
 }
 

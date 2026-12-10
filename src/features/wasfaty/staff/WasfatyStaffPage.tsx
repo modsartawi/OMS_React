@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ArrowLeft, CheckCircle2, Loader2, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Loader2, Save, Trash2, Upload } from 'lucide-react'
 import Button from '@/core/ui/Button'
 import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
@@ -13,12 +13,13 @@ import { canManageWasfatyStaff } from '@/core/wasfaty/access'
 import { loginFromParams, loginHref, loginToParams, loginView, type LoginAddress } from '@/core/wasfaty/login'
 import LoginDeleteDialog from '@/core/wasfaty/LoginDeleteDialog'
 import LoginList, { type LoginListColumn } from '@/core/wasfaty/LoginList'
+import { LoginUpload } from '@/core/wasfaty/LoginUploadPanel'
 import LoginPasswordField from '@/core/wasfaty/LoginPasswordField'
 import LoginRefusal from '@/core/wasfaty/LoginRefusal'
 import ReferenceSearch from '@/core/wasfaty/ReferenceSearch'
 import { useLoginExport } from '@/core/wasfaty/use-login-export'
 import type { WasfatyStaffLogin, WasfatyStaffLoginRow } from '@/core/models/wasfaty-login'
-import { STAFF_LOGIN_LIST_KEY, staffLoginDeleted, staffLoginKey, staffLoginListKey, wasfatyStaffApi } from './api'
+import { STAFF_UPLOAD_COLUMNS, STAFF_LOGIN_LIST_KEY, staffLoginDeleted, staffLoginKey, staffLoginListKey, wasfatyStaffApi } from './api'
 
 const NS = 'wasfaty-staff'
 
@@ -58,6 +59,13 @@ const staffColumns: readonly LoginListColumn<WasfatyStaffLoginRow>[] = [
   { key: 'userName', cell: (r) => <Ltr>{r.userName}</Ltr> },
 ]
 
+/** Oms 1086: the page's upload doors (BackOffice 5064). */
+const UPLOAD_DOOR = {
+  preview: (file: File) => wasfatyStaffApi.previewUpload(file),
+  apply: (file: File, sha256: string) => wasfatyStaffApi.applyUpload(file, sha256),
+  template: () => wasfatyStaffApi.uploadTemplate(),
+}
+
 /** Oms 1084: the page opens on every staff login (BackOffice 5062), filtered and paged in the address. */
 function StaffLoginList({ address, update }: { address: LoginAddress; update: Update }) {
   const { filter, page } = address
@@ -69,6 +77,9 @@ function StaffLoginList({ address, update }: { address: LoginAddress; update: Up
   })
   const fetchFile = useCallback(() => wasfatyStaffApi.exportList(filter), [filter])
   const { onExport, exporting } = useLoginExport(NS, fetchFile)
+  const { t } = useTranslation(NS)
+  // Oms 1086: Upload opens a panel above the list; the picked file stays in its memory, never in the address.
+  const [uploading, setUploading] = useState(false)
 
   const onFilter = (next: string) => {
     // The same filter leaves the address as it is, so nothing would refetch: ask the door again.
@@ -77,21 +88,40 @@ function StaffLoginList({ address, update }: { address: LoginAddress; update: Up
   }
 
   return (
-    <LoginList
-      ns={NS}
-      testId="staff-logins"
-      filter={filter}
-      list={list}
-      columns={staffColumns}
-      codeOf={(r) => r.staffId}
-      hrefOf={(r) => loginHref({ ...address, code: r.staffId, isNew: false })}
-      passwordSetOf={(r) => r.passwordSet}
-      onFilter={onFilter}
-      onPage={(next) => update((prev) => ({ ...prev, page: next }))}
-      onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
-      onExport={onExport}
-      exporting={exporting}
-    />
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {uploading && (
+        <LoginUpload
+          ns={NS}
+          testId="staff-upload"
+          door={UPLOAD_DOOR}
+          columns={STAFF_UPLOAD_COLUMNS}
+          listKey={STAFF_LOGIN_LIST_KEY}
+          refusedFileBase="wasfaty-staff-logins-refused"
+          onClose={() => setUploading(false)}
+        />
+      )}
+      <LoginList
+        ns={NS}
+        testId="staff-logins"
+        filter={filter}
+        list={list}
+        columns={staffColumns}
+        codeOf={(r) => r.staffId}
+        hrefOf={(r) => loginHref({ ...address, code: r.staffId, isNew: false })}
+        passwordSetOf={(r) => r.passwordSet}
+        onFilter={onFilter}
+        onPage={(next) => update((prev) => ({ ...prev, page: next }))}
+        onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
+        onExport={onExport}
+        exporting={exporting}
+        actions={
+          <Button variant="secondary" onClick={() => setUploading(true)} disabled={uploading} data-testid="staff-upload-open">
+            <Upload className="h-3.5 w-3.5" aria-hidden />
+            {t('upload.open')}
+          </Button>
+        }
+      />
+    </div>
   )
 }
 

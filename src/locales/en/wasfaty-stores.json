@@ -86,5 +86,56 @@
     "deleting": "Deleting…",
     "refusedTitle": "Not deleted",
     "done": "Deleted"
+  },
+  "upload": {
+    "open": "Upload",
+    "title": "Upload store logins from Excel",
+    "explain": "Fill in the template (StoreCode, UserName, SenderId, Password), one login a row, then Preview. Nothing is saved until you press Apply. A blank password keeps the stored one; a new login needs one.",
+    "template": "Download template",
+    "file": "Excel file (.xlsx)",
+    "chosen": "Chosen: {{name}}",
+    "preview": "Preview",
+    "apply_one": "Apply {{n}} row",
+    "apply_other": "Apply {{n}} rows",
+    "nothingToApply": "Nothing to apply: no row is new or changed.",
+    "close": "Close",
+    "done": "Applied. The result of each row is below.",
+    "refusedDownload": "Download refused rows",
+    "refusedFailed": "The refused rows could not be saved",
+    "templateFailed": "The template could not be downloaded",
+    "sheetName": "Refused rows",
+    "outcome": {
+      "new": "New",
+      "update": "Update",
+      "unchanged": "Unchanged",
+      "refused": "Refused"
+    },
+    "password": {
+      "set": "Set",
+      "kept": "Kept"
+    },
+    "col": {
+      "row": "Row",
+      "code": "Store code",
+      "outcome": "Outcome",
+      "reason": "Reason",
+      "password": "Password"
+    },
+    "reason": {
+      "WFL-00001": "There is no store with this code.",
+      "WFL-00002": "The user name and the sender id are required.",
+      "WFL-00003": "This staff id is not an employee.",
+      "WFL-00004": "The clinician id is empty.",
+      "WFL-00007": "A new login needs a password.",
+      "WFL-00009": "This code is already on row {{row}}.",
+      "WFL-00012": "Not saved: the Wasfaty database refused the write."
+    },
+    "refusal": {
+      "title": "Not uploaded",
+      "fallback": "The server did not say why.",
+      "WFL-00008": "The file changed since the preview. Preview it again, then apply.",
+      "WFL-00010": "The file is too large: at most 1 MB and 2,000 rows.",
+      "WFL-00011": "The file cannot be read."
+    }
   }
 }

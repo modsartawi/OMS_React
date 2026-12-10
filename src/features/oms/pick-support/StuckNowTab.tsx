@@ -12,8 +12,9 @@ import { readStamp } from '@/core/pick-support/diagnosis'
 import { OMS_GRID_HEADER_HEIGHT, OMS_GRID_ROW_HEIGHT, omsGridTheme } from '@/core/theme/ag-grid-theme'
 import { OMS_GRID_BASE_COL_DEF } from '@/core/theme/grid-base'
 import Button from '@/core/ui/Button'
-import { fsi } from '@/core/util/bidi'
-import { censusQuery, compareSince, sortSince, type CensusFilter } from './census-view'
+import Ltr from '@/core/ui/Ltr'
+import { formatPair, fsi } from '@/core/util/bidi'
+import { censusOpenTarget, censusQuery, censusRowId, compareSince, sortSince, type CensusFilter } from './census-view'
 import Input from '@/core/ui/Input'
 import Select from '@/core/ui/Select'
 import Field from '@/core/ui/Field'
@@ -21,17 +22,40 @@ import Field from '@/core/ui/Field'
 const DEFAULT_COL_DEF: ColDef<PickSupportCensusRow> = { ...OMS_GRID_BASE_COL_DEF, sortable: true, resizable: true }
 
 interface GridContext {
-  onOpen: (deliveryNo: string) => void
+  onOpen: (row: PickSupportCensusRow) => void
 }
 
-/** The row's one action: open that delivery's diagnosis. Cases are worked one at a time. */
+/**
+ * The row's one action: open that delivery's diagnosis — or, for an approval pick in DELIVERED_NOT_INVOICED (keyed by
+ * document, oms 1075), its document on Search. Cases are worked one at a time.
+ */
 function OpenCell({ data, context }: ICellRendererParams<PickSupportCensusRow, unknown, GridContext>) {
   const { t } = useTranslation('pick-support')
   if (!data) return null
+  const target = censusOpenTarget(data)
   return (
-    <Button variant="outlined" onClick={() => context.onOpen(data.deliveryNo)} data-ps-census-open={data.deliveryNo}>
+    <Button variant="outlined" onClick={() => context.onOpen(data)} data-ps-census-open={target.key} data-ps-census-open-kind={target.kind}>
       {t('list.open')}
     </Button>
+  )
+}
+
+/** The shape as its code (support quotes it) with its label in the UI's words beneath. */
+function ShapeCell({ value }: ICellRendererParams<PickSupportCensusRow, string>) {
+  const { t, i18n } = useTranslation('pick-support')
+  const shape = value ?? ''
+  const key = `shapeLabel.${shape}`
+  return (
+    <span className="flex flex-col leading-tight" data-ps-census-shape-cell={shape}>
+      <span className="font-mono text-[12px]">
+        <Ltr>{shape}</Ltr>
+      </span>
+      {i18n.exists(key, { ns: 'pick-support' }) && (
+        <span className="text-[11px] text-muted-foreground">
+          <bdi>{t(key)}</bdi>
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -46,9 +70,18 @@ function censusColumns(t: TFunction): ColDef<PickSupportCensusRow>[] {
   return [
     { field: 'deliveryNo', headerName: t('list.delivery'), width: 140, cellClass: code },
     { field: 'orderNo', headerName: t('list.order'), width: 140, cellClass: code },
+    // BackOffice 5021: a document-keyed row names its picking document and source; blank on a delivery's row.
+    { field: 'documentNo', headerName: t('stuck.document'), width: 140, cellClass: code },
+    {
+      colId: 'source',
+      headerName: t('stuck.source'),
+      width: 170,
+      cellClass: code,
+      valueGetter: ({ data }) => (data?.sourceType ? formatPair(data.sourceType, data.sourceKey ?? '') : ''),
+    },
     { field: 'currentStore', headerName: t('list.currentStore'), width: 130, cellClass: code },
-    // The shape AS its code: support quotes it; its meaning is the diagnosis's explanation.
-    { field: 'shape', headerName: t('stuck.shape'), width: 260, cellClass: code },
+    // The shape AS its code: support quotes it; its label (oms 1075) beneath, its meaning the diagnosis's explanation.
+    { field: 'shape', headerName: t('stuck.shape'), width: 260, cellRenderer: ShapeCell },
     {
       field: 'since',
       headerName: t('stuck.since'),
@@ -73,20 +106,35 @@ export default function StuckNowTab({
   census,
   onFilter,
   onOpen,
+  onOpenDocument,
 }: {
   filter: CensusFilter
   census: UseQueryResult<PickSupportCensus>
   onFilter: (change: Partial<CensusFilter>) => void
   onOpen: (deliveryNo: string) => void
+  /** A document-keyed row with no delivery (an approval pick, BackOffice 5021): its document on Search. */
+  onOpenDocument: (documentNo: string) => void
 }) {
-  const { t } = useTranslation('pick-support')
+  const { t, i18n } = useTranslation('pick-support')
   const [store, setStore] = useState(filter.store)
   // A store arriving from outside (a pasted link, Back) — or a store this tab wrote — replaces the draft.
   useEffect(() => setStore(filter.store), [filter.store])
 
   const columns = useMemo(() => censusColumns(t), [t])
   const rows = useMemo(() => (census.data && !census.isError ? sortSince(census.data.rows ?? []) : []), [census.data, census.isError])
-  const context = useMemo<GridContext>(() => ({ onOpen }), [onOpen])
+  const open = useMemo(
+    () => (row: PickSupportCensusRow) => {
+      const target = censusOpenTarget(row)
+      if (target.key === '') return
+      if (target.kind === 'delivery') onOpen(target.key)
+      else onOpenDocument(target.key)
+    },
+    [onOpen, onOpenDocument],
+  )
+  const context = useMemo<GridContext>(() => ({ onOpen: open }), [open])
+  // oms 1075: DELIVERED_NOT_INVOICED is explained once, above the grid, whenever it is listed or asked for.
+  const dni = 'DELIVERED_NOT_INVOICED'
+  const explainDni = filter.shape === dni || rows.some((r) => r.shape === dni)
   // A shape typed into the URL that is not one of the three still shows what is being asked for.
   const shapes: string[] = [...PICK_SUPPORT_SHAPES]
   if (filter.shape && !shapes.includes(filter.shape)) shapes.push(filter.shape)
@@ -121,7 +169,8 @@ export default function StuckNowTab({
             <option value="">{t('stuck.allShapes')}</option>
             {shapes.map((s) => (
               <option key={s} value={s}>
-                {fsi(s)}
+                {/* `fsi`: a native option is a string-only sink. */}
+                {i18n.exists(`shapeLabel.${s}`, { ns: 'pick-support' }) ? fsi(formatPair(s, t(`shapeLabel.${s}`))) : fsi(s)}
               </option>
             ))}
           </Select>
@@ -141,6 +190,12 @@ export default function StuckNowTab({
         </Button>
       </form>
 
+      {explainDni && (
+        <p className="rounded-lg border border-attention-800/30 bg-attention-050 p-2 text-sm" data-ps-census-explain={dni}>
+          <span className="font-medium">{t(`shapeLabel.${dni}`)}</span> — {t(`shapeExplain.${dni}`)}
+        </p>
+      )}
+
       {census.isError && <PickSupportFailureBanner error={census.error} title={t('stuck.failedTitle')} fallback={t('stuck.failed')} />}
 
       <div className="relative h-[calc(100vh-20rem)] min-h-80" data-ps-census="">
@@ -150,9 +205,9 @@ export default function StuckNowTab({
           columnDefs={columns}
           defaultColDef={DEFAULT_COL_DEF}
           context={context}
-          // A delivery in two shapes is two rows.
-          getRowId={({ data }) => `${data.deliveryNo}|${data.shape}`}
-          onRowDoubleClicked={({ data }) => data && onOpen(data.deliveryNo)}
+          // A delivery in two shapes is two rows; so are two approval picks in one shape (keyed by document).
+          getRowId={({ data }) => censusRowId(data)}
+          onRowDoubleClicked={({ data }) => data && open(data)}
           // Taller than the base row: each row carries an Open diagnosis button.
           rowHeight={OMS_GRID_ROW_HEIGHT + 6}
           headerHeight={OMS_GRID_HEADER_HEIGHT}

@@ -74,6 +74,12 @@ export const canFixPickSupport = key('PickSupport:06')
  */
 export const canSeePickSupportSerial = key('PickSupportSerial:03')
 
+/**
+ * Pick support's named repairs (spec 5019, BackOffice 5020, ADR 0159; oms 1074) — `PickSupportRepair:06`, the repairs' own
+ * grant, never the shape fixes' `PickSupport:06`. Draws the Repair menu; the repair doors check it themselves.
+ */
+export const canRepairPickSupport = key('PickSupportRepair:06')
+
 /** Create a local fulfillment return (ticket 760) — `LocalFulfillmentReturn:03`. The bonded return does not imply it. */
 export const canCreateLocalFulfillmentReturn = key('LocalFulfillmentReturn:03')
 

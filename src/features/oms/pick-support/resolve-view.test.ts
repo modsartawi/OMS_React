@@ -1,6 +1,11 @@
 /** The Search tab's reading of a Resolve answer, and its URL state (ticket 496, brief 2691). */
 import { describe, expect, it } from 'vitest'
-import type { PickSupportResolution, PickSupportResolvedHost, PickSupportSerialHold } from '@/core/models/pick-support'
+import type {
+  PickSupportApprovalDocument,
+  PickSupportResolution,
+  PickSupportResolvedHost,
+  PickSupportSerialHold,
+} from '@/core/models/pick-support'
 import { oneDeliveryResolution } from '@/core/pick-support/__fixtures__/brief'
 import { openable, resolveView, searchFromParams, searchToParams } from './resolve-view'
 
@@ -130,5 +135,55 @@ describe('search URL state', () => {
     expect(searchToParams({ key: '8006777365', delivery: '' }).toString()).toBe('key=8006777365')
     expect(searchToParams({ key: ' ', delivery: '8006777366' }).toString()).toBe('')
     expect(searchToParams({ key: '1000456789', delivery: '8006777366' }).toString()).toBe('key=1000456789&delivery=8006777366')
+  })
+})
+
+const approval = (over: Partial<PickSupportApprovalDocument> = {}): PickSupportApprovalDocument => ({
+  documentNo: 'PD0009001',
+  sourceType: 'WSFT',
+  sourceKey: 'APR-77120',
+  storeCode: '1139',
+  state: 'VOIDED',
+  voidReason: 'EXPIRED',
+  consumedByTrx: '',
+  lastActAt: '2026-12-08T10:00:00',
+  matchedBy: ['APPROVAL'],
+  units: [],
+  explanationEn: 'A Wasfaty approval pick at 1139; it has no delivery.',
+  explanationAr: 'تجهيز موافقة وصفتي في 1139؛ لا توصيل له.',
+  mayBeReleased: false,
+  customerMobile: '',
+  ...over,
+})
+
+describe('approval picks (BackOffice 2806, found by approval number in 5026)', () => {
+  it('an answer naming only approval picks is a list of them, not "names no delivery"', () => {
+    const view = resolveView({ ...oneDeliveryResolution(), key: 'APR-77120', deliveries: [], approvalDocuments: [approval()] })
+    expect(view.kind).toBe('list')
+    if (view.kind === 'list') {
+      expect((view.approvals ?? []).map((a) => a.documentNo)).toEqual(['PD0009001'])
+      expect(view.deliveries).toEqual([])
+    }
+  })
+
+  it('one delivery beside an approval pick lists both rather than opening the delivery', () => {
+    const view = resolveView({ ...oneDeliveryResolution(), approvalDocuments: [approval()] })
+    expect(view.kind).toBe('list')
+  })
+
+  it('a serial held on an approval pick keeps the holds view, with the approval beside it', () => {
+    const view = resolveView({ ...oneDeliveryResolution(), deliveries: [], serials: [hold()], approvalDocuments: [approval()] })
+    expect(view.kind).toBe('holds')
+    if (view.kind === 'holds') expect(view.approvals).toHaveLength(1)
+  })
+
+  it('an older server sends no approvalDocuments: the answer reads as before', () => {
+    expect(resolveView(oneDeliveryResolution())).toEqual({ kind: 'diagnosis', deliveryNo: '8006777365' })
+    const view = resolveView({ ...oneDeliveryResolution(), deliveries: [] })
+    if (view.kind === 'list') expect(view.approvals ?? []).toEqual([])
+  })
+
+  it('an approval row opens no diagnosis: it has no delivery', () => {
+    expect(openable({ kind: 'list', deliveries: [], hosts: [], approvals: [approval()] })).toEqual([])
   })
 })

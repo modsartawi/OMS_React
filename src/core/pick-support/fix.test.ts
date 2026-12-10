@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/core/api'
 import type { PickSupportFixResult } from '@/core/models/pick-support'
 import { stuckDiagnosis } from './__fixtures__/brief'
-import { FIX_REASON_MAX, FIX_REFERENCE_MAX, canConfirmFix, fixBody, fixOutcome } from './fix'
+import { FIX_REASON_MAX, FIX_REFERENCE_MAX, canConfirmFix, fixBody, fixOutcome, hasDataFix } from './fix'
 
 const refusal = (code: string, message: string) =>
   new ApiError('business', message, 400, [{ errorCode: code, internalErrorCode: '', errorMessage: message }])
@@ -104,5 +104,14 @@ describe('fixOutcome', () => {
       offerRefresh: false,
       canResend: true,
     })
+  })
+})
+
+describe('hasDataFix (BackOffice 5021, oms 1075)', () => {
+  it('DELIVERED_NOT_INVOICED has no data fix: the store invoices it at the till', () => {
+    expect(hasDataFix('DELIVERED_NOT_INVOICED')).toBe(false)
+  })
+  it('every other shape, known or learnt later, keeps its Apply fix', () => {
+    for (const shape of ['DONOR_AT_OLD_ORDER_STORE', 'STORE_CHANGE_NOT_FOLLOWED', 'ENDED_STILL_HOLDS', 'A_LATER_SHAPE']) expect(hasDataFix(shape)).toBe(true)
   })
 })

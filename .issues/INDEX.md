@@ -1795,3 +1795,16 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1071](1071-wasfaty-plus-orders-find-an-order-and-open-it.md) — Wasfaty+ orders: find an order by any of its numbers and open it · **open** · blocked by: BackOffice 5049
 - [1072](1072-wasfaty-plus-orders-timeline-processing-and-live-check.md) — Wasfaty+ orders: timeline, processing and a live check with Wasfaty+ · **open** · blocked by: BackOffice 5050, 5051, 1071
 - [1073](1073-wasfaty-plus-orders-patient-reveal-and-store-list.md) — Wasfaty+ orders: patient details on request, and a store's orders by date and status · **open** · blocked by: BackOffice 5052, 5053, 1071
+
+## Pick support becomes a repair console (BackOffice spec 5019, 2026-12-09)
+
+- [1077](1077-pick-support-case-shows-serial-life-till-attempts-and-hold-ledger.md) — Pick support: the case shows a serial's life, a document's till attempts and its hold ledger · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5025
+- [1078](1078-pick-support-finds-by-approval-receipt-patient-mobile-and-lists-a-store-day.md) — Pick support: a pick is found by approval, receipt, patient or mobile, and a store's day is listed · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5026
+- [1074](1074-pick-support-repair-menu-and-unvoid-a-delivered-pick-for-invoice.md) — Pick support: a repair menu, and a delivered pick voided before invoicing is un-voided · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5020
+- [1075](1075-pick-support-shows-delivered-not-invoiced-in-stuck-now-and-the-diagnosis.md) — Pick support: a delivered pick that was never invoiced shows as DELIVERED_NOT_INVOICED · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5021
+- [1076](1076-pick-support-swaps-a-units-serial-from-a-pasted-gs1-scan.md) — Pick support: a unit's serial is swapped from a pasted GS1 scan · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5024, 1074
+- [1079](1079-pick-support-waives-a-serial-conflict-on-one-unit-from-the-pasted-box.md) — Pick support: a serial conflict on one unit is waived from the pasted box that left · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5023, 1074
+- [1080](1080-pick-support-lists-every-serial-conflict-waiver.md) — Pick support: every serial-conflict waiver is listed · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5027, 1079
+- [1081](1081-pick-support-reopens-a-complete-pick.md) — Pick support: a COMPLETE pick is reopened to OPEN · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5029, 1074
+- [1082](1082-pick-support-removes-one-unit-from-a-pick.md) — Pick support: one unit is removed, leaving the line short · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5030, 1074
+- [1083](1083-pick-support-moves-an-approval-pick-to-another-store.md) — Pick support: a live approval pick is moved to another store · **proving** *(the on-test walk is left)* · blocked by: BackOffice 5031, 1074

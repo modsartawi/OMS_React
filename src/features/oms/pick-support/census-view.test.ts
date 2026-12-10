@@ -1,7 +1,7 @@
 /** The Stuck now census's URL state, door params and `since` ordering (ticket 498, brief 2691). */
 import { describe, expect, it } from 'vitest'
 import type { PickSupportCensusRow } from '@/core/models/pick-support'
-import { censusFromParams, censusQuery, compareSince, pageFromParams, pageToParams, sortSince } from './census-view'
+import { askKey, censusFromParams, censusOpenTarget, censusQuery, censusRowId, compareSince, openDelivery, openDocument, pageFromParams, pageToParams, sortSince, type PageQuery } from './census-view'
 
 const row = (deliveryNo: string, since: string | null, shape = 'DONOR_AT_OLD_ORDER_STORE'): PickSupportCensusRow => ({
   deliveryNo,
@@ -42,7 +42,31 @@ describe('censusQuery', () => {
   })
 })
 
+const BLANK: PageQuery = {
+  tab: 'search',
+  key: '',
+  delivery: '',
+  store: '',
+  shape: '',
+  case: 'diagnosis',
+  doc: '',
+  gtin: '',
+  serial: '',
+  dayStore: '',
+  from: '',
+  to: '',
+  date: '',
+  source: '',
+  state: '',
+}
+
 describe('the page URL state', () => {
+  it('Store day (oms 1078) and the case strip (oms 1077) round-trip beside the rest', () => {
+    const q = pageFromParams(params('tab=day&dayStore=1139&date=2026-12-01&state=VOIDED&key=PD1&case=holds&doc=PD1&store=1112'))
+    expect(q).toEqual({ ...BLANK, tab: 'day', dayStore: '1139', date: '2026-12-01', state: 'VOIDED', key: 'PD1', case: 'holds', doc: 'PD1', store: '1112' })
+    expect(pageFromParams(pageToParams(q))).toEqual(q)
+  })
+
   it('Search is the default tab and writes no tab param', () => {
     const q = pageFromParams(params('key=8006777365'))
     expect(q.tab).toBe('search')
@@ -51,12 +75,12 @@ describe('the page URL state', () => {
 
   it('Stuck now and its filters round-trip, beside the search key', () => {
     const q = pageFromParams(params('tab=stuck&store=1139&shape=ENDED_STILL_HOLDS&key=8006777365'))
-    expect(q).toEqual({ tab: 'stuck', key: '8006777365', delivery: '', store: '1139', shape: 'ENDED_STILL_HOLDS' })
+    expect(q).toEqual({ ...BLANK, tab: 'stuck', key: '8006777365', store: '1139', shape: 'ENDED_STILL_HOLDS' })
     expect(pageFromParams(pageToParams(q))).toEqual(q)
   })
 
   it('drops blank filters and "All" from the URL', () => {
-    expect(pageToParams({ tab: 'stuck', key: '', delivery: '', store: ' ', shape: 'ALL' }).toString()).toBe('tab=stuck')
+    expect(pageToParams({ ...BLANK, tab: 'stuck', store: ' ', shape: 'ALL' }).toString()).toBe('tab=stuck')
   })
 
   it('an unknown tab reads as Search', () => {
@@ -64,7 +88,31 @@ describe('the page URL state', () => {
   })
 
   it('keeps the search tab’s own reading (a delivery needs its key)', () => {
-    expect(pageToParams({ tab: 'search', key: '', delivery: '8006777365', store: '', shape: '' }).toString()).toBe('')
+    expect(pageToParams({ ...BLANK, delivery: '8006777365' }).toString()).toBe('')
+  })
+})
+
+describe('opening a key (review of oms 1077-1083)', () => {
+  const onCase: PageQuery = { ...BLANK, tab: 'stuck', key: 'OLD', delivery: 'D9', case: 'serial', doc: 'PD-OLD', gtin: '05712249113810', serial: 'SN-OLD' }
+
+  it('a Stuck now row opens its delivery on Diagnosis, with none of the old key\'s subjects', () => {
+    expect(openDelivery(onCase, '8006777365')).toEqual({ ...onCase, tab: 'search', key: '8006777365', delivery: '', case: 'diagnosis', doc: '', gtin: '', serial: '' })
+  })
+
+  it('the same delivery opened again goes back to Diagnosis and keeps its subjects', () => {
+    expect(openDelivery(onCase, 'OLD')).toEqual({ ...onCase, tab: 'search', delivery: '', case: 'diagnosis' })
+  })
+
+  it('a document opened from a list is the new key and the case\'s document, with no old unit', () => {
+    expect(openDocument(onCase, 'PD1')).toEqual({ ...onCase, tab: 'search', key: 'PD1', delivery: '', case: 'diagnosis', doc: 'PD1', gtin: '', serial: '' })
+  })
+
+  it('a new number typed on Search drops the old document, GTIN and serial', () => {
+    expect(askKey({ ...onCase, tab: 'search' }, 'NEW')).toEqual({ ...onCase, tab: 'search', key: 'NEW', delivery: '', case: 'diagnosis', doc: '', gtin: '', serial: '' })
+  })
+
+  it('the same number typed again goes back to Diagnosis and keeps the rest', () => {
+    expect(askKey({ ...onCase, tab: 'search' }, 'OLD')).toEqual({ ...onCase, tab: 'search', case: 'diagnosis' })
   })
 })
 
@@ -108,5 +156,35 @@ describe('compareSince (a header sort)', () => {
     expect(compareSince('2026-10-02T14:03:11', '0001-01-01T00:00:00', false)).toBeLessThan(0)
     expect(compareSince('2026-10-02T14:03:11', '0001-01-01T00:00:00', true)).toBeGreaterThan(0)
     expect(compareSince(null, null, true)).toBe(0)
+  })
+})
+
+describe('a document-keyed row (BackOffice 5021, oms 1075)', () => {
+  const dni = (over: Partial<PickSupportCensusRow>): PickSupportCensusRow => ({
+    deliveryNo: '',
+    orderNo: '',
+    currentStore: '1139',
+    shape: 'DELIVERED_NOT_INVOICED',
+    since: '2026-12-06T10:00:00',
+    documentNo: 'PD0009001',
+    sourceType: 'WSFT',
+    sourceKey: 'APR-77120',
+    ...over,
+  })
+
+  it('opens its delivery when it has one, else its document', () => {
+    expect(censusOpenTarget(dni({ deliveryNo: '8006777365', sourceType: 'OMS' }))).toEqual({ kind: 'delivery', key: '8006777365' })
+    expect(censusOpenTarget(dni({}))).toEqual({ kind: 'document', key: 'PD0009001' })
+    // A delivery-keyed row from an older server (no document fields) opens its delivery, as before.
+    expect(censusOpenTarget({ deliveryNo: '8006777300', orderNo: '1', currentStore: '1139', shape: 'ENDED_STILL_HOLDS', since: null })).toEqual({
+      kind: 'delivery',
+      key: '8006777300',
+    })
+  })
+
+  it('two approval picks in the same shape are two rows, and a delivery in two shapes still two', () => {
+    expect(censusRowId(dni({}))).not.toBe(censusRowId(dni({ documentNo: 'PD0009002' })))
+    const row = { deliveryNo: '8006777300', orderNo: '1', currentStore: '1139', since: null }
+    expect(censusRowId({ ...row, shape: 'ENDED_STILL_HOLDS' })).not.toBe(censusRowId({ ...row, shape: 'STORE_CHANGE_NOT_FOLLOWED' }))
   })
 })

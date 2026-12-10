@@ -18,7 +18,7 @@ import {
   type WasfatyStaffLoginRow,
   type WasfatyStaffLoginSave,
 } from '@/core/models/wasfaty-login'
-import { loginDeleted } from '@/core/wasfaty/login-deleted'
+import { forgetLogins, loginDeleted, loginGone, type LoginCacheKeys } from '@/core/wasfaty/login-deleted'
 import { uploadForm, type UploadColumn } from '@/core/wasfaty/login-upload'
 import type { LoginExportFile } from '@/core/wasfaty/use-login-export'
 
@@ -96,6 +96,18 @@ export const wasfatyStaffApi = {
   },
 }
 
-/** After a delete (oms 1085): every list page is asked again, the login's own read is forgotten, and `toast` shows. */
-export const staffLoginDeleted = (client: QueryClient, staffId: string, toast: string): void =>
-  loginDeleted(client, { list: STAFF_LOGIN_LIST_KEY, login: staffLoginKey(staffId) }, toast)
+/** The page's cache prefixes (review of spec 5059): every per-login read, and the list's. */
+export const STAFF_LOGIN_KEYS: LoginCacheKeys = { logins: STAFF_LOGINS_KEY, list: STAFF_LOGIN_LIST_KEY }
+
+/**
+ * After a delete (oms 1085): every list page is asked again, the login's own reads are forgotten — under the code it was
+ * opened by AND the code the door answered (`codes`, case-blind) — and `toast` shows.
+ */
+export const staffLoginDeleted = (client: QueryClient, codes: readonly string[], toast: string): void =>
+  loginDeleted(client, STAFF_LOGIN_KEYS, codes, toast)
+
+/** A delete that found no login (`WFL-00006`, someone else deleted it): the same clean-up, and `toast` says so. */
+export const staffLoginGone = (client: QueryClient, staffId: string, toast: string): void => loginGone(client, STAFF_LOGIN_KEYS, staffId, toast)
+
+/** After an upload is applied: every cached login is forgotten (any row may have changed one) and the list asked again. */
+export const staffLoginsUploaded = (client: QueryClient): void => forgetLogins(client, STAFF_LOGIN_KEYS)

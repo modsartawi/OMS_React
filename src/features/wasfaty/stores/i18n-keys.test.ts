@@ -4,7 +4,13 @@
  */
 import { describe, expect, it } from 'vitest'
 import i18n from '@/core/i18n'
-import { WASFATY_LOGIN_ERRORS, WASFATY_UPLOAD_CALL_ERRORS, WASFATY_UPLOAD_OUTCOMES, WASFATY_UPLOAD_ROW_ERRORS } from '@/core/models/wasfaty-login'
+import {
+  STORE_UPLOAD_ROW_ERRORS,
+  WASFATY_LOGIN_ERRORS,
+  WASFATY_UPLOAD_CALL_ERRORS,
+  WASFATY_UPLOAD_OUTCOMES,
+  WASFATY_UPLOAD_ROW_ERRORS,
+} from '@/core/models/wasfaty-login'
 import { hasLocaleKey } from '@/core/test/locale'
 import { mirrorProblems } from '@/core/wasfaty/locale-shape'
 import en from '@/locales/en/wasfaty-stores.json'
@@ -43,7 +49,7 @@ describe(`${NS} — en and ar`, () => {
       ...WASFATY_UPLOAD_OUTCOMES.map((k) => `upload.outcome.${k}`),
       ...['set', 'kept'].map((k) => `upload.password.${k}`),
       ...['row', 'code', 'outcome', 'reason', 'password'].map((k) => `upload.col.${k}`),
-      ...WASFATY_UPLOAD_ROW_ERRORS.map((k) => `upload.reason.${k}`),
+      ...STORE_UPLOAD_ROW_ERRORS.map((k) => `upload.reason.${k}`),
       ...['title', 'fallback', ...WASFATY_UPLOAD_CALL_ERRORS].map((k) => `upload.refusal.${k}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
@@ -70,5 +76,12 @@ describe(`${NS} — en and ar`, () => {
     expect(ar.upload.reason['WFL-00009']).toContain('{{row}}')
     expect(en.upload.apply_other).toBe('Apply {{n}} rows')
     expect(en.upload.col.password).not.toBe(en.upload.col.reason)
+  })
+
+  // Review of spec 5059: only the reasons THIS page's upload door sends are worded — never the other door's checks.
+  it.each([en, ar])('words no upload reason its door never sends', (locale) => {
+    const others = WASFATY_UPLOAD_ROW_ERRORS.filter((k) => !(STORE_UPLOAD_ROW_ERRORS as readonly string[]).includes(k))
+    expect(others.length).toBeGreaterThan(0)
+    for (const key of others) expect([key, hasLocaleKey(locale, `upload.reason.${key}`)]).toEqual([key, false])
   })
 })

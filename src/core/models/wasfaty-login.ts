@@ -170,6 +170,10 @@ export type WasfatyUploadOutcome = (typeof WASFATY_UPLOAD_OUTCOMES)[number]
 
 /** The row refusals (inside `rows[]`, the call still 200) and the call refusals (400, nothing written). */
 export const WASFATY_UPLOAD_ROW_ERRORS = ['WFL-00001', 'WFL-00002', 'WFL-00003', 'WFL-00004', 'WFL-00007', 'WFL-00009', 'WFL-00012'] as const
+/** The row reasons the STORE upload door sends (BackOffice 5064 `PlanStore`): never the staff checks 00003 / 00004. */
+export const STORE_UPLOAD_ROW_ERRORS = ['WFL-00001', 'WFL-00002', 'WFL-00007', 'WFL-00009', 'WFL-00012'] as const
+/** The row reasons the STAFF upload door sends (BackOffice 5064 `PlanStaff`): never the store checks 00001 / 00002. */
+export const STAFF_UPLOAD_ROW_ERRORS = ['WFL-00003', 'WFL-00004', 'WFL-00007', 'WFL-00009', 'WFL-00012'] as const
 export const WASFATY_UPLOAD_CALL_ERRORS = ['WFL-00008', 'WFL-00010', 'WFL-00011'] as const
 
 export interface WasfatyUploadRow {

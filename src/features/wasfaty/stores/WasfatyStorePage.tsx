@@ -19,7 +19,16 @@ import LoginRefusal from '@/core/wasfaty/LoginRefusal'
 import ReferenceSearch from '@/core/wasfaty/ReferenceSearch'
 import { useLoginExport } from '@/core/wasfaty/use-login-export'
 import type { WasfatyStoreLogin, WasfatyStoreLoginRow } from '@/core/models/wasfaty-login'
-import { STORE_UPLOAD_COLUMNS, STORE_LOGIN_LIST_KEY, storeLoginDeleted, storeLoginKey, storeLoginListKey, wasfatyStoresApi } from './api'
+import {
+  STORE_LOGIN_KEYS,
+  STORE_LOGIN_LIST_KEY,
+  STORE_UPLOAD_COLUMNS,
+  storeLoginDeleted,
+  storeLoginGone,
+  storeLoginKey,
+  storeLoginListKey,
+  wasfatyStoresApi,
+} from './api'
 
 const NS = 'wasfaty-stores'
 
@@ -81,6 +90,8 @@ function StoreLoginList({ address, update }: { address: LoginAddress; update: Up
   // Oms 1086: Upload opens a panel above the list; the picked file stays in its memory, never in the address.
   const [uploading, setUploading] = useState(false)
 
+  const onPage = useCallback((next: number) => update((prev) => ({ ...prev, page: next })), [update])
+
   const onFilter = (next: string) => {
     // The same filter leaves the address as it is, so nothing would refetch: ask the door again.
     if (next === filter && page === 1) void list.refetch()
@@ -95,7 +106,7 @@ function StoreLoginList({ address, update }: { address: LoginAddress; update: Up
           testId="store-upload"
           door={UPLOAD_DOOR}
           columns={STORE_UPLOAD_COLUMNS}
-          listKey={STORE_LOGIN_LIST_KEY}
+          cacheKeys={STORE_LOGIN_KEYS}
           refusedFileBase="wasfaty-store-logins-refused"
           onClose={() => setUploading(false)}
         />
@@ -110,7 +121,7 @@ function StoreLoginList({ address, update }: { address: LoginAddress; update: Up
         hrefOf={(r) => loginHref({ ...address, code: r.storeCode, isNew: false })}
         passwordSetOf={(r) => r.passwordSet}
         onFilter={onFilter}
-        onPage={(next) => update((prev) => ({ ...prev, page: next }))}
+        onPage={onPage}
         onNew={() => update((prev) => ({ ...prev, code: '', isNew: true }))}
         onExport={onExport}
         exporting={exporting}
@@ -148,6 +159,9 @@ function StoreLoginEditor({ address, update }: { address: LoginAddress; update: 
     [code, login, update],
   )
 
+  // Review of spec 5059: New + Check that finds an EXISTING login is that login, not "New": its heading and button say so.
+  const showsNew = isNew && login.data?.exists !== true
+
   const box = 'rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground'
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -160,14 +174,14 @@ function StoreLoginEditor({ address, update }: { address: LoginAddress; update: 
           <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
           {t('list.back')}
         </Link>
-        {isNew && <h2 className="text-sm font-semibold">{t('new.title')}</h2>}
+        {showsNew && <h2 className="text-sm font-semibold">{t('new.title')}</h2>}
       </div>
       <ReferenceSearch
         ns={NS}
         reference={code}
         onSearch={onSearch}
         testId="store-login-search"
-        submitKey={isNew ? 'new.check' : 'search.submit'}
+        submitKey={showsNew ? 'new.check' : 'search.submit'}
       />
       {code === '' ? (
         <p className={box} data-login-state={isNew ? 'new' : 'idle'}>
@@ -189,10 +203,16 @@ function StoreLoginEditor({ address, update }: { address: LoginAddress; update: 
           code={code}
           login={login.data}
           onSaved={() => void client.invalidateQueries({ queryKey: STORE_LOGIN_LIST_KEY })}
-          onDeleted={() => {
-            // Back to the same list, asked again, with a "Deleted" toast (oms 1085).
+          onDeleted={(deletedCode) => {
+            // Back to the same list, asked again, with a "Deleted" toast (oms 1085); the login's reads are forgotten under
+            // the code it was opened by and the code the door answered.
             update((prev) => ({ ...prev, code: '', isNew: false }))
-            storeLoginDeleted(client, code, t('delete.done'))
+            storeLoginDeleted(client, [code, deletedCode], t('delete.done'))
+          }}
+          onGone={() => {
+            // Someone else deleted it (WFL-00006): it is gone either way — back to the list, saying so.
+            update((prev) => ({ ...prev, code: '', isNew: false }))
+            storeLoginGone(client, code, t('refusal.WFL-00006'))
           }}
         />
       )}
@@ -205,11 +225,13 @@ function StoreLoginForm({
   login,
   onSaved,
   onDeleted,
+  onGone,
 }: {
   code: string
   login: WasfatyStoreLogin
   onSaved: () => void
-  onDeleted: () => void
+  onDeleted: (deletedCode: string) => void
+  onGone: () => void
 }) {
   const { t } = useTranslation(NS)
   const client = useQueryClient()
@@ -293,9 +315,13 @@ function StoreLoginForm({
           testId="store-login-delete"
           onClose={() => setDeleting(false)}
           onDelete={(typed) => wasfatyStoresApi.delete(code, typed)}
-          onDeleted={() => {
+          onDeleted={(deletedCode) => {
             setDeleting(false)
-            onDeleted()
+            onDeleted(deletedCode)
+          }}
+          onGone={() => {
+            setDeleting(false)
+            onGone()
           }}
         />
       )}

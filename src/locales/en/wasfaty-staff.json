@@ -122,12 +122,10 @@
       "password": "Password"
     },
     "reason": {
-      "WFL-00001": "There is no store with this code.",
-      "WFL-00002": "The user name and the sender id are required.",
       "WFL-00003": "This staff id is not an employee.",
       "WFL-00004": "The clinician id is empty.",
       "WFL-00007": "A new login needs a password.",
-      "WFL-00009": "This code is already on row {{row}}.",
+      "WFL-00009": "This staff id is already on row {{row}}.",
       "WFL-00012": "Not saved: the Wasfaty database refused the write."
     },
     "refusal": {

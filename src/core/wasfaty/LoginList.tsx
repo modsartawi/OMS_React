@@ -14,6 +14,7 @@ import { showsPager } from '@/core/ui/pager'
 import StatusBadge from '@/core/ui/StatusBadge'
 import { fsi } from '@/core/util/bidi'
 import { formatFigure } from '@/core/util/number-format'
+import { emptiedPageTarget } from './login'
 
 /** One column of a login list: its header is `t('col.<key>')`; `cell` isolates its own value (`Ltr` / `<bdi>`). */
 export interface LoginListColumn<T> {
@@ -63,6 +64,14 @@ export default function LoginList<T>({
   const { t } = useTranslation(ns)
   const navigate = useNavigate()
   const data = list.data
+  // Review of spec 5059: while a new filter or page is asked, the last answer's rows still show (keepPreviousData) — they
+  // dim, and Export (already the NEW filter's) waits for the answer it would export.
+  const stale = list.isPlaceholderData
+  // An emptied page (its last row deleted) steps back to the last page that has rows (ticket 149's clamp).
+  const emptiedTo = data !== undefined && !stale ? emptiedPageTarget(data) : null
+  useEffect(() => {
+    if (emptiedTo !== null) onPage(emptiedTo)
+  }, [emptiedTo, onPage])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-login-state="list">
@@ -70,7 +79,7 @@ export default function LoginList<T>({
         <FilterBox ns={ns} testId={testId} filter={filter} onFilter={onFilter} busy={list.isFetching} />
         <div className="flex flex-wrap items-center gap-2">
           {actions}
-          <Button variant="secondary" onClick={onExport} disabled={exporting || (data?.totalCount ?? 0) === 0} data-testid={`${testId}-export`}>
+          <Button variant="secondary" onClick={onExport} disabled={exporting || stale || (data?.totalCount ?? 0) === 0} data-testid={`${testId}-export`}>
             {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />}
             {t('list.export')}
           </Button>
@@ -94,7 +103,12 @@ export default function LoginList<T>({
             {data.totalCount === 0 ? t('list.none') : t('list.count', { count: data.totalCount, n: fsi(formatFigure(data.totalCount)) })}
           </span>
           {data.rows.length > 0 && (
-            <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border/60" data-testid={`${testId}-table`}>
+            <div
+              className={`min-h-0 flex-1 overflow-auto rounded-lg border border-border/60 transition-opacity ${stale ? 'opacity-60' : ''}`}
+              data-testid={`${testId}-table`}
+              data-stale={stale ? 'true' : undefined}
+              aria-busy={stale || undefined}
+            >
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
                   <tr>

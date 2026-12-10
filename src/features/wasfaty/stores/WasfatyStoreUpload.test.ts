@@ -97,10 +97,10 @@ describe('uploading store logins (oms 1086)', () => {
     for (const [lng, locale] of [['en', en], ['ar', ar]] as const) {
       const html = panel(previewed, {}, lng)
       // A count per outcome.
-      expect(html).toMatch(/data-testid="store-upload-count-new"[^>]*>1</)
-      expect(html).toMatch(/data-testid="store-upload-count-update"[^>]*>1</)
-      expect(html).toMatch(/data-testid="store-upload-count-unchanged"[^>]*>1</)
-      expect(html).toMatch(/data-testid="store-upload-count-refused"[^>]*>2</)
+      expect(html).toMatch(/data-testid="store-upload-count-new"[^>]*><bdi dir="ltr"[^>]*>1</)
+      expect(html).toMatch(/data-testid="store-upload-count-update"[^>]*><bdi dir="ltr"[^>]*>1</)
+      expect(html).toMatch(/data-testid="store-upload-count-unchanged"[^>]*><bdi dir="ltr"[^>]*>1</)
+      expect(html).toMatch(/data-testid="store-upload-count-refused"[^>]*><bdi dir="ltr"[^>]*>2</)
       // Each row: its number, its code, its outcome badge, its password set / kept.
       for (const [row, code, outcome, password] of [
         [2, 'S101', 'new', 'set'],

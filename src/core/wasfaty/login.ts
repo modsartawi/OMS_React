@@ -8,6 +8,7 @@
  *   own words.
  */
 import { apiErrorCode } from '@/core/api'
+import { clampToLastPageWhenCurrentPageEmpties } from '@/core/ui/pager'
 import { isWasfatyLoginErrorCode, type WasfatyLoginErrorCode } from '@/core/models/wasfaty-login'
 
 export interface LoginAddress {
@@ -63,4 +64,20 @@ export function deleteConfirmed(code: string, typed: string): boolean {
 export function loginRefusalCode(err: unknown): WasfatyLoginErrorCode | null {
   const code = apiErrorCode(err)
   return isWasfatyLoginErrorCode(code) ? code : null
+}
+
+/**
+ * Review of spec 5059: a delete refused with `WFL-00006` found no login to delete — someone else deleted it a moment
+ * before. The login is gone either way, so the page treats it as gone (back to the list), not as a refusal to retry.
+ */
+export const deleteFoundNothing = (err: unknown): boolean => loginRefusalCode(err) === 'WFL-00006'
+
+/**
+ * Review of spec 5059: the page a list should move to when the one it shows came back empty while logins remain (the
+ * last row of the last page was deleted, or an upload/another user shrank the list) — else null (stay). Ticket 149's clamp.
+ */
+export function emptiedPageTarget(data: { page: number; rows: readonly unknown[]; pageSize: number; totalCount: number }): number | null {
+  if (data.rows.length > 0 || data.page <= 1 || data.totalCount <= 0) return null
+  const to = clampToLastPageWhenCurrentPageEmpties({ page: data.page, rowCount: 0, totalMatches: data.totalCount, pageSize: data.pageSize })
+  return to !== data.page ? to : null
 }

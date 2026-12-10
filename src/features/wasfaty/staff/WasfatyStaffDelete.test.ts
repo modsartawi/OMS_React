@@ -49,7 +49,7 @@ describe('deleting a staff login (oms 1085)', () => {
 
     // The dialog (the app's Modal, never a browser confirm) asks for the code again; its Delete starts disabled.
     const dialog = drawWasfaty(
-      createElement(LoginDeleteDialog, { ns: NS, code: 'E151', open: true, testId: 'staff-login-delete', onClose: () => {}, onDelete: async () => 'E151', onDeleted: () => {} }),
+      createElement(LoginDeleteDialog, { ns: NS, code: 'E151', open: true, testId: 'staff-login-delete', onClose: () => {}, onDelete: async () => 'E151', onDeleted: () => {}, onGone: () => {} }),
       bundles,
     )
     expect(dialog).toMatch(/<dialog/)
@@ -89,7 +89,7 @@ describe('deleting a staff login (oms 1085)', () => {
     client.setQueryData(staffLoginKey('E151'), readWasfatyStaffLogin({ staffId: 'E151', staffName: 'هدى', exists: true, clinician: 'CL-1', userName: 'u', passwordSet: true }))
     const toast = vi.spyOn(notify, 'success').mockImplementation(() => {})
 
-    staffLoginDeleted(client, 'E/77', en.delete.done)
+    staffLoginDeleted(client, ['E/77'], en.delete.done)
 
     expect(client.getQueryState(staffLoginListKey('', 1))?.isInvalidated).toBe(true)
     expect(client.getQueryState(staffLoginListKey('e7', 2))?.isInvalidated).toBe(true)

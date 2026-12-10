@@ -34,6 +34,7 @@ import {
   type UploadColumn,
   type UploadState,
 } from './login-upload'
+import { forgetLogins, type LoginCacheKeys } from './login-deleted'
 import type { LoginExportFile } from './use-login-export'
 
 /** One page's upload doors (BackOffice 5064). */
@@ -45,23 +46,27 @@ export interface LoginUploadDoor {
 
 const SEV: Record<WasfatyUploadOutcome, Severity> = { new: 'go', update: 'warn', unchanged: 'mute', refused: 'bad' }
 
-/** A refused row's reason in the page's words (`upload.reason.<code>`), or the server's when the code is unknown. */
+/**
+ * A refused row's reason in the page's words (`upload.reason.<code>`), or the server's when the code is unknown — or is
+ * one the page's own door never sends, so its locale does not word it (review of spec 5059).
+ */
 function reasonText(t: TFunction, row: WasfatyUploadRow, isolate: boolean): string {
   if (!(WASFATY_UPLOAD_ROW_ERRORS as readonly string[]).includes(row.errorCode)) return row.message
   const earlier = earlierRow(row.message)
-  return t(`upload.reason.${row.errorCode}`, { row: isolate ? fsi(earlier) : earlier })
+  return t(`upload.reason.${row.errorCode}`, { row: isolate ? fsi(earlier) : earlier, defaultValue: row.message })
 }
 
 /**
  * Oms 1086 — the Upload of a Wasfaty login list: holds the picked file (in memory only), runs Preview and Apply against
- * the page's doors, downloads the template and the refused rows, and asks the list again after an apply.
+ * the page's doors, downloads the template and the refused rows, and after an apply asks the list again AND forgets every
+ * cached login (review of spec 5059: a form seeded from a stale read would save the old values back over the upload).
  */
 export function LoginUpload({
   ns,
   testId,
   door,
   columns,
-  listKey,
+  cacheKeys,
   refusedFileBase,
   onClose,
 }: {
@@ -69,7 +74,7 @@ export function LoginUpload({
   testId: string
   door: LoginUploadDoor
   columns: readonly UploadColumn[]
-  listKey: readonly unknown[]
+  cacheKeys: LoginCacheKeys
   refusedFileBase: string
   onClose: () => void
 }) {
@@ -86,7 +91,7 @@ export function LoginUpload({
     mutationFn: (req: { file: File; sha256: string }) => door.apply(req.file, req.sha256),
     onSuccess: (result, req) => {
       dispatch({ type: 'applied', file: req.file, result })
-      void client.invalidateQueries({ queryKey: listKey })
+      forgetLogins(client, cacheKeys)
     },
   })
   const busy = preview.isPending || apply.isPending
@@ -283,7 +288,7 @@ function UploadAnswer({
           <div key={o} className="flex flex-col rounded-md border border-border/60 px-3 py-2">
             <span className="text-xs text-muted-foreground">{t(`upload.outcome.${o}`)}</span>
             <span className="text-lg font-semibold tabular-nums" data-testid={`${testId}-count-${o}`}>
-              {formatFigure(answer.counts[o])}
+              <Ltr>{formatFigure(answer.counts[o])}</Ltr>
             </span>
           </div>
         ))}

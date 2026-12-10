@@ -7,7 +7,7 @@ import Field from '@/core/ui/Field'
 import Input from '@/core/ui/Input'
 import Ltr from '@/core/ui/Ltr'
 import Modal from '@/core/ui/Modal'
-import { deleteConfirmed } from './login'
+import { deleteConfirmed, deleteFoundNothing } from './login'
 import LoginRefusal from './LoginRefusal'
 
 /**
@@ -17,6 +17,9 @@ import LoginRefusal from './LoginRefusal'
  *
  * A refusal (`WFL-00005` the code typed does not match, `WFL-00006` no login for this code) shows in the dialog in the
  * page's own words (`ns`, `refusal.<code>`); the dialog stays open so the operator can read it. Words: `delete.*` of `ns`.
+ *
+ * Review of spec 5059: `WFL-00006` means the login is already gone (someone else deleted it) — there is nothing to retry,
+ * so `onGone` runs (the page returns to the list, forgets the login and says so) instead of leaving a stale form open.
  */
 export default function LoginDeleteDialog({
   ns,
@@ -26,6 +29,7 @@ export default function LoginDeleteDialog({
   onClose,
   onDelete,
   onDeleted,
+  onGone,
 }: {
   ns: string
   /** The login's code (store code / staff id) as the form shows it. */
@@ -37,10 +41,18 @@ export default function LoginDeleteDialog({
   /** Sends the delete with the code as typed; answers the deleted code. */
   onDelete: (typed: string) => Promise<string>
   onDeleted: (deletedCode: string) => void
+  /** The door found no login to delete (`WFL-00006`). */
+  onGone: () => void
 }) {
   const { t } = useTranslation(ns)
   const [typed, setTyped] = useState('')
-  const del = useMutation({ mutationFn: () => onDelete(typed), onSuccess: (deletedCode) => onDeleted(deletedCode) })
+  const del = useMutation({
+    mutationFn: () => onDelete(typed),
+    onSuccess: (deletedCode) => onDeleted(deletedCode),
+    onError: (error) => {
+      if (deleteFoundNothing(error)) onGone()
+    },
+  })
   const busy = del.isPending
   const ready = deleteConfirmed(code, typed)
 

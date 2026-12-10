@@ -235,6 +235,67 @@ export function MoveDialog({
   )
 }
 
+/**
+ * Set a store's Deliverect location id by hand, with a reason: for when Deliverect's registration
+ * never sent it back (the store sits "Onboarded, not linked"), or linked the wrong location. The
+ * store links at once: orders for that location land at it, and its stock and hours go on the
+ * workers' next tick. DLV-00016 (the location is another store's) shows at the field.
+ */
+export function LocationDialog({ row, onClose, onDone }: { row: DeliverectStoreRow; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation('deliverect-stores')
+  const qc = useQueryClient()
+  const current = row.deliverectLocationId ?? ''
+  const [locationId, setLocationId] = useState(current)
+  const target = locationId.trim()
+  const send = useMutation({
+    mutationFn: (reason: string) => storesApi.setLocation(row.storeCode, { locationId: target, reason }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: STORES_KEY })
+      void qc.invalidateQueries({ queryKey: syncLogsKey(row.storeCode) })
+      notify.success(t('location.done'), t('location.doneDetail', { store: fsi(row.storeCode), location: fsi(target) }))
+      onDone()
+    },
+  })
+  const refusal = fieldRefusal(send.error, [DELIVERECT_ERRORS.locationTaken], t('dialog.failedHint'))
+
+  return (
+    <ReasonDialog
+      open
+      title={t('location.title')}
+      note={<Trans t={t} i18nKey="location.note" values={{ store: row.storeCode }} components={{ store: <Ltr /> }} />}
+      busy={send.isPending}
+      error={send.error}
+      confirmLabel={t('location.confirm')}
+      confirmDisabled={target === '' || target === current}
+      handledCodes={[DELIVERECT_ERRORS.locationTaken]}
+      onEdit={() => send.reset()}
+      onConfirm={(reason) => send.mutate(reason)}
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-1" data-location-dialog="">
+        <Field label={t('location.field')} hint={t('location.hint')}>
+          <Input
+            type="text"
+            value={locationId}
+            onChange={(e) => {
+              setLocationId(e.target.value)
+              send.reset()
+            }}
+            disabled={send.isPending}
+            dir="ltr"
+            autoFocus
+            maxLength={50}
+            placeholder={t('location.placeholder')}
+            className="font-mono"
+            data-location-input=""
+          />
+        </Field>
+        {refusal && <InlineRefusal {...refusal} />}
+      </div>
+    </ReasonDialog>
+  )
+}
+
 /** Remove a store's onboarding, with a reason; the dialog says the sync stops and the link is cleared. */
 export function RemoveDialog({ row, onClose, onDone }: { row: DeliverectStoreRow; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('deliverect-stores')

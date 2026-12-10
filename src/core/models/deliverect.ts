@@ -50,6 +50,8 @@ export const DELIVERECT_ERRORS = {
   platformExists: 'DLV-00014',
   /** 400 — stock push (spec 3481): no material numbers, a blank one, or more than 200. */
   stockPushInvalid: 'DLV-00015',
+  /** 409 — set location (a manual link): the location id is already linked to another store. */
+  locationTaken: 'DLV-00016',
 } as const
 
 // ── Stores (2616; sync by 2624, status by 2625) ──────────────────────────────────────────────────
@@ -115,6 +117,15 @@ export interface DeliverectOnboardBody {
 /** `PUT DeliverectWeb/Stores/{storeCode}` — move to another account. The link is cleared. */
 export interface DeliverectMoveBody {
   accountKey: string
+  reason: string
+}
+
+/**
+ * `PUT DeliverectWeb/Stores/{storeCode}/Location` — link the store to its Deliverect location by
+ * hand, when Deliverect's registration did not send the id back (or sent a wrong one).
+ */
+export interface DeliverectSetLocationBody {
+  locationId: string
   reason: string
 }
 

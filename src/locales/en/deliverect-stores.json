@@ -101,6 +101,18 @@
     "done": "Store moved",
     "doneDetail": "Store {{store}} is on {{account}}, not linked yet."
   },
+  "location": {
+    "button": "Set location ID",
+    "buttonChange": "Change location ID",
+    "title": "Set the Deliverect location ID by hand",
+    "note": "Use this when Deliverect did not send back the location of store <store>{{store}}</store>, or linked the wrong one. Copy the location ID from the Deliverect portal. The store is linked at once: its orders land here and its stock and hours are sent on the next run.",
+    "field": "Deliverect location ID",
+    "hint": "Up to 50 characters, exactly as Deliverect shows it.",
+    "placeholder": "e.g. 64f1c2a9b8e7d6c5b4a39281",
+    "confirm": "Save and link",
+    "done": "Location ID saved",
+    "doneDetail": "Store {{store}} is linked to location {{location}}."
+  },
   "remove": {
     "button": "Remove",
     "title": "Remove a store's onboarding",

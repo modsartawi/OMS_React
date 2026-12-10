@@ -4,6 +4,7 @@ import type {
   DeliverectMaterialLine,
   DeliverectMoveBody,
   DeliverectOnboardBody,
+  DeliverectSetLocationBody,
   DeliverectStoreRow,
   DeliverectStoreStatusBody,
   DeliverectStoreStatusHistoryRow,
@@ -75,6 +76,15 @@ export const storesApi = {
   /** PUT DeliverectWeb/Stores/{storeCode} — move to another account; the link is cleared. */
   move(storeCode: string, body: DeliverectMoveBody): Promise<unknown> {
     return api.put<unknown>(storePath(storeCode), body)
+  },
+
+  /**
+   * PUT DeliverectWeb/Stores/{storeCode}/Location — set the store's Deliverect location id by hand
+   * (the registration did not send it back). Refusals: DLV-00001, DLV-00009, DLV-00016 (another
+   * store holds the location). The list is refetched, so nothing is read from the answer.
+   */
+  setLocation(storeCode: string, body: DeliverectSetLocationBody): Promise<unknown> {
+    return api.put<unknown>(`${storePath(storeCode)}/Location`, body)
   },
 
   /** DELETE DeliverectWeb/Stores/{storeCode}?reason= — remove onboarding; sync stops, link cleared. */

@@ -105,6 +105,18 @@
     "done": "تم نقل الفرع",
     "doneDetail": "الفرع {{store}} على {{account}}، غير مربوط بعد."
   },
+  "location": {
+    "button": "إدخال رقم الموقع",
+    "buttonChange": "تعديل رقم الموقع",
+    "title": "إدخال رقم موقع Deliverect يدوياً",
+    "note": "استخدم هذا عندما لا تعيد Deliverect رقم موقع الفرع <store>{{store}}</store>، أو تربطه بموقع خاطئ. انسخ رقم الموقع من بوابة Deliverect. يُربط الفرع فوراً: تصل طلباته إليه، ويُرسل مخزونه وأوقات عمله في الدورة التالية.",
+    "field": "رقم موقع Deliverect",
+    "hint": "حتى 50 حرفاً، كما يظهر في Deliverect تماماً.",
+    "placeholder": "مثال: 64f1c2a9b8e7d6c5b4a39281",
+    "confirm": "حفظ وربط",
+    "done": "تم حفظ رقم الموقع",
+    "doneDetail": "الفرع {{store}} مربوط بالموقع {{location}}."
+  },
   "remove": {
     "button": "إزالة",
     "title": "إزالة تسجيل فرع",

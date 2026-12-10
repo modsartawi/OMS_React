@@ -1,6 +1,6 @@
 import type { ColDef, ICellRendererParams, ValueFormatterParams, ValueGetterParams } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
-import { Clock, History, PackageSearch, Pause, Play, ScrollText, Store } from 'lucide-react'
+import { Clock, History, Link2, PackageSearch, Pause, Play, ScrollText, Store } from 'lucide-react'
 import type { DeliverectStoreRow, DeliverectStoreState } from '@/core/models/deliverect'
 import { pinStart } from '@/core/theme/direction'
 import Button from '@/core/ui/Button'
@@ -52,7 +52,7 @@ const time = ({ value }: ValueFormatterParams<Row, string | null>) => formatDate
  * The Deliverect stores grid (ticket 477): store, name, account, the link state, the Deliverect
  * location, onboarded at/by, linked at, and the direct-HungerStation badge — then the stock sync
  * and store status columns ONLY when the data carries them (`optionalColumns`; 480/481 fill them),
- * and the row's Move / Remove.
+ * and the row's Set location ID / Move / Remove.
  *
  * The stock sync (ticket 480): active or paused, its health (`syncHealth` at `now()` — failed red,
  * overdue amber, the row highlighted the same way by the page), the last full and delta runs, the
@@ -69,6 +69,8 @@ export function storeColumns(
   shown: { sync: boolean; status: boolean },
   act: {
     onMove: (row: Row) => void
+    /** Set the Deliverect location id by hand, when the registration did not send it back. */
+    onLocation: (row: Row) => void
     onRemove: (row: Row) => void
     onSyncActive: (row: Row) => void
     onLogs: (row: Row) => void
@@ -207,7 +209,7 @@ export function storeColumns(
     {
       colId: 'actions',
       headerName: t('columns.actions'),
-      width: 180 + (shown.sync ? 310 : 0) + (shown.status ? 360 : 0),
+      width: 330 + (shown.sync ? 310 : 0) + (shown.status ? 360 : 0),
       sortable: false,
       filter: false,
       cellRenderer: ({ data }: ICellRendererParams<Row>) =>
@@ -245,6 +247,10 @@ export function storeColumns(
                 </Button>
               </>
             )}
+            <Button variant="ghost" onClick={() => act.onLocation(data)} data-store-location={data.storeCode}>
+              <Link2 className="h-3.5 w-3.5" aria-hidden />
+              {data.deliverectLocationId ? t('location.buttonChange') : t('location.button')}
+            </Button>
             <Button variant="ghost" onClick={() => act.onMove(data)} data-store-move={data.storeCode}>
               {t('move.button')}
             </Button>

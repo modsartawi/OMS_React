@@ -21,7 +21,7 @@ import { fsi } from '@/core/util/bidi'
 import { formatFigure as figure } from '@/core/util/number-format'
 import { STORES_KEY, storesApi } from './api'
 import { storeColumns } from './columns'
-import { MoveDialog, OnboardDialog, RemoveDialog, SyncActiveDialog } from './StoreDialogs'
+import { LocationDialog, MoveDialog, OnboardDialog, RemoveDialog, SyncActiveDialog } from './StoreDialogs'
 import { LINKED_FILTERS, accountChoices, onboardWarning, optionalColumns, storesFromParams, storesToParams } from './store-state'
 import { syncHealth, syncHighlight } from './sync-health'
 import SyncLogsDrawer from './SyncLogsDrawer'
@@ -68,6 +68,7 @@ const LINKED_KEY: Record<DeliverectLinkedFilter, string> = { any: 'filters.linke
 type Dialog =
   | { kind: 'onboard' }
   | { kind: 'move'; row: Row }
+  | { kind: 'location'; row: Row }
   | { kind: 'remove'; row: Row }
   | { kind: 'syncActive'; row: Row }
   | { kind: 'logs'; row: Row }
@@ -172,6 +173,7 @@ function Stores() {
         shown,
         {
           onMove: (row) => setDialog({ kind: 'move', row }),
+          onLocation: (row) => setDialog({ kind: 'location', row }),
           onRemove: (row) => setDialog({ kind: 'remove', row }),
           onSyncActive: (row) => setDialog({ kind: 'syncActive', row }),
           onLogs: (row) => setDialog({ kind: 'logs', row }),
@@ -332,6 +334,9 @@ function Stores() {
       )}
       {dialog?.kind === 'move' && (
         <MoveDialog row={dialog.row} rowKeys={seen} onClose={() => setDialog(null)} onDone={() => written(dialog.row)} />
+      )}
+      {dialog?.kind === 'location' && (
+        <LocationDialog row={dialog.row} onClose={() => setDialog(null)} onDone={() => written(dialog.row)} />
       )}
       {dialog?.kind === 'remove' && (
         <RemoveDialog row={dialog.row} onClose={() => setDialog(null)} onDone={() => written(dialog.row)} />

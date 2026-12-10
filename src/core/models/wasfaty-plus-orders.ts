@@ -217,3 +217,110 @@ export function readWpOrderDetail(v: unknown): WpOrderDetail {
     timeline: readWpTimeline(o.timeline),
   }
 }
+
+// ── Oms 1073: the patient reveal (BackOffice 5052) and the store list (BackOffice 5053) ──────────────────────────────
+
+/** The reveal's refusals (400, `errors[0].errorCode`), beside `WP_ORDER_CONSOLE_ERRORS.orderNotFound`. */
+export const WP_ORDER_REVEAL_ERRORS = {
+  /** No user on the session: a reveal nobody can be named for is not made. */
+  noUser: 'WPO-05201',
+  /** The log row could not be written, so nothing is shown. Try again. */
+  notLogged: 'WPO-05202',
+} as const
+
+/**
+ * `POST WasfatyWeb/WpOrders/Reveal` body `{orderId}` — the patient in full (`WpOrderPatientDetails`), answered only after
+ * the reveal's log row (who, when, which order) is committed. 🚩 Held in the view's own state while the order is open,
+ * never in a query cache (spec 5048 D5).
+ */
+export interface WpPatientDetails {
+  orderId: string
+  orderNo: string
+  patientName: string
+  nationalId: string
+  dateOfBirth: string
+  bloodGroup: string
+  addressLine1: string
+  addressLine2: string
+  area: string
+  city: string
+  /** `0, 0` when the order carries no location. */
+  latitude: number
+  longitude: number
+  /** The logged time of this reveal (local). */
+  revealedAt: string
+}
+
+export function readWpPatientDetails(v: unknown): WpPatientDetails {
+  const o = obj(v)
+  return {
+    orderId: str(o.orderId),
+    orderNo: str(o.orderNo),
+    patientName: str(o.patientName),
+    nationalId: str(o.nationalId),
+    dateOfBirth: str(o.dateOfBirth),
+    bloodGroup: str(o.bloodGroup),
+    addressLine1: str(o.addressLine1),
+    addressLine2: str(o.addressLine2),
+    area: str(o.area),
+    city: str(o.city),
+    latitude: num(o.latitude),
+    longitude: num(o.longitude),
+    revealedAt: str(o.revealedAt),
+  }
+}
+
+/** The patient's map link, or `null` when the order carries no location (`0, 0`). */
+export function wpPatientMapUrl(latitude: number, longitude: number): string | null {
+  if (latitude === 0 && longitude === 0) return null
+  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
+}
+
+/** The list's status filters (`WpOrderListStatuses`), as the door spells them; `''` lists every status. The first five
+ *  are the order's lifecycle stage; `active` (still on the store's till list) cuts across them. */
+export const WP_ORDER_LIST_STATUSES = ['new', 'allocated', 'submitted', 'pickedUp', 'cancelled', 'active'] as const
+export type WpOrderListStatus = (typeof WP_ORDER_LIST_STATUSES)[number]
+
+/** The list's refusals (400, `errors[0].errorCode`). */
+export const WP_ORDER_LIST_ERRORS = {
+  /** The range ends before it starts, or spans more than 31 days. */
+  rangeInvalid: 'WPO-05301',
+  storeRequired: 'WPO-05302',
+  unknownStatus: 'WPO-05303',
+} as const
+
+/** The longest range the list takes, both ends counted (`WpOrderListService.MaxRangeDays`). */
+export const WP_ORDER_LIST_MAX_DAYS = 31
+/** Rows a page the console asks for (the door's default; its most is 100). */
+export const WP_ORDER_LIST_PAGE_SIZE = 50
+
+/** `POST WasfatyWeb/WpOrders/List`'s body (`WpOrderListRequest`): dates are whole days, `yyyy-MM-dd`; page is 1-based. */
+export interface WpOrderListRequest {
+  storeCode: string
+  fromDate: string
+  toDate: string
+  status: WpOrderListStatus | ''
+  page: number
+  pageSize: number
+}
+
+/** One page of a store's orders (`WpOrderListResult`), newest first, in the search's row shape (the id masked). */
+export interface WpOrderListResult {
+  orders: WpOrderSearchRow[]
+  page: number
+  pageSize: number
+  /** Every order the filter matches, across all pages. */
+  totalCount: number
+  hasMore: boolean
+}
+
+export function readWpOrderListResult(v: unknown): WpOrderListResult {
+  const o = obj(v)
+  return {
+    orders: arr(o.orders).map(readWpOrderSearchRow),
+    page: num(o.page),
+    pageSize: num(o.pageSize),
+    totalCount: num(o.totalCount),
+    hasMore: bool(o.hasMore),
+  }
+}

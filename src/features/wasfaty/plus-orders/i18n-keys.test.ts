@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import i18n from '@/core/i18n'
-import { WP_ORDER_FLAGS, WP_ORDER_SEARCH_KINDS, WP_ORDER_STAMPS } from '@/core/models/wasfaty-plus-orders'
+import { WP_ORDER_FLAGS, WP_ORDER_LIST_STATUSES, WP_ORDER_SEARCH_KINDS, WP_ORDER_STAMPS } from '@/core/models/wasfaty-plus-orders'
 import { hasLocaleKey } from '@/core/test/locale'
 import { mirrorProblems } from '@/core/wasfaty/locale-shape'
 import en from '@/locales/en/wasfaty-plus-orders.json'
@@ -33,6 +33,12 @@ describe(`${NS} — en and ar`, () => {
       ...WP_ORDER_STAMPS.map((k) => `stamp.${k}`),
       ...WP_ORDER_FLAGS.map((k) => `flag.${k}`),
       ...['notFound', 'failedTitle', 'failedFallback'].map((k) => `order.${k}`),
+      // 1073 · the reveal, the two ways to find, the store list's statuses and refusals
+      ...['show', 'logged', 'title', 'revealedAt', 'failedTitle', 'notLogged', 'failedFallback'].map((k) => `reveal.${k}`),
+      ...['label', 'search', 'store'].map((k) => `mode.${k}`),
+      ...['all', ...WP_ORDER_LIST_STATUSES].map((k) => `storeList.status.${k}`),
+      ...['storeRequired', 'invalid', 'reversed', 'tooLong'].map((k) => `storeList.problem.${k}`),
+      ...['prompt', 'reading', 'none', 'failedTitle', 'failedFallback', 'count_other'].map((k) => `storeList.${k}`),
     ]
     for (const key of keys) expect([key, hasLocaleKey(locale, key)]).toEqual([key, true])
   })

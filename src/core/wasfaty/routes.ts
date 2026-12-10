@@ -25,3 +25,9 @@ export const WASFATY_STAFF_PATH = `${WASFATY_PATH}/staff`
 
 /** The Wasfaty drug list — block, unblock, review (oms 1069): `?q=&show=&drug=&item=`. */
 export const WASFATY_DRUGS_PATH = `${WASFATY_PATH}/drugs`
+
+/**
+ * The Wasfaty+ order console (oms 1071, BackOffice spec 5048). No query string: the search term may be a national id,
+ * and an order id is base64 — neither rides in the address (D2). The term and the opened order live in page state.
+ */
+export const WASFATY_PLUS_ORDERS_PATH = `${WASFATY_PATH}/plus-orders`

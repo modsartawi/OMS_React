@@ -58,7 +58,7 @@ import {
   canOpenReady,
 } from '@/features/collection/inquiry/api'
 import { canOpenSettlement } from '@/features/collection/settlement/api'
-import { canOpenRetailInvoice } from '@/features/reports/retail-invoice/api'
+import { canOpenRetailInvoice, RETAIL_INVOICE_PATH } from '@/core/reports/retail-invoice-path'
 import { canOpenIDocInspector } from '@/features/reports/idoc-inspector/api'
 import { canOpenSapExport } from '@/features/reports/sap-export-console/access'
 import { canOpenDispatchBoard } from '@/core/dispatch/access'
@@ -1161,8 +1161,8 @@ export const MENU: ShellMenuItem[] = [
       {
         labelKey: 'reports:menu.invoices',
         icon: Receipt,
-        routerLink: '/reports/invoice',
-        activePrefix: '/reports/invoice',
+        routerLink: RETAIL_INVOICE_PATH,
+        activePrefix: RETAIL_INVOICE_PATH,
         // The SAME key + call + predicate as the screen's own gate → one network
         // call, and a nav and a screen that can never disagree.
         //

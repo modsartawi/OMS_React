@@ -12,6 +12,7 @@
  *    the console"). Such a document is kept, greyed, and opens nothing.
  */
 import { canOpenNphies } from '@/core/nphies/access'
+import { retailInvoicePath } from '@/core/reports/retail-invoice-path'
 import type { Permissions } from '@/core/permissions'
 import { consolePath } from './paths'
 
@@ -75,7 +76,7 @@ function targetOf(doc: ConnectedDocument, header: { storeId: string }, p: Permis
     case 'billing':
       return { to: `/oms/document/${enc(v)}` }
     case 'shadow':
-      return { to: `/reports/invoice?store=${enc(header.storeId)}&trx=${enc(v)}` }
+      return { to: retailInvoicePath(header.storeId, v) }
     case 'sap':
       return { to: `/reports/idoc-inspector?store=${enc(header.storeId)}&trx=${enc(v)}` }
     case 'insurance':

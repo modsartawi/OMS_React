@@ -37,5 +37,11 @@ export const canManageWasfatyStores = (p: Permissions): boolean => p.has('Wasfat
 /** A pharmacist's Wasfaty login (oms 1068): `WasfatyStaff:03`. */
 export const canManageWasfatyStaff = (p: Permissions): boolean => p.has('WasfatyStaff:03')
 
+/**
+ * The Wasfaty+ order console (oms 1071, BackOffice spec 5048 D6, doors `WasfatyWeb/WpOrders/*`): `WasfatyPlusOrders:03`.
+ * Unlike the seven above it is a NEW key (the console has no WPF screen), so it is not in `WASFATY_SCREEN_KEYS`.
+ */
+export const canOpenWasfatyPlusOrders = (p: Permissions): boolean => p.has('WasfatyPlusOrders:03')
+
 /** The Wasfaty drug list — block, unblock, review (oms 1069): `WasfatyItemMaster:03`. */
 export const canManageWasfatyDrugs = (p: Permissions): boolean => p.has('WasfatyItemMaster:03')

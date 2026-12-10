@@ -325,6 +325,9 @@ export const SCREEN_KEYS = [
   'WasfatyStore:03',
   'WasfatyStaff:03',
   'WasfatyItemMaster:03',
+  // Wasfaty+ orders (BackOffice spec 5048 D6, ticket 5049; oms 1071): a NEW key, the console has no WPF screen —
+  // `BackOfficeScreen[WasfatyPlusOrders, 03]` (WASFATY_PLUS_ORDERS_OPEN, bound to WASFATY_WEB). Read-only.
+  'WasfatyPlusOrders:03',
 ] as const
 
 /**

@@ -59,5 +59,12 @@ export const wasfatyRoute: RouteObject = {
       path: 'drugs',
       lazy: async () => ({ Component: (await import('@/features/wasfaty/drugs/WasfatyDrugListPage')).default }),
     },
+
+    // 1071 · Wasfaty+ orders (BackOffice spec 5048): find by any number, open one. No query string — nothing personal in
+    // the address.
+    {
+      path: 'plus-orders',
+      lazy: async () => ({ Component: (await import('@/features/wasfaty/plus-orders/WpOrdersPage')).default }),
+    },
   ],
 }

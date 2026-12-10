@@ -788,10 +788,28 @@ case number, never by the patient (spec 4050). It is not a prescription session,
 review item.
 _Avoid_: patient case, fraud case (it ranks, it does not judge), session, review item.
 
-**Reveal** (of a patient):
+**Reveal** (of a multi-pharmacy case's patient):
 Showing a multi-pharmacy case's patient key and member ID: the one door identity leaves a case by.
 Only an investigator may, with a reason of at least 10 characters, and the server writes the
 reveal-log row (who, when, which case, why) before it answers, and answers nobody if that write
 fails. The patient shows in the reveal dialog alone and goes when it closes; showing them again is
 another reveal. The reveal log says who looked, never at whom (spec 4050).
 _Avoid_: unmask, lookup, view patient (opening a case is not a reveal; only showing its patient is).
+
+**Wasfaty+ order console**:
+The read-only screen that finds one Wasfaty+ order (by order no, order id, erx reference or
+national id, or a store's list by days and status) and opens it: header, lines, timeline, processing.
+The national id shows masked until a patient-details reveal (spec 5048).
+_Avoid_: Wasfaty inquiry (the eRx and approval lookup, a different screen).
+
+**Patient-details reveal** (of a Wasfaty+ order):
+"Show patient details" on an opened order: one click, no reason asked; the server logs who, when
+and which order before it answers the full national id, date of birth, blood group and address.
+Held only while the order is open; showing it again is another logged reveal (spec 5048 D5). Not a
+multi-pharmacy case's **Reveal**, which needs an investigator and a reason.
+
+**Live check** (with Wasfaty+):
+Asking Wasfaty+ now, on the agent's press, for its view of one order and setting it beside ours,
+every mismatch computed by the server. "Did not answer" (says nothing about the order) and "no such
+order" (Wasfaty+ answered, and holds none) are two answers, never merged, and neither is an error.
+_Avoid_: sync, refresh (nothing is changed on either side).

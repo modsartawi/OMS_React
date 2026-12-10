@@ -1,4 +1,4 @@
-import { Ban, FileCheck2, FileUp, ListChecks, Pill, Store, UserRound } from 'lucide-react'
+import { Ban, FileCheck2, FileUp, ListChecks, PackageSearch, Pill, Store, UserRound } from 'lucide-react'
 import {
   canImportItemBlocks,
   canLookUpApprovals,
@@ -6,6 +6,7 @@ import {
   canManageWasfatyDrugs,
   canManageWasfatyStaff,
   canManageWasfatyStores,
+  canOpenWasfatyPlusOrders,
   canViewItemBlocks,
 } from '@/core/wasfaty/access'
 import {
@@ -14,6 +15,7 @@ import {
   WASFATY_ERXS_PATH,
   WASFATY_ITEM_BLOCK_IMPORT_PATH,
   WASFATY_ITEM_BLOCKS_PATH,
+  WASFATY_PLUS_ORDERS_PATH,
   WASFATY_STAFF_PATH,
   WASFATY_STORES_PATH,
 } from '@/core/wasfaty/routes'
@@ -85,6 +87,14 @@ export const WASFATY_MENU: ShellMenuItem = {
       icon: ListChecks,
       routerLink: WASFATY_DRUGS_PATH,
       requires: canManageWasfatyDrugs,
+    },
+
+    // 1071 · Wasfaty+ orders (`canOpenWasfatyPlusOrders`, BackOffice spec 5048); no query string — the term stays off the URL.
+    {
+      labelKey: 'wasfaty-plus-orders:menu.orders',
+      icon: PackageSearch,
+      routerLink: WASFATY_PLUS_ORDERS_PATH,
+      requires: canOpenWasfatyPlusOrders,
     },
   ],
 }

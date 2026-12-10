@@ -22,7 +22,7 @@ describe('the Wasfaty nav group (oms 1066)', () => {
 
   it('every leaf is gated and lives under /wasfaty', () => {
     const leaves = leavesOf([WASFATY_MENU])
-    expect(leaves.map((l) => l.routerLink)).toEqual(['/wasfaty/erxs', '/wasfaty/approvals', '/wasfaty/item-blocks', '/wasfaty/item-block-import', '/wasfaty/stores', '/wasfaty/staff', '/wasfaty/drugs'])
+    expect(leaves.map((l) => l.routerLink)).toEqual(['/wasfaty/erxs', '/wasfaty/approvals', '/wasfaty/item-blocks', '/wasfaty/item-block-import', '/wasfaty/stores', '/wasfaty/staff', '/wasfaty/drugs', '/wasfaty/plus-orders'])
     for (const leaf of leaves) {
       expect(isGated(leaf)).toBe(true)
       expect(leaf.routerLink?.startsWith('/wasfaty/')).toBe(true)
@@ -56,6 +56,17 @@ describe('the Wasfaty nav group (oms 1066)', () => {
       permissionsFromQuery({ isPending: true, isError: false, data: undefined }),
     ])
       expect(resolveMenu([WASFATY_MENU], p).items).toEqual([])
+  })
+
+  // Oms 1071 (BackOffice spec 5048 D6): the Wasfaty+ order console is its OWN new grant, `WasfatyPlusOrders:03`.
+  it('WpOrders_Menu_HiddenWithoutGrant', () => {
+    expect(shown(holding('WasfatyPlusOrders:03'))).toEqual(['/wasfaty/plus-orders'])
+    // every other Wasfaty grant, and near misses of its own: no Wasfaty+ orders leaf
+    const others = holding('WasfatyErxList:03', 'WasfatyAprList:03', 'WasfatyItemBlockInquiry:03', 'WasfatyItemBlockImport:03', 'WasfatyStore:03', 'WasfatyStaff:03', 'WasfatyItemMaster:03', 'WasfatyPlusOrders:06', 'WasfatyPlusOrders:01', 'WasfatyPlus:03')
+    expect(shown(others)).not.toContain('/wasfaty/plus-orders')
+    for (const p of [holding(), permissionsFromQuery({ isPending: false, isError: true, data: undefined })]) expect(shown(p)).toEqual([])
+    expect(wasfatyHome(holding('WasfatyPlusOrders:03'))).toBe('/wasfaty/plus-orders')
+    expect(markedLeaf(MENU, '/wasfaty/plus-orders')?.labelKey).toBe('wasfaty-plus-orders:menu.orders')
   })
 
   it('a reference’s page lights its own leaf', () => {

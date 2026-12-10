@@ -12,6 +12,7 @@ import {
   canManageWasfatyDrugs,
   canManageWasfatyStaff,
   canManageWasfatyStores,
+  canOpenWasfatyPlusOrders,
   canViewItemBlocks,
   WASFATY_SCREEN_KEYS,
 } from './access'
@@ -42,5 +43,14 @@ describe('the Wasfaty grants', () => {
   it('🚩 a near miss (another command, another rail) grants nothing', () => {
     const near = p('WasfatyErxList:06', 'WasfatyAprList:01', 'WasfatyPlus:03', 'WasfatyDelaysReport:03')
     expect(PAIRS.some(([, can]) => can(near))).toBe(false)
+  })
+
+  // Oms 1071 (BackOffice spec 5048 D6): the Wasfaty+ order console's NEW key, not one of the seven WPF screens'.
+  it('WasfatyPlusOrders:03 alone opens the Wasfaty+ orders console', () => {
+    expect(canOpenWasfatyPlusOrders(p('WasfatyPlusOrders:03'))).toBe(true)
+    expect(SCREEN_KEYS).toContain('WasfatyPlusOrders:03')
+    expect(WASFATY_SCREEN_KEYS).not.toContain('WasfatyPlusOrders:03' as never)
+    expect(canOpenWasfatyPlusOrders(p(...PAIRS.map(([k]) => k), 'WasfatyPlus:03', 'WasfatyPlusOrders:06'))).toBe(false)
+    expect(canOpenWasfatyPlusOrders(permissionsOf(null))).toBe(false)
   })
 })

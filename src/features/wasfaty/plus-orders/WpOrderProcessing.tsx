@@ -13,6 +13,16 @@ import { wpOrderErrorMessage, wpOrderProcessingQuery } from './api'
 const NS = 'wasfaty-plus-orders'
 
 /**
+ * Every header and cell of both tables is padded on both inline sides (oms 1087): an end-aligned number column
+ * (`Attempts`, `Duration`) otherwise touches the start-aligned column beside it and the walk read `AttemptsQueued`.
+ */
+const CELL = 'px-2 py-1 align-top'
+/** A time never breaks across two lines (in RTL a broken date reads out of order). */
+const TIME_CELL = `${CELL} whitespace-nowrap`
+/** Free text (an error, a service name) wraps inside its own column rather than running into the next one. */
+const TEXT_CELL = `${CELL} min-w-32 break-words text-start`
+
+/**
  * The order's processing (oms 1072; BackOffice 5050 `POST WasfatyWeb/WpOrders/Processing`), read ON DEMAND as the server
  * serves it, so a slow call log never slows the order (5048 R5): the outbox jobs — failed ones first, then stuck ones (not
  * done), then done ones, queue order within each — and the calls to Wasfaty+ (action, time, HTTP status, duration; never a
@@ -63,14 +73,14 @@ function Tables({ processing }: { processing: Processing }) {
           <table className="w-full">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="text-start font-medium">{t('processing.action')}</th>
-                <th className="text-start font-medium">{t('processing.status')}</th>
-                <th className="text-end font-medium">{t('processing.attempts')}</th>
-                <th className="text-start font-medium">{t('processing.entry')}</th>
-                <th className="text-start font-medium">{t('processing.lastAttempt')}</th>
-                <th className="text-start font-medium">{t('processing.nextAttempt')}</th>
-                <th className="text-end font-medium">{t('processing.duration')}</th>
-                <th className="text-start font-medium">{t('processing.error')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.action')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.status')}</th>
+                <th className={`${CELL} text-end font-medium`}>{t('processing.attempts')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.entry')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.lastAttempt')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.nextAttempt')}</th>
+                <th className={`${CELL} text-end font-medium`}>{t('processing.duration')}</th>
+                <th className={`${CELL} text-start font-medium`}>{t('processing.error')}</th>
               </tr>
             </thead>
             <tbody>
@@ -84,27 +94,27 @@ function Tables({ processing }: { processing: Processing }) {
                     data-concern={flagged ? concern : undefined}
                     className={concern === 'failed' ? 'text-destructive' : concern === 'stuck' ? 'font-medium' : undefined}
                   >
-                    <td>
+                    <td className={CELL}>
                       <Ltr>{j.actionType}</Ltr>
                     </td>
-                    <td>
+                    <td className={CELL}>
                       <bdi>{j.statusName || j.status}</bdi>
                       {flagged && <span className="ms-1">{t(`processing.concern.${concern}`)}</span>}
                     </td>
-                    <td className="text-end">
+                    <td className={`${CELL} whitespace-nowrap text-end`}>
                       <Ltr>{formatFigure(j.attemptCount)}</Ltr>
                     </td>
-                    <td>
+                    <td className={TIME_CELL}>
                       <Ltr>{formatDateTime(j.entryTime)}</Ltr>
                     </td>
-                    <td>
+                    <td className={TIME_CELL}>
                       <Ltr>{formatDateTime(j.lastAttemptTime)}</Ltr>
                     </td>
-                    <td>
+                    <td className={TIME_CELL}>
                       <Ltr>{formatDateTime(j.nextAttemptTime)}</Ltr>
                     </td>
-                    <td className="text-end">{j.durationMs > 0 && <Duration ms={j.durationMs} />}</td>
-                    <td>
+                    <td className={`${CELL} whitespace-nowrap text-end`}>{j.durationMs > 0 && <Duration ms={j.durationMs} />}</td>
+                    <td className={TEXT_CELL} data-cell="error">
                       <bdi>{j.errorMessage}</bdi>
                     </td>
                   </tr>
@@ -128,12 +138,12 @@ function Tables({ processing }: { processing: Processing }) {
             <table className="w-full">
               <thead className="text-muted-foreground">
                 <tr>
-                  <th className="text-start font-medium">{t('processing.action')}</th>
-                  <th className="text-start font-medium">{t('processing.time')}</th>
-                  <th className="text-end font-medium">{t('processing.httpStatus')}</th>
-                  <th className="text-end font-medium">{t('processing.duration')}</th>
-                  <th className="text-start font-medium">{t('processing.service')}</th>
-                  <th className="text-start font-medium">{t('processing.error')}</th>
+                  <th className={`${CELL} text-start font-medium`}>{t('processing.action')}</th>
+                  <th className={`${CELL} text-start font-medium`}>{t('processing.time')}</th>
+                  <th className={`${CELL} text-end font-medium`}>{t('processing.httpStatus')}</th>
+                  <th className={`${CELL} text-end font-medium`}>{t('processing.duration')}</th>
+                  <th className={`${CELL} text-start font-medium`}>{t('processing.service')}</th>
+                  <th className={`${CELL} text-start font-medium`}>{t('processing.error')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,22 +151,22 @@ function Tables({ processing }: { processing: Processing }) {
                   const failed = c.httpStatus === 0 || c.httpStatus >= 400 || c.errorMessage !== ''
                   return (
                     <tr key={`${c.actionName}-${c.time ?? ''}-${i}`} data-call={c.actionName} className={failed ? 'text-destructive' : undefined}>
-                      <td>
+                      <td className={CELL}>
                         <Ltr>{c.actionName}</Ltr>
                       </td>
-                      <td>
+                      <td className={TIME_CELL}>
                         <Ltr>{formatDateTime(c.time)}</Ltr>
                       </td>
-                      <td className="text-end">
+                      <td className={`${CELL} whitespace-nowrap text-end`}>
                         <Ltr>{c.httpStatus > 0 ? String(c.httpStatus) : ''}</Ltr>
                       </td>
-                      <td className="text-end">
+                      <td className={`${CELL} whitespace-nowrap text-end`}>
                         <Duration ms={c.durationMs} />
                       </td>
-                      <td>
+                      <td className={TEXT_CELL} data-cell="service">
                         <Ltr>{c.serviceName}</Ltr>
                       </td>
-                      <td>
+                      <td className={TEXT_CELL} data-cell="error">
                         <bdi>{c.errorMessage}</bdi>
                       </td>
                     </tr>

@@ -1,5 +1,5 @@
 ---
-status: open
+status: proving
 spec: BackOffice 5048
 blocked-by: —
 ---
@@ -30,8 +30,8 @@ between them.
 
 ## Proof
 
-- [ ] `WpOrderProcessing` test renders the fixture (`wp-order-activity-fixtures.ts`) and asserts every `th`/`td` carries the padding class
-- [ ] Looked at in the browser, both tables, EN and AR: `Attempts`, `Queued`, `Duration`, `Service`, `Error` read as separate words
+- [x] `WpOrderProcessing` test renders the fixture (`wp-order-activity-fixtures.ts`) and asserts every `th`/`td` carries the padding class
+- [x] Looked at in the browser, both tables, EN and AR: `Attempts`, `Queued`, `Duration`, `Service`, `Error` read as separate words
 
 ## Boundaries
 
@@ -44,3 +44,16 @@ On production the Processing panel's headers and rows read as separate columns i
 ## Blocked by
 
 None — can start immediately.
+
+## Comments
+
+**2026-12-10 — built (proving: the production look is still owed).** Every `th`/`td` of both tables now carries one
+padding class (`CELL = 'px-2 py-1 align-top'`), numbers stay `text-end` (and `whitespace-nowrap`), times are
+`whitespace-nowrap` (a wrapped date read out of order in RTL), and the error and service cells are
+`min-w-32 break-words text-start` with `data-cell="error|service"`, so free text wraps inside its own column.
+Test `WpOrderProcessing_Cells_KeepTheirColumnsApart` (in `WpOrderActivity.test.ts`) draws the order with the
+`PROCESSING_WIRE` fixture in EN and AR and asserts all 58 cells carry `px-2` and the free-text cells wrap; mutation
+check: dropping `px-2` from `CELL` turns it red. Looked at: the component's real markup (EN + AR, plus a long service
+name and a long error) rendered with the dev server's compiled Tailwind CSS in Chromium at 1000 px —
+`Attempts` / `Queued`, `Duration` / `Error` and `Duration` / `Service` read as separate columns in both directions,
+no sideways overflow. Not driven against a live SIS.Api; the production walk of order 70649869 closes it.

@@ -1815,3 +1815,12 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1085](1085-wasfaty-logins-delete.md) — Wasfaty stores and staff: delete a login after typing its code · **proving** · blocked by: BackOffice 5063, 1084
 - [1086](1086-wasfaty-logins-upload.md) — Wasfaty stores and staff: upload an Excel, preview it, apply the valid rows · **proving** · blocked by: BackOffice 5064, 1084
 - [1087](1087-wasfaty-plus-processing-tables-keep-their-columns-apart.md) — The Wasfaty+ order's Processing tables keep their columns apart · **proving** · blocked by: — · headers run together (BackOffice 5059 walk)
+
+## The browser POS, first version: a cash sale (BackOffice spec 5164, 2026-12-11)
+
+- [1089](1089-the-pos-app-shell-pairing-sign-in-and-lock.md) — The /pos/ app opens on a paired seat, signs in, and locks after 10 minutes · **open** · blocked by: BackOffice 5169
+- [1090](1090-the-pos-sale-screen-scan-basket-search-member.md) — The POS sale screen scans with a wedge scanner, shows the basket, searches by name and attaches a member · **open** · blocked by: 1089, BackOffice 5170
+- [1091](1091-the-pos-pay-screen-cash-receipt-and-drawer.md) — The POS pay screen takes cash, prints the receipt silently and opens the drawer after the server's yes · **open** · blocked by: 1090, BackOffice 5174
+- [1092](1092-the-pos-shift-screens-open-count-and-z.md) — The POS shift screens open the shift with a supervisor, count each drawer blind and print the Z · **open** · blocked by: 1089, BackOffice 5171
+- [1093](1093-the-pos-lock-screen-shows-notifications.md) — The POS lock screen shows the store's notifications with sound · **open** · blocked by: 1089, BackOffice 5173
+- [1094](1094-the-pos-app-end-to-end-on-a-real-sis-api.md) — One Playwright run sells end to end against a real SIS.Api · **open** · blocked by: 1091, 1092

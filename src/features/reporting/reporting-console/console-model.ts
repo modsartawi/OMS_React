@@ -172,7 +172,7 @@ export function isForced(parameter: ReportParameterSchema, form: FormState): boo
   )
 }
 
-export type FormProblem = { key: string; problem: 'required' | 'order' | 'tooLong' | 'noRows' | 'overCap' }
+export type FormProblem = { key: string; problem: 'required' | 'order' | 'tooLong' | 'noRows' | 'overCap' | 'noCodes' }
 
 /** The rows a paste holds as the server counts them (BackOffice 5010): one per line, blank lines not counted. */
 export function pastedRowCount(text: string | null | undefined): number {
@@ -195,6 +195,9 @@ export function formProblems(definition: ReportDefinition, form: FormState): For
       const span = dayNumber(range.to) - dayNumber(range.from)
       if (span < 0) problems.push({ key: p.key, problem: 'order' })
       else if (p.maxDays > 0 && span + 1 > p.maxDays) problems.push({ key: p.key, problem: 'tooLong' })
+    } else if (p.kind === 'codeList' && p.required && codeList(form.lists[p.key]).length === 0) {
+      // oms 1088: the door refuses it with "Name the … for '…'"; catch it here, against the box.
+      problems.push({ key: p.key, problem: 'noCodes' })
     } else if (p.kind === 'choice' && p.required && !form.choices[p.key]) {
       problems.push({ key: p.key, problem: 'required' })
     } else if (p.kind === 'pastedRows') {

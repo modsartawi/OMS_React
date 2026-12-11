@@ -85,6 +85,8 @@
     "codes_one": "{{count}} code",
     "codes_other": "{{count}} codes",
     "pasteHint": "One per line, or paste a column from Excel. Empty means all.",
+    "pasteHintRequired": "One per line, or paste a column from Excel.",
+    "required": "(required)",
     "forced": "On, and locked:",
     "choose": "Choose…",
     "fixed": "Fixed in this report",
@@ -95,7 +97,8 @@
       "order": "The end is before the start.",
       "tooLong": "At most {{days}} days.",
       "noRows": "Paste at least one row.",
-      "overCap": "At most {{max}} rows."
+      "overCap": "At most {{max}} rows.",
+      "noCodes": "Name at least one code."
     },
     "pasted": {
       "columns": "Columns, in this order:",

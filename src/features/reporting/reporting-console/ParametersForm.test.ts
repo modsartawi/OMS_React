@@ -42,6 +42,36 @@ describe('the generated Parameters form', () => {
     expect(block(filled, 'stores')).toMatch(/data-list-count="2"[^>]*>2 codes/)
   })
 
+  // oms 1088 (BackOffice spec 5005 walk, 2026-12-11): the dispense performance report REQUIRES its stores, yet the box
+  // said "(all)" and "Empty means all", and the run was refused with "Name the stores for 'stores'".
+  it('🔑 a required list never says "(all)" or "Empty means all"; empty it is marked required and refused here', () => {
+    const required: ReportDefinition = {
+      ...ITEM_COMPARE,
+      parameters: ITEM_COMPARE.parameters.map((p) => (p.key === 'stores' ? { ...p, required: true } : p)),
+    }
+    const drawRequired = (form: FormState, lng: 'en' | 'ar' = 'en') =>
+      drawConsole(
+        createElement(ParametersForm, { definition: required, form, onChange: () => {}, problems: formProblems(required, form) }),
+        lng,
+      )
+    const empty = block(drawRequired(emptyForm(required)), 'stores')
+    expect(empty).not.toContain('(all)')
+    expect(empty).not.toContain('Empty means all')
+    expect(empty).toMatch(/data-list-count="required"[^>]*>\(required\)/)
+    expect(empty).toContain('Name at least one code.')
+    expect(formProblems(required, emptyForm(required))).toContainEqual({ key: 'stores', problem: 'noCodes' })
+
+    const emptyAr = block(drawRequired(emptyForm(required), 'ar'), 'stores')
+    expect(emptyAr).not.toContain('الفارغ يعني الكل')
+    expect(emptyAr).toContain('(مطلوب)')
+
+    const filled = { ...emptyForm(required), lists: { stores: '1001', items: '' } }
+    expect(block(drawRequired(filled), 'stores')).toMatch(/data-list-count="1"[^>]*>1 code/)
+    expect(formProblems(required, filled).filter((p) => p.key === 'stores')).toEqual([])
+    // An optional list next to it still means all when empty.
+    expect(block(drawRequired(filled), 'items')).toContain('Empty means all.')
+  })
+
   it('🔑 the forced flag is drawn checked, disabled, with a lock and its reason', () => {
     const flag = block(html, 'differentOnly')
     expect(flag).toMatch(/data-forced="true"/)

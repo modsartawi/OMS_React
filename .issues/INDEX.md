@@ -1814,3 +1814,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1084](1084-wasfaty-logins-list-new-and-export.md) — Wasfaty stores and staff: the page opens on the list, with New and Export · **proving** · blocked by: BackOffice 5062
 - [1085](1085-wasfaty-logins-delete.md) — Wasfaty stores and staff: delete a login after typing its code · **proving** · blocked by: BackOffice 5063, 1084
 - [1086](1086-wasfaty-logins-upload.md) — Wasfaty stores and staff: upload an Excel, preview it, apply the valid rows · **proving** · blocked by: BackOffice 5064, 1084
+
+## The event calendar on a demand-planning page (BackOffice spec 5129, 2026-12-11)
+
+- [1087](1087-demand-planning-the-event-calendar-is-listed-added-changed-and-removed.md) — Demand planning: the event calendar is listed, added, changed and removed · **open** · blocked by: BackOffice 5136

@@ -1817,4 +1817,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 
 ## The event calendar on a demand-planning page (BackOffice spec 5129, 2026-12-11)
 
-- [1087](1087-demand-planning-the-event-calendar-is-listed-added-changed-and-removed.md) — Demand planning: the event calendar is listed, added, changed and removed · **open** · blocked by: BackOffice 5136
+- [1088](1088-demand-planning-the-event-calendar-is-listed-added-changed-and-removed.md) — Demand planning: the event calendar is listed, added, changed and removed · **open** · blocked by: BackOffice 5136

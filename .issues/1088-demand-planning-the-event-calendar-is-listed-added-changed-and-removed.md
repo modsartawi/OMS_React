@@ -4,7 +4,7 @@ spec: BackOffice 5129
 blocked-by: BackOffice 5136
 ---
 
-# 1087 — Demand planning: the event calendar is listed, added, changed and removed
+# 1088 — Demand planning: the event calendar is listed, added, changed and removed
 
 Spec: BackOffice 5129 (D8), *Product health, the nightly stock, the daily sales and the two calendars move to an
 operations database*. The SIS.Api doors are BackOffice ticket 5136 (branch `t5136`, merged into `spec5129`). The dates

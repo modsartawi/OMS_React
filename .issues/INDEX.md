@@ -1823,3 +1823,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## The analytics status card shows the areas (BackOffice spec 5142, 2026-12-12)
 
 - [1095](1095-the-analytics-status-card-shows-each-area.md) — The analytics status card shows each area: fresh, late, releasing or failed · **open** · blocked by: BackOffice 5180
+- [1097](1097-a-required-code-list-never-says-empty-means-all.md) — A required code list never says "Empty means all" · **proving** · blocked by: — · dispense performance stores (BackOffice 5005 walk)

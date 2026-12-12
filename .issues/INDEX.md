@@ -1819,3 +1819,7 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 ## The event calendar on a demand-planning page (BackOffice spec 5129, 2026-12-11)
 
 - [1088](1088-demand-planning-the-event-calendar-is-listed-added-changed-and-removed.md) — Demand planning: the event calendar is listed, added, changed and removed · **open** · blocked by: BackOffice 5136
+
+## The analytics status card shows the areas (BackOffice spec 5142, 2026-12-12)
+
+- [1095](1095-the-analytics-status-card-shows-each-area.md) — The analytics status card shows each area: fresh, late, releasing or failed · **open** · blocked by: BackOffice 5180

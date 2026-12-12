@@ -1815,4 +1815,4 @@ Server tickets are BackOffice 4484–4488 on `pricing2`; contract v1.15, additiv
 - [1085](1085-wasfaty-logins-delete.md) — Wasfaty stores and staff: delete a login after typing its code · **proving** · blocked by: BackOffice 5063, 1084
 - [1086](1086-wasfaty-logins-upload.md) — Wasfaty stores and staff: upload an Excel, preview it, apply the valid rows · **proving** · blocked by: BackOffice 5064, 1084
 - [1087](1087-wasfaty-plus-processing-tables-keep-their-columns-apart.md) — The Wasfaty+ order's Processing tables keep their columns apart · **proving** · blocked by: — · headers run together (BackOffice 5059 walk)
-- [1088](1088-a-required-code-list-never-says-empty-means-all.md) — A required code list never says "Empty means all" · **proving** · blocked by: — · dispense performance stores (BackOffice 5005 walk)
+- [1097](1097-a-required-code-list-never-says-empty-means-all.md) — A required code list never says "Empty means all" · **proving** · blocked by: — · dispense performance stores (BackOffice 5005 walk)

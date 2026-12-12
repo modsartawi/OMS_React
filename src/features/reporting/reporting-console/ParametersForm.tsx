@@ -22,7 +22,7 @@ import {
 
 /**
  * The **Parameters** card's body, generated from the report's schema (spec 4822 "The form", ticket 4830): every editable
- * parameter in declared order — a date range, a flag, a choice, a pasted code list ("(all)" when empty, "(required)" when the report needs one — oms 1088) — then the
+ * parameter in declared order — a date range, a flag, a choice, a pasted code list ("(all)" when empty, "(required)" when the report needs one — oms 1097) — then the
  * constants read-only under "Fixed in this report", then the caller's waiting count. A flag the report forces is drawn
  * checked, disabled, with a lock and the report's reason; the request door enforces the same (4837).
  *
@@ -81,7 +81,7 @@ export default function ParametersForm({
       }
       case 'codeList': {
         const count = codeList(form.lists[p.key]).length
-        // oms 1088: an empty list means "all" only when the report lets it; a required one says so instead.
+        // oms 1097: an empty list means "all" only when the report lets it; a required one says so instead.
         const emptyMark = p.required ? 'required' : 'all'
         return (
           <div key={p.key} data-param={p.key} data-kind="codeList" className="flex flex-col gap-1">

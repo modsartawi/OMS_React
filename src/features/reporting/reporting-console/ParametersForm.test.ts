@@ -42,7 +42,7 @@ describe('the generated Parameters form', () => {
     expect(block(filled, 'stores')).toMatch(/data-list-count="2"[^>]*>2 codes/)
   })
 
-  // oms 1088 (BackOffice spec 5005 walk, 2026-12-11): the dispense performance report REQUIRES its stores, yet the box
+  // oms 1097 (BackOffice spec 5005 walk, 2026-12-11): the dispense performance report REQUIRES its stores, yet the box
   // said "(all)" and "Empty means all", and the run was refused with "Name the stores for 'stores'".
   it('🔑 a required list never says "(all)" or "Empty means all"; empty it is marked required and refused here', () => {
     const required: ReportDefinition = {

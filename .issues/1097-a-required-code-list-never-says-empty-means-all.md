@@ -4,7 +4,7 @@ spec: BackOffice 5005
 blocked-by: —
 ---
 
-# 1088 — A required code list never says "Empty means all"
+# 1097 — A required code list never says "Empty means all"
 
 From the BackOffice production walk of 2026-12-11 (Wasfaty reports).
 
